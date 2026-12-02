@@ -1,0 +1,101 @@
+namespace Hyper.Nodes;
+
+public sealed record Text : Widget
+{
+    /// <summary>Text that the server renders.</summary>
+    public string? Value { get; init; }
+
+    /// <summary>An expression that Datastar keeps the text equal to, such as a signal.</summary>
+    public Expr? Bound { get; init; }
+
+    public TextStyle? Style { get; init; }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("span", Key, ctx.Layout.Fill((false, false))).Class("t");
+        if (Style is { } s)
+        {
+            if (s.Size is { } size) el.Style("font-size", Css.Px(size));
+            if (s.Weight is { } weight) el.Style("font-weight", weight.ToString());
+            if (s.Color is not null) el.Style("color", s.Color);
+            if (s.Decoration is not null) el.Style("text-decoration", s.Decoration);
+        }
+        if (Bound is { } bound) el.Attr("data-text", bound.Code);
+        el.Open();
+        if (Value is not null) ctx.Out.Append(Html.Text(Value));
+        el.Close();
+    }
+}
+
+public sealed record Button(Widget Label) : Widget
+{
+    public Expr? OnPressed { get; init; }
+    public bool Subtle { get; init; }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("button", Key, ctx.Layout.Fill((false, false))).Class("btn");
+        if (Subtle) el.Class("subtle");
+        if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
+        el.Open();
+        Label.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
+        el.Close();
+    }
+}
+
+/// <summary>A text input that is bound to a signal.</summary>
+public sealed record TextField(Signal<string> Bind) : Widget
+{
+    public string? Placeholder { get; init; }
+
+    /// <summary>An action to run when the user presses Enter.</summary>
+    public Expr? OnSubmit { get; init; }
+
+    // Flutter: a TextField takes all of the available width.
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.BoundedWidth)
+            throw ctx.Error("TextField has an unbounded width. Inside a Row, wrap the TextField in Expanded.");
+
+        var el = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx)))
+            .Class("field")
+            .Attr($"data-bind:{Bind.AttrSuffix}");
+        if (Placeholder is not null) el.Attr("placeholder", Placeholder);
+        if (OnSubmit is { } submit) el.Attr("data-on:keydown", $"evt.key === 'Enter' && ({submit.Code})");
+        el.OpenVoid();
+    }
+}
+
+public sealed record Checkbox(Signal<bool> Bind, string Label) : Widget
+{
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("check");
+        label.Open();
+        ctx.Out.Append($"<input type=\"checkbox\" data-bind:{Bind.AttrSuffix}>");
+        ctx.Out.Append("<span>").Append(Html.Text(Label)).Append("</span>");
+        label.Close();
+    }
+}
+
+/// <summary>
+/// A link that works without JavaScript. With Datastar, a click fetches the page as a patch
+/// instead of loading a new document.
+/// </summary>
+public sealed record Link(string Href, Widget Child) : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.Expands(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var fill = ctx.Layout.Fill(Expands(ctx));
+        var el = ctx.Element("a", Key, fill)
+            .Attr("href", Href)
+            .Attr("data-on:click__prevent", Widgets.Get(Href).Code);
+        el.Open();
+        Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
+        el.Close();
+    }
+}

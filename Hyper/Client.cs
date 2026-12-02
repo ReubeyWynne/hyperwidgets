@@ -1,0 +1,76 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+
+namespace Hyper;
+
+/// <summary>A Datastar expression, such as <c>@post('/todos')</c> or <c>$count + 1</c>.</summary>
+public readonly record struct Expr(string Code)
+{
+    /// <summary>Runs one expression after the other.</summary>
+    public static Expr operator +(Expr first, Expr second) => new($"{first.Code}; {second.Code}");
+
+    public override string ToString() => Code;
+}
+
+/// <summary>
+/// A typed name for a Datastar signal. The same object binds an input on the client
+/// and reads the value in an endpoint, so the two sides cannot disagree about the name.
+/// </summary>
+public sealed record Signal<T>(string Name)
+{
+    public Expr Ref => new("$" + Name);
+
+    public static implicit operator Expr(Signal<T> signal) => signal.Ref;
+
+    public Expr Set(Expr value) => new($"${Name} = {value.Code}");
+
+    /// <summary>
+    /// The suffix for keyed attributes such as <c>data-bind:new-title</c>. HTML lowercases attribute names,
+    /// so Datastar reads kebab-case and converts it back to camelCase.
+    /// </summary>
+    internal string AttrSuffix
+    {
+        get
+        {
+            var sb = new StringBuilder();
+            foreach (var c in Name)
+            {
+                if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
+    }
+}
+
+/// <summary>
+/// The signals that Datastar sent with a request. Minimal APIs bind this type through
+/// <see cref="BindAsync"/>, so an endpoint can take it as a parameter.
+/// </summary>
+public sealed class Signals
+{
+    private readonly JsonElement root;
+
+    private Signals(JsonElement root) => this.root = root;
+
+    public T? Get<T>(Signal<T> signal) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(signal.Name, out var value)
+            ? value.Deserialize<T>()
+            : default;
+
+    public static async ValueTask<Signals?> BindAsync(HttpContext http)
+    {
+        var request = http.Request;
+        if (HttpMethods.IsGet(request.Method))
+        {
+            // Datastar puts the signals of a GET request in the "datastar" query parameter.
+            var query = request.Query["datastar"].ToString();
+            return new Signals(query.Length > 0 ? JsonDocument.Parse(query).RootElement : default);
+        }
+
+        if (request.ContentLength is 0) return new Signals(default);
+        using var doc = await JsonDocument.ParseAsync(request.Body);
+        return new Signals(doc.RootElement.Clone());
+    }
+}

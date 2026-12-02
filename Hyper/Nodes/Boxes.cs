@@ -1,0 +1,208 @@
+namespace Hyper.Nodes;
+
+/// <summary>
+/// One element with an optional size, padding and decoration. The factories Container, SizedBox
+/// and Padding all create a Box, the same way Flutter's Container combines those widgets.
+/// </summary>
+public sealed record Box : Widget
+{
+    public Widget? Child { get; init; }
+
+    /// <summary>A fixed width, or infinity to fill the parent.</summary>
+    public double? Width { get; init; }
+
+    /// <summary>A fixed height, or infinity to fill the parent.</summary>
+    public double? Height { get; init; }
+
+    public EdgeInsets? Padding { get; init; }
+    public string? Color { get; init; }
+    public double? Radius { get; init; }
+    public string? Border { get; init; }
+    public string Label { get; init; } = "Container";
+
+    protected override string Name => Label;
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
+    {
+        // Flutter: a Container with no child and no size grows as large as its parent allows.
+        var child = Child?.Expands(ctx) ?? (Label == "Container" ? (true, true) : (false, false));
+        return (Width is { } w ? double.IsInfinity(w) : child.Width,
+                Height is { } h ? double.IsInfinity(h) : child.Height);
+    }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var layout = ctx.Layout;
+        if (Width is { } w0 && double.IsInfinity(w0) && !layout.BoundedWidth)
+            throw ctx.Error($"{Label} asks for infinite width inside a parent that has an unbounded width.");
+        if (Height is { } h0 && double.IsInfinity(h0) && !layout.BoundedHeight)
+            throw ctx.Error($"{Label} asks for infinite height inside a parent that has an unbounded height.");
+
+        var fill = layout.Fill(Expands(ctx));
+        bool fixedWidth = Width is { } w && !double.IsInfinity(w);
+        bool fixedHeight = Height is { } h && !double.IsInfinity(h);
+
+        var el = ctx.Element("div", Key, fill);
+        // A tight constraint from the parent wins over the box's own size, as in Flutter.
+        if (fixedWidth && !fill.Width) el.Style("width", Css.Px(Width!.Value));
+        if (fixedHeight && !fill.Height) el.Style("height", Css.Px(Height!.Value));
+        if (Padding is { } p) el.Style("padding", p.Css);
+        if (Color is not null) el.Style("background", Color);
+        if (Radius is { } r) el.Style("border-radius", Css.Px(r));
+        if (Border is not null) el.Style("border", Border);
+        el.Open();
+
+        var inner = layout.SingleChild((fill.Width || fixedWidth, fill.Height || fixedHeight)) with
+        {
+            BoundedWidth = layout.BoundedWidth || fixedWidth,
+            BoundedHeight = layout.BoundedHeight || fixedHeight,
+        };
+        Child?.Render(ctx.Child(inner));
+        el.Close();
+    }
+}
+
+/// <summary>Positions its child inside itself. Center is an Align with the centre alignment.</summary>
+public sealed record Align(Widget Child, Alignment Alignment) : Widget
+{
+    protected override string Name => Alignment == Alignment.Center ? "Center" : "Align";
+
+    // Flutter: Align and Center grow to fill a bounded parent, and shrink to the child otherwise.
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, true);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var fill = ctx.Layout.Fill(Expands(ctx));
+        var el = ctx.Element("div", Key, fill)
+            .Style("display", "grid")
+            .Style("place-items", Alignment.PlaceItems);
+        el.Open();
+        Child.Render(ctx.Child(new LayoutContext
+        {
+            Parent = ParentKind.Grid,
+            BoundedWidth = ctx.Layout.BoundedWidth,
+            BoundedHeight = ctx.Layout.BoundedHeight,
+        }));
+        el.Close();
+    }
+}
+
+/// <summary>
+/// Layers its children on top of each other. It renders as a one-cell CSS grid, so the stack
+/// takes the size of its largest child, as Flutter's Stack does.
+/// </summary>
+public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
+{
+    public Alignment Alignment { get; init; } = Alignment.TopLeft;
+    public StackFit Fit { get; init; } = StackFit.Loose;
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
+    {
+        if (Fit == StackFit.Expand) return (true, true);
+        bool width = false, height = false;
+        foreach (var child in Children)
+        {
+            if (child is null or Positioned) continue;
+            var e = child.Expands(ctx);
+            width |= e.Width;
+            height |= e.Height;
+        }
+        return (width, height);
+    }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var fill = ctx.Layout.Fill(Expands(ctx));
+        var el = ctx.Element("div", Key, fill)
+            .Style("display", "grid")
+            .Style("place-items", Alignment.PlaceItems);
+        el.Open();
+
+        bool expand = Fit == StackFit.Expand;
+        var childLayout = new LayoutContext
+        {
+            Parent = ParentKind.Grid,
+            InStack = true,
+            BoundedWidth = ctx.Layout.BoundedWidth,
+            BoundedHeight = ctx.Layout.BoundedHeight,
+            TightWidth = expand,
+            TightHeight = expand,
+        };
+        foreach (var child in Children)
+        {
+            if (child is null) continue;
+            var childCtx = ctx.Child(childLayout);
+            child.Render(child is Positioned ? childCtx : childCtx.WithRootStyle("grid-area", "1 / 1"));
+        }
+        el.Close();
+    }
+}
+
+/// <summary>Places a child of a Stack at fixed distances from the stack's edges.</summary>
+public sealed record Positioned(Widget Child) : Widget
+{
+    public double? Left { get; init; }
+    public double? Top { get; init; }
+    public double? Right { get; init; }
+    public double? Bottom { get; init; }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.InStack)
+            throw ctx.Error("Positioned must be a direct child of a Stack.");
+
+        var next = ForwardKey(ctx) with
+        {
+            // Flutter: a positioned child has a definite width only when both horizontal edges are set.
+            Layout = new LayoutContext
+            {
+                Parent = ParentKind.Grid,
+                BoundedWidth = Left is not null && Right is not null,
+                BoundedHeight = Top is not null && Bottom is not null,
+            },
+        };
+        next = next.WithRootStyle("position", "absolute");
+        if (Left is { } l) next = next.WithRootStyle("left", Css.Px(l));
+        if (Top is { } t) next = next.WithRootStyle("top", Css.Px(t));
+        if (Right is { } r) next = next.WithRootStyle("right", Css.Px(r));
+        if (Bottom is { } b) next = next.WithRootStyle("bottom", Css.Px(b));
+        Child.Render(next);
+    }
+}
+
+/// <summary>A scrolling viewport, like Flutter's SingleChildScrollView.</summary>
+public sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Widget
+{
+    private bool Vertical => Direction == Axis.Vertical;
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, true);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var layout = ctx.Layout;
+        if (Vertical ? !layout.BoundedHeight : !layout.BoundedWidth)
+        {
+            var (dimension, parent) = Vertical ? ("height", "Column") : ("width", "Row");
+            throw ctx.Error(
+                $"Scroll was given an unbounded {dimension}, so it cannot decide how much to show. " +
+                $"Inside a {parent}, wrap the Scroll in Expanded or a SizedBox.");
+        }
+
+        var fill = layout.Fill(Expands(ctx));
+        var el = ctx.Element("div", Key, fill)
+            .Style(Vertical ? "overflow-y" : "overflow-x", "auto")
+            .Style("flex-direction", Vertical ? "column" : "row");
+        el.Open();
+
+        // The child has an unbounded main axis. That is the point of scrolling.
+        Child.Render(ctx.Child(new LayoutContext
+        {
+            Parent = Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
+            BoundedWidth = Vertical && layout.BoundedWidth,
+            BoundedHeight = !Vertical && layout.BoundedHeight,
+            TightWidth = Vertical && fill.Width,
+            TightHeight = !Vertical && fill.Height,
+        }));
+        el.Close();
+    }
+}

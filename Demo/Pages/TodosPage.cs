@@ -1,0 +1,70 @@
+namespace Demo.Pages;
+
+public sealed record TodosPage(IReadOnlyList<Todo> Todos) : Page
+{
+    // Typed signals. The page binds them in the browser, and the endpoints read them from the request.
+    public static readonly Signal<string> NewTitle = new("newTitle");
+    public static readonly Signal<bool> ShowDone = new("showDone");
+
+    public static TodosPage From(TodoStore store) => new(store.All());
+
+    public override string Title => "Todos";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+            SectionTitle("Todos"),
+            Row(spacing: 8, children: [
+                // Without Expanded this throws, as in Flutter: a TextField in a Row has no bounded width.
+                Expanded(TextField(NewTitle, placeholder: "What needs doing?", onSubmit: Post("/todos"))),
+                Button("Add", onPressed: Post("/todos")),
+            ]),
+            Row(children: [
+                // Client-only state: toggling this never contacts the server.
+                Checkbox(ShowDone, "Show completed"),
+                Spacer(),
+                new TodoSummary(Todos),
+            ]),
+            new TodoList(Todos),
+        ]);
+}
+
+public sealed record TodoSummary(IReadOnlyList<Todo> Todos) : Component
+{
+    public override string? Key => "todo-summary";
+
+    protected override Widget Build(BuildContext context)
+    {
+        var done = Todos.Count(t => t.Done);
+        return Text($"{Todos.Count - done} open, {done} done", style: TextStyle.Muted);
+    }
+}
+
+public sealed record TodoList(IReadOnlyList<Todo> Todos) : Component
+{
+    public override string? Key => "todo-list";
+
+    protected override Widget Build(BuildContext context) =>
+        Todos.Count == 0
+            ? Text("Nothing to do.", style: TextStyle.Muted)
+            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+                .. Todos.Select(t => new TodoItem(t)),
+            ]);
+}
+
+/// <summary>One row. The key comes from the data, so an endpoint can patch a single item.</summary>
+public sealed record TodoItem(Todo Todo) : Component
+{
+    public override string? Key => $"todo-{Todo.Id}";
+
+    protected override Widget Build(BuildContext context)
+    {
+        var card = Card(Row(spacing: 12, children: [
+            Button(Todo.Done ? "Undo" : "Done", onPressed: Post($"/todos/{Todo.Id}/toggle"), subtle: Todo.Done),
+            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: "#94a3b8", Decoration: "line-through") : null)),
+            Button("Delete", onPressed: Post($"/todos/{Todo.Id}/delete"), subtle: true),
+        ]));
+
+        // Server state decides whether the condition applies. Client state decides the result.
+        return Todo.Done ? Show(TodosPage.ShowDone, card) : card;
+    }
+}

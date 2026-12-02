@@ -1,0 +1,97 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hyper;
+
+/// <summary>
+/// An immutable description of part of the UI. Widgets are records, so a tree of widgets is plain data
+/// that you build with the factory methods in <see cref="Widgets"/> and render to HTML.
+/// </summary>
+public abstract record Widget
+{
+    /// <summary>
+    /// The DOM id of the element that this widget renders. A key makes the widget a patch target:
+    /// Datastar morphs incoming elements into the page by matching ids.
+    /// </summary>
+    public virtual string? Key { get; init; }
+
+    /// <summary>The name that layout errors use in the widget path.</summary>
+    protected virtual string Name => GetType().Name;
+
+    internal void Render(RenderContext ctx) =>
+        RenderCore(ctx with { Path = ctx.Path.Length == 0 ? Name : $"{ctx.Path} > {Name}" });
+
+    protected internal abstract void RenderCore(RenderContext ctx);
+
+    /// <summary>
+    /// Whether the widget grows to fill a bounded axis. This is the part of Flutter's
+    /// "size to the max constraint" behaviour that the CSS needs to know about.
+    /// </summary>
+    protected internal virtual (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    /// <summary>Passes this widget's key down to the element that a child renders.</summary>
+    protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key);
+}
+
+/// <summary>
+/// A widget that is built from other widgets, like Flutter's StatelessWidget.
+/// Override <see cref="Key"/> to make the component a patch target.
+/// </summary>
+public abstract record Component : Widget
+{
+    protected abstract Widget Build(BuildContext context);
+
+    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this, () => Build(ctx.Build));
+
+    protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
+        Built(ctx).Expands(ctx);
+
+    protected internal sealed override void RenderCore(RenderContext ctx) =>
+        Built(ctx).Render(ForwardKey(ctx));
+}
+
+/// <summary>
+/// A routable component. Returning a page from a minimal API endpoint renders it inside the
+/// layouts that the endpoint's route groups declare with <see cref="HyperEndpointExtensions.WithLayout{TBuilder}"/>.
+/// </summary>
+public abstract record Page : Component, IResult
+{
+    public abstract string Title { get; }
+
+    public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
+}
+
+/// <summary>Request information and services that a component can use while it builds.</summary>
+public sealed class BuildContext(HttpContext http)
+{
+    public HttpContext Http { get; } = http;
+
+    /// <summary>
+    /// The path of the page in the browser. For a Datastar action such as a POST to
+    /// <c>/todos/3/toggle</c>, this is the page that sent the request, not the action URL.
+    /// </summary>
+    public string PagePath
+    {
+        get
+        {
+            var request = Http.Request;
+            if (!HttpMethods.IsGet(request.Method)
+                && Uri.TryCreate(request.Headers.Referer.ToString(), UriKind.Absolute, out var referer))
+                return referer.AbsolutePath;
+            return request.Path.Value ?? "/";
+        }
+    }
+
+    public T Service<T>() where T : notnull => Http.RequestServices.GetRequiredService<T>();
+}
+
+/// <summary>
+/// Thrown when a widget tree breaks a layout rule that Flutter would also reject,
+/// such as an <c>Expanded</c> inside an axis that has no bounded size.
+/// </summary>
+public sealed class LayoutException(string message, string widgetPath)
+    : Exception($"{message}\n  at {widgetPath}")
+{
+    public string Reason { get; } = message;
+    public string WidgetPath { get; } = widgetPath;
+}
