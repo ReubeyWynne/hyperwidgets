@@ -45,7 +45,7 @@ public sealed record RenderContext
 
     public LayoutException Error(string message) => new(message, Path);
 
-    internal StringBuilder Out => Shared.Out;
+    internal HtmlBuffer Out => Shared.Out;
 }
 
 /// <summary>One step in the chain of widgets from the root. Names are only read when a layout error needs them.</summary>
@@ -75,7 +75,8 @@ internal sealed record RootAttrs(
 /// <summary>State that every context in one render shares.</summary>
 internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
 {
-    public StringBuilder Out { get; } = new();
+    /// <summary>The rendered HTML. The code that renders the tree disposes it once the HTML has been written.</summary>
+    public HtmlBuffer Out { get; } = new();
     // Rendering never awaits, so one thread renders one tree at a time. The caches are reused by the next render
     // on the same thread, which keeps their storage off the large object heap after the first big page.
     [ThreadStatic] private static Dictionary<object, Widget>? spareBuilt;
@@ -127,7 +128,7 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
 
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
-    public Dictionary<string, string> Captured { get; } = [];
+    public Dictionary<string, byte[]> Captured { get; } = [];
 
     /// <summary>
     /// Builds each component once per render. A parent asks a child whether it expands
@@ -284,14 +285,14 @@ public sealed class El
 
     private void EndCapture()
     {
-        if (start >= 0) ctx.Shared.Captured[id!] = ctx.Out.ToString(start, ctx.Out.Length - start);
+        if (start >= 0) ctx.Shared.Captured[id!] = ctx.Out.ToArray(start, ctx.Out.Length - start);
     }
 }
 
 internal static class Html
 {
     /// <summary>Appends an attribute value with escaping, without creating an escaped copy of the string.</summary>
-    public static StringBuilder AppendAttr(StringBuilder sb, string value)
+    public static HtmlBuffer AppendAttr(HtmlBuffer sb, string value)
     {
         var span = value.AsSpan();
         while (true)
@@ -303,7 +304,7 @@ internal static class Html
         }
     }
 
-    public static StringBuilder AppendText(StringBuilder sb, string value)
+    public static HtmlBuffer AppendText(HtmlBuffer sb, string value)
     {
         var span = value.AsSpan();
         while (true)

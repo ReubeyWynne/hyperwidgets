@@ -53,7 +53,7 @@ Known gaps:
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
 - Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
-- Compiled components need a single-expression `Build`. `NavLink`, `TodoItem` and `TodoSummary` in the demo still render the normal way.
+- Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
 

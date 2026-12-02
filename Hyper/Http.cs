@@ -79,13 +79,23 @@ public sealed class Patch : IResult
     public async Task ExecuteAsync(HttpContext http)
     {
         // Render everything before the response starts, so that a layout error can still become a 500.
-        StringBuilder? app = null;
-        List<string> fragments = [];
+        HtmlBuffer? app = null;
+        List<byte[]> fragments = [];
         if (keys is null) app = PageRenderer.Render(PageRenderer.Compose(page, http), http).Out;
         else fragments = PageRenderer.Fragments(page, http, keys);
 
         var sse = SseWriter.Start(http);
-        if (app is not null) await sse.PatchElements(app);
+        if (app is not null)
+        {
+            try
+            {
+                await sse.PatchElements(app.Written);
+            }
+            finally
+            {
+                app.Dispose();
+            }
+        }
         foreach (var html in fragments)
             await sse.PatchElements(html);
         if (signals.Count > 0)
@@ -152,14 +162,13 @@ internal static class PageRenderer
         return tree;
     }
 
-    /// <summary>The HTML of the whole app, or of only the elements with the given keys.</summary>
-    public static List<string> Fragments(Page page, HttpContext http, string[]? keys)
+    /// <summary>The UTF-8 HTML of the elements with the given keys.</summary>
+    public static List<byte[]> Fragments(Page page, HttpContext http, string[] keys)
     {
-        var tree = Compose(page, http);
-        if (keys is null) return [Render(tree, http).Out.ToString()];
-
-        var captured = Render(tree, http, keys.ToHashSet()).Captured;
-        var fragments = new List<string>();
+        var shared = Render(Compose(page, http), http, keys.ToHashSet());
+        shared.Out.Dispose();
+        var captured = shared.Captured;
+        var fragments = new List<byte[]>();
         foreach (var key in keys)
         {
             if (!captured.TryGetValue(key, out var html))
@@ -181,6 +190,11 @@ internal static class PageRenderer
             tree.Render(ctx.Child(LayoutContext.Viewport));
             root.Close();
         }
+        catch
+        {
+            shared.Out.Dispose();
+            throw;
+        }
         finally
         {
             shared.ReleaseCaches();
@@ -191,7 +205,7 @@ internal static class PageRenderer
     public static async Task WritePageAsync(Page page, HttpContext http)
     {
         bool datastar = IsDatastarRequest(http);
-        StringBuilder app;
+        HtmlBuffer app;
         try
         {
             app = Render(Compose(page, http), http).Out;
@@ -200,33 +214,38 @@ internal static class PageRenderer
         {
             // Like Flutter's red error screen: show the rule that broke and where.
             if (!datastar) http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            app = new StringBuilder($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
+            app = new HtmlBuffer().Append($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
         }
 
-        if (datastar)
+        try
         {
-            // A link click: morph the new page into the old one, then update the title and the URL.
-            var sse = SseWriter.Start(http);
-            await sse.PatchElements(app);
-            var path = JsonSerializer.Serialize(http.Request.Path.Value ?? "/");
-            await sse.Script(
-                $"document.title = {JsonSerializer.Serialize(page.Title)}; " +
-                $"if (location.pathname !== {path}) history.pushState(null, '', {path});");
-            return;
-        }
+            if (datastar)
+            {
+                // A link click: morph the new page into the old one, then update the title and the URL.
+                var sse = SseWriter.Start(http);
+                await sse.PatchElements(app.Written);
+                var path = JsonSerializer.Serialize(http.Request.Path.Value ?? "/");
+                await sse.Script(
+                    $"document.title = {JsonSerializer.Serialize(page.Title)}; " +
+                    $"if (location.pathname !== {path}) history.pushState(null, '', {path});");
+                return;
+            }
 
-        // The page streams to the response chunk by chunk. A large page never becomes one large string,
-        // which would land on the large object heap and force full garbage collections.
-        http.Response.ContentType = "text/html; charset=utf-8";
-        var w = new Utf8Writer(http.Response.BodyWriter);
-        var head = DocumentHead.Current;
-        w.WriteBytes(head.BeforeTitle);
-        w.Write(Html.Text(page.Title));
-        w.WriteBytes(head.AfterTitle);
-        foreach (var chunk in app.GetChunks())
-            w.Write(chunk.Span);
-        w.Write("</body>\n</html>\n");
-        await w.FlushAsync();
+            // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.
+            http.Response.ContentType = "text/html; charset=utf-8";
+            var w = new Utf8Writer(http.Response.BodyWriter);
+            var head = DocumentHead.Current;
+            w.WriteBytes(head.BeforeTitle);
+            w.Write(Html.Text(page.Title));
+            w.WriteBytes(head.AfterTitle);
+            w.WriteBytes(app.Written);
+            w.WriteBytes("</body>\n</html>\n"u8);
+            await w.FlushAsync();
+        }
+        finally
+        {
+            app.Dispose();
+        }
     }
 }
 
@@ -300,13 +319,22 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    public Task PatchElements(StringBuilder html, string? selector = null, string? mode = null)
+    /// <summary>Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix.</summary>
+    public Task PatchElements(ReadOnlySpan<byte> html)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        WriteElements(w, [], selector, mode, last: false);
-        foreach (var chunk in html.GetChunks())
-            WriteLines(w, chunk.Span);
-        w.Write("\n\n");
+        w.WriteBytes("event: datastar-patch-elements\ndata: elements "u8);
+        int i;
+        while ((i = html.IndexOf((byte)'\n')) >= 0)
+        {
+            var line = html[..i];
+            if (line is [.., (byte)'\r']) line = line[..^1];
+            w.WriteBytes(line);
+            w.WriteBytes("\ndata: elements "u8);
+            html = html[(i + 1)..];
+        }
+        w.WriteBytes(html);
+        w.WriteBytes("\n\n"u8);
         return w.FlushAsync();
     }
 

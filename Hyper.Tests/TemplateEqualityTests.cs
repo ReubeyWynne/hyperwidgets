@@ -39,6 +39,8 @@ public sealed class TemplateEqualityTests : IDisposable
             ["patch list + nav"] = (h => Patch.Keys(new SmallPage(10), "list", "nav").ExecuteAsync(h), true),
             ["patch row-50"] = (h => Patch.Keys(new TablePage(100), "row-50").ExecuteAsync(h), true),
             ["morph table 10"] = (h => Patch.Morph(new TablePage(10)).ExecuteAsync(h), true),
+            ["status page (block bodies)"] = (h => new StatusPage(16).ExecuteAsync(h), false),
+            ["patch status-5"] = (h => Patch.Keys(new StatusPage(16), "status-5").ExecuteAsync(h), true),
         };
         // The tick page has a structure value (the bar width) and data in the same subtree.
         for (var t = 0; t < 205; t += 17)
@@ -63,6 +65,16 @@ public sealed class TemplateEqualityTests : IDisposable
 
         Assert.Equal(expected, recording);
         Assert.Equal(expected, cached);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EscapesAndEncodesTextInHoles(bool templates)
+    {
+        HyperConfig.CompiledTemplates = templates;
+        var html = await Render(h => new StatusPage(8).ExecuteAsync(h), datastar: false);
+        Assert.Contains("Owner: &lt;Zoë &amp; \"Bo\" 7&gt; 😀", html);
     }
 
     [Fact]
