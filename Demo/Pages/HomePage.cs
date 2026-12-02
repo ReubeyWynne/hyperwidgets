@@ -1,6 +1,6 @@
 namespace Demo.Pages;
 
-public sealed record HomePage(int Count) : Page
+public sealed partial record HomePage(int Count) : Page
 {
     public override string Title => "Home";
 
@@ -16,7 +16,7 @@ public sealed record HomePage(int Count) : Page
 }
 
 /// <summary>A keyed partial. Endpoints patch it by sending <c>Patch.Keys(page, "counter")</c>.</summary>
-public sealed record CounterCard(int Count) : Component
+public sealed partial record CounterCard(int Count) : Component
 {
     public override string? Key => "counter";
 
@@ -29,7 +29,7 @@ public sealed record CounterCard(int Count) : Component
 }
 
 /// <summary>Stack and Positioned: a badge that overlaps the corner of a tile.</summary>
-public sealed record BadgeDemo : Component
+public sealed partial record BadgeDemo : Component
 {
     protected override Widget Build(BuildContext context) =>
         Stack(children: [

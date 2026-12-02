@@ -1,4 +1,7 @@
 <Solution>
+  <Project Path="Benchmarks/Benchmarks.csproj" />
   <Project Path="Demo/Demo.csproj" />
+  <Project Path="Hyper.Generators/Hyper.Generators.csproj" />
   <Project Path="Hyper/Hyper.csproj" />
+  <Project Path="Hyper.Tests/Hyper.Tests.csproj" />
 </Solution>

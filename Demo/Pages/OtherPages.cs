@@ -1,6 +1,6 @@
 namespace Demo.Pages;
 
-public sealed record ProfilePage : Page
+public sealed partial record ProfilePage : Page
 {
     public static readonly Signal<string> DisplayName = new("displayName");
 
@@ -18,7 +18,7 @@ public sealed record ProfilePage : Page
         ]);
 }
 
-public sealed record AboutPage : Page
+public sealed partial record AboutPage : Page
 {
     public override string Title => "About";
 
@@ -34,7 +34,7 @@ public sealed record AboutPage : Page
 /// A deliberate layout error. The page sits inside a Scroll, so its Column has an unbounded height,
 /// and an Expanded child has no remaining space to fill. Flutter rejects the same tree.
 /// </summary>
-public sealed record BrokenPage : Page
+public sealed partial record BrokenPage : Page
 {
     public override string Title => "Broken";
 

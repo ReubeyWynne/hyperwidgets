@@ -1,6 +1,6 @@
 namespace Demo.Pages;
 
-public sealed record TodosPage(IReadOnlyList<Todo> Todos) : Page
+public sealed partial record TodosPage(IReadOnlyList<Todo> Todos) : Page
 {
     // Typed signals. The page binds them in the browser, and the endpoints read them from the request.
     public static readonly Signal<string> NewTitle = new("newTitle");
@@ -28,7 +28,7 @@ public sealed record TodosPage(IReadOnlyList<Todo> Todos) : Page
         ]);
 }
 
-public sealed record TodoSummary(IReadOnlyList<Todo> Todos) : Component
+public sealed partial record TodoSummary(IReadOnlyList<Todo> Todos) : Component
 {
     public override string? Key => "todo-summary";
 
@@ -39,7 +39,7 @@ public sealed record TodoSummary(IReadOnlyList<Todo> Todos) : Component
     }
 }
 
-public sealed record TodoList(IReadOnlyList<Todo> Todos) : Component
+public sealed partial record TodoList(IReadOnlyList<Todo> Todos) : Component
 {
     public override string? Key => "todo-list";
 
@@ -52,7 +52,7 @@ public sealed record TodoList(IReadOnlyList<Todo> Todos) : Component
 }
 
 /// <summary>One row. The key comes from the data, so an endpoint can patch a single item.</summary>
-public sealed record TodoItem(Todo Todo) : Component
+public sealed partial record TodoItem(Todo Todo) : Component
 {
     public override string? Key => $"todo-{Todo.Id}";
 

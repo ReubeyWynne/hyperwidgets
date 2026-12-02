@@ -1,0 +1,104 @@
+import { chromium } from 'playwright-core';
+
+const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+const errors = [];
+page.on('pageerror', e => errors.push(String(e)));
+// Chrome requests /favicon.ico, which the demo doesn't serve, so that 404 isn't an error of the page.
+page.on('console', m => { if (m.type() === 'error' && !page.url().endsWith('/broken') && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(m.text() + ' @ ' + (m.location().url || '')); });
+const results = [];
+const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
+const box = async sel => page.locator(sel).first().boundingBox();
+
+await page.goto(base + '/');
+await page.waitForTimeout(500);
+
+// Layout: the shell fills the viewport, the nav spans the width, the scroll area takes the rest.
+const nav = await box('#nav');
+const scroll = await box('#app > div > div:nth-child(2)');
+check('nav spans width', nav.width === 1000, JSON.stringify(nav));
+check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 700) < 1 && Math.abs(scroll.y - nav.height) < 1, JSON.stringify(scroll));
+
+// Stack + Positioned: badge overlaps the tile's top-right corner by 8px.
+const tile = await page.locator('text=Inbox').locator('xpath=../..').boundingBox();
+const badge = await page.locator('span.t', { hasText: /^3$/ }).locator('xpath=..').boundingBox();
+check('badge right edge', Math.abs((badge.x + badge.width) - (tile.x + tile.width + 8)) < 1, `${badge.x + badge.width} vs ${tile.x + tile.width + 8}`);
+check('badge top edge', Math.abs(badge.y - (tile.y - 8)) < 1, `${badge.y} vs ${tile.y - 8}`);
+check('tile size', tile.width === 180 && tile.height === 96, JSON.stringify(tile));
+
+// Counter: server state patched by key.
+await page.click('button:has-text("+")');
+await page.click('button:has-text("+")');
+await page.waitForTimeout(400);
+const count = await page.locator('#counter span.t').nth(1).innerText();
+check('counter patched', count === '2', count);
+await page.screenshot({ path: '/tmp/pwtest/home.png' });
+
+// Navigation: link click morphs the page and pushes the URL.
+await page.click('#nav a[href="/todos"]');
+await page.waitForTimeout(500);
+check('url pushed', page.url() === base + '/todos', page.url());
+check('title updated', (await page.title()) === 'Todos', await page.title());
+const activeColor = await page.locator('#nav a[href="/todos"] span').evaluate(e => getComputedStyle(e).color);
+check('nav link active', activeColor === 'rgb(255, 255, 255)', activeColor);
+
+// Expanded TextField fills the row next to the button.
+const field = await box('input.field');
+const addBtn = await box('button:has-text("Add")');
+check('textfield fills row', Math.abs(field.x + field.width + 8 - addBtn.x) < 1 && field.width > 700, JSON.stringify(field));
+
+// Add a todo with Enter: list patched, input cleared via patched signal.
+const before = await page.locator('#todo-list > div').count();
+await page.fill('input.field', 'Write README');
+await page.press('input.field', 'Enter');
+await page.waitForTimeout(500);
+const after = await page.locator('#todo-list > div').count();
+check('todo added', after === before + 1, `${before} -> ${after}`);
+check('input cleared', (await page.inputValue('input.field')) === '');
+
+// Toggle the new todo: it becomes done and is hidden because showDone is false.
+const newest = page.locator('#todo-list > div').last();
+const id = await newest.getAttribute('id');
+await newest.locator('button:has-text("Done")').click();
+await page.waitForTimeout(500);
+check('done item hidden', !(await page.locator('#' + id).isVisible()));
+await page.check('input[type=checkbox]');
+await page.waitForTimeout(200);
+check('show completed reveals it', await page.locator('#' + id).isVisible());
+check('summary patched', (await page.locator('#todo-summary').innerText()).includes('done'), await page.locator('#todo-summary').innerText());
+await page.screenshot({ path: '/tmp/pwtest/todos.png' });
+
+// Delete it.
+await page.locator('#' + id + ' button:has-text("Delete")').click();
+await page.waitForTimeout(500);
+check('todo deleted', (await page.locator('#' + id).count()) === 0);
+
+// Nested layouts: settings sidebar inside the shell.
+await page.click('#nav a[href="/settings/profile"]');
+await page.waitForTimeout(500);
+const sidebar = await page.locator('text=Settings').nth(1).locator('xpath=../..').boundingBox();
+check('sidebar width 180', sidebar.width === 180, JSON.stringify(sidebar));
+await page.fill('input.field', 'Ada');
+await page.waitForTimeout(200);
+check('bound text updates', (await page.locator('text=Hello, Ada').count()) === 1);
+await page.click('a[href="/settings/about"]');
+await page.waitForTimeout(500);
+check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');
+const settingsActive = await page.locator('#nav a[href="/settings/profile"] span').evaluate(e => getComputedStyle(e).color);
+check('settings nav active', settingsActive === 'rgb(255, 255, 255)', settingsActive);
+await page.screenshot({ path: '/tmp/pwtest/about.png' });
+
+// Back button.
+await page.goBack();
+await page.waitForTimeout(800);
+check('back works', page.url() === base + '/settings/profile', page.url());
+
+// Broken page shows the layout error.
+await page.goto(base + '/broken');
+check('layout error shown', (await page.locator('.layout-error').innerText()).includes('Expanded is inside a Column'));
+await page.screenshot({ path: '/tmp/pwtest/broken.png' });
+
+check('no console errors', errors.length === 0, errors.join(' | '));
+console.log(results.join('\n'));
+await browser.close();

@@ -60,7 +60,7 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
 /// <summary>Makes its child fill the remaining space along the main axis of a Row or Column.</summary>
 public sealed record Expanded(Widget Child, int Flex = 1) : Widget
 {
-    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.Expands(ctx);
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     protected internal override void RenderCore(RenderContext ctx)
     {

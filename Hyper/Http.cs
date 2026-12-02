@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -10,6 +12,15 @@ public static class HyperConfig
     /// <summary>The URL of the Datastar script that every page loads.</summary>
     public static string DatastarUrl { get; set; } =
         "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
+
+    /// <summary>Renders generated components from cached templates. Turn off to compare against normal rendering.</summary>
+    public static bool CompiledTemplates { get; set; } = true;
+
+    /// <summary>
+    /// Renders every templated component both ways and throws if the output differs. This doubles the cost of rendering,
+    /// so use it in development and tests only.
+    /// </summary>
+    public static bool VerifyTemplates { get; set; }
 }
 
 /// <summary>Wraps a page body in a layout. The page is passed too, so a layout can show its title.</summary>
@@ -68,31 +79,61 @@ public sealed class Patch : IResult
     public async Task ExecuteAsync(HttpContext http)
     {
         // Render everything before the response starts, so that a layout error can still become a 500.
-        var tree = PageRenderer.Compose(page, http);
-        List<string> fragments;
-        if (keys is null)
-        {
-            fragments = [PageRenderer.Render(tree, http).Out.ToString()];
-        }
-        else
-        {
-            var captured = PageRenderer.Render(tree, http, keys.ToHashSet()).Captured;
-            fragments = [];
-            foreach (var key in keys)
-            {
-                if (!captured.TryGetValue(key, out var html))
-                    throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
-                fragments.Add(html);
-            }
-        }
+        StringBuilder? app = null;
+        List<string> fragments = [];
+        if (keys is null) app = PageRenderer.Render(PageRenderer.Compose(page, http), http).Out;
+        else fragments = PageRenderer.Fragments(page, http, keys);
 
         var sse = SseWriter.Start(http);
+        if (app is not null) await sse.PatchElements(app);
         foreach (var html in fragments)
             await sse.PatchElements(html);
         if (signals.Count > 0)
             await sse.PatchSignals(JsonSerializer.Serialize(signals));
         foreach (var js in scripts)
             await sse.Script(js);
+    }
+
+    /// <summary>
+    /// Keeps the response open and lets the handler send patches over time, for example while a job runs.
+    /// The stream ends when the handler returns or the browser disconnects.
+    /// </summary>
+    public static IResult Stream(Func<PatchStream, CancellationToken, Task> run) => new StreamResult(run);
+
+    private sealed class StreamResult(Func<PatchStream, CancellationToken, Task> run) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext http)
+        {
+            var stream = new PatchStream(http, SseWriter.Start(http));
+            try
+            {
+                await run(stream, http.RequestAborted);
+            }
+            catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+            {
+                // The browser went away. The work that the stream was watching carries on.
+            }
+        }
+    }
+}
+
+/// <summary>An open SSE response that a handler writes patches to.</summary>
+public sealed class PatchStream
+{
+    private readonly HttpContext http;
+    private readonly SseWriter sse;
+
+    internal PatchStream(HttpContext http, SseWriter sse)
+    {
+        this.http = http;
+        this.sse = sse;
+    }
+
+    /// <summary>Re-renders the page inside its layouts and sends the elements with these keys.</summary>
+    public async Task Keys(Page page, params string[] keys)
+    {
+        foreach (var html in PageRenderer.Fragments(page, http, keys))
+            await sse.PatchElements(html);
     }
 }
 
@@ -111,31 +152,55 @@ internal static class PageRenderer
         return tree;
     }
 
+    /// <summary>The HTML of the whole app, or of only the elements with the given keys.</summary>
+    public static List<string> Fragments(Page page, HttpContext http, string[]? keys)
+    {
+        var tree = Compose(page, http);
+        if (keys is null) return [Render(tree, http).Out.ToString()];
+
+        var captured = Render(tree, http, keys.ToHashSet()).Captured;
+        var fragments = new List<string>();
+        foreach (var key in keys)
+        {
+            if (!captured.TryGetValue(key, out var html))
+                throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
+            fragments.Add(html);
+        }
+        return fragments;
+    }
+
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
     public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null)
     {
         var shared = new RenderShared(capture);
         var ctx = new RenderContext { Shared = shared, Build = new BuildContext(http) };
-        var root = ctx.Element("div", "app", (false, false));
-        root.Open();
-        tree.Render(ctx.Child(LayoutContext.Viewport));
-        root.Close();
+        try
+        {
+            var root = ctx.Element("div", "app", (false, false));
+            root.Open();
+            tree.Render(ctx.Child(LayoutContext.Viewport));
+            root.Close();
+        }
+        finally
+        {
+            shared.ReleaseCaches();
+        }
         return shared;
     }
 
     public static async Task WritePageAsync(Page page, HttpContext http)
     {
         bool datastar = IsDatastarRequest(http);
-        string app;
+        StringBuilder app;
         try
         {
-            app = Render(Compose(page, http), http).Out.ToString();
+            app = Render(Compose(page, http), http).Out;
         }
         catch (LayoutException e)
         {
             // Like Flutter's red error screen: show the rule that broke and where.
             if (!datastar) http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            app = $"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""";
+            app = new StringBuilder($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
         }
 
         if (datastar)
@@ -150,21 +215,71 @@ internal static class PageRenderer
             return;
         }
 
+        // The page streams to the response chunk by chunk. A large page never becomes one large string,
+        // which would land on the large object heap and force full garbage collections.
         http.Response.ContentType = "text/html; charset=utf-8";
-        await http.Response.WriteAsync($$"""
-            <!doctype html>
-            <html lang="en">
-            <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{{Html.Text(page.Title)}}</title>
-            <style>{{Css.Reset}}</style>
-            <script type="module" src="{{Html.Attr(HyperConfig.DatastarUrl)}}"></script>
-            <script>addEventListener('popstate', () => location.reload())</script>
-            </head>
-            <body>{{app}}</body>
-            </html>
-            """);
+        var w = new Utf8Writer(http.Response.BodyWriter);
+        var head = DocumentHead.Current;
+        w.WriteBytes(head.BeforeTitle);
+        w.Write(Html.Text(page.Title));
+        w.WriteBytes(head.AfterTitle);
+        foreach (var chunk in app.GetChunks())
+            w.Write(chunk.Span);
+        w.Write("</body>\n</html>\n");
+        await w.FlushAsync();
+    }
+}
+
+/// <summary>
+/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/> changes,
+/// so it is encoded once instead of on every request. Only the title varies between pages.
+/// </summary>
+internal sealed record DocumentHead(string DatastarUrl, byte[] BeforeTitle, byte[] AfterTitle)
+{
+    private static DocumentHead? current;
+
+    public static DocumentHead Current
+    {
+        get
+        {
+            var url = HyperConfig.DatastarUrl;
+            if (current is { } c && c.DatastarUrl == url) return c;
+            var before = """
+                <!doctype html>
+                <html lang="en">
+                <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>
+                """;
+            var after = $$"""
+                </title>
+                <style>{{Css.Reset}}</style>
+                <script type="module" src="{{Html.Attr(url)}}"></script>
+                <script>addEventListener('popstate', () => location.reload())</script>
+                </head>
+                <body>
+                """;
+            return current = new DocumentHead(url, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after));
+        }
+    }
+}
+
+/// <summary>Encodes text straight into the response's pipe, so that no intermediate strings are needed.</summary>
+internal sealed class Utf8Writer(PipeWriter writer)
+{
+    private readonly Encoder encoder = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetEncoder();
+
+    public void Write(ReadOnlySpan<char> text) => encoder.Convert(text, writer, flush: false, out _, out _);
+
+    public void Write(string text) => Write(text.AsSpan());
+
+    public void WriteBytes(ReadOnlySpan<byte> bytes) => writer.Write(bytes);
+
+    public async Task FlushAsync()
+    {
+        encoder.Convert(ReadOnlySpan<char>.Empty, writer, flush: true, out _, out _);
+        await writer.FlushAsync();
     }
 }
 
@@ -180,24 +295,54 @@ internal sealed class SseWriter(HttpResponse response)
 
     public Task PatchElements(string html, string? selector = null, string? mode = null)
     {
-        var sb = new StringBuilder("event: datastar-patch-elements\n");
-        if (selector is not null) sb.Append("data: selector ").Append(selector).Append('\n');
-        if (mode is not null) sb.Append("data: mode ").Append(mode).Append('\n');
-        foreach (var line in html.Split('\n'))
-            sb.Append("data: elements ").Append(line.TrimEnd('\r')).Append('\n');
-        return Send(sb.Append('\n'));
+        var w = new Utf8Writer(response.BodyWriter);
+        WriteElements(w, html.AsSpan(), selector, mode, last: true);
+        return w.FlushAsync();
     }
 
-    public Task PatchSignals(string json) =>
-        Send(new StringBuilder("event: datastar-patch-signals\ndata: signals ").Append(json).Append("\n\n"));
+    public Task PatchElements(StringBuilder html, string? selector = null, string? mode = null)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        WriteElements(w, [], selector, mode, last: false);
+        foreach (var chunk in html.GetChunks())
+            WriteLines(w, chunk.Span);
+        w.Write("\n\n");
+        return w.FlushAsync();
+    }
+
+    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, bool last)
+    {
+        w.Write("event: datastar-patch-elements\n");
+        if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
+        if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        w.Write("data: elements ");
+        WriteLines(w, html);
+        if (last) w.Write("\n\n");
+    }
+
+    /// <summary>Writes HTML that may contain line breaks. Each new line needs its own "data: elements " prefix.</summary>
+    private static void WriteLines(Utf8Writer w, ReadOnlySpan<char> html)
+    {
+        int i;
+        while ((i = html.IndexOf('\n')) >= 0)
+        {
+            w.Write(html[..i].TrimEnd('\r'));
+            w.Write("\ndata: elements ");
+            html = html[(i + 1)..];
+        }
+        w.Write(html);
+    }
+
+    public Task PatchSignals(string json)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        w.Write("event: datastar-patch-signals\ndata: signals ");
+        w.Write(json);
+        w.Write("\n\n");
+        return w.FlushAsync();
+    }
 
     /// <summary>Runs a script by appending it to the body. The script removes itself after it runs.</summary>
     public Task Script(string js) =>
         PatchElements($"<script data-effect=\"el.remove()\">{js}</script>", selector: "body", mode: "append");
-
-    private async Task Send(StringBuilder sb)
-    {
-        await response.WriteAsync(sb.ToString());
-        await response.Body.FlushAsync();
-    }
 }

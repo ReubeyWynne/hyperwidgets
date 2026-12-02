@@ -71,7 +71,10 @@ public readonly record struct EdgeInsets(double Left, double Top, double Right, 
     public static EdgeInsets Only(double left = 0, double top = 0, double right = 0, double bottom = 0) =>
         new(left, top, right, bottom);
 
-    internal string Css => $"{Hyper.Css.Px(Top)} {Hyper.Css.Px(Right)} {Hyper.Css.Px(Bottom)} {Hyper.Css.Px(Left)}";
+    internal string Css =>
+        Top == Right && Right == Bottom && Bottom == Left ? Hyper.Css.Px(Top)
+        : Top == Bottom && Left == Right ? $"{Hyper.Css.Px(Top)} {Hyper.Css.Px(Right)}"
+        : $"{Hyper.Css.Px(Top)} {Hyper.Css.Px(Right)} {Hyper.Css.Px(Bottom)} {Hyper.Css.Px(Left)}";
 }
 
 /// <summary>A position inside a box, where -1 is the start, 0 is the centre and 1 is the end.</summary>
@@ -107,7 +110,12 @@ public sealed record TextStyle(
 /// <summary>CSS helpers and the reset stylesheet that every widget element depends on.</summary>
 public static class Css
 {
-    public static string Px(double value) => value.ToString(CultureInfo.InvariantCulture) + "px";
+    private static readonly string[] PxCache = Enumerable.Range(0, 1025).Select(i => i + "px").ToArray();
+
+    public static string Px(double value) =>
+        value >= 0 && value <= 1024 && value == Math.Floor(value)
+            ? PxCache[(int)value]
+            : value.ToString(CultureInfo.InvariantCulture) + "px";
 
     internal static string Justify(MainAxisAlignment a) => a switch
     {

@@ -4,7 +4,7 @@ namespace Demo.Layouts;
 /// The site shell. A layout is an ordinary component that takes the page body as a slot,
 /// in the same way that Flutter's Scaffold takes a body.
 /// </summary>
-public sealed record AppShell(Widget Body) : Component
+public sealed partial record AppShell(Widget Body) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -14,7 +14,7 @@ public sealed record AppShell(Widget Body) : Component
         ]);
 }
 
-public sealed record NavBar : Component
+public sealed partial record NavBar : Component
 {
     public override string? Key => "nav";
 
@@ -27,13 +27,14 @@ public sealed record NavBar : Component
                 Spacer(),
                 new NavLink("Home", "/", OnDark: true),
                 new NavLink("Todos", "/todos", OnDark: true),
+                new NavLink("Import", "/import", OnDark: true),
                 new NavLink("Settings", "/settings/profile", OnDark: true, ActivePrefix: "/settings"),
                 new NavLink("Broken", "/broken", OnDark: true),
             ]));
 }
 
 /// <summary>A link that highlights itself when the current page matches. It reads the page path from BuildContext.</summary>
-public sealed record NavLink(string Label, string Href, bool OnDark = false, string? ActivePrefix = null) : Component
+public sealed partial record NavLink(string Label, string Href, bool OnDark = false, string? ActivePrefix = null) : Component
 {
     protected override Widget Build(BuildContext context)
     {
@@ -54,7 +55,7 @@ public sealed record NavLink(string Label, string Href, bool OnDark = false, str
 /// A nested layout. Pages in the /settings group render inside this sidebar, and the sidebar
 /// renders inside AppShell, because the route groups nest.
 /// </summary>
-public sealed record SettingsLayout(Widget Body) : Component
+public sealed partial record SettingsLayout(Widget Body) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Row(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 32, children: [
