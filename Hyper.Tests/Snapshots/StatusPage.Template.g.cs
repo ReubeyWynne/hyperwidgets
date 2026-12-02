@@ -8,7 +8,7 @@ partial record StatusPage : global::Hyper.ITemplated
 {
     void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
     {
-        __v.List(0, Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : $"Owner {i}")));
+        __v.List(0, Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : i % 7 == 0 ? $"<Zoë & \"Bo\" {i}> 😀" : $"Owner {i}")));
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>

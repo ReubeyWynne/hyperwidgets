@@ -67,6 +67,16 @@ public sealed class TemplateEqualityTests : IDisposable
         Assert.Equal(expected, cached);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EscapesAndEncodesTextInHoles(bool templates)
+    {
+        HyperConfig.CompiledTemplates = templates;
+        var html = await Render(h => new StatusPage(8).ExecuteAsync(h), datastar: false);
+        Assert.Contains("Owner: &lt;Zoë &amp; \"Bo\" 7&gt; 😀", html);
+    }
+
     [Fact]
     public async Task CompiledComponentsUseTemplates()
     {

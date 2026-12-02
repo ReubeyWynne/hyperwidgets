@@ -213,7 +213,7 @@ internal sealed class Mapping
         return ascii is null ? Identity : new Mapping(ascii);
     }
 
-    public void Append(StringBuilder o, string value)
+    public void Append(HtmlBuffer o, string value)
     {
         if (mapped is null)
         {
@@ -238,7 +238,8 @@ internal sealed class Mapping
 
 internal enum SegmentKind : byte { Literal, String, Widget }
 
-internal sealed record Segment(SegmentKind Kind, string? Text, int Index, Mapping? Map, RecordedHole? Hole);
+/// <summary>One part of a template. A literal holds its text as UTF-8 bytes, encoded once when the template is recorded.</summary>
+internal sealed record Segment(SegmentKind Kind, byte[]? Utf8, int Index, Mapping? Map, RecordedHole? Hole);
 
 internal sealed class Template(Segment[] segments, HashSet<string> staticIds, int[] idHoles)
 {
@@ -422,7 +423,7 @@ internal static class TemplateEngine
             switch (segment.Kind)
             {
                 case SegmentKind.Literal:
-                    o.Append(segment.Text);
+                    o.AppendUtf8(segment.Utf8);
                     break;
                 case SegmentKind.String:
                     var text = segment.Index == Markers.RootIdIndex ? rootId! : (string)values.Holes[segment.Index]!;
@@ -440,7 +441,7 @@ internal static class TemplateEngine
         }
 
         if (rootId is not null && ctx.Shared.Capture?.Contains(rootId) == true)
-            ctx.Shared.Captured[rootId] = o.ToString(start, o.Length - start);
+            ctx.Shared.Captured[rootId] = o.ToArray(start, o.Length - start);
 
         if (before is not null)
             Verify(component, ctx, before, o.ToString(start, o.Length - start));
@@ -454,15 +455,18 @@ internal static class TemplateEngine
             var marked = templated.BuildMarked(ctx.Build, new TemplateMarkers(values, holeExpands));
             var shared = new RenderShared { Recording = new Recording() };
             var root = hasRootId ? ctx.Root with { Id = Markers.ForString(Markers.RootIdIndex) } : ctx.Root;
+            string output;
             try
             {
                 marked.Render(ctx with { Shared = shared, Root = root });
+                output = shared.Out.ToString();
             }
             finally
             {
                 shared.ReleaseCaches();
+                shared.Out.Dispose();
             }
-            return Parse(shared.Out.ToString(), shared.Recording, values, hasRootId);
+            return Parse(output, shared.Recording, values, hasRootId);
         }
         catch (TemplateNotSupportedException)
         {
@@ -481,7 +485,7 @@ internal static class TemplateEngine
         void Flush()
         {
             if (literal.Length == 0) return;
-            segments.Add(new Segment(SegmentKind.Literal, literal.ToString(), 0, null, null));
+            segments.Add(new Segment(SegmentKind.Literal, Encoding.UTF8.GetBytes(literal.ToString()), 0, null, null));
             literal.Clear();
         }
 
@@ -559,12 +563,13 @@ internal static class TemplateEngine
         try
         {
             component.RenderWithoutTemplate(ctx with { Shared = shared });
+            return shared.Out.ToString();
         }
         finally
         {
             shared.ReleaseCaches();
+            shared.Out.Dispose();
         }
-        return shared.Out.ToString();
     }
 
     private static void Verify(Component component, RenderContext ctx, string before, string actual)

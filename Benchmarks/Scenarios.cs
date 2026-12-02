@@ -125,7 +125,7 @@ public sealed partial record StatusPage(int Count) : Page
 
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-            .. Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : $"Owner {i}")),
+            .. Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : i % 7 == 0 ? $"<Zoë & \"Bo\" {i}> 😀" : $"Owner {i}")),
         ]);
 }
 

@@ -20,6 +20,7 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
 | `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types and the CSS reset |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS |
+| `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
 | `Hyper/Nodes/*.cs` | The built-in widgets, as records |
 | `Hyper/Widgets.cs` | Factory methods for `using static Hyper.Widgets` |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
@@ -61,7 +62,7 @@ The generator sorts each part of the `Build` expression into one of three kinds:
 | Hole | Text that depends on the data, child components, collection spreads | Filled in on every render |
 | Structure value | `subtle: Todo.Done`, the condition of a `? :` between widgets | Selects a template, so each combination gets its own |
 
-On first use, the runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component writes the stored text and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
+On first use, the runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component copies the stored text, which is already encoded as UTF-8, and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
 
 A block body compiles like a single expression. The generator turns `if (c) return a; return b;` into `c ? a : b`, so the condition is a structure value. A local whose type is a widget, such as `var card = Card(...)`, becomes part of the marked tree. Any other local is data: the generated code evaluates it on every render, and the expressions after it can use it. Local variables must come before the first `if` statement, because a local inside a branch would only be evaluated when that branch runs.
 
