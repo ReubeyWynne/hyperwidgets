@@ -5,7 +5,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error' && !page.url().endsWith('/broken')) errors.push(m.text() + ' @ ' + (m.location().url || '')); });
+// Chrome requests /favicon.ico, which the demo doesn't serve, so that 404 isn't an error of the page.
+page.on('console', m => { if (m.type() === 'error' && !page.url().endsWith('/broken') && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(m.text() + ' @ ' + (m.location().url || '')); });
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
 const box = async sel => page.locator(sel).first().boundingBox();

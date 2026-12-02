@@ -11,7 +11,8 @@ Read `README.md` first. It explains the layout model, the design rules and compi
 | `Hyper` | The library: widgets, layout constraints, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.Generators` | The source generator that compiles partial components into templates |
 | `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, and a page with a layout error |
-| `Benchmarks` | Render micro-benchmarks, an output equality check, and a server for load tests |
+| `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
+| `Hyper.Tests` | xUnit tests: template output equality and snapshots of the generated template code |
 | `tests/browser` | Playwright scripts that drive the demo in Chrome |
 
 ## Decisions already made
@@ -37,19 +38,15 @@ Rules for measuring:
 - Compare numbers only within one run. Absolute numbers on the VM changed by about 30% between sessions.
 - Profile with `perf` and `DOTNET_PerfMapEnabled=1`. Add `DOTNET_EnableWriteXorExecute=0` so that perf can name JIT-compiled methods.
 
-## Next steps (the reason for this handover)
+## Next steps
 
-This branch was built in a cloud VM with the .NET 10 SDK and no NuGet. On a machine with the .NET 11 SDK and NuGet:
+Every project targets `net11.0` and C# 15 through `Directory.Build.props`, and `global.json` pins the .NET 11 SDK. The generator uses the `Microsoft.CodeAnalysis.CSharp` package, and the benchmarks use BenchmarkDotNet. BenchmarkDotNet 0.15 can't recognise .NET 11, so the project uses `0.16.0-preview.2` until a stable 0.16 ships.
 
-1. Move every project to `net11.0` and C# 15.
-2. In `Hyper.Generators`, replace the `Reference` items that point into the SDK's `Roslyn/bincore` folder with the `Microsoft.CodeAnalysis.CSharp` package (`PrivateAssets="all"`).
-3. Replace the Stopwatch harness in `Benchmarks/Program.cs` (`render` and `phases` modes) with BenchmarkDotNet.
-4. Add a test project:
-   - snapshot tests of the generated template code;
-   - the equality checks from `Benchmarks check` (templated output must be byte-identical to normal rendering);
-   - layout tests that compare element bounding boxes against Flutter's layout rules.
-5. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
-6. Build the action generator described under "Decisions already made".
+Open work:
+
+1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
+2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
+3. Build the action generator described under "Decisions already made".
 
 Known gaps:
 
@@ -62,8 +59,11 @@ Known gaps:
 
 ```sh
 dotnet build HyperWidgets.slnx
+dotnet test                                                          # templated output must equal normal output; generated code must match the snapshots
+UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites Hyper.Tests/Snapshots after an intended generator change
 cd Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verification compares templates with normal rendering
-cd Benchmarks && dotnet run -c Release -- check                      # templated output must equal normal output
+cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
+cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome
 ```
 

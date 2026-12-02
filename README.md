@@ -2,7 +2,7 @@
 
 hyperwidgets is a toy project that renders Flutter-style widget trees in C# to HTML and uses Datastar for interaction. It does not use Blazor or the official Datastar SDK.
 
-Run the demo with .NET 10:
+Run the demo with .NET 11:
 
 ```sh
 cd Demo
@@ -13,7 +13,7 @@ The page loads Datastar 1.0.2 from jsDelivr. To serve a local copy instead, put 
 
 ## Layout
 
-The `Hyper` project contains the library, `Hyper.Generators` contains the template compiler, `Demo` contains an app that uses them, and `Benchmarks` measures them.
+The `Hyper` project contains the library, `Hyper.Generators` contains the template compiler, `Demo` contains an app that uses them, `Benchmarks` measures them, and `Hyper.Tests` tests them.
 
 | File | Contents |
 |---|---|
@@ -72,6 +72,6 @@ These rules keep the output identical to normal rendering:
 
 Components that aren't compiled report an info diagnostic, `HW0001`, with the reason. Set `HyperConfig.VerifyTemplates = true` in development to render every templated component both ways and throw if the outputs differ. The demo turns it on in the Development environment. `HyperConfig.CompiledTemplates = false` turns templates off.
 
-The generator targets modern .NET only. It references the compiler assemblies from the .NET SDK, because this project was built without NuGet access.
+The generator targets modern .NET only, so it runs in `dotnet build` but not in compilers that run on .NET Framework. `Hyper.Tests` checks the generated code against stored snapshots and checks that templated output is byte-identical to normal rendering.
 
-On one core of a 2-core VM, templates took the benchmark's todo page from about 16,000 to about 38,000 to 41,000 requests per second. Sending the same bytes without rendering reached 54,000 to 66,000.
+Templates make the benchmark's todo page (`SmallPage` with 10 items) render about 2.7 times as fast as normal rendering, and they cut its allocations from 58 KB to 21 KB. Run `dotnet run -c Release -- --filter '*PageBenchmarks*'` in `Benchmarks` to measure them on your machine.

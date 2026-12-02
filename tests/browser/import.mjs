@@ -5,7 +5,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
+// Chrome requests /favicon.ico, which the demo doesn't serve. The console message names the URL only in its location.
+page.on('console', m => { if (m.type() === 'error' && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(m.text()); });
 const progressRequests = [];
 page.on('request', r => { if (r.url().includes('/progress')) progressRequests.push(r.url()); });
 const results = [];
