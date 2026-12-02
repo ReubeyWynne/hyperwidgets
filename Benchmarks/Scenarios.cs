@@ -1,0 +1,116 @@
+namespace Benchmarks;
+
+/// <summary>The widget trees that every benchmark renders. Components are partial, so the generator compiles them.</summary>
+public static class Scenarios
+{
+    public static readonly LayoutBuilder Layout = (body, _) => new AppShell(body);
+}
+
+/// <summary>A site shell like the demo's: a nav bar and a scrolling body.</summary>
+public sealed partial record AppShell(Widget Body) : Component
+{
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Container(
+                key: "nav",
+                color: "#1e1b4b",
+                padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
+                child: Row(spacing: 20, children: [
+                    Text("hyperwidgets", style: new TextStyle(Size: 18, Weight: 700, Color: "#fff")),
+                    Spacer(),
+                    Link("/", Text("Home")),
+                    Link("/todos", Text("Todos")),
+                    Link("/settings", Text("Settings")),
+                ])),
+            Expanded(Scroll(Padding(EdgeInsets.All(24), Body))),
+        ]);
+}
+
+/// <summary>A todo page with a form and a handful of items: the typical size of an interactive page.</summary>
+public sealed partial record SmallPage(int Items = 10) : Page
+{
+    public override string Title => "Small";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+            Text("Todos", style: TextStyle.Headline),
+            Row(spacing: 8, children: [
+                Expanded(TextField(new Signal<string>("newTitle"), placeholder: "What needs doing?", onSubmit: Post("/todos"))),
+                Button("Add", onPressed: Post("/todos")),
+            ]),
+            Column(key: "list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+                .. Enumerable.Range(1, Items).Select(i => new TodoRow(i)),
+            ]),
+        ]);
+}
+
+public sealed partial record TodoRow(int Number) : Component
+{
+    public override string? Key => $"todo-{Number}";
+
+    protected override Widget Build(BuildContext context) =>
+        Container(
+            padding: EdgeInsets.All(16), color: "#fff", radius: 12, border: "1px solid #e2e8f0",
+            child: Row(spacing: 12, children: [
+                Button("Done", onPressed: Post($"/todos/{Number}/toggle")),
+                Expanded(Text($"Todo item number {Number}")),
+                Button("Delete", onPressed: Post($"/todos/{Number}/delete"), subtle: true),
+            ]));
+}
+
+/// <summary>A data table: four cells and an action button per row.</summary>
+public sealed partial record TablePage(int Rows) : Page
+{
+    public override string Title => "Table";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
+            .. Enumerable.Range(1, Rows).Select(i => new TableRow(i)),
+        ]);
+}
+
+public sealed partial record TableRow(int Number) : Component
+{
+    public override string? Key => $"row-{Number}";
+
+    protected override Widget Build(BuildContext context) =>
+        Row(spacing: 8, children: [
+            SizedBox(width: 60, child: Text($"{Number}")),
+            Expanded(Text($"Customer {Number}")),
+            Expanded(Text($"customer{Number}@example.com", style: TextStyle.Muted)),
+            SizedBox(width: 90, child: Text(Number % 3 == 0 ? "Overdue" : "Paid")),
+            Button("Edit", onPressed: Post($"/rows/{Number}/edit"), subtle: true),
+        ]);
+}
+
+/// <summary>A chain of nested boxes, to show how cost grows with depth. Its Build is a loop, so it isn't compiled.</summary>
+public sealed record DeepPage(int Depth) : Page
+{
+    public override string Title => "Deep";
+
+    protected override Widget Build(BuildContext context)
+    {
+        Widget w = Text("Bottom");
+        for (var i = 0; i < Depth; i++)
+            w = Padding(EdgeInsets.All(1), w);
+        return w;
+    }
+}
+
+/// <summary>A small page whose panel changes on every tick of a stream.</summary>
+public sealed partial record TickPage(int Tick) : Page
+{
+    public override string Title => "Tick";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
+            Text("Progress", style: TextStyle.Headline),
+            Container(key: "panel", padding: EdgeInsets.All(16), color: "#fff", radius: 12, child:
+                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                    Container(width: 300, height: 10, color: "#e2e8f0", radius: 5, child:
+                        Row(children: [Container(width: 3 * (Tick % 101), height: 10, color: "#4f46e5", radius: 5)])),
+                    Text($"Importing… {Tick % 101}%"),
+                    Button("Cancel", onPressed: Post("/cancel"), subtle: true),
+                ])),
+        ]);
+}

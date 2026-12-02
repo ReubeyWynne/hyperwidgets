@@ -1,0 +1,11 @@
+{
+  "name": "hyperwidgets-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node layout-and-actions.mjs && node import.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1"
+  }
+}

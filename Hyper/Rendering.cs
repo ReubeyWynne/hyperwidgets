@@ -14,8 +14,13 @@ public sealed record RenderContext
     public LayoutContext Layout { get; init; } = LayoutContext.Viewport;
     internal RootAttrs Root { get; init; } = RootAttrs.Empty;
 
-    /// <summary>The chain of widget names from the root, for error messages.</summary>
-    public string Path { get; init; } = "";
+    internal PathNode? Node { get; init; }
+
+    /// <summary>
+    /// The chain of widget names from the root, for error messages. It is built only when something asks for it,
+    /// because building it for every widget costs time and memory in proportion to the depth.
+    /// </summary>
+    public string Path => Node?.ToString() ?? "";
 
     /// <summary>Starts an element. The element takes the fill styles and any pending root attributes.</summary>
     public El Element(string tag, string? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
@@ -43,6 +48,22 @@ public sealed record RenderContext
     internal StringBuilder Out => Shared.Out;
 }
 
+/// <summary>One step in the chain of widgets from the root. Names are only read when a layout error needs them.</summary>
+internal sealed class PathNode(Widget widget, PathNode? parent)
+{
+    public PathNode? Parent { get; } = parent;
+
+    public override string ToString()
+    {
+        var names = new List<string>();
+        for (var n = this; n is not null; n = n.Parent) names.Add(n.widget.DisplayName);
+        names.Reverse();
+        return string.Join(" > ", names);
+    }
+
+    private readonly Widget widget = widget;
+}
+
 internal sealed record RootAttrs(
     string? Id,
     ImmutableList<(string Name, string Value)> Styles,
@@ -55,7 +76,54 @@ internal sealed record RootAttrs(
 internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
 {
     public StringBuilder Out { get; } = new();
-    private readonly Dictionary<object, Widget> built = new(ReferenceEqualityComparer.Instance);
+    // Rendering never awaits, so one thread renders one tree at a time. The caches are reused by the next render
+    // on the same thread, which keeps their storage off the large object heap after the first big page.
+    [ThreadStatic] private static Dictionary<object, Widget>? spareBuilt;
+    [ThreadStatic] private static Dictionary<object, (bool, bool)>? spareExpands;
+
+    private readonly Dictionary<object, Widget> built =
+        Interlocked.Exchange(ref spareBuilt, null) ?? new(ReferenceEqualityComparer.Instance);
+
+    private readonly Dictionary<object, (bool, bool)> expands =
+        Interlocked.Exchange(ref spareExpands, null) ?? new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Hands the caches to the next render on this thread. Call once, when the tree has rendered.</summary>
+    public void ReleaseCaches()
+    {
+        built.Clear();
+        expands.Clear();
+        var pool = spareValueObjects ??= new Stack<TemplateValues>();
+        foreach (var v in values.Values)
+        {
+            v.Reset();
+            if (pool.Count < 256) pool.Push(v);
+        }
+        values.Clear();
+        spareBuilt = built;
+        spareExpands = expands;
+        spareValues = values;
+    }
+
+    public (bool Width, bool Height) Expands(Widget widget, RenderContext ctx)
+    {
+        if (!expands.TryGetValue(widget, out var result))
+            expands[widget] = result = widget.Expands(ctx);
+        return result;
+    }
+
+    private readonly Stack<List<(string, string)>> stylePool = new();
+    private readonly Stack<List<(string, string?)>> attrPool = new();
+
+    public List<(string, string)> RentStyles() => stylePool.TryPop(out var list) ? list : new(4);
+    public List<(string, string?)> RentAttrs() => attrPool.TryPop(out var list) ? list : new(2);
+
+    public void Return(List<(string, string)> styles, List<(string, string?)> attrs)
+    {
+        styles.Clear();
+        attrs.Clear();
+        stylePool.Push(styles);
+        attrPool.Push(attrs);
+    }
 
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
@@ -65,11 +133,32 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// Builds each component once per render. A parent asks a child whether it expands
     /// before the child renders, so the result is needed twice.
     /// </summary>
-    public Widget Built(Component component, Func<Widget> build)
+    public Widget Built(Component component, BuildContext context)
     {
         if (!built.TryGetValue(component, out var widget))
-            built[component] = widget = build();
+            built[component] = widget = component.BuildFor(context);
         return widget;
+    }
+
+    /// <summary>Set while a template records. Hole widgets and element ids report to it.</summary>
+    public Recording? Recording { get; init; }
+
+    [ThreadStatic] private static Dictionary<object, TemplateValues>? spareValues;
+    [ThreadStatic] private static Stack<TemplateValues>? spareValueObjects;
+
+    private readonly Dictionary<object, TemplateValues> values =
+        Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Evaluates a templated component's data once per render, because both expansion and rendering need it.</summary>
+    public TemplateValues Values(Component component, ITemplated templated, BuildContext context)
+    {
+        if (!values.TryGetValue(component, out var result))
+        {
+            result = (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
+            templated.Evaluate(context, result);
+            values[component] = result;
+        }
+        return result;
     }
 }
 
@@ -79,9 +168,12 @@ public sealed class El
     private readonly RenderContext ctx;
     private readonly string tag;
     private readonly string? id;
-    private readonly List<string> classes = ["w"];
-    private readonly List<(string Name, string Value)> styles = [];
-    private readonly List<(string Name, string? Value)> attrs = [];
+    private string? class1;
+    private string? class2;
+    // Rented from the render's pool when the element opens, and returned as soon as the start tag is written,
+    // so that a render needs only as many lists as its deepest chain of elements that are building at once.
+    private readonly List<(string Name, string Value)> styles;
+    private readonly List<(string Name, string? Value)> attrs;
     private int start = -1;
 
     internal El(RenderContext ctx, string tag, string? key, (bool Width, bool Height) fill)
@@ -96,6 +188,8 @@ public sealed class El
             id = rootId;
         }
 
+        styles = ctx.Shared.RentStyles();
+        attrs = ctx.Shared.RentAttrs();
         AddFill(ctx.Layout, fill);
         styles.AddRange(ctx.Root.Styles);
         attrs.AddRange(ctx.Root.Attrs);
@@ -107,15 +201,14 @@ public sealed class El
     /// </summary>
     private void AddFill(LayoutContext layout, (bool Width, bool Height) fill)
     {
-        var flex = $"{Math.Max(layout.FlexFactor, 1)} 1 0";
         switch (layout.Parent)
         {
             case ParentKind.FlexColumn:
-                if (fill.Height) Style("flex", flex);
+                if (fill.Height) Style("flex", Flex(layout.FlexFactor));
                 if (fill.Width) Style("align-self", "stretch");
                 break;
             case ParentKind.FlexRow:
-                if (fill.Width) Style("flex", flex);
+                if (fill.Width) Style("flex", Flex(layout.FlexFactor));
                 if (fill.Height) Style("align-self", "stretch");
                 break;
             case ParentKind.Grid:
@@ -125,7 +218,15 @@ public sealed class El
         }
     }
 
-    public El Class(string name) { classes.Add(name); return this; }
+    private static string Flex(int factor) => factor <= 1 ? "1 1 0" : $"{factor} 1 0";
+
+    public El Class(string name)
+    {
+        if (class1 is null) class1 = name;
+        else if (class2 is null) class2 = name;
+        else class2 = class2 + " " + name;
+        return this;
+    }
 
     public El Style(string property, string value) { styles.Add((property, value)); return this; }
 
@@ -139,16 +240,33 @@ public sealed class El
             start = o.Length;
 
         o.Append('<').Append(tag);
-        if (id is not null) o.Append(" id=\"").Append(Html.Attr(id)).Append('"');
-        o.Append(" class=\"").Append(Html.Attr(string.Join(' ', classes))).Append('"');
+        if (id is not null)
+        {
+            Html.AppendAttr(o.Append(" id=\""), id).Append('"');
+            ctx.Shared.Recording?.Ids.Add(id);
+        }
+        o.Append(" class=\"w");
+        if (class1 is not null) Html.AppendAttr(o.Append(' '), class1);
+        if (class2 is not null) Html.AppendAttr(o.Append(' '), class2);
+        o.Append('"');
         if (styles.Count > 0)
-            o.Append(" style=\"").Append(Html.Attr(string.Join(";", styles.Select(s => $"{s.Name}:{s.Value}")))).Append('"');
+        {
+            o.Append(" style=\"");
+            for (var i = 0; i < styles.Count; i++)
+            {
+                if (i > 0) o.Append(';');
+                Html.AppendAttr(o.Append(styles[i].Name).Append(':'), styles[i].Value);
+            }
+            o.Append('"');
+        }
         foreach (var (name, value) in attrs)
         {
             o.Append(' ').Append(name);
-            if (value is not null) o.Append("=\"").Append(Html.Attr(value)).Append('"');
+            if (value is not null) Html.AppendAttr(o.Append("=\""), value).Append('"');
         }
         o.Append('>');
+
+        ctx.Shared.Return(styles, attrs);
     }
 
     /// <summary>Writes a void element such as <c>input</c>, which has no end tag.</summary>
@@ -172,6 +290,31 @@ public sealed class El
 
 internal static class Html
 {
+    /// <summary>Appends an attribute value with escaping, without creating an escaped copy of the string.</summary>
+    public static StringBuilder AppendAttr(StringBuilder sb, string value)
+    {
+        var span = value.AsSpan();
+        while (true)
+        {
+            var i = span.IndexOfAny("&<>\"");
+            if (i < 0) return sb.Append(span);
+            sb.Append(span[..i]).Append(span[i] switch { '&' => "&amp;", '<' => "&lt;", '>' => "&gt;", _ => "&quot;" });
+            span = span[(i + 1)..];
+        }
+    }
+
+    public static StringBuilder AppendText(StringBuilder sb, string value)
+    {
+        var span = value.AsSpan();
+        while (true)
+        {
+            var i = span.IndexOfAny("&<>");
+            if (i < 0) return sb.Append(span);
+            sb.Append(span[..i]).Append(span[i] switch { '&' => "&amp;", '<' => "&lt;", _ => "&gt;" });
+            span = span[(i + 1)..];
+        }
+    }
+
     public static string Attr(string value) => Escape(value, attribute: true);
 
     public static string Text(string value) => Escape(value, attribute: false);

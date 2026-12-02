@@ -5,8 +5,12 @@ using Demo.Pages;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<TodoStore>();
 builder.Services.AddSingleton<CounterStore>();
+builder.Services.AddSingleton<ImportJobs>();
 
 var app = builder.Build();
+
+// Renders every templated component the normal way too, and throws if the outputs differ.
+HyperConfig.VerifyTemplates = app.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
 
 // Serve a local copy of Datastar if there is one in wwwroot, otherwise use the CDN.
 if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "datastar.js")))
@@ -45,6 +49,29 @@ site.MapPost("/todos/{id:int}/delete", (int id, TodoStore store) =>
     store.Remove(id);
     return Patch.Keys(TodosPage.From(store), "todo-list", "todo-summary");
 });
+
+site.MapGet("/import", (ImportJobs jobs) => ImportPage.From(jobs));
+
+site.MapPost("/imports", (ImportJobs jobs) =>
+{
+    jobs.Start();
+    return Patch.Keys(ImportPage.From(jobs), "import-panel");
+});
+
+site.MapPost("/imports/{id:int}/cancel", async (int id, ImportJobs jobs) =>
+{
+    await jobs.CancelAsync(id);
+    return Patch.Keys(ImportPage.From(jobs), "import-panel");
+});
+
+// The running panel links here. The response stays open and re-renders the panel on each change,
+// then ends with the final state. Closing the tab ends the stream but not the import.
+site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(async (stream, ct) =>
+{
+    if (jobs.Find(id) is not { } job) return;
+    await foreach (var _ in job.Watch(ct))
+        await stream.Keys(new ImportPage(job), "import-panel");
+}));
 
 // A nested group adds a second layout inside the first.
 var settings = site.MapGroup("/settings").WithLayout((body, _) => new SettingsLayout(body));

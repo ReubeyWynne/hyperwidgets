@@ -25,7 +25,7 @@ public sealed record Box : Widget
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
     {
         // Flutter: a Container with no child and no size grows as large as its parent allows.
-        var child = Child?.Expands(ctx) ?? (Label == "Container" ? (true, true) : (false, false));
+        var child = Child?.ExpandsCached(ctx) ?? (Label == "Container" ? (true, true) : (false, false));
         return (Width is { } w ? double.IsInfinity(w) : child.Width,
                 Height is { } h ? double.IsInfinity(h) : child.Height);
     }
@@ -103,7 +103,7 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
         foreach (var child in Children)
         {
             if (child is null or Positioned) continue;
-            var e = child.Expands(ctx);
+            var e = child.ExpandsCached(ctx);
             width |= e.Width;
             height |= e.Height;
         }
@@ -131,6 +131,8 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
         foreach (var child in Children)
         {
             if (child is null) continue;
+            // A Stack treats Positioned children differently, and a hole can't say in advance what it holds.
+            if (child is HoleWidget) throw new TemplateNotSupportedException("A Stack's children can't be template holes.");
             var childCtx = ctx.Child(childLayout);
             child.Render(child is Positioned ? childCtx : childCtx.WithRootStyle("grid-area", "1 / 1"));
         }

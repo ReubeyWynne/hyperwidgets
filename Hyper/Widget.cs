@@ -18,8 +18,10 @@ public abstract record Widget
     /// <summary>The name that layout errors use in the widget path.</summary>
     protected virtual string Name => GetType().Name;
 
+    internal string DisplayName => Name;
+
     internal void Render(RenderContext ctx) =>
-        RenderCore(ctx with { Path = ctx.Path.Length == 0 ? Name : $"{ctx.Path} > {Name}" });
+        RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
 
     protected internal abstract void RenderCore(RenderContext ctx);
 
@@ -28,6 +30,12 @@ public abstract record Widget
     /// "size to the max constraint" behaviour that the CSS needs to know about.
     /// </summary>
     protected internal virtual (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    /// <summary>
+    /// <see cref="Expands"/> with a cache for the current render. A parent asks its child, and the child then asks
+    /// itself while it renders, so a chain of wrappers would otherwise repeat the walk at every level.
+    /// </summary>
+    protected internal (bool Width, bool Height) ExpandsCached(RenderContext ctx) => ctx.Shared.Expands(this, ctx);
 
     /// <summary>Passes this widget's key down to the element that a child renders.</summary>
     protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key);
@@ -41,13 +49,23 @@ public abstract record Component : Widget
 {
     protected abstract Widget Build(BuildContext context);
 
-    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this, () => Build(ctx.Build));
+    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this, ctx.Build);
+
+    internal Widget BuildFor(BuildContext context) => Build(context);
 
     protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
-        Built(ctx).Expands(ctx);
+        this is ITemplated templated && HyperConfig.CompiledTemplates
+            ? TemplateEngine.Expands(this, templated, ctx)
+            : Built(ctx).ExpandsCached(ctx);
 
-    protected internal sealed override void RenderCore(RenderContext ctx) =>
-        Built(ctx).Render(ForwardKey(ctx));
+    protected internal sealed override void RenderCore(RenderContext ctx)
+    {
+        if (this is ITemplated templated && HyperConfig.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
+            return;
+        RenderWithoutTemplate(ctx);
+    }
+
+    internal void RenderWithoutTemplate(RenderContext ctx) => Built(ctx).Render(ForwardKey(ctx));
 }
 
 /// <summary>

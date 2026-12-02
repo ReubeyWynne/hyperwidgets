@@ -22,7 +22,7 @@ public sealed record Text : Widget
         }
         if (Bound is { } bound) el.Attr("data-text", bound.Code);
         el.Open();
-        if (Value is not null) ctx.Out.Append(Html.Text(Value));
+        if (Value is not null) Html.AppendText(ctx.Out, Value);
         el.Close();
     }
 }
@@ -86,7 +86,7 @@ public sealed record Checkbox(Signal<bool> Bind, string Label) : Widget
 /// </summary>
 public sealed record Link(string Href, Widget Child) : Widget
 {
-    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.Expands(ctx);
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     protected internal override void RenderCore(RenderContext ctx)
     {
