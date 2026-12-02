@@ -38,8 +38,8 @@ public sealed class GeneratorSnapshotTests
     {
         var names = Run.Value.GeneratedSources.Select(s => s.HintName).Order().ToArray();
         Assert.Equal(
-            ["AppShell.Template.g.cs", "SmallPage.Template.g.cs", "TablePage.Template.g.cs",
-             "TableRow.Template.g.cs", "TickPage.Template.g.cs", "TodoRow.Template.g.cs"],
+            ["AppShell.Template.g.cs", "SmallPage.Template.g.cs", "StatusPage.Template.g.cs", "StatusRow.Template.g.cs",
+             "TablePage.Template.g.cs", "TableRow.Template.g.cs", "TickPage.Template.g.cs", "TodoRow.Template.g.cs"],
             names);
     }
 
@@ -65,6 +65,30 @@ public sealed class GeneratorSnapshotTests
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal("HW0001", diagnostic.Id);
         Assert.Contains("Loop", diagnostic.GetMessage());
+    }
+
+    [Fact]
+    public void ReportsLocalsAfterAnIfStatement()
+    {
+        var source = """
+            namespace Sample;
+
+            public sealed partial record Late(string? Name) : Component
+            {
+                protected override Widget Build(BuildContext context)
+                {
+                    if (Name is null) return Text("Nobody");
+                    var greeting = $"Hello, {Name}";
+                    return Text(greeting);
+                }
+            }
+            """;
+        var result = RunGenerator(source);
+
+        Assert.Empty(result.GeneratedSources);
+        if (result.Exception is { } ex) Assert.Fail(ex.ToString());
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Contains("before the first if statement", diagnostic.GetMessage());
     }
 
     [Fact]

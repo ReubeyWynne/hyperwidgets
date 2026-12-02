@@ -114,3 +114,40 @@ public sealed partial record TickPage(int Tick) : Page
                 ])),
         ]);
 }
+
+/// <summary>
+/// A page of components whose Build is a block: local variables, a widget local and if statements. The generator
+/// compiles these too, and the tests check that their output matches normal rendering.
+/// </summary>
+public sealed partial record StatusPage(int Count) : Page
+{
+    public override string Title => "Status";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+            .. Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : $"Owner {i}")),
+        ]);
+}
+
+public sealed partial record StatusRow(int Number, string? Owner) : Component
+{
+    public override string? Key => $"status-{Number}";
+
+    protected override Widget Build(BuildContext context)
+    {
+        var overdue = Number % 3 == 0;
+        var label = overdue ? $"Item {Number} is overdue" : $"Item {Number}";
+        var row = Row(spacing: 8, children: [
+            Expanded(Text(label, style: overdue ? TextStyle.Muted : null)),
+            Button("Open", onPressed: Post($"/items/{Number}")),
+        ]);
+
+        if (Owner is null) return Container(padding: EdgeInsets.All(4), child: row);
+        if (Number % 5 == 0)
+        {
+            return Column(children: [row, Text($"Owner: {Owner}, flagged")]);
+        }
+        else
+            return Column(children: [row, Text($"Owner: {Owner}")]);
+    }
+}

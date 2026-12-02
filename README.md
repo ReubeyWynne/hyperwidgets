@@ -38,7 +38,7 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 
 ## Compiled templates
 
-A component whose record is `partial` and whose `Build` is a single expression (or a single `return`) is compiled into a template. Nothing else changes in the code that you write:
+A component whose record is `partial` is compiled into a template when its `Build` is a single expression, or a block of local variables followed by `if` and `return` statements. Nothing else changes in the code that you write:
 
 ```csharp
 public sealed partial record TodoRow(int Number) : Component
@@ -62,6 +62,8 @@ The generator sorts each part of the `Build` expression into one of three kinds:
 | Structure value | `subtle: Todo.Done`, the condition of a `? :` between widgets | Selects a template, so each combination gets its own |
 
 On first use, the runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component writes the stored text and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
+
+A block body compiles like a single expression. The generator turns `if (c) return a; return b;` into `c ? a : b`, so the condition is a structure value. A local whose type is a widget, such as `var card = Card(...)`, becomes part of the marked tree. Any other local is data: the generated code evaluates it on every render, and the expressions after it can use it. Local variables must come before the first `if` statement, because a local inside a branch would only be evaluated when that branch runs.
 
 These rules keep the output identical to normal rendering:
 
