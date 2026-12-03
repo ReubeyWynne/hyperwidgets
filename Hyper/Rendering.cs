@@ -144,6 +144,9 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         CapturedRanges[id] = (start, Out.Length);
     }
 
+    /// <summary>Captured ids that belong to SVG shapes. A patch must send them in the SVG namespace.</summary>
+    public HashSet<string> SvgCaptured { get; } = [];
+
     /// <summary>The deferred sections whose placeholders this render wrote, in the order of the output.</summary>
     public List<PendingSection> Pending { get; } = [];
 

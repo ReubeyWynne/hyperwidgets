@@ -214,10 +214,10 @@ internal static class Sections
     /// <summary>
     /// Finds the element with a key, loading deferred sections only when the key isn't in the output that is already there.
     /// </summary>
-    public static async Task<byte[]?> Find(RenderShared shared, string key, Resolver resolver)
+    public static async Task<Fragment?> Find(RenderShared shared, string key, Resolver resolver)
     {
         if (shared.CapturedRanges.TryGetValue(key, out var range))
-            return await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false);
+            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.SvgCaptured.Contains(key));
         foreach (var p in TopLevel(shared.Pending))
         {
             var content = await resolver.Get(p).ConfigureAwait(false);
@@ -226,6 +226,9 @@ internal static class Sections
         return null;
     }
 }
+
+/// <summary>The HTML of one keyed element. An SVG shape must be patched in the SVG namespace.</summary>
+internal sealed record Fragment(byte[] Html, bool Svg);
 
 /// <summary>Loads each section of one response once, however many fragments need it, and owns the renders.</summary>
 internal sealed class Resolver(IReadOnlySet<string>? capture, CancellationToken ct) : IDisposable

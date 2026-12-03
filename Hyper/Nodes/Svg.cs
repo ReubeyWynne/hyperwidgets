@@ -6,8 +6,8 @@ namespace Hyper.Nodes
 
 /// <summary>
 /// An inline SVG drawing. The drawing has a fixed size in CSS pixels, like an image, and its shapes are typed
-/// <see cref="SvgNode"/> records, so every attribute and text is escaped. Patch a whole drawing by its key.
-/// Patching a shape inside it would need the SVG namespace, which a patch of HTML elements doesn't have.
+/// <see cref="SvgNode"/> records, so every attribute and text is escaped. Patch the drawing by its key, or a shape
+/// inside it by its <c>id</c> attribute. A patch sends a shape in the SVG namespace, so the browser parses it as SVG.
 /// </summary>
 public sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> Children) : Widget
 {
@@ -22,7 +22,7 @@ public sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> Chi
             .Attr("height", SvgNode.Num(Height));
         if (ViewBox is not null) el.Attr("viewBox", ViewBox);
         el.Open();
-        foreach (var child in Children) child.Write(ctx.Out);
+        foreach (var child in Children) child.Write(ctx.Out, ctx.Shared);
         el.Close();
     }
 }
@@ -34,7 +34,7 @@ namespace Hyper
 /// <summary>One shape or group in an <see cref="Svg"/> drawing.</summary>
 public abstract record SvgNode
 {
-    internal abstract void Write(HtmlBuffer o);
+    internal abstract void Write(HtmlBuffer o, RenderShared? shared);
 
     internal static string Num(double value) =>
         Math.Round(value, 2).ToString(CultureInfo.InvariantCulture);
@@ -73,7 +73,7 @@ public abstract record SvgNode
         var buffer = new HtmlBuffer(64 * 1024);
         try
         {
-            foreach (var child in children) child.Write(buffer);
+            foreach (var child in children) child.Write(buffer, null);
             return new FrozenSvg(buffer.ToArray(0, buffer.Length));
         }
         finally
@@ -96,7 +96,21 @@ public abstract record SvgNode
 
 internal sealed record SvgElement(string Tag, IReadOnlyList<(string Name, string Value)> Attrs, IReadOnlyList<SvgNode> Children, string? Content) : SvgNode
 {
-    internal override void Write(HtmlBuffer o)
+    internal override void Write(HtmlBuffer o, RenderShared? shared)
+    {
+        // A shape with an id can be patched on its own, in the SVG namespace.
+        string? id = null;
+        foreach (var (name, value) in Attrs) if (name == "id") id = value;
+        var start = id is not null && shared?.Capture?.Contains(id) == true ? o.Length : -1;
+        WriteElement(o, shared);
+        if (start >= 0)
+        {
+            shared!.AddCaptured(id!, start);
+            shared.SvgCaptured.Add(id!);
+        }
+    }
+
+    private void WriteElement(HtmlBuffer o, RenderShared? shared)
     {
         o.Append('<').Append(Tag);
         foreach (var (name, value) in Attrs)
@@ -108,13 +122,13 @@ internal sealed record SvgElement(string Tag, IReadOnlyList<(string Name, string
         }
         o.Append('>');
         if (Content is not null) Html.AppendText(o, Content);
-        foreach (var child in Children) child.Write(o);
+        foreach (var child in Children) child.Write(o, shared);
         o.Append("</").Append(Tag).Append('>');
     }
 }
 
 internal sealed record FrozenSvg(byte[] Utf8) : SvgNode
 {
-    internal override void Write(HtmlBuffer o) => o.AppendUtf8(Utf8);
+    internal override void Write(HtmlBuffer o, RenderShared? shared) => o.AppendUtf8(Utf8);
 }
 }

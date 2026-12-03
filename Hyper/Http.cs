@@ -155,16 +155,76 @@ public sealed class Patch : IResult
 
     public async Task ExecuteAsync(HttpContext http)
     {
+        if (keys is not null && page.StreamSections)
+        {
+            await StreamKeys(http, keys);
+            return;
+        }
+
         // Render and load everything before the response starts, so that an error can still become a 500.
         byte[]? app = null;
-        List<byte[]> fragments = [];
+        List<Fragment> fragments = [];
         if (keys is null) app = await PageRenderer.AssembledAsync(page, http);
         else fragments = await PageRenderer.FragmentsAsync(page, http, keys);
 
         var sse = SseWriter.Start(http);
         if (app is not null) await sse.PatchElements(app);
-        foreach (var html in fragments)
-            await sse.PatchElements(html);
+        foreach (var fragment in fragments)
+            await sse.PatchElements(fragment.Html, fragment.Svg);
+        await Finish(sse);
+    }
+
+    /// <summary>
+    /// Sends the elements at once with the placeholders of their deferred sections, then each section as it loads.
+    /// The page renders before the response starts, so a layout error in it still becomes a 500. A section that fails
+    /// later shows its error in place, as it does on a full page load.
+    /// </summary>
+    private async Task StreamKeys(HttpContext http, string[] keys)
+    {
+        var capture = keys.ToHashSet();
+        var shared = PageRenderer.Render(PageRenderer.Compose(page, http), http, capture);
+        using var resolver = new Resolver(capture, http.RequestAborted);
+        try
+        {
+            // A key that is inside a section can only be found by loading sections, so that key waits.
+            var fragments = new List<Fragment>();
+            var later = new List<PendingSection>();
+            foreach (var key in keys)
+            {
+                if (shared.CapturedRanges.TryGetValue(key, out var range))
+                {
+                    fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.SvgCaptured.Contains(key)));
+                    later.AddRange(shared.Pending.Where(p => p.Start >= range.Start && p.End <= range.End));
+                }
+                else
+                {
+                    fragments.Add(await Sections.Find(shared, key, resolver)
+                        ?? throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'."));
+                }
+            }
+
+            var sse = SseWriter.Start(http);
+            foreach (var fragment in fragments)
+                await sse.PatchElements(fragment.Html, fragment.Svg);
+            await Finish(sse);
+            await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
+            {
+                try { await sse.PatchElements(content.Out.Written); }
+                finally { content.Out.Dispose(); }
+            }
+        }
+        catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        {
+            // The browser left before every section had loaded.
+        }
+        finally
+        {
+            shared.Out.Dispose();
+        }
+    }
+
+    private async Task Finish(SseWriter sse)
+    {
         if (signals.Count > 0)
             await sse.PatchSignals(JsonSerializer.Serialize(signals));
         foreach (var js in scripts)
@@ -219,7 +279,7 @@ public sealed class PatchStream
 {
     private readonly HttpContext http;
     private readonly SseWriter sse;
-    private readonly Dictionary<string, byte[]> sent = [];
+    private readonly Dictionary<string, Fragment> sent = [];
 
     internal PatchStream(HttpContext http, SseWriter sse)
     {
@@ -251,7 +311,7 @@ public sealed class PatchStream
         var count = 0;
         for (var i = 0; i < keys.Length; i++)
         {
-            if (sent.TryGetValue(keys[i], out var previous) && previous.AsSpan().SequenceEqual(fragments[i])) continue;
+            if (sent.TryGetValue(keys[i], out var previous) && previous.Html.AsSpan().SequenceEqual(fragments[i].Html)) continue;
             sent[keys[i]] = fragments[i];
             await Send(fragments[i]);
             count++;
@@ -262,7 +322,7 @@ public sealed class PatchStream
     /// <summary>Sets signals in the browser, for values that change too often to be worth a render.</summary>
     public Task Signals(object values) => sse.PatchSignals(JsonSerializer.Serialize(values));
 
-    private async Task<List<byte[]>> Render(Page page, string[] keys)
+    private async Task<List<Fragment>> Render(Page page, string[] keys)
     {
         var started = Stopwatch.GetTimestamp();
         var fragments = await PageRenderer.FragmentsAsync(page, http, keys);
@@ -270,10 +330,10 @@ public sealed class PatchStream
         return fragments;
     }
 
-    private Task Send(byte[] html)
+    private Task Send(Fragment fragment)
     {
-        Stats.AddPatch(html.Length);
-        return sse.PatchElements(html);
+        Stats.AddPatch(fragment.Html.Length);
+        return sse.PatchElements(fragment.Html, fragment.Svg);
     }
 }
 
@@ -364,19 +424,19 @@ internal static class PageRenderer
     /// The UTF-8 HTML of the elements with the given keys, with every deferred section inside them loaded.
     /// A section outside the requested elements loads only when a key isn't found anywhere else.
     /// </summary>
-    public static async Task<List<byte[]>> FragmentsAsync(Page page, HttpContext http, string[] keys)
+    public static async Task<List<Fragment>> FragmentsAsync(Page page, HttpContext http, string[] keys)
     {
         var capture = keys.ToHashSet();
         var shared = Render(Compose(page, http), http, capture);
         using var resolver = new Resolver(capture, http.RequestAborted);
         try
         {
-            var fragments = new List<byte[]>(keys.Length);
+            var fragments = new List<Fragment>(keys.Length);
             foreach (var key in keys)
             {
-                var html = await Sections.Find(shared, key, resolver)
+                var fragment = await Sections.Find(shared, key, resolver)
                     ?? throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
-                fragments.Add(html);
+                fragments.Add(fragment);
             }
             return fragments;
         }
@@ -630,11 +690,16 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    /// <summary>Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix.</summary>
-    public Task PatchElements(ReadOnlySpan<byte> html)
+    /// <summary>
+    /// Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix. An SVG shape goes in the
+    /// SVG namespace, because Datastar would otherwise parse a lone shape such as a <c>g</c> element as HTML.
+    /// </summary>
+    public Task PatchElements(ReadOnlySpan<byte> html, bool svg = false)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        w.WriteBytes("event: datastar-patch-elements\ndata: elements "u8);
+        w.WriteBytes("event: datastar-patch-elements\n"u8);
+        if (svg) w.WriteBytes("data: namespace svg\n"u8);
+        w.WriteBytes("data: elements "u8);
         int i;
         while ((i = html.IndexOf((byte)'\n')) >= 0)
         {

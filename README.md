@@ -25,7 +25,8 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | `Hyper/Nodes/*.cs` | The built-in widgets, as records |
 | `Hyper/Widgets.cs` | Factory methods for `using static Hyper.Widgets` |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
-| `Hyper/Http.cs` | Layout metadata, page rendering, `Patch` and the SSE writer |
+| `Hyper/Http.cs` | Layout metadata, page rendering, `Patch`, live streams and the SSE writer |
+| `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
 
@@ -70,6 +71,29 @@ The page follows the operating system's mode by default. The `ThemeToggle` widge
 
 Browsers from before May 2024 don't support `light-dark()`. The stylesheet gives them the light values.
 
+## Streaming
+
+A page can send its shell before its slow parts are ready. Hyper has three tools for this, and the `Skirmish` game uses all of them.
+
+A `Deferred` section renders a placeholder at once and loads its content afterwards:
+
+```csharp
+Deferred("forecast", ct => forecasts.For(own, target, ct), ForecastView, placeholder: ForecastSkeleton())
+```
+
+These rules decide how a section reaches the browser:
+
+1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. A short inline script moves each one into its placeholder.
+2. A link click and a `Patch.Keys` response send their elements with placeholders first, then each section as a patch of its own.
+3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
+4. A section that fails or takes longer than `HyperConfig.SectionTimeout` shows an error in its place. The rest of the page is unaffected.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The result is byte-for-byte the same as a streamed page after its scripts have run, and the tests check this.
+6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
+
+`Patch.Live` keeps a page live over one SSE stream. The app publishes to a `ChangeFeed` after it changes its state. After each change, the stream renders the page again with the latest state and sends only the keyed elements whose HTML changed since its last send. A burst of changes costs one render, because a busy stream skips to the latest revision. `PatchStream.Changed` does the same inside a handler that needs more control.
+
+The `Svg` widget draws typed shapes, so every attribute is escaped. `SvgNode.Freeze` encodes shapes that never change, such as terrain, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
+
 ## Compiled templates
 
 A component whose record is `partial` is compiled into a template when its `Build` is a single expression, or a block of local variables followed by `if` and `return` statements. Nothing else changes in the code that you write:
@@ -103,7 +127,7 @@ These rules keep the output identical to normal rendering:
 
 1. Every child component is a hole, even one with constant arguments, because its `Build` can read the `BuildContext`.
 2. Holes inside a branch of `? :` are only evaluated when that branch is taken.
-3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a hole that disappears from the output, and escaping that isn't character by character.
+3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a hole that disappears from the output, and escaping that isn't character by character.
 4. A `Patch.Keys` request that needs an element inside a template renders that component normally. A request for the template's root element uses the template.
 
 Components that aren't compiled report an info diagnostic, `HW0001`, with the reason. Set `HyperConfig.VerifyTemplates = true` in development to render every templated component both ways and throw if the outputs differ. The demo turns it on in the Development environment. `HyperConfig.CompiledTemplates = false` turns templates off.

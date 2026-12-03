@@ -24,7 +24,7 @@ public sealed partial class DeferredTests
             return Text(text);
         }, Text("…"));
 
-    private static async Task<string> Load(Page page)
+    private static async Task<string> Load(IResult page)
     {
         var http = new DefaultHttpContext();
         var body = new MemoryStream();
@@ -150,8 +150,28 @@ public sealed partial class DeferredTests
         ]));
         var fragments = await PageRenderer.FragmentsAsync(page, new DefaultHttpContext(), ["panel"]);
 
-        Assert.Contains("Inside", Encoding.UTF8.GetString(fragments[0]));
+        Assert.Contains("Inside", Encoding.UTF8.GetString(fragments[0].Html));
         Assert.Equal(1, loads);
+    }
+
+    [Fact]
+    public async Task APatchSendsThePlaceholderFirstAndThenTheSection()
+    {
+        var page = new TestPage(() => Column(key: "panel", children: [Slow("inside", 1, "Inside")]));
+        var sse = await Load(Patch.Keys(page, "panel"));
+
+        var placeholder = sse.IndexOf("…", StringComparison.Ordinal);
+        var content = sse.IndexOf("""<span id="inside" class="w t">Inside</span>""", StringComparison.Ordinal);
+        Assert.True(placeholder >= 0 && content > placeholder);
+    }
+
+    [Fact]
+    public async Task APatchThatDoesNotStreamSendsTheFinishedElement()
+    {
+        var page = new TestPage(() => Column(key: "panel", children: [Slow("inside", 1, "Inside")]), Stream: false);
+        var sse = await Load(Patch.Keys(page, "panel"));
+        Assert.DoesNotContain("…", sse);
+        Assert.Contains("Inside", sse);
     }
 
     [Fact]
@@ -159,7 +179,16 @@ public sealed partial class DeferredTests
     {
         var page = new TestPage(() => Deferred("section", _ => Task.FromResult(Column(children: [Text("Deep", key: "deep")])), Column(children: [])));
         var fragments = await PageRenderer.FragmentsAsync(page, new DefaultHttpContext(), ["deep"]);
-        Assert.Equal("""<span id="deep" class="w t">Deep</span>""", Encoding.UTF8.GetString(fragments[0]));
+        Assert.Equal("""<span id="deep" class="w t">Deep</span>""", Encoding.UTF8.GetString(fragments[0].Html));
+    }
+
+    [Fact]
+    public async Task AShapeWithAnIdIsPatchedInTheSvgNamespace()
+    {
+        var page = new TestPage(() => Svg(10, 10, [SvgNode.Group([SvgNode.Circle(5, 5, 2)], ("id", "dot"))], key: "drawing"));
+        var sse = await Load(Patch.Keys(page, "dot", "drawing"));
+        Assert.Contains("event: datastar-patch-elements\ndata: namespace svg\ndata: elements <g id=\"dot\"><circle", sse);
+        Assert.Contains("event: datastar-patch-elements\ndata: elements <svg id=\"drawing\"", sse);
     }
 
     [Fact]
