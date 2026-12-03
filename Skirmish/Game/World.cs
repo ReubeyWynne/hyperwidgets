@@ -16,6 +16,14 @@ public sealed record TownView(
     public long Home => Troops.Sum(r => r.Count);
     public long Power => Troops.Concat(Marching).Sum(r => (long)(r.Count * Math.Pow(r.Tier, 1.5) * 0.4));
     public long HomeOf(TroopType type) => Troops.Where(r => r.Type == type).Sum(r => r.Count);
+
+    /// <summary>The key of the town's element on the map. The live stream sends a town again when its view changes.</summary>
+    public string Key => $"town-{Id}";
+
+    /// <summary>Whether the two views hold the same data. Record equality compares the arrays by reference only.</summary>
+    public bool SameAs(TownView other) =>
+        this with { Troops = other.Troops, Marching = other.Marching, Heroes = other.Heroes } == other
+        && Troops.SequenceEqual(other.Troops) && Marching.SequenceEqual(other.Marching) && Heroes.SequenceEqual(other.Heroes);
 }
 
 public sealed record MarchView(int Id, int OwnerId, int FromId, int ToId, Alliance Alliance, MarchPhase Phase,
@@ -388,10 +396,13 @@ public sealed class World
 
     // Snapshots
 
+    /// <summary>Publishes the new snapshot with the keys of the towns whose views changed, so live pages render only those towns.</summary>
     private void Commit()
     {
-        Volatile.Write(ref snapshot, Build());
-        Changes.Publish();
+        var before = snapshot.Towns.ToDictionary(t => t.Id);
+        var next = Build();
+        Volatile.Write(ref snapshot, next);
+        Changes.Publish(next.Towns.Where(t => !before.TryGetValue(t.Id, out var old) || !old.SameAs(t)).Select(t => t.Key));
     }
 
     private Snapshot Build()

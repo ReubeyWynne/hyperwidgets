@@ -150,4 +150,60 @@ public sealed class KeyedListTests
         }));
         Assert.IsType<ArgumentException>(error);
     }
+
+    [Fact]
+    public async Task AnUpdateRendersOnceAndSendsOnlyTheNamedRows()
+    {
+        var counts = new List<int>();
+        var renders = new List<int>();
+        var sse = await Run(Patch.Stream(async (stream, ct) =>
+        {
+            async Task Step(ListPage page, Changes changes, string[] items)
+            {
+                counts.Add(await stream.Update(page, changes, [], new LiveList("list", items)));
+                renders.Add(stream.Stats.Renders);
+            }
+
+            await Step(Page("a", "b", "c"), Changes.All, ["a", "b", "c"]);
+            // Rows a and c changed, but only c is named, so a stays as it was in the browser.
+            await Step(new ListPage([("a", "Item a, changed"), ("b", "Item b"), ("c", "Item c, changed")]), Changes.Only("c"), ["a", "b", "c"]);
+            // Nothing named and nothing inserted or removed: no render at all.
+            await Step(Page("a", "b", "c"), Changes.Only(), ["a", "b", "c"]);
+            // A new row is rendered even though no change names it, and a removed row needs no render.
+            await Step(Page("a", "c", "d"), Changes.Only(), ["a", "c", "d"]);
+        }));
+        var events = Events(sse);
+
+        Assert.Equal([1, 1, 0, 2], counts);
+        Assert.Equal([1, 2, 2, 3], renders);
+        Assert.StartsWith("elements <div id=\"list\"", events[0]);
+        Assert.StartsWith("elements <span id=\"c\"", events[1]);
+        Assert.Contains("Item c, changed", events[1]);
+        Assert.Equal("selector #b\nmode remove", events[2]);
+        Assert.StartsWith("selector #c\nmode after\nelements <span id=\"d\"", events[3]);
+    }
+
+    [Fact]
+    public async Task AFeedMergesTheKeysThatAWatcherMissed()
+    {
+        var feed = new ChangeFeed();
+        using var cts = new CancellationTokenSource();
+        await using var watch = feed.Watch(cts.Token).GetAsyncEnumerator();
+
+        Assert.True(await watch.MoveNextAsync());
+        Assert.True(watch.Current.IsAll);
+
+        feed.Publish(["town-1"]);
+        feed.Publish(["town-2", "town-1"]);
+        Assert.True(await watch.MoveNextAsync());
+        Assert.False(watch.Current.IsAll);
+        Assert.Equal(["town-1", "town-2"], watch.Current.Keys.Order());
+        Assert.True(watch.Current.Includes("town-2"));
+        Assert.False(watch.Current.Includes("town-3"));
+
+        feed.Publish(["town-3"]);
+        feed.Publish();
+        Assert.True(await watch.MoveNextAsync());
+        Assert.True(watch.Current.IsAll);
+    }
 }

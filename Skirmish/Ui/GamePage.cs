@@ -18,7 +18,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed
     /// list, so a battle sends the two towns that fought and a new player's town is inserted in its place.
     /// </summary>
-    public static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => $"town-{t.Id}");
+    public static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => t.Key);
 
     private string Token => Player.Token;
     private TownView Own => S.Town(Player.TownId)!;

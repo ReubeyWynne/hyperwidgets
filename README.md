@@ -179,7 +179,19 @@ These rules decide how a section reaches the browser:
 5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The result is byte-for-byte the same as a streamed page after its scripts have run, and the tests check this.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
-`Patch.Live` keeps a page live over one SSE stream. The app publishes to a `ChangeFeed` after it changes its state. After each change, the stream renders the page again with the latest state and sends only the keyed elements whose HTML changed since its last send. A burst of changes costs one render, because a busy stream skips to the latest revision. `PatchStream.Changed` does the same inside a handler that needs more control.
+`Patch.Live` keeps a page live over one SSE stream. The app publishes to a `ChangeFeed` after it changes its state. After each change, the stream renders the page again with the latest state and sends only the keyed elements whose HTML changed since its last send. A burst of changes costs one render, because a busy stream merges the changes that it missed into one item. `PatchStream.Changed` does the same inside a handler that needs more control.
+
+A change can name the rows that it touched. `ChangeFeed.Publish(keys)` records the keys, and `ChangeFeed.Watch` yields them as an `IAsyncEnumerable<Changes>`. `PatchStream.Update` takes those changes, the page's keyed elements and its keyed lists, and renders the page once for all of them. Of the rows that stayed in a list, it sends only the rows that the changes name, so a battle in Skirmish sends the two towns that fought:
+
+```csharp
+await foreach (var changes in world.Changes.Watch(ct))
+{
+    var page = new GamePage(world.Snapshot, player);
+    await stream.Update(page, changes, GamePage.LiveKeys, new LiveList("map-towns", GamePage.TownKeys(world.Snapshot)));
+}
+```
+
+A plain `Publish()` names no rows, so every row renders and the stream compares its HTML, as `PatchStream.List` does.
 
 The `Svg` widget draws typed shapes, so every attribute is escaped. `SvgNode.Freeze` encodes shapes that never change, such as terrain, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
 

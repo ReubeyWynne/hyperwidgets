@@ -172,11 +172,37 @@ public static class ClientJson
     /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
     /// string, so <c>@</c> is escaped. <c>$</c> and the backtick are escaped too, so that no rewrite can match.
     /// </summary>
-    public static string Value(object? value)
+    public static string Value(object? value) => Guard(HyperJson.Serialize(value, HyperJson.Client));
+
+    /// <summary>
+    /// A string as a JavaScript string literal. It escapes the same characters as the generator's translator:
+    /// quotes, backslashes, control characters, <c>@</c>, <c>$</c>, the backtick, and the HTML characters. Other
+    /// characters stay as they are, so a compiled template can still find its markers in the output.
+    /// </summary>
+    public static string String(string value)
     {
-        var json = HyperJson.Serialize(value, HyperJson.Client);
-        return json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
+        var sb = new StringBuilder(value.Length + 2).Append('"');
+        foreach (var c in value)
+        {
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '@' or '$' or '`' or '<' or '>' or '&' or '\'':
+                case < ' ':
+                case '\u2028' or '\u2029':
+                    sb.Append("\\u").Append(((int)c).ToString("x4")); break;
+                default: sb.Append(c); break;
+            }
+        }
+        return sb.Append('"').ToString();
     }
+
+    private static string Guard(string json) =>
+        json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
 
     /// <summary>A JSON object of named values. A signals group becomes its name, so that a plugin can find it.</summary>
     public static string Object(IEnumerable<(string Name, object? Value)> values)

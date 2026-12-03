@@ -172,8 +172,9 @@ internal static class Markers
     private static string[] BuildProbe()
     {
         var elements = new List<string>();
-        for (var c = 0x20; c <= 0x7E; c++) elements.Add(((char)c).ToString());
-        elements.AddRange(["\t", "\n", "\r", "é", "€", " ", "中", "😀"]);
+        // Every ASCII character, control characters included, so that a mapping knows how each one is escaped.
+        for (var c = 0x00; c <= 0x7F; c++) elements.Add(((char)c).ToString());
+        elements.AddRange(["é", "€", " ", "中", "😀"]);
         return elements.ToArray();
     }
 }
@@ -260,8 +261,7 @@ internal sealed class Template(Segment[] segments, HashSet<string> staticIds, in
 internal sealed class TemplateKey
 {
     private readonly object?[] keys;
-    private readonly ulong nullMask;
-    private readonly ulong expandsBits;
+    private readonly byte[] holes;
     private readonly LayoutContext layout;
     private readonly RootAttrs root;
     private readonly bool hasRootId;
@@ -269,37 +269,26 @@ internal sealed class TemplateKey
     public TemplateKey(TemplateValues values, (bool Width, bool Height)[] expands, LayoutContext layout, RootAttrs root, bool hasRootId)
     {
         keys = values.Keys.ToArray();
-        nullMask = NullMask(values);
-        expandsBits = ExpandsBits(values, expands);
+        holes = new byte[values.Count];
+        for (var i = 0; i < holes.Length; i++) holes[i] = HoleShape(values, expands, i);
         this.layout = layout;
         this.root = root;
         this.hasRootId = hasRootId;
     }
 
-    private static ulong NullMask(TemplateValues values)
-    {
-        ulong mask = 0;
-        for (var i = 0; i < values.Count && i < 64; i++)
-            if (values.Holes[i] is null) mask |= 1UL << i;
-        return mask;
-    }
+    // One byte for each hole, so that every hole counts, up to the generator's limit of 255.
+    private const byte Null = 1, ExpandsWidth = 2, ExpandsHeight = 4;
 
-    private static ulong ExpandsBits(TemplateValues values, (bool Width, bool Height)[] expands)
-    {
-        ulong bits = 0;
-        for (var i = 0; i < values.Count && i < 32; i++)
-        {
-            if (expands[i].Width) bits |= 1UL << (2 * i);
-            if (expands[i].Height) bits |= 1UL << (2 * i + 1);
-        }
-        return bits;
-    }
+    /// <summary>Whether the hole is null and which ways it expands. Both change the template's output and CSS.</summary>
+    private static byte HoleShape(TemplateValues values, (bool Width, bool Height)[] expands, int i) =>
+        (byte)((values.Holes[i] is null ? Null : 0) | (expands[i].Width ? ExpandsWidth : 0) | (expands[i].Height ? ExpandsHeight : 0));
 
     /// <summary>Compares against a component's current values without allocating anything.</summary>
     public bool Matches(TemplateValues values, (bool Width, bool Height)[] expands, LayoutContext layout, RootAttrs root, bool hasRootId)
     {
-        if (hasRootId != this.hasRootId || keys.Length != values.Keys.Count) return false;
-        if (NullMask(values) != nullMask || ExpandsBits(values, expands) != expandsBits) return false;
+        if (hasRootId != this.hasRootId || keys.Length != values.Keys.Count || holes.Length != values.Count) return false;
+        for (var i = 0; i < holes.Length; i++)
+            if (HoleShape(values, expands, i) != holes[i]) return false;
         for (var i = 0; i < keys.Length; i++)
             if (!Equals(keys[i], values.Keys[i])) return false;
         if (!ReferenceEquals(layout, this.layout) && !layout.Equals(this.layout)) return false;

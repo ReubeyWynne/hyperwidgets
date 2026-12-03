@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -404,10 +405,10 @@ public sealed class Patch : IResult
         Func<PatchStream, Task>? afterSend = null) =>
         Stream(async (stream, ct) =>
         {
-            await foreach (var _ in feed.Watch(ct))
+            await foreach (var changes in feed.Watch(ct))
             {
                 if (page() is not { } current) return;
-                await stream.Changed(current, keys);
+                await stream.Update(current, changes, keys);
                 if (afterSend is not null) await afterSend(stream);
                 if (minInterval is { } wait) await Task.Delay(wait, ct);
             }
@@ -462,19 +463,7 @@ public sealed class PatchStream
     /// Re-renders the page inside its layouts and sends only the keyed elements whose HTML differs from what this stream
     /// sent last. Returns how many elements it sent.
     /// </summary>
-    public async Task<int> Changed(Page page, params string[] keys)
-    {
-        var fragments = await Render(page, keys);
-        var count = 0;
-        for (var i = 0; i < keys.Length; i++)
-        {
-            if (sent.TryGetValue(keys[i], out var previous) && previous.Html.AsSpan().SequenceEqual(fragments[i].Html)) continue;
-            sent[keys[i]] = fragments[i];
-            await Send(fragments[i]);
-            count++;
-        }
-        return count;
-    }
+    public Task<int> Changed(Page page, params string[] keys) => Update(page, Changes.All, keys);
 
     /// <summary>
     /// Keeps a keyed list in step with the page. <paramref name="itemKeys"/> are the keys of the list's items in the
@@ -484,58 +473,109 @@ public sealed class PatchStream
     /// </summary>
     /// <remarks>
     /// Don't pass the list's key or its items' keys to <see cref="Changed"/> on the same stream, because the two
-    /// methods would each send the same elements.
+    /// methods would each send the same elements. To update keyed elements and lists together, call
+    /// <see cref="Update"/>, which renders the page once for both.
     /// </remarks>
-    public async Task<int> List(Page page, string listKey, IEnumerable<string> itemKeys)
+    public Task<int> List(Page page, string listKey, IEnumerable<string> itemKeys) =>
+        Update(page, Changes.All, [], new LiveList(listKey, itemKeys));
+
+    /// <summary>
+    /// Renders the page once and sends what changed. Each key in <paramref name="keys"/> is sent when its HTML differs
+    /// from what this stream sent last. Each list removes the items that left and inserts the new ones. Of the items
+    /// that stayed, the call renders only the ones that <paramref name="changes"/> names, so a change to one row sends
+    /// that row alone. Returns how many patches it sent.
+    /// </summary>
+    public async Task<int> Update(Page page, Changes changes, IReadOnlyList<string> keys, params LiveList[] lists)
     {
-        var items = itemKeys.ToArray();
-        if (items.Distinct().Count() != items.Length)
-            throw new ArgumentException($"The items of '{listKey}' have duplicate keys.", nameof(itemKeys));
-
-        if (!lists.TryGetValue(listKey, out var previous) || !SameOrder(previous, items))
+        // Work out each list's patches first, so that the page renders once for every key that they need.
+        var plans = new List<ListPlan>(lists.Length);
+        var wanted = new List<string>();
+        var seen = new HashSet<string>();
+        void Want(string key)
         {
-            var all = await Render(page, [listKey, .. items]);
-            for (var i = 0; i < items.Length; i++) sent[items[i]] = all[i + 1];
-            lists[listKey] = items;
-            await Send(all[0]);
-            return 1;
+            if (seen.Add(key)) wanted.Add(key);
         }
 
-        var fragments = await Render(page, items);
+        foreach (var key in keys) Want(key);
+        foreach (var list in lists)
+        {
+            var items = list.Items.ToArray();
+            if (items.Distinct().Count() != items.Length)
+                throw new ArgumentException($"The items of '{list.Key}' have duplicate keys.", nameof(lists));
+            if (!this.lists.TryGetValue(list.Key, out var previous) || !SameOrder(previous, items))
+            {
+                plans.Add(new ListPlan(list.Key, items, null));
+                Want(list.Key);
+                foreach (var item in items) Want(item);
+                continue;
+            }
+            plans.Add(new ListPlan(list.Key, items, previous));
+            var before = previous.ToHashSet();
+            foreach (var item in items)
+                if (!before.Contains(item) || changes.Includes(item)) Want(item);
+        }
+
+        var removals = plans.Where(p => p.Previous is not null).Sum(p => p.Previous!.Except(p.Items).Count());
+        if (wanted.Count == 0 && removals == 0) return 0;
+
+        var rendered = wanted.Count == 0 ? [] : await Render(page, [.. wanted]);
+        var fragments = new Dictionary<string, Fragment>(wanted.Count);
+        for (var i = 0; i < wanted.Count; i++) fragments[wanted[i]] = rendered[i];
+
         var count = 0;
-        var current = items.ToHashSet();
-        foreach (var key in previous)
-        {
-            if (current.Contains(key)) continue;
-            sent.Remove(key);
-            await sse.RemoveElements(SseWriter.IdSelector(key));
-            Stats.AddPatch(0);
-            count++;
-        }
+        foreach (var key in keys)
+            if (await SendIfChanged(key, fragments[key])) count++;
 
-        var before = previous.ToHashSet();
-        for (var i = 0; i < items.Length; i++)
+        foreach (var (listKey, items, previous) in plans)
         {
-            var key = items[i];
-            var fragment = fragments[i];
-            if (!before.Contains(key))
+            this.lists[listKey] = items;
+            if (previous is null)
             {
-                // The item before this one is already on the page, because the loop goes in order.
-                var (selector, mode) = i == 0 ? (SseWriter.IdSelector(listKey), "prepend") : (SseWriter.IdSelector(items[i - 1]), "after");
-                sent[key] = fragment;
-                Stats.AddPatch(fragment.Html.Length);
-                await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
+                // The first update, or a new order: the whole list goes again.
+                foreach (var item in items) sent[item] = fragments[item];
+                await Send(fragments[listKey]);
+                count++;
+                continue;
+            }
+
+            var current = items.ToHashSet();
+            foreach (var key in previous)
+            {
+                if (current.Contains(key)) continue;
+                sent.Remove(key);
+                await sse.RemoveElements(SseWriter.IdSelector(key));
+                Stats.AddPatch(0);
                 count++;
             }
-            else if (!sent.TryGetValue(key, out var old) || !old.Html.AsSpan().SequenceEqual(fragment.Html))
+
+            var before = previous.ToHashSet();
+            for (var i = 0; i < items.Length; i++)
             {
-                sent[key] = fragment;
-                await Send(fragment);
-                count++;
+                var key = items[i];
+                if (!fragments.TryGetValue(key, out var fragment)) continue;
+                if (!before.Contains(key))
+                {
+                    // The item before this one is already on the page, because the loop goes in order.
+                    var (selector, mode) = i == 0 ? (SseWriter.IdSelector(listKey), "prepend") : (SseWriter.IdSelector(items[i - 1]), "after");
+                    sent[key] = fragment;
+                    Stats.AddPatch(fragment.Html.Length);
+                    await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
+                    count++;
+                }
+                else if (await SendIfChanged(key, fragment)) count++;
             }
         }
-        lists[listKey] = items;
         return count;
+    }
+
+    private sealed record ListPlan(string Key, string[] Items, string[]? Previous);
+
+    private async Task<bool> SendIfChanged(string key, Fragment fragment)
+    {
+        if (sent.TryGetValue(key, out var previous) && previous.Html.AsSpan().SequenceEqual(fragment.Html)) return false;
+        sent[key] = fragment;
+        await Send(fragment);
+        return true;
     }
 
     /// <summary>Whether the items that are in both lists keep the same order.</summary>
@@ -590,47 +630,125 @@ public sealed class PatchStreamStats
     }
 }
 
+/// <summary>A keyed list on a live page: the list's key, and its items' keys in the order that the page renders them.</summary>
+public sealed record LiveList(string Key, IEnumerable<string> Items);
+
 /// <summary>
-/// Tells live pages that the app's state changed. The app publishes after it changes its state, and each live page
-/// renders again with the latest state. A watcher that is busy while several changes happen sees only the last one.
+/// What changed since a watcher last looked: the keys of the elements whose data changed, or everything.
+/// <see cref="PatchStream.Update"/> renders only the list items that it names.
+/// </summary>
+public sealed class Changes
+{
+    private readonly IReadOnlySet<string>? keys;
+
+    private Changes(long revision, IReadOnlySet<string>? keys)
+    {
+        Revision = revision;
+        this.keys = keys;
+    }
+
+    /// <summary>Changes that may touch any element, such as the first look at a page.</summary>
+    public static Changes All { get; } = new(0, null);
+
+    /// <summary>Changes to the elements with these keys alone, for a source of changes other than a <see cref="ChangeFeed"/>.</summary>
+    public static Changes Only(params IEnumerable<string> keys) => new(0, keys.ToFrozenSet());
+
+    internal static Changes Everything(long revision) => new(revision, null);
+
+    internal static Changes Of(long revision, IReadOnlySet<string> keys) => new(revision, keys);
+
+    /// <summary>The feed's revision when the watcher looked.</summary>
+    public long Revision { get; }
+
+    /// <summary>Whether the changes may touch any element.</summary>
+    public bool IsAll => keys is null;
+
+    /// <summary>The keys that changed. Empty when <see cref="IsAll"/> is true.</summary>
+    public IReadOnlySet<string> Keys => keys ?? FrozenSet<string>.Empty;
+
+    /// <summary>Whether the element with this key may have changed.</summary>
+    public bool Includes(string key) => keys is null || keys.Contains(key);
+}
+
+/// <summary>
+/// Tells live pages that the app's state changed. The app publishes after it changes its state, with the keys of the
+/// elements that the change touched, and each live page renders again with the latest state. A watcher that is busy
+/// while several changes happen sees them as one, with the keys of all of them.
 /// </summary>
 public sealed class ChangeFeed
 {
     private readonly Lock gate = new();
+    private readonly List<Watcher> watchers = [];
     private long revision;
-    private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private sealed class Watcher
+    {
+        public HashSet<string>? Keys = [];
+        public TaskCompletionSource Signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
 
     public long Revision
     {
         get { lock (gate) return revision; }
     }
 
-    public void Publish()
+    /// <summary>Publishes a change that may touch any element.</summary>
+    public void Publish() => Publish(null);
+
+    /// <summary>Publishes a change to the elements with these keys, such as the rows of a list whose data changed.</summary>
+    public void Publish(IEnumerable<string> keys) => Publish(keys.ToArray());
+
+    private void Publish(string[]? keys)
     {
-        TaskCompletionSource previous;
+        List<TaskCompletionSource> signals;
         lock (gate)
         {
             revision++;
-            previous = next;
-            next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            signals = new(watchers.Count);
+            foreach (var w in watchers)
+            {
+                if (keys is null) w.Keys = null;
+                else w.Keys?.UnionWith(keys);
+                signals.Add(w.Signal);
+            }
         }
-        previous.TrySetResult();
+        foreach (var signal in signals) signal.TrySetResult();
     }
 
-    /// <summary>Yields the current revision at once, then the latest revision after each change.</summary>
-    public async IAsyncEnumerable<long> Watch([EnumeratorCancellation] CancellationToken ct)
+    /// <summary>
+    /// Yields everything at once, then the changes since the last item after each publish. Changes that happen while
+    /// the caller is busy merge into the next item.
+    /// </summary>
+    public async IAsyncEnumerable<Changes> Watch([EnumeratorCancellation] CancellationToken ct)
     {
-        while (true)
+        var watcher = new Watcher();
+        Changes first;
+        lock (gate)
         {
-            long current;
-            Task changed;
-            lock (gate)
+            watchers.Add(watcher);
+            first = Changes.Everything(revision);
+        }
+        try
+        {
+            yield return first;
+            while (true)
             {
-                current = revision;
-                changed = next.Task;
+                Task signal;
+                lock (gate) signal = watcher.Signal.Task;
+                await signal.WaitAsync(ct);
+                Changes next;
+                lock (gate)
+                {
+                    next = watcher.Keys is null ? Changes.Everything(revision) : Changes.Of(revision, watcher.Keys.ToFrozenSet());
+                    watcher.Keys = [];
+                    watcher.Signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+                yield return next;
             }
-            yield return current;
-            await changed.WaitAsync(ct);
+        }
+        finally
+        {
+            lock (gate) watchers.Remove(watcher);
         }
     }
 }
@@ -639,6 +757,20 @@ internal static class PageRenderer
 {
     public static bool IsDatastarRequest(HttpContext http) =>
         http.Request.Headers["Datastar-Request"] == "true";
+
+    /// <summary>
+    /// The address of the page that a request shows: its path and query string, without the <c>datastar</c>
+    /// parameter, which carries the signals of a Datastar GET request.
+    /// </summary>
+    public static string PageUrl(HttpRequest request)
+    {
+        var path = request.Path.Value is { Length: > 0 } p ? p : "/";
+        var query = request.QueryString.Value;
+        if (string.IsNullOrEmpty(query)) return path;
+        var kept = query[1..].Split('&').Where(part => part.Length > 0 && part != "datastar" && !part.StartsWith("datastar=", StringComparison.Ordinal));
+        var rest = string.Join('&', kept);
+        return rest.Length == 0 ? path : path + "?" + rest;
+    }
 
     /// <summary>Wraps the page in the layouts of its endpoint, innermost first.</summary>
     public static Widget Compose(Page page, HttpContext http)
@@ -748,10 +880,11 @@ internal static class PageRenderer
                 if (error is not null) await sse.PatchElements(error);
                 else if (assembled is not null) await sse.PatchElements(assembled);
                 else await sse.PatchElements(shared!.Out.Written);
-                var path = HyperJson.String(http.Request.Path.Value ?? "/");
+                // A Back or Forward fetch already shows its URL, so the comparison stops it from adding an entry.
+                var url = HyperJson.String(PageUrl(http.Request));
                 await sse.Script(
-                    $"document.title = {HyperJson.String(page.Title)}; " +
-                    $"if (location.pathname !== {path}) history.pushState(null, '', {path});");
+                    $"document.title = {HyperJson.String(page.Title)}; window.hyperUrl = {url}; " +
+                    $"if (location.pathname + location.search !== {url}) history.pushState(null, '', {url});");
                 // Each section patches its placeholder by id as soon as it has loaded.
                 if (stream)
                 {
@@ -821,6 +954,13 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     private static readonly DocumentHead?[] current = new DocumentHead?[3];
 
     /// <summary>
+    /// Back and Forward fetch the page at the new URL as a patch, instead of loading a new document, so the
+    /// signals in the browser stay. A change to the hash alone also fires popstate, so the URL is compared first.
+    /// </summary>
+    internal const string PopState =
+        "const url = location.pathname + location.search; if (url !== window.hyperUrl) { window.hyperUrl = url; @get(url) }";
+
+    /// <summary>
     /// The mode that the user picked goes into the first response, so the page never shows the other mode
     /// before a script runs.
     /// </summary>
@@ -869,7 +1009,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             <script type="importmap">{{importMap}}</script>
             <script type="module" async src="{{Html.Attr(url)}}"></script>
             {{string.Concat(modules.Select(m => $"<script type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
-            <body>
+            <body data-on:popstate__window="{{Html.Attr(PopState)}}">
             """;
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after)) { Modules = modules };
         current[(int)mode] = head;
@@ -878,7 +1018,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 
     /// <summary>
     /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
-    /// and browser Back/Forward reloads. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
+    /// and the URL that Back and Forward compare against. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
     /// is called, or inlined otherwise.
     /// </summary>
     internal const string ClientScript = """
@@ -903,7 +1043,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             if (meta) meta.content = next === 'system' ? 'light dark' : next;
           },
         };
-        addEventListener('popstate', () => location.reload());
+        window.hyperUrl = location.pathname + location.search;
         """;
 }
 

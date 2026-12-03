@@ -57,13 +57,13 @@ play.MapGet("/live", (string token, World w, Forecasts f) =>
         w.Connected(player, +1);
         try
         {
-            await foreach (var _ in w.Changes.Watch(ct))
+            await foreach (var changes in w.Changes.Watch(ct))
             {
                 var snapshot = w.Snapshot;
                 var page = new GamePage(snapshot, player, f);
-                // The towns are a keyed list: a battle patches the towns that fought, and a new player's town is inserted.
-                var sent = await stream.List(page, "map-towns", GamePage.TownKeys(snapshot));
-                sent += await stream.Changed(page, GamePage.LiveKeys);
+                // One render for each tick. The towns are a keyed list, and the changes name the towns whose views
+                // changed, so a battle sends the two towns that fought and a new player's town is inserted.
+                var sent = await stream.Update(page, changes, GamePage.LiveKeys, new LiveList("map-towns", GamePage.TownKeys(snapshot)));
                 if (sent > 0)
                     await stream.Signals(new Meter
                     {
