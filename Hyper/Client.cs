@@ -64,26 +64,36 @@ public sealed class Signals
     /// <summary>Reads a signals group that the request sent. Groups whose names start with an underscore never arrive.</summary>
     public T? Get<T>() where T : ClientSignals =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(ClientSignals.NameOf(typeof(T)), out var value)
-            ? value.Deserialize<T>(new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            ? HyperJson.Deserialize<T>(value, HyperJson.Web)
             : null;
 
     public T? Get<T>(Signal<T> signal) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(signal.Name, out var value)
-            ? value.Deserialize<T>()
+            ? HyperJson.Deserialize<T>(value, HyperJson.Plain)
             : default;
 
+    /// <summary>Reads the request's signals. Malformed JSON gets a 400 response, because the client sent it.</summary>
     public static async ValueTask<Signals?> BindAsync(HttpContext http)
     {
         var request = http.Request;
-        if (HttpMethods.IsGet(request.Method))
+        try
         {
-            // Datastar puts the signals of a GET request in the "datastar" query parameter.
-            var query = request.Query["datastar"].ToString();
-            return new Signals(query.Length > 0 ? JsonDocument.Parse(query).RootElement : default);
-        }
+            if (HttpMethods.IsGet(request.Method))
+            {
+                // Datastar puts the signals of a GET request in the "datastar" query parameter.
+                var query = request.Query["datastar"].ToString();
+                if (query.Length == 0) return new Signals(default);
+                using var parsed = JsonDocument.Parse(query);
+                return new Signals(parsed.RootElement.Clone());
+            }
 
-        if (request.ContentLength is 0) return new Signals(default);
-        using var doc = await JsonDocument.ParseAsync(request.Body);
-        return new Signals(doc.RootElement.Clone());
+            if (request.ContentLength is 0) return new Signals(default);
+            using var doc = await JsonDocument.ParseAsync(request.Body, cancellationToken: http.RequestAborted);
+            return new Signals(doc.RootElement.Clone());
+        }
+        catch (JsonException e)
+        {
+            throw new BadHttpRequestException("The request's Datastar signals aren't valid JSON.", StatusCodes.Status400BadRequest, e);
+        }
     }
 }

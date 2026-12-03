@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Skirmish.Ui;
 
 // The signals that live in the browser. Their names start with an underscore, so Datastar keeps them out of requests.
@@ -30,6 +32,13 @@ public sealed class Meter : ClientSignals
     public double Kb { get; set; }
     public double Ms { get; set; }
 }
+
+/// <summary>JSON metadata for the signals groups, so that Hyper can write them without reflection under Native AOT.</summary>
+[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
+[JsonSerializable(typeof(Camera))]
+[JsonSerializable(typeof(Clock))]
+[JsonSerializable(typeof(Meter))]
+public sealed partial class SkirmishJson : JsonSerializerContext;
 
 /// <summary>The app's own Datastar plugins, from <c>wwwroot/map.js</c>.</summary>
 public static partial class Plugins

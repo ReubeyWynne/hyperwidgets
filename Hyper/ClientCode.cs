@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -133,6 +134,10 @@ public static class ClientCode
             return value;
         }
 
+        // The compiler names closure classes itself, so no annotation can keep their fields. Under Native AOT and
+        // trimming, the app's assembly is a trimmer root instead (see Directory.Build.targets), which keeps every
+        // closure field and its metadata.
+        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The app's assembly is a trimmer root, so closure fields keep their metadata.")]
         private static FieldInfo[]? Search(Type type, string name, int depth)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -148,20 +153,13 @@ public static class ClientCode
 /// <summary>Writes server values as JavaScript literals that Datastar can't misread.</summary>
 public static class ClientJson
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNamingPolicy = new CamelNames(),
-        DictionaryKeyPolicy = null,
-        Converters = { new JsonStringEnumConverter() },
-    };
-
     /// <summary>
     /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
     /// string, so <c>@</c> is escaped. <c>$</c> and the backtick are escaped too, so that no rewrite can match.
     /// </summary>
     public static string Value(object? value)
     {
-        var json = value is ClientSignals s ? JsonSerializer.Serialize(s, s.GetType(), Options) : JsonSerializer.Serialize(value, Options);
+        var json = HyperJson.Serialize(value, HyperJson.Client);
         return json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
     }
 
@@ -175,11 +173,6 @@ public static class ClientJson
             sb.Append(Value(name)).Append(':').Append(Value(value));
         }
         return sb.Append('}').ToString();
-    }
-
-    private sealed class CamelNames : JsonNamingPolicy
-    {
-        public override string ConvertName(string name) => ClientNames.Camel(name);
     }
 }
 

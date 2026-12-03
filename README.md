@@ -226,3 +226,11 @@ Components that aren't compiled report an info diagnostic, `HW0001`, with the re
 The generator targets modern .NET only, so it runs in `dotnet build` but not in compilers that run on .NET Framework. `Hyper.Tests` checks the generated code against stored snapshots and checks that templated output is byte-identical to normal rendering.
 
 Templates make the benchmark's todo page (`SmallPage` with 10 items) render about 2.7 times as fast as normal rendering, and they cut its allocations from 58 KB to 21 KB. Run `dotnet run -c Release -- --filter '*PageBenchmarks*'` in `Benchmarks` to measure them on your machine.
+
+## Native AOT
+
+The demo and the game publish with `dotnet publish -c Release -r linux-x64 -p:PublishAot=true`, without trim or AOT warnings. Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata.
+
+Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them at startup with `HyperConfig.AddJsonTypes`. Skirmish registers `SkirmishJson`, which lists its `ClientSignals` groups. Set `UseStringEnumConverter = true` on the context to write enums as strings, because Hyper's general enum converter needs code that it generates at run time. When reflection is on, as in a normal JIT build, Hyper falls back to it for types that no context lists.
+
+Translated lambdas read captured variables from the compiler's closure classes by field name. The compiler names those classes itself, so no attribute can keep their fields. Instead, `Directory.Build.targets` makes the app's own assembly a trimmer root when `PublishAot` or `PublishTrimmed` is on. The framework and Hyper are still trimmed, and rooting the game's assembly adds about 220 KB to its 18 MB binary.
