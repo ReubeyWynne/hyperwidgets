@@ -20,6 +20,12 @@ public static class HyperConfig
     public static bool CompiledTemplates { get; set; } = true;
 
     /// <summary>
+    /// The most templates that one component type keeps. Each combination of structure values and layout context gets
+    /// its own template, and a lookup scans them all, so a component past the limit renders new combinations normally.
+    /// </summary>
+    public static int MaxTemplatesPerComponent { get; set; } = 64;
+
+    /// <summary>
     /// Renders every templated component both ways and throws if the output differs. This doubles the cost of rendering,
     /// so use it in development and tests only.
     /// </summary>
