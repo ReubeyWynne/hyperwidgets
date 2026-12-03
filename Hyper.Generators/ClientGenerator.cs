@@ -173,7 +173,7 @@ public sealed class ClientGenerator : IIncrementalGenerator
 
             var fq = SymbolDisplayFormat.FullyQualifiedFormat;
             var locals = rewriter.Captured
-                .Select(c => $"var {c.Name} = global::Hyper.ClientCode.Local<{c.Type.ToDisplayString(fq)}>(__d, \"{c.Name}\");")
+                .Select(c => $"var {c.Name} = global::Hyper.ClientCode.Local<{c.Type.ToDisplayString(fq)}>(__d, typeof({containing.ToDisplayString(fq)}), \"{c.Name}\");")
                 .ToImmutableArray();
             var declarations = chain.Select(Declaration).ToImmutableArray();
             var root = lambda.SyntaxTree.GetCompilationUnitRoot(ct);

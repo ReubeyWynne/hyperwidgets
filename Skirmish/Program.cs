@@ -9,6 +9,7 @@ builder.Services.AddHostedService<Ticker>();
 var app = builder.Build();
 
 HyperConfig.Theme = Look.Theme;
+HyperConfig.AddJsonTypes(SkirmishJson.Default);
 HyperConfig.AddCss(Look.Css);
 foreach (var a in World.Alliances)
     HyperConfig.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");

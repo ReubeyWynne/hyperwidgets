@@ -38,76 +38,89 @@ public sealed record Hero(int HeroId, string Name, int Level, int Stars);
 /// </summary>
 public static class ProfileJson
 {
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-    };
-
     public static string Write(TownView town, int kingdom, DateTimeOffset now)
     {
-        var source = new { family = "skirmish", line = (long?)null, offset = (long?)null, receiptAtUtc = now, observedAtUtc = now, origin = "skirmish:world" };
-        object Complete() => new { status = "complete", reason = (string?)null, note = (string?)null, sources = new[] { source } };
-        object Absent(string note) => new { status = "absent", reason = "notOffered", note, sources = Array.Empty<object>() };
-        object Block(Stats s) => new { attack = s.Attack, defense = s.Defense, lethality = s.Lethality, health = s.Health };
+        var source = new Source("skirmish", null, null, now, now, "skirmish:world");
+        var complete = new EvidenceEntry("complete", null, null, [source]);
+        EvidenceEntry Absent(string note) => new("absent", "notOffered", note, []);
+        TroopStack Stack(TroopRow r, string scope) =>
+            new(r.Type.ToString().ToLowerInvariant(), r.Tier, r.Truegold, r.Count, scope, source);
         var b = town.Bonuses;
 
-        var profile = new
-        {
-            version = 1,
-            kingdom,
-            asOf = new { line = 0, offset = 0, heartbeatUtc = now },
-            player = new
-            {
-                identity = new
-                {
-                    uid = town.Id, name = town.Name, kingdom, allianceId = town.Alliance.Id, allianceTag = town.Alliance.Tag,
-                    allianceName = town.Alliance.Name, power = town.Power, source,
-                },
-                heroes = town.Heroes.Select(h => new
-                {
-                    heroId = h.HeroId, level = h.Level, trainingLevel = (int?)null, stars = h.Stars, widgetLevel = (int?)null,
-                    skills = Array.Empty<object>(), gear = Array.Empty<object>(), source,
-                }),
-                arrangements = Array.Empty<object>(),
-                wallDefenceHeroes = town.Heroes.Select(h => h.HeroId),
-                gear = new { governor = Array.Empty<object>(), hero = Array.Empty<object>(), spare = Array.Empty<object>() },
-                troops = town.Troops.Select(r => Stack(r, "home", source))
-                    .Concat(town.Marching.Select(r => Stack(r, "marching", source))),
-                truegold = Array.Empty<object>(),
-                capacity = new
-                {
-                    marchTroopLimit = (object?)null, rallyTroopCap = (long?)null, rallyJoinSlots = (int?)null,
-                    marchSlots = World.MarchSlots, observedPeakOwnMarches = (int?)null, peakSource = (object?)null,
-                },
-                queues = Array.Empty<object>(),
-                bonuses = new
-                {
-                    basis = "reportBuffMap", rawMap = Array.Empty<object>(),
-                    infantry = Block(b.Infantry), cavalry = Block(b.Cavalry), archer = Block(b.Archer), allSoldier = Block(b.AllSoldier),
-                    effectiveInfantry = Block(b.Effective(TroopType.Infantry)),
-                    effectiveCavalry = Block(b.Effective(TroopType.Cavalry)),
-                    effectiveArcher = Block(b.Effective(TroopType.Archer)),
-                    townCentre = Block(b.TownCentre), timed = Array.Empty<object>(), source,
-                },
-                widgets = Array.Empty<object>(),
-                evidence = new
-                {
-                    identity = Complete(), heroes = Complete(), gear = Absent("The demo has no gear."),
-                    governorGear = Absent("The demo has no governor gear."), troops = Complete(),
-                    truegold = Absent("Truegold levels are on the troop rows."), capacity = Complete(),
-                    queues = Absent("The demo has no queues."), bonuses = Complete(), widgets = Absent("The demo has no widgets."),
-                    marchSpeed = Absent("Every march moves at the same speed."),
-                },
-            },
-            holders = Array.Empty<object>(),
-            alliances = World.Alliances.Select(a => new { allianceId = a.Id, tag = a.Tag }),
-        };
-        return JsonSerializer.Serialize(profile, Options);
+        var profile = new CastleProfile(
+            Version: 1,
+            Kingdom: kingdom,
+            AsOf: new ProfileClock(0, 0, now),
+            Player: new PlayerProfile(
+                Identity: new Identity(town.Id, town.Name, kingdom, town.Alliance.Id, town.Alliance.Tag, town.Alliance.Name, town.Power, source),
+                Heroes: [.. town.Heroes.Select(h => new HeroProfile(h.HeroId, h.Level, null, h.Stars, null, [], [], source))],
+                Arrangements: [],
+                WallDefenceHeroes: [.. town.Heroes.Select(h => h.HeroId)],
+                Gear: new GearSlots([], [], []),
+                Troops: [.. town.Troops.Select(r => Stack(r, "home")), .. town.Marching.Select(r => Stack(r, "marching"))],
+                Truegold: [],
+                Capacity: new Capacity(null, null, null, World.MarchSlots, null, null),
+                Queues: [],
+                Bonuses: new BonusProfile(
+                    "reportBuffMap", [], b.Infantry, b.Cavalry, b.Archer, b.AllSoldier,
+                    b.Effective(TroopType.Infantry), b.Effective(TroopType.Cavalry), b.Effective(TroopType.Archer),
+                    b.TownCentre, [], source),
+                Widgets: [],
+                Evidence: new Evidence(
+                    Identity: complete, Heroes: complete, Gear: Absent("The demo has no gear."),
+                    GovernorGear: Absent("The demo has no governor gear."), Troops: complete,
+                    Truegold: Absent("Truegold levels are on the troop rows."), Capacity: complete,
+                    Queues: Absent("The demo has no queues."), Bonuses: complete, Widgets: Absent("The demo has no widgets."),
+                    MarchSpeed: Absent("Every march moves at the same speed."))),
+            Holders: [],
+            Alliances: [.. World.Alliances.Select(a => new AllianceRef(a.Id, a.Tag))]);
+        return JsonSerializer.Serialize(profile, ProfileJsonContext.Default.CastleProfile);
     }
-
-    private static object Stack(TroopRow r, string scope, object source) => new
-    {
-        type = r.Type.ToString().ToLowerInvariant(), tier = r.Tier, truegold = r.Truegold, count = r.Count, scope, source,
-    };
 }
+
+// The profile's shape, in the order that the Observatory writes it. The demo never fills the sections typed as
+// object[], such as skills and gear, so they are always empty arrays.
+
+public sealed record CastleProfile(
+    int Version, int Kingdom, ProfileClock AsOf, PlayerProfile Player, object[] Holders, IReadOnlyList<AllianceRef> Alliances);
+
+public sealed record ProfileClock(long Line, long Offset, DateTimeOffset HeartbeatUtc);
+
+/// <summary>Where a section's data came from. Every section of the demo's profile comes from the world itself.</summary>
+public sealed record Source(string Family, long? Line, long? Offset, DateTimeOffset ReceiptAtUtc, DateTimeOffset ObservedAtUtc, string Origin);
+
+public sealed record PlayerProfile(
+    Identity Identity, IReadOnlyList<HeroProfile> Heroes, object[] Arrangements, IReadOnlyList<int> WallDefenceHeroes,
+    GearSlots Gear, IReadOnlyList<TroopStack> Troops, object[] Truegold, Capacity Capacity, object[] Queues,
+    BonusProfile Bonuses, object[] Widgets, Evidence Evidence);
+
+public sealed record Identity(
+    int Uid, string Name, int Kingdom, long AllianceId, string AllianceTag, string AllianceName, long Power, Source Source);
+
+public sealed record HeroProfile(
+    int HeroId, int Level, int? TrainingLevel, int Stars, int? WidgetLevel, object[] Skills, object[] Gear, Source Source);
+
+public sealed record GearSlots(object[] Governor, object[] Hero, object[] Spare);
+
+public sealed record TroopStack(string Type, int Tier, int Truegold, long Count, string Scope, Source Source);
+
+public sealed record Capacity(
+    long? MarchTroopLimit, long? RallyTroopCap, int? RallyJoinSlots, int MarchSlots, int? ObservedPeakOwnMarches, Source? PeakSource);
+
+public sealed record BonusProfile(
+    string Basis, object[] RawMap, Stats Infantry, Stats Cavalry, Stats Archer, Stats AllSoldier,
+    Stats EffectiveInfantry, Stats EffectiveCavalry, Stats EffectiveArcher, Stats TownCentre, object[] Timed, Source Source);
+
+/// <summary>Whether a section is complete, or absent and why.</summary>
+public sealed record EvidenceEntry(string Status, string? Reason, string? Note, IReadOnlyList<Source> Sources);
+
+public sealed record Evidence(
+    EvidenceEntry Identity, EvidenceEntry Heroes, EvidenceEntry Gear, EvidenceEntry GovernorGear, EvidenceEntry Troops,
+    EvidenceEntry Truegold, EvidenceEntry Capacity, EvidenceEntry Queues, EvidenceEntry Bonuses, EvidenceEntry Widgets,
+    EvidenceEntry MarchSpeed);
+
+public sealed record AllianceRef(long AllianceId, string Tag);
+
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true)]
+[JsonSerializable(typeof(CastleProfile))]
+internal sealed partial class ProfileJsonContext : JsonSerializerContext;

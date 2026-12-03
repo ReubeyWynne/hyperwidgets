@@ -1,0 +1,128 @@
+using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+
+namespace Hyper;
+
+/// <summary>
+/// The JSON settings for server values in the browser, signals in requests and patched signals. Hyper's own context
+/// covers strings, numbers and other primitives. An app adds a context for its own types, such as its
+/// <see cref="ClientSignals"/> groups, with <see cref="HyperConfig.AddJsonTypes"/>. Without that context the app needs
+/// reflection-based serialisation, which Native AOT and trimming turn off.
+/// </summary>
+internal static class HyperJson
+{
+    private static readonly Lock gate = new();
+    private static ImmutableList<IJsonTypeInfoResolver> resolvers = [];
+    private static Settings? settings;
+
+    private sealed record Settings(JsonSerializerOptions Client, JsonSerializerOptions Web, JsonSerializerOptions Plain);
+
+    /// <summary>The options for server values in Datastar expressions: camelCase names and enums as strings.</summary>
+    public static JsonSerializerOptions Client => Current.Client;
+
+    /// <summary>The options for signals groups that a request sent, which match property names in any case.</summary>
+    public static JsonSerializerOptions Web => Current.Web;
+
+    /// <summary>The options for single signals and for patched signals, which keep names as they are.</summary>
+    public static JsonSerializerOptions Plain => Current.Plain;
+
+    public static void Add(IJsonTypeInfoResolver resolver)
+    {
+        lock (gate)
+        {
+            resolvers = resolvers.Add(resolver);
+            settings = null;
+        }
+    }
+
+    /// <summary>A string as a JSON literal.</summary>
+    public static string String(string value) => JsonSerializer.Serialize(value, HyperJsonContext.Default.String);
+
+    /// <summary>A value as JSON, using the metadata for its runtime type.</summary>
+    public static string Serialize(object? value, JsonSerializerOptions options) =>
+        value is null ? "null" : JsonSerializer.Serialize(value, Info(options, value.GetType()));
+
+    public static T? Deserialize<T>(JsonElement element, JsonSerializerOptions options) =>
+        (T?)element.Deserialize(Info(options, typeof(T)));
+
+    private static JsonTypeInfo Info(JsonSerializerOptions options, Type type)
+    {
+        try
+        {
+            return options.GetTypeInfo(type);
+        }
+        catch (NotSupportedException e)
+        {
+            throw new NotSupportedException(
+                $"Hyper has no JSON metadata for {type}. Add [JsonSerializable(typeof({type.Name}))] to a JsonSerializerContext " +
+                "and register the context with HyperConfig.AddJsonTypes.", e);
+        }
+    }
+
+    private static Settings Current
+    {
+        get
+        {
+            if (settings is { } s) return s;
+            lock (gate) return settings ??= Build(resolvers);
+        }
+    }
+
+    private static Settings Build(ImmutableList<IJsonTypeInfoResolver> app)
+    {
+        // The app's contexts come first, so that they can change how Hyper writes a primitive.
+        IJsonTypeInfoResolver[] chain = [.. app, HyperJsonContext.Default, .. Reflection() is { } r ? [r] : Array.Empty<IJsonTypeInfoResolver>()];
+
+        var client = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = new CamelNames(),
+            DictionaryKeyPolicy = null,
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(chain),
+        };
+        if (StringEnums() is { } enums) client.Converters.Add(enums);
+        var web = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
+        var plain = new JsonSerializerOptions { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
+
+        client.MakeReadOnly();
+        web.MakeReadOnly();
+        plain.MakeReadOnly();
+        return new(client, web, plain);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is used only when it is on, and Native AOT and trimming turn it off.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Reflection is used only when it is on, and Native AOT and trimming turn it off.")]
+    private static IJsonTypeInfoResolver? Reflection() =>
+        JsonSerializer.IsReflectionEnabledByDefault ? new DefaultJsonTypeInfoResolver() : null;
+
+    /// <summary>
+    /// The converter that writes any enum as a string. It builds a generic converter per enum at run time, so Native AOT
+    /// leaves it out. An AOT app sets <c>UseStringEnumConverter = true</c> on its own context instead.
+    /// </summary>
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The converter is created only when dynamic code is supported.")]
+    private static JsonConverter? StringEnums() =>
+        RuntimeFeature.IsDynamicCodeSupported ? new JsonStringEnumConverter() : null;
+
+    private sealed class CamelNames : JsonNamingPolicy
+    {
+        public override string ConvertName(string name) => ClientNames.Camel(name);
+    }
+}
+
+/// <summary>The types that Hyper writes and reads itself, and the primitives that server values usually are.</summary>
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(long))]
+[JsonSerializable(typeof(double))]
+[JsonSerializable(typeof(float))]
+[JsonSerializable(typeof(decimal))]
+[JsonSerializable(typeof(DateTime))]
+[JsonSerializable(typeof(DateTimeOffset))]
+[JsonSerializable(typeof(Guid))]
+[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(Dictionary<string, object?>))]
+internal sealed partial class HyperJsonContext : JsonSerializerContext;

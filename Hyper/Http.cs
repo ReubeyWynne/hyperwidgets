@@ -39,6 +39,13 @@ public static class HyperConfig
     /// <summary>How long a deferred section may take to load before it shows an error instead.</summary>
     public static TimeSpan SectionTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
+    /// reflection-based serialisation, so an AOT app registers a source-generated <see cref="System.Text.Json.Serialization.JsonSerializerContext"/>
+    /// here at startup. Set <c>UseStringEnumConverter = true</c> on the context to write enums as strings.
+    /// </summary>
+    public static void AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver) => HyperJson.Add(resolver);
+
     private static ImmutableList<string> modules = [];
 
     /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>
@@ -375,7 +382,7 @@ public sealed class Patch : IResult
             foreach (var key in removals)
                 await sse.RemoveElements(SseWriter.IdSelector(key));
         if (signals.Count > 0)
-            await sse.PatchSignals(JsonSerializer.Serialize(signals));
+            await sse.PatchSignals(HyperJson.Serialize(signals, HyperJson.Plain));
         foreach (var js in scripts)
             await sse.Script(js);
     }
@@ -543,7 +550,7 @@ public sealed class PatchStream
     public Task Signals(ClientSignals values) => sse.PatchSignals(values.ToJson());
 
     /// <summary>Sets signals in the browser, for values that change too often to be worth a render.</summary>
-    public Task Signals(object values) => sse.PatchSignals(JsonSerializer.Serialize(values));
+    public Task Signals(object values) => sse.PatchSignals(HyperJson.Serialize(values, HyperJson.Plain));
 
     private async Task<List<Fragment>> Render(Page page, string[] keys)
     {
@@ -741,9 +748,9 @@ internal static class PageRenderer
                 if (error is not null) await sse.PatchElements(error);
                 else if (assembled is not null) await sse.PatchElements(assembled);
                 else await sse.PatchElements(shared!.Out.Written);
-                var path = JsonSerializer.Serialize(http.Request.Path.Value ?? "/");
+                var path = HyperJson.String(http.Request.Path.Value ?? "/");
                 await sse.Script(
-                    $"document.title = {JsonSerializer.Serialize(page.Title)}; " +
+                    $"document.title = {HyperJson.String(page.Title)}; " +
                     $"if (location.pathname !== {path}) history.pushState(null, '', {path});");
                 // Each section patches its placeholder by id as soon as it has loaded.
                 if (stream)
@@ -779,7 +786,7 @@ internal static class PageRenderer
                         w.WriteBytes("\n<template>"u8);
                         w.WriteBytes(content.Out.Written);
                         w.WriteBytes("</template><script>hyperFill("u8);
-                        w.Write(JsonSerializer.Serialize(section.Key));
+                        w.Write(HyperJson.String(section.Key));
                         w.WriteBytes(")</script>"u8);
                         await w.FlushAsync();
                     }
@@ -855,7 +862,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               <style>{css.Text}</style>
               <script>{js.Text}</script>
               """;
-        var importMap = "{\"imports\":{\"datastar\":" + JsonSerializer.Serialize(url) + "}}";
+        var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
         var after = $$"""
             </title>
             {{styleAndScript}}
