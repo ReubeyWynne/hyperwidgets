@@ -227,16 +227,24 @@ public sealed record TextTheme
     }
 }
 
-/// <summary>The corner radius scale that built-in widgets use.</summary>
+/// <summary>The corner radius scale that themes expose as <c>--hw-radius-*</c> tokens.</summary>
 public sealed record Radii(double Small = 4, double Medium = 8, double Large = 12)
 {
     public static Radii Default { get; } = new();
 }
 
-/// <summary>A border on every side of a box.</summary>
-public sealed record BorderSide(Color Color, double Width = 1)
+/// <summary>The spacing scale that themes expose as <c>--hw-space-*</c> tokens.</summary>
+public sealed record SpacingScale(double Xs = 4, double Sm = 8, double Md = 16, double Lg = 24, double Xl = 32)
 {
-    internal string Css => $"{Hyper.Css.Px(Width)} solid {Color.Css}";
+    public static SpacingScale Default { get; } = new();
+}
+
+/// <summary>A border on every side of a box.</summary>
+public sealed record BorderSide(Color Color, Length Width)
+{
+    public BorderSide(Color color) : this(color, Length.Px(1)) { }
+
+    internal string Css => $"{Width.Css} solid {Color.Css}";
 }
 
 /// <summary>How much a button stands out, from Filled (the main action) to Text (the least).</summary>
@@ -248,9 +256,9 @@ public enum Brightness { Light, Dark }
 public enum ThemeMode { System, Light, Dark }
 
 /// <summary>
-/// The design tokens of an app: a light and a dark colour scheme, text roles, a radius scale and a font.
-/// The page shell renders them once into the stylesheet. Widgets refer to them by name, and the browser
-/// picks the light or dark value, so the server never needs to know the mode.
+/// The design tokens of an app: a light and a dark colour scheme, text roles, radius and spacing scales and a font.
+/// The stylesheet defines them once. Widgets refer to them by name, and the browser picks the light or dark value,
+/// so the server never needs to know the mode.
 /// </summary>
 public sealed partial record ThemeData(ColorScheme Light, ColorScheme Dark)
 {
@@ -265,6 +273,7 @@ public sealed partial record ThemeData(ColorScheme Light, ColorScheme Dark)
 
     public TextTheme Text { get; init; } = TextTheme.Default;
     public Radii Radii { get; init; } = Radii.Default;
+    public SpacingScale Spacing { get; init; } = SpacingScale.Default;
     public string FontFamily { get; init; } = "system-ui, sans-serif";
 
     /// <summary>Roles that the app adds, such as success and warning.</summary>
@@ -280,19 +289,28 @@ public sealed partial record ThemeData(ColorScheme Light, ColorScheme Dark)
     private static partial Regex NamePattern();
 }
 
-/// <summary>Turns themes into the stylesheet that every page carries.</summary>
+/// <summary>Turns themes, layout rules, component styles and app CSS into one layered stylesheet.</summary>
 internal static class ThemeCss
 {
-    public static string Build(ThemeData root, IReadOnlyList<ThemeData> scoped)
+    public static string Build(
+        ThemeData root,
+        IReadOnlyList<ThemeData> scoped,
+        IReadOnlyList<Breakpoint>? breakpoints = null,
+        string? componentCss = null,
+        string? appCss = null)
     {
         var sb = new StringBuilder();
-        sb.Append("*,*::before,*::after{box-sizing:border-box}\n");
+        sb.Append(Css.LayerOrder);
+
+        sb.Append("@layer hw.reset{\n");
+        sb.Append(Css.Reset);
+        sb.Append("}\n");
+
+        sb.Append("@layer hw.tokens{\n");
         sb.Append(":root{color-scheme:light dark;");
         AppendTokens(sb, root);
         sb.Append("}\n");
         sb.Append("html[data-theme=light]{color-scheme:light}\nhtml[data-theme=dark]{color-scheme:dark}\n");
-
-        sb.Append(Css.Base);
 
         // A scope changes tokens or the colour scheme further down the tree, but `color` was already resolved
         // at the body and is inherited as a fixed colour. Each scope therefore sets it again.
@@ -318,8 +336,33 @@ internal static class ThemeCss
             foreach (var (role, values) in theme.Extra.OrderBy(e => e.Key.Name, StringComparer.Ordinal)) Token(sb, role.Property, values.Light);
         }
         sb.Append("}}\n");
+        sb.Append("}\n");
 
+        sb.Append("@layer hw.layout{\n");
+        sb.Append(Css.Layout);
+        if (breakpoints is { Count: > 0 })
+        {
+            foreach (var bp in breakpoints)
+            {
+                sb.Append("@container (min-width:").Append(bp.CssWidth).Append("){.")
+                  .Append(bp.SplitClass).Append("{grid-template-columns:minmax(0,1fr) var(--hw-side)}.")
+                  .Append(bp.SplitClass).Append(".hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}\n");
+            }
+        }
+        sb.Append("}\n");
+
+        sb.Append("@layer hw.components{\n");
         sb.Append(Css.Components);
+        if (!string.IsNullOrWhiteSpace(componentCss)) sb.Append(componentCss);
+        sb.Append("}\n");
+
+        if (!string.IsNullOrWhiteSpace(appCss))
+        {
+            sb.Append("@layer hw.app{\n");
+            sb.Append(appCss);
+            sb.Append("}\n");
+        }
+
         return sb.ToString();
     }
 
@@ -338,6 +381,11 @@ internal static class ThemeCss
         Token(sb, "--hw-radius-sm", Css.Px(theme.Radii.Small));
         Token(sb, "--hw-radius-md", Css.Px(theme.Radii.Medium));
         Token(sb, "--hw-radius-lg", Css.Px(theme.Radii.Large));
+        Token(sb, "--hw-space-xs", Css.Px(theme.Spacing.Xs));
+        Token(sb, "--hw-space-sm", Css.Px(theme.Spacing.Sm));
+        Token(sb, "--hw-space-md", Css.Px(theme.Spacing.Md));
+        Token(sb, "--hw-space-lg", Css.Px(theme.Spacing.Lg));
+        Token(sb, "--hw-space-xl", Css.Px(theme.Spacing.Xl));
         Token(sb, "--hw-font-family", Checked(theme.FontFamily));
     }
 

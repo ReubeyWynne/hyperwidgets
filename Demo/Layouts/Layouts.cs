@@ -21,9 +21,9 @@ public sealed partial record NavBar : Component
     protected override Widget Build(BuildContext context) =>
         // The nav bar is dark in both modes. The Theme widget switches the subtree to the dark half of every token,
         // so the links inside need no flag for the surface behind them.
-        Theme(Brightness.Dark, Container(
+        Theme(Brightness.Dark, Nav(
             color: Colors.SurfaceContainer,
-            padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
+            padding: EdgeInsets.Symmetric(horizontal: Space.Lg, vertical: 12),
             child: Row(spacing: 20, children: [
                 Text("hyperwidgets", style: TextStyle.Title with { Weight = FontWeight.Bold }),
                 Spacer(),

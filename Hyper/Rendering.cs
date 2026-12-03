@@ -125,16 +125,20 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
 
     private readonly Stack<List<(string, string)>> stylePool = new();
     private readonly Stack<List<(string, string?)>> attrPool = new();
+    private readonly Stack<List<string>> classPool = new();
 
     public List<(string, string)> RentStyles() => stylePool.TryPop(out var list) ? list : new(4);
     public List<(string, string?)> RentAttrs() => attrPool.TryPop(out var list) ? list : new(2);
+    public List<string> RentClasses() => classPool.TryPop(out var list) ? list : new(4);
 
-    public void Return(List<(string, string)> styles, List<(string, string?)> attrs)
+    public void Return(List<(string, string)> styles, List<(string, string?)> attrs, List<string> classes)
     {
         styles.Clear();
         attrs.Clear();
+        classes.Clear();
         stylePool.Push(styles);
         attrPool.Push(attrs);
+        classPool.Push(classes);
     }
 
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
@@ -195,10 +199,9 @@ public sealed class El
     private readonly RenderContext ctx;
     private readonly string tag;
     private readonly string? id;
-    private string? class1;
-    private string? class2;
     // Rented from the render's pool when the element opens, and returned as soon as the start tag is written,
     // so that a render needs only as many lists as its deepest chain of elements that are building at once.
+    private readonly List<string> classes;
     private readonly List<(string Name, string Value)> styles;
     private readonly List<(string Name, string? Value)> attrs;
     private int start = -1;
@@ -215,6 +218,7 @@ public sealed class El
             id = rootId;
         }
 
+        classes = ctx.Shared.RentClasses();
         styles = ctx.Shared.RentStyles();
         attrs = ctx.Shared.RentAttrs();
         AddFill(ctx.Layout, fill);
@@ -224,35 +228,45 @@ public sealed class El
     }
 
     /// <summary>
-    /// Turns "fill this axis" into CSS. The property depends on the kind of container that the parent is,
-    /// which is why widgets need the layout context and cannot render in isolation.
+    /// Turns "fill this axis" into CSS classes in <c>@layer hw.layout</c>. The class depends on the kind of container
+    /// that the parent is, which is why widgets need the layout context and cannot render in isolation.
     /// </summary>
     private void AddFill(LayoutContext layout, (bool Width, bool Height) fill)
     {
         switch (layout.Parent)
         {
             case ParentKind.FlexColumn:
-                if (fill.Height) Style("flex", Flex(layout.FlexFactor));
-                if (fill.Width) Style("align-self", "stretch");
+                if (fill.Height) AddFlex(layout.FlexFactor, FlexFit.Tight);
+                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
+                if (fill.Width) Class("hw-as-s");
                 break;
             case ParentKind.FlexRow:
-                if (fill.Width) Style("flex", Flex(layout.FlexFactor));
-                if (fill.Height) Style("align-self", "stretch");
+                if (fill.Width) AddFlex(layout.FlexFactor, FlexFit.Tight);
+                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
+                if (fill.Height) Class("hw-as-s");
                 break;
             case ParentKind.Grid:
-                if (fill.Width) Style("justify-self", "stretch");
-                if (fill.Height) Style("align-self", "stretch");
+                if (fill.Width) Class("hw-js-s");
+                if (fill.Height) Class("hw-as-s");
                 break;
         }
     }
 
-    private static string Flex(int factor) => factor <= 1 ? "1 1 0" : $"{factor} 1 0";
+    private void AddFlex(int factor, FlexFit fit)
+    {
+        if (fit == FlexFit.Loose)
+        {
+            if (factor <= 1) Class("hw-fa");
+            else Style("flex", $"0 {factor} auto");
+            return;
+        }
+        if (factor <= 1) Class("hw-f1");
+        else Style("flex", $"{factor} 1 0");
+    }
 
     public El Class(string name)
     {
-        if (class1 is null) class1 = name;
-        else if (class2 is null) class2 = name;
-        else class2 = class2 + " " + name;
+        if (!string.IsNullOrEmpty(name)) classes.Add(name);
         return this;
     }
 
@@ -274,8 +288,8 @@ public sealed class El
             ctx.Shared.Recording?.Ids.Add(id);
         }
         o.Append(" class=\"w");
-        if (class1 is not null) Html.AppendAttr(o.Append(' '), class1);
-        if (class2 is not null) Html.AppendAttr(o.Append(' '), class2);
+        for (var i = 0; i < classes.Count; i++)
+            Html.AppendAttr(o.Append(' '), classes[i]);
         o.Append('"');
         if (styles.Count > 0)
         {
@@ -294,7 +308,7 @@ public sealed class El
         }
         o.Append('>');
 
-        ctx.Shared.Return(styles, attrs);
+        ctx.Shared.Return(styles, attrs, classes);
     }
 
     /// <summary>Writes a void element such as <c>input</c>, which has no end tag.</summary>

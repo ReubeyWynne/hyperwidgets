@@ -28,9 +28,10 @@ public sealed class ThemeTests
     {
         var html = Html(Container(color: Colors.Surface, border: new BorderSide(Colors.Outline, 2), child: Text("x", style: TextStyle.Muted)));
 
-        Assert.Contains("background:var(--hw-surface);color:var(--hw-on-surface)", html);
-        Assert.Contains("border:2px solid var(--hw-outline)", html);
-        Assert.Contains("color:var(--hw-on-surface-variant)", html);
+        Assert.Contains("--hw-bg:var(--hw-surface);--hw-fg:var(--hw-on-surface)", html);
+        Assert.Contains("--hw-bd:2px solid var(--hw-outline)", html);
+        Assert.Contains("--hw-fg:var(--hw-on-surface-variant)", html);
+        Assert.Contains("hw-bg hw-fg hw-bd", html);
         Assert.DoesNotContain("#", html);
     }
 
@@ -38,8 +39,9 @@ public sealed class ThemeTests
     public void ARoleWithoutATextRoleLeavesTheTextColourAlone()
     {
         var html = Html(Container(color: Colors.OutlineVariant));
-        Assert.Contains("background:var(--hw-outline-variant)", html);
-        Assert.DoesNotContain("color:", html.Replace("background:", ""));
+        Assert.Contains("--hw-bg:var(--hw-outline-variant)", html);
+        Assert.DoesNotContain("--hw-fg:", html);
+        Assert.DoesNotContain("hw-fg", html);
     }
 
     [Fact]
@@ -70,7 +72,7 @@ public sealed class ThemeTests
     public void BrightnessAddsAClassToTheChildsElement()
     {
         var html = Html(Theme(Brightness.Dark, Container(key: "nav", color: Colors.Surface)));
-        Assert.Contains("id=\"nav\" class=\"w hw-dark\"", html);
+        Assert.Contains("id=\"nav\" class=\"w hw-f1 hw-as-s hw-dark hw-bg hw-fg\"", html);
     }
 
     [Fact]
@@ -86,7 +88,7 @@ public sealed class ThemeTests
         var theme = ThemeData.Default with { Name = "tests-teal", Light = ColorScheme.DefaultLight with { Primary = "#0f766e" } };
         if (HyperConfig.FindTheme("tests-teal") is null) HyperConfig.AddTheme(theme);
 
-        Assert.Contains("class=\"w hw-t-tests-teal t\"", Html(Theme(theme, Text("x"))));
+        Assert.Contains("class=\"w hw-f1 hw-as-s hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x"))));
         Assert.Contains(".hw-t-tests-teal{--hw-primary:light-dark(#0f766e,#a5b4fc);", Css.Stylesheet);
     }
 
@@ -99,6 +101,7 @@ public sealed class ThemeTests
         Assert.Contains(":root{color-scheme:light dark;--hw-primary:light-dark(#4f46e5,#a5b4fc);", css);
         Assert.Contains("--hw-x-success:light-dark(#15803d,#4ade80);", css);
         Assert.Contains("--hw-title-size:18px;--hw-title-weight:600;", css);
+        Assert.Contains("--hw-space-md:16px;", css);
         // Browsers without light-dark() get the light values.
         Assert.Contains("@supports not (color:light-dark(#000,#fff)){:root{--hw-primary:#4f46e5;", css);
         // Each scope sets the text colour again, because the inherited colour was resolved further up.
@@ -120,7 +123,8 @@ public sealed class ThemeTests
     public void ButtonsRenderTheirVariantAndAreDisabledWithoutAnAction()
     {
         var tonal = Html(Button("x", onPressed: Js("1"), variant: ButtonVariant.Tonal));
-        Assert.Contains("class=\"w btn tonal\"", tonal);
+        Assert.Contains("class=\"w hw-f1 hw-as-s btn tonal\"", tonal);
+        Assert.Contains("type=\"button\"", tonal);
         Assert.DoesNotContain("disabled", tonal);
         Assert.Contains("data-on:click=\"1\">", tonal);
         Assert.Contains(" disabled>", Html(Button("x")));
@@ -134,7 +138,7 @@ public sealed class ThemeTests
 
     [Fact]
     public void ClassAddsToTheElementsOwnClasses() =>
-        Assert.Contains("class=\"w mine other t\"", Html(Class("mine other", Text("x"))));
+        Assert.Contains("class=\"w hw-f1 hw-as-s mine other hw-t\"", Html(Class("mine other", Text("x"))));
 
     [Fact]
     public void ThemeToggleRendersTheSameHtmlForEveryMode() =>

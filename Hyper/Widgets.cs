@@ -14,7 +14,8 @@ public static class Widgets
         MainAxisAlignment mainAxisAlignment = MainAxisAlignment.Start,
         CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Center,
         MainAxisSize mainAxisSize = MainAxisSize.Max,
-        double spacing = 0,
+        Space spacing = default,
+        SemanticTag tag = default,
         string? key = null) =>
         new Nodes.Flex(Axis.Vertical, children)
         {
@@ -22,6 +23,7 @@ public static class Widgets
             CrossAxisAlignment = crossAxisAlignment,
             MainAxisSize = mainAxisSize,
             Spacing = spacing,
+            Tag = tag,
             Key = key,
         };
 
@@ -30,7 +32,8 @@ public static class Widgets
         MainAxisAlignment mainAxisAlignment = MainAxisAlignment.Start,
         CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Center,
         MainAxisSize mainAxisSize = MainAxisSize.Max,
-        double spacing = 0,
+        Space spacing = default,
+        SemanticTag tag = default,
         string? key = null) =>
         new Nodes.Flex(Axis.Horizontal, children)
         {
@@ -38,16 +41,20 @@ public static class Widgets
             CrossAxisAlignment = crossAxisAlignment,
             MainAxisSize = mainAxisSize,
             Spacing = spacing,
+            Tag = tag,
             Key = key,
         };
 
     public static Widget Expanded(Widget child, int flex = 1, string? key = null) =>
         new Nodes.Expanded(child, flex) { Key = key };
 
+    public static Widget Flexible(Widget child, int flex = 1, FlexFit fit = FlexFit.Loose, string? key = null) =>
+        new Nodes.Flexible(child, flex, fit) { Key = key };
+
     public static Widget Spacer(int flex = 1) =>
         new Nodes.Expanded(new Nodes.Box { Label = "SizedBox" }, flex);
 
-    public static Widget SizedBox(double? width = null, double? height = null, Widget? child = null, string? key = null) =>
+    public static Widget SizedBox(Length? width = null, Length? height = null, Widget? child = null, string? key = null) =>
         new Nodes.Box { Width = width, Height = height, Child = child, Label = "SizedBox", Key = key };
 
     public static Widget Padding(EdgeInsets padding, Widget child, string? key = null) =>
@@ -55,18 +62,60 @@ public static class Widgets
 
     public static Widget Container(
         Widget? child = null,
-        double? width = null,
-        double? height = null,
+        Length? width = null,
+        Length? height = null,
         EdgeInsets? padding = null,
         Color? color = null,
-        double? radius = null,
+        Radius? radius = null,
         BorderSide? border = null,
+        SemanticTag tag = default,
         string? key = null) =>
         new Nodes.Box
         {
             Child = child, Width = width, Height = height, Padding = padding,
-            Color = color, Radius = radius, Border = border, Key = key,
+            Color = color, Radius = radius, Border = border, Tag = tag, Key = key,
         };
+
+    public static Widget ConstrainedBox(
+        Widget? child = null,
+        Length? minWidth = null,
+        Length? maxWidth = null,
+        Length? minHeight = null,
+        Length? maxHeight = null,
+        string? key = null) =>
+        new Nodes.ConstrainedBox(child)
+        {
+            MinWidth = minWidth, MaxWidth = maxWidth, MinHeight = minHeight, MaxHeight = maxHeight, Key = key,
+        };
+
+    public static Widget Wrap(
+        IReadOnlyList<Widget?> children,
+        Space spacing = default,
+        Space runSpacing = default,
+        MainAxisAlignment alignment = MainAxisAlignment.Start,
+        CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Start,
+        string? key = null) =>
+        new Nodes.Wrap(children)
+        {
+            Spacing = spacing, RunSpacing = runSpacing, Alignment = alignment, CrossAxisAlignment = crossAxisAlignment, Key = key,
+        };
+
+    public static Widget AutoGrid(
+        Length minChildWidth,
+        IReadOnlyList<Widget?> children,
+        Space spacing = default,
+        Space runSpacing = default,
+        string? key = null) =>
+        new Nodes.AutoGrid(minChildWidth, children) { Spacing = spacing, RunSpacing = runSpacing, Key = key };
+
+    public static Widget Split(
+        Breakpoint breakpoint,
+        Widget primary,
+        Widget secondary,
+        Length secondaryWidth,
+        Space spacing = default,
+        string? key = null) =>
+        new Nodes.Split(breakpoint, primary, secondary, secondaryWidth) { Spacing = spacing, Key = key };
 
     public static Widget Center(Widget child, string? key = null) =>
         new Nodes.Align(child, Alignment.Center) { Key = key };
@@ -83,17 +132,34 @@ public static class Widgets
 
     public static Widget Positioned(
         Widget child,
-        double? left = null,
-        double? top = null,
-        double? right = null,
-        double? bottom = null,
+        Length? left = null,
+        Length? top = null,
+        Length? right = null,
+        Length? bottom = null,
         string? key = null) =>
         new Nodes.Positioned(child) { Left = left, Top = top, Right = right, Bottom = bottom, Key = key };
 
     public static Widget Scroll(Widget child, Axis direction = Axis.Vertical, string? key = null) =>
         new Nodes.Scroll(child, direction) { Key = key };
 
-    // Content
+    // Semantic landmarks
+
+    public static Widget Main(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+        Container(child: child, padding: padding, color: color, tag: SemanticTag.Main, key: key);
+
+    public static Widget Nav(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+        Container(child: child, padding: padding, color: color, tag: SemanticTag.Nav, key: key);
+
+    public static Widget Header(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+        Container(child: child, padding: padding, color: color, tag: SemanticTag.Header, key: key);
+
+    public static Widget Footer(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+        Container(child: child, padding: padding, color: color, tag: SemanticTag.Footer, key: key);
+
+    public static Widget Section(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+        Container(child: child, padding: padding, color: color, tag: SemanticTag.Section, key: key);
+
+    // Content & unstyled primitives
 
     public static Widget Text(string value, TextStyle? style = null, string? key = null) =>
         new Nodes.Text { Value = value, Style = style, Key = key };
@@ -105,6 +171,40 @@ public static class Widgets
     /// <summary>Text that Datastar keeps equal to a translated lambda.</summary>
     public static Widget Text([ClientLambda] Func<string> bind, TextStyle? style = null, string? key = null) =>
         throw ClientCode.NotTranslated();
+
+    public static Widget Heading(HeadingLevel level, string value, TextStyle? style = null, string? key = null) =>
+        new Nodes.Text { Value = value, Style = style, Heading = level, Key = key };
+
+    public static Widget RichText(IReadOnlyList<Nodes.TextSpan> spans, TextStyle? style = null, string? key = null) =>
+        new Nodes.RichText(spans) { Style = style, Key = key };
+
+    public static Nodes.TextSpan Span(string value, TextStyle? style = null) => new Nodes.PlainSpan(value, style);
+    public static Nodes.TextSpan Strong(string value, TextStyle? style = null) => new Nodes.TaggedSpan("strong", [Span(value)], style);
+    public static Nodes.TextSpan Em(string value, TextStyle? style = null) => new Nodes.TaggedSpan("em", [Span(value)], style);
+    public static Nodes.TextSpan Code(string value, TextStyle? style = null) => new Nodes.TaggedSpan("code", [Span(value)], style);
+    public static Nodes.TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
+
+    public static Widget RawButton(Widget child, Expr? onPressed = null, string? key = null) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Key = key };
+
+    public static Widget RawButton(Widget child, [ClientLambda] Action onPressed, string? key = null) =>
+        throw ClientCode.NotTranslated();
+
+    public static Widget RawInput(
+        Signal<string> bind,
+        InputType type = default,
+        string? placeholder = null,
+        string? name = null,
+        string? autocomplete = null,
+        Expr? onSubmit = null,
+        string? key = null) =>
+        new Nodes.RawInput(bind)
+        {
+            Type = type, Placeholder = placeholder, FieldName = name, Autocomplete = autocomplete, OnSubmit = onSubmit, Key = key,
+        };
+
+    public static Widget RawCheckbox(Signal<bool> bind, Widget label, string? key = null) =>
+        new Nodes.RawCheckbox(bind, label) { Key = key };
 
     /// <summary>A button that runs a translated lambda.</summary>
     public static Widget Button(string label, [ClientLambda] Action onPressed, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>

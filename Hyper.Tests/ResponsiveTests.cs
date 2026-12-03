@@ -1,0 +1,143 @@
+using System.Text;
+using Microsoft.AspNetCore.Http;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+/// <summary>Browser-resolved responsive layout widgets and their LayoutContext rules.</summary>
+[Collection(nameof(HyperConfig))]
+public sealed partial class ResponsiveTests
+{
+    private static string Html(Widget tree)
+    {
+        var shared = PageRenderer.Render(tree, new DefaultHttpContext());
+        try { return Encoding.UTF8.GetString(shared.Out.Written); }
+        finally { shared.Out.Dispose(); }
+    }
+
+    [Fact]
+    public void ConstrainedBoxBoundsAxesForDescendants()
+    {
+        // Scroll normally fails inside an unbounded Column (inside another Scroll),
+        // but ConstrainedBox(maxHeight: 300) bounds the height axis so it succeeds.
+        var html = Html(Scroll(ConstrainedBox(maxWidth: 640, maxHeight: 300, child: Scroll(Text("Inside")))));
+        Assert.Contains("max-width:640px;max-height:300px", html);
+        Assert.Contains("hw-sy", html);
+    }
+
+    [Fact]
+    public void WrapEmitsWrapClassesAndRejectsExpandedChildren()
+    {
+        var html = Html(Wrap(spacing: Space.Sm, runSpacing: Space.Md, children: [Text("One"), Text("Two")]));
+        Assert.Contains("hw-row hw-wrap", html);
+        Assert.Contains("gap:var(--hw-space-md) var(--hw-space-sm)", html);
+
+        Assert.Throws<LayoutException>(() => Html(Wrap(children: [Expanded(Text("Bad"))])));
+    }
+
+    [Fact]
+    public void AutoGridEmitsResponsiveColumnsAndBoundsChildWidth()
+    {
+        var q = new Signal<string>("q");
+        var html = Html(AutoGrid(240, spacing: Space.Md, children: [
+            RawInput(q, placeholder: "Search"),
+            Text("Card"),
+        ]));
+
+        Assert.Contains("hw-grid", html);
+        Assert.Contains("grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))", html);
+        Assert.Contains("gap:var(--hw-space-md)", html);
+    }
+
+    [Fact]
+    public void AutoGridRejectsUnboundedWidth()
+    {
+        Assert.Throws<LayoutException>(() => Html(Row(children: [AutoGrid(200, children: [Text("x")])])));
+    }
+
+    [Fact]
+    public void FlexibleLooseEmitsHwFaAndBoundsMainAxis()
+    {
+        var q = new Signal<string>("q");
+        var html = Html(Row(children: [
+            Flexible(Text("Shrinkable")),
+            Flexible(RawInput(q)),
+        ]));
+
+        Assert.Contains("hw-fa hw-t", html);
+        Assert.Contains("hw-f1", html);
+        Assert.Throws<LayoutException>(() => Html(Scroll(Column(children: [Flexible(Text("Bad"))]))));
+    }
+
+    [Fact]
+    public void SplitEmitsContainerQueryWrapperAndInnerGrid()
+    {
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Expanded(Split(Breakpoint.Md, primary: Text("Main"), secondary: Text("Side"), secondaryWidth: 360, spacing: Space.Md)),
+        ]));
+
+        Assert.Contains("class=\"w hw-f1 hw-as-s hw-cq\"", html);
+        Assert.Contains("class=\"w hw-f1 hw-as-s hw-split hw-split-md hw-split-fill\"", html);
+        Assert.Contains("--hw-side:360px;gap:var(--hw-space-md)", html);
+    }
+
+    [Fact]
+    public void CustomBreakpointRequiresRegistrationAndAddsContainerRule()
+    {
+        var unregistered = Breakpoint.Custom("never-added", 900);
+        Assert.Throws<InvalidOperationException>(() => Html(Split(unregistered, Text("A"), Text("B"), 300)));
+
+        var wide = Breakpoint.Custom("tests-wide", 880);
+        if (!HyperConfig.HasBreakpoint(wide)) HyperConfig.AddBreakpoint(wide);
+
+        var html = Html(Split(wide, Text("A"), Text("B"), 300));
+        Assert.Contains("hw-split-tests-wide", html);
+        Assert.Contains("@container (min-width:880px){.hw-split-tests-wide{", Css.Stylesheet);
+    }
+
+    [Fact]
+    public async Task ResponsiveComponentCompilesToIdenticalTemplateOutput()
+    {
+        var before = HyperConfig.CompiledTemplates;
+        try
+        {
+            var page = new ResponsiveSamplePage("Hello", 240);
+            HyperConfig.CompiledTemplates = false;
+            var normal = await RenderPage(page);
+            HyperConfig.CompiledTemplates = true;
+            var recorded = await RenderPage(page);
+            var cached = await RenderPage(page);
+
+            Assert.Equal(normal, recorded);
+            Assert.Equal(normal, cached);
+        }
+        finally
+        {
+            HyperConfig.CompiledTemplates = before;
+        }
+    }
+
+    private static async Task<string> RenderPage(Page page)
+    {
+        var http = new DefaultHttpContext();
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        await page.ExecuteAsync(http);
+        return Encoding.UTF8.GetString(body.ToArray());
+    }
+}
+
+public sealed partial record ResponsiveSamplePage(string Label, int MinCardWidth) : Page
+{
+    public override string Title => "Responsive";
+
+    protected override Widget Build(BuildContext context) =>
+        ConstrainedBox(maxWidth: 960, child: Split(
+            Breakpoint.Md,
+            primary: AutoGrid(MinCardWidth, spacing: Space.Md, children: [
+                Text(Label),
+                Wrap(spacing: Space.Sm, children: [Text("Tag A"), Text("Tag B")]),
+            ]),
+            secondary: Text("Sidebar"),
+            secondaryWidth: 280));
+}

@@ -58,7 +58,7 @@ for (const { system, forced, expect } of states) {
 
   await page.goto(base + '/settings/about');
   await page.waitForTimeout(300);
-  const card = title => `xpath=//span[text()="${title}"]/ancestor::div[contains(@style,"border:")][1]`;
+  const card = title => `xpath=//span[text()="${title}"]/ancestor::div[contains(@class,"hw-bd")][1]`;
   check(`${label}: always-light card`, (await style(page, card('Always light'), 'backgroundColor')) === rgb(light.container));
   check(`${label}: always-light text`, (await style(page, card('Always light'), 'color')) === rgb(light.onSurface));
   check(`${label}: always-dark card`, (await style(page, card('Always dark'), 'backgroundColor')) === rgb(dark.container));

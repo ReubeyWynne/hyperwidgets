@@ -102,7 +102,7 @@ public sealed partial class DeferredTests
     {
         var page = new TestPage(() => Row(children: [Expanded(Deferred("wide", _ => Task.FromResult(Text("x")), Text("…")))]));
         var html = App(await Load(page));
-        Assert.Matches("""<span id="wide" class="w t" style="flex:1 1 0">x</span>""", html);
+        Assert.Matches("""<span id="wide" class="w hw-f1 hw-t">x</span>""", html);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed partial class DeferredTests
         var sse = await Load(Patch.Keys(page, "panel"));
 
         var placeholder = sse.IndexOf("…", StringComparison.Ordinal);
-        var content = sse.IndexOf("""<span id="inside" class="w t">Inside</span>""", StringComparison.Ordinal);
+        var content = sse.IndexOf("""<span id="inside" class="w hw-t">Inside</span>""", StringComparison.Ordinal);
         Assert.True(placeholder >= 0 && content > placeholder);
     }
 
@@ -179,7 +179,7 @@ public sealed partial class DeferredTests
     {
         var page = new TestPage(() => Deferred("section", _ => Task.FromResult(Column(children: [Text("Deep", key: "deep")])), Column(children: [])));
         var fragments = await PageRenderer.FragmentsAsync(page, new DefaultHttpContext(), ["deep"]);
-        Assert.Equal("""<span id="deep" class="w t">Deep</span>""", Encoding.UTF8.GetString(fragments[0].Html));
+        Assert.Equal("""<span id="deep" class="w hw-t">Deep</span>""", Encoding.UTF8.GetString(fragments[0].Html));
     }
 
     [Fact]

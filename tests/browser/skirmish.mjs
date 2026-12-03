@@ -124,6 +124,20 @@ const profile = await (await fetch(base + `/players/${aliceTown.replace('town-',
 check('the profile has the Observatory shape', profile.version === 1 && Array.isArray(profile.player.troops) && profile.player.bonuses.effectiveInfantry.attack > 0
   && profile.player.evidence.troops.status === 'complete');
 
+// Clickable leaderboard and report rows are accessible native buttons.
+check('leaderboard rows are native buttons', (await alice.locator('#leaderboard button.row-button').count()) > 0);
+
+// Container-query Split: side-by-side at 1440px, stacked vertically below 720px.
+const wideMap = await alice.locator('#map').boundingBox();
+const wideSide = await alice.locator('#side-panel').boundingBox();
+check('split is side-by-side when wide', wideSide.x > wideMap.x + wideMap.width - 2, `map=${JSON.stringify(wideMap)} side=${JSON.stringify(wideSide)}`);
+await alice.setViewportSize({ width: 600, height: 900 });
+await alice.waitForTimeout(100);
+const narrowMap = await alice.locator('#map').boundingBox();
+const narrowSide = await alice.locator('#side-panel').boundingBox();
+check('split stacks vertically when narrow', narrowSide.y >= narrowMap.y + narrowMap.height - 2 && Math.abs(narrowSide.x - narrowMap.x) < 20,
+  `map=${JSON.stringify(narrowMap)} side=${JSON.stringify(narrowSide)}`);
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));
 await browser.close();

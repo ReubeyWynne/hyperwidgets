@@ -23,14 +23,22 @@ public sealed partial record AboutPage : Page
     public override string Title => "About";
 
     protected override Widget Build(BuildContext context) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Sm, children: [
             SectionTitle("About"),
-            Text("This page and the profile page share two layouts: the site shell and the settings sidebar."),
+            RichText([
+                Span("This page and the "),
+                InlineLink("/settings/profile", "profile page"),
+                Span(" share two layouts: the "),
+                Strong("site shell"),
+                Span(" and the "),
+                Code("SettingsLayout"),
+                Span(" sidebar."),
+            ]),
             Text("Both layouts come from nested route groups in Program.cs.", style: TextStyle.Muted),
             SizedBox(height: 12),
-            Text("Themes", style: TextStyle.Title),
+            Heading(HeadingLevel.H2, "Themes", style: TextStyle.Title),
             Text("The same card in each theme. The page's own mode doesn't change the first two.", style: TextStyle.Muted),
-            Row(spacing: 16, crossAxisAlignment: CrossAxisAlignment.Start, children: [
+            Wrap(spacing: Space.Md, runSpacing: Space.Md, children: [
                 Theme(Brightness.Light, ThemeSample("Always light")),
                 Theme(Brightness.Dark, ThemeSample("Always dark")),
                 Theme(Promo, ThemeSample("Promo theme")),

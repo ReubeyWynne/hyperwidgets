@@ -8,17 +8,20 @@ public sealed record Box : Widget
 {
     public Widget? Child { get; init; }
 
-    /// <summary>A fixed width, or infinity to fill the parent.</summary>
-    public double? Width { get; init; }
+    /// <summary>A fixed width, or <see cref="Length.Infinity"/> to fill the parent.</summary>
+    public Length? Width { get; init; }
 
-    /// <summary>A fixed height, or infinity to fill the parent.</summary>
-    public double? Height { get; init; }
+    /// <summary>A fixed height, or <see cref="Length.Infinity"/> to fill the parent.</summary>
+    public Length? Height { get; init; }
 
     public EdgeInsets? Padding { get; init; }
+
     /// <summary>The background. A theme role that has a matching text role, such as Primary, also sets the text colour.</summary>
     public Color? Color { get; init; }
-    public double? Radius { get; init; }
+
+    public Radius? Radius { get; init; }
     public BorderSide? Border { get; init; }
+    public SemanticTag Tag { get; init; }
     public string Label { get; init; } = "Container";
 
     protected override string Name => Label;
@@ -27,34 +30,34 @@ public sealed record Box : Widget
     {
         // Flutter: a Container with no child and no size grows as large as its parent allows.
         var child = Child?.ExpandsCached(ctx) ?? (Label == "Container" ? (true, true) : (false, false));
-        return (Width is { } w ? double.IsInfinity(w) : child.Width,
-                Height is { } h ? double.IsInfinity(h) : child.Height);
+        return (Width is { } w ? w.IsInfinity : child.Width,
+                Height is { } h ? h.IsInfinity : child.Height);
     }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
         var layout = ctx.Layout;
-        if (Width is { } w0 && double.IsInfinity(w0) && !layout.BoundedWidth)
+        if (Width is { } w0 && w0.IsInfinity && !layout.BoundedWidth)
             throw ctx.Error($"{Label} asks for infinite width inside a parent that has an unbounded width.");
-        if (Height is { } h0 && double.IsInfinity(h0) && !layout.BoundedHeight)
+        if (Height is { } h0 && h0.IsInfinity && !layout.BoundedHeight)
             throw ctx.Error($"{Label} asks for infinite height inside a parent that has an unbounded height.");
 
         var fill = layout.Fill(Expands(ctx));
-        bool fixedWidth = Width is { } w && !double.IsInfinity(w);
-        bool fixedHeight = Height is { } h && !double.IsInfinity(h);
+        bool fixedWidth = Width is { } w && !w.IsInfinity;
+        bool fixedHeight = Height is { } h && !h.IsInfinity;
 
-        var el = ctx.Element("div", Key, fill);
+        var el = ctx.Element(Tag.Tag, Key, fill);
         // A tight constraint from the parent wins over the box's own size, as in Flutter.
-        if (fixedWidth && !fill.Width) el.Style("width", Css.Px(Width!.Value));
-        if (fixedHeight && !fill.Height) el.Style("height", Css.Px(Height!.Value));
+        if (fixedWidth && !fill.Width) el.Style("width", Width!.Value.Css);
+        if (fixedHeight && !fill.Height) el.Style("height", Height!.Value.Css);
         if (Padding is { } p) el.Style("padding", p.Css);
         if (Color is { } c)
         {
-            el.Style("background", c.Css);
-            if (c.On is { } on) el.Style("color", on);
+            el.Class("hw-bg").Style("--hw-bg", c.Css);
+            if (c.On is { } on) el.Class("hw-fg").Style("--hw-fg", on);
         }
-        if (Radius is { } r) el.Style("border-radius", Css.Px(r));
-        if (Border is { } border) el.Style("border", border.Css);
+        if (Radius is { } r) el.Class("hw-rad").Style("--hw-rad", r.Css);
+        if (Border is { } border) el.Class("hw-bd").Style("--hw-bd", border.Css);
         el.Open();
 
         var inner = layout.SingleChild((fill.Width || fixedWidth, fill.Height || fixedHeight)) with
@@ -79,8 +82,8 @@ public sealed record Align(Widget Child, Alignment Alignment) : Widget
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.Element("div", Key, fill)
-            .Style("display", "grid")
-            .Style("place-items", Alignment.PlaceItems);
+            .Class("hw-grid")
+            .Class(Alignment.PlaceItemsClass);
         el.Open();
         Child.Render(ctx.Child(new LayoutContext
         {
@@ -119,8 +122,8 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.Element("div", Key, fill)
-            .Style("display", "grid")
-            .Style("place-items", Alignment.PlaceItems);
+            .Class("hw-grid")
+            .Class(Alignment.PlaceItemsClass);
         el.Open();
 
         bool expand = Fit == StackFit.Expand;
@@ -139,7 +142,7 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
             // A Stack treats Positioned children differently, and a hole can't say in advance what it holds.
             if (child is HoleWidget) throw new TemplateNotSupportedException("A Stack's children can't be template holes.");
             var childCtx = ctx.Child(childLayout);
-            child.Render(child is Positioned ? childCtx : childCtx.WithRootStyle("grid-area", "1 / 1"));
+            child.Render(child is Positioned ? childCtx : childCtx.WithRootClass("hw-g11"));
         }
         el.Close();
     }
@@ -148,10 +151,10 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
 /// <summary>Places a child of a Stack at fixed distances from the stack's edges.</summary>
 public sealed record Positioned(Widget Child) : Widget
 {
-    public double? Left { get; init; }
-    public double? Top { get; init; }
-    public double? Right { get; init; }
-    public double? Bottom { get; init; }
+    public Length? Left { get; init; }
+    public Length? Top { get; init; }
+    public Length? Right { get; init; }
+    public Length? Bottom { get; init; }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -168,11 +171,11 @@ public sealed record Positioned(Widget Child) : Widget
                 BoundedHeight = Top is not null && Bottom is not null,
             },
         };
-        next = next.WithRootStyle("position", "absolute");
-        if (Left is { } l) next = next.WithRootStyle("left", Css.Px(l));
-        if (Top is { } t) next = next.WithRootStyle("top", Css.Px(t));
-        if (Right is { } r) next = next.WithRootStyle("right", Css.Px(r));
-        if (Bottom is { } b) next = next.WithRootStyle("bottom", Css.Px(b));
+        next = next.WithRootClass("hw-abs");
+        if (Left is { } l) next = next.WithRootStyle("left", l.Css);
+        if (Top is { } t) next = next.WithRootStyle("top", t.Css);
+        if (Right is { } r) next = next.WithRootStyle("right", r.Css);
+        if (Bottom is { } b) next = next.WithRootStyle("bottom", b.Css);
         Child.Render(next);
     }
 }
@@ -196,9 +199,8 @@ public sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Widg
         }
 
         var fill = layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill)
-            .Style(Vertical ? "overflow-y" : "overflow-x", "auto")
-            .Style("flex-direction", Vertical ? "column" : "row");
+        var el = ctx.Element("div", Key, fill).Class(Vertical ? "hw-sy" : "hw-sx");
+        if (!Vertical) el.Class("hw-row");
         el.Open();
 
         // The child has an unbounded main axis. That is the point of scrolling.

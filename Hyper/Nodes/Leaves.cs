@@ -10,16 +10,29 @@ public sealed record Text : Widget
 
     public TextStyle? Style { get; init; }
 
+    /// <summary>When set, renders as <c>h1</c> to <c>h6</c> instead of <c>span</c>.</summary>
+    public HeadingLevel? Heading { get; init; }
+
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var el = ctx.Element("span", Key, ctx.Layout.Fill((false, false))).Class("t");
+        var tag = Heading switch
+        {
+            HeadingLevel.H1 => "h1",
+            HeadingLevel.H2 => "h2",
+            HeadingLevel.H3 => "h3",
+            HeadingLevel.H4 => "h4",
+            HeadingLevel.H5 => "h5",
+            HeadingLevel.H6 => "h6",
+            _ => "span",
+        };
+        var el = ctx.Element(tag, Key, ctx.Layout.Fill((false, false))).Class("hw-t");
         if (Style is { } s)
         {
             if (s.Size is { } size) el.Style("font-size", Css.Px(size));
             else if (s.Role is { } role) el.Style("font-size", $"var(--hw-{role}-size)");
             if (s.Weight is { } weight) el.Style("font-weight", weight.Css);
             else if (s.Role is { } role) el.Style("font-weight", $"var(--hw-{role}-weight)");
-            if (s.Color is { } color) el.Style("color", color.Css);
+            if (s.Color is { } color) el.Class("hw-fg").Style("--hw-fg", color.Css);
             if (s.Decoration is { } decoration) el.Style("text-decoration", decoration switch
             {
                 TextDecoration.Underline => "underline",
@@ -43,7 +56,9 @@ public sealed record Button(Widget Label) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var el = ctx.Element("button", Key, ctx.Layout.Fill((false, false))).Class("btn");
+        var el = ctx.Element("button", Key, ctx.Layout.Fill((false, false)))
+            .Class("btn")
+            .Attr("type", "button");
         switch (Variant)
         {
             case ButtonVariant.Tonal: el.Class("tonal"); break;

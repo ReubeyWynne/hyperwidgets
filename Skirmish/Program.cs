@@ -23,6 +23,7 @@ if (File.Exists(datastar))
 
 // The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.
 app.UseStaticFiles();
+app.MapHyperAssets();
 HyperConfig.AddModule("/map.js");
 
 var world = app.Services.GetRequiredService<World>();

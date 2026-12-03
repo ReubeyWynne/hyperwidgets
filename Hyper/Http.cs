@@ -3,10 +3,12 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.IO.Pipelines;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 
 namespace Hyper;
 
@@ -52,25 +54,46 @@ public static class HyperConfig
         if (!modules.Contains(url)) modules = modules.Add(url);
     }
 
+    private static string componentCss = "";
     private static string extraCss = "";
 
     /// <summary>
-    /// Adds CSS to every page's stylesheet, for an app's own classes. Use theme tokens such as <c>var(--hw-primary)</c>
-    /// in it, so that it follows the mode. Add it at start-up.
+    /// Adds CSS to the <c>@layer hw.components</c> layer, for design-system or reusable component packages.
+    /// Rules in this layer override layout classes cleanly without <c>!important</c>. Add at start-up.
+    /// </summary>
+    public static void AddComponentCss(string css)
+    {
+        lock (themeGate)
+        {
+            componentCss += css + "\n";
+            stylesheetAsset = null;
+        }
+    }
+
+    /// <summary>
+    /// Adds CSS to the <c>@layer hw.app</c> layer, for an app's own classes. Use theme tokens such as
+    /// <c>var(--hw-primary)</c> in it, so that it follows the mode. Add it at start-up.
     /// </summary>
     public static void AddCss(string css)
     {
         lock (themeGate)
         {
             extraCss += css + "\n";
-            stylesheet = null;
+            stylesheetAsset = null;
         }
     }
 
     private static readonly Lock themeGate = new();
     private static ThemeData theme = ThemeData.Default;
     private static ImmutableList<ThemeData> scopedThemes = [];
-    private static string? stylesheet;
+    private static ImmutableList<Breakpoint> breakpoints = [];
+    private static AssetFile? stylesheetAsset;
+
+    /// <summary>
+    /// The URL prefix where <see cref="HyperEndpointExtensions.MapHyperAssets"/> serves <c>styles.css</c> and
+    /// <c>hyper.js</c>, or null to inline both in the document head.
+    /// </summary>
+    public static string? AssetPrefix { get; set; }
 
     /// <summary>
     /// The app's theme. The library's default theme has a light and a dark scheme, so an app without its own
@@ -84,7 +107,7 @@ public static class HyperConfig
             lock (themeGate)
             {
                 theme = value;
-                stylesheet = null;
+                stylesheetAsset = null;
             }
         }
     }
@@ -103,21 +126,71 @@ public static class HyperConfig
             if (scopedThemes.Any(t => t.Name == scoped.Name))
                 throw new InvalidOperationException($"A theme named '{scoped.Name}' is already registered.");
             scopedThemes = scopedThemes.Add(scoped);
-            stylesheet = null;
+            stylesheetAsset = null;
         }
     }
 
+    /// <summary>
+    /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>. Register at start-up so every
+    /// page's stylesheet carries its <c>@container</c> rule.
+    /// </summary>
+    public static void AddBreakpoint(Breakpoint breakpoint)
+    {
+        if (breakpoint.BuiltIn) return;
+        lock (themeGate)
+        {
+            if (breakpoints.Any(b => b.Name == breakpoint.Name))
+                throw new InvalidOperationException($"A breakpoint named '{breakpoint.Name}' is already registered.");
+            breakpoints = breakpoints.Add(breakpoint);
+            stylesheetAsset = null;
+        }
+    }
+
+    internal static bool HasBreakpoint(Breakpoint breakpoint) =>
+        breakpoint.BuiltIn || breakpoints.Any(b => b.Name == breakpoint.Name && b.MinWidthPx == breakpoint.MinWidthPx);
+
     internal static ThemeData? FindTheme(string name) => scopedThemes.Find(t => t.Name == name);
 
-    /// <summary>The stylesheet for the current themes. It is built once and rebuilt only when a theme changes.</summary>
-    internal static string Stylesheet
+    /// <summary>The stylesheet for the current themes. It is built once and rebuilt only when a theme or CSS changes.</summary>
+    internal static string Stylesheet => StylesheetAsset.Text;
+
+    internal static AssetFile StylesheetAsset
     {
         get
         {
-            if (stylesheet is { } css) return css;
+            if (stylesheetAsset is { } asset) return asset;
             lock (themeGate)
-                return stylesheet ??= ThemeCss.Build(theme, scopedThemes) + extraCss;
+                return stylesheetAsset ??= AssetFile.Create(
+                    ThemeCss.Build(theme, scopedThemes, breakpoints, componentCss, extraCss),
+                    "text/css; charset=utf-8");
         }
+    }
+
+    internal static AssetFile ClientScriptAsset { get; } = AssetFile.Create(DocumentHead.ClientScript, "text/javascript; charset=utf-8");
+}
+
+internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string ETag, string ContentType)
+{
+    public static AssetFile Create(string text, string contentType)
+    {
+        var utf8 = Encoding.UTF8.GetBytes(text);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(utf8).AsSpan(0, 4));
+        return new(text, utf8, hash, $"\"{hash}\"", contentType);
+    }
+
+    public Task WriteAsync(HttpContext http)
+    {
+        http.Response.Headers.ETag = ETag;
+        http.Response.Headers.CacheControl = http.Request.Query["v"] == Hash
+            ? "public, max-age=31536000, immutable"
+            : "no-cache";
+        if (http.Request.Headers.IfNoneMatch.Contains(ETag))
+        {
+            http.Response.StatusCode = StatusCodes.Status304NotModified;
+            return Task.CompletedTask;
+        }
+        http.Response.ContentType = ContentType;
+        return http.Response.Body.WriteAsync(Utf8, http.RequestAborted).AsTask();
     }
 }
 
@@ -135,6 +208,20 @@ public static class HyperEndpointExtensions
     public static TBuilder WithLayout<TBuilder>(this TBuilder builder, LayoutBuilder layout)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new LayoutMetadata(layout));
+
+    /// <summary>
+    /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and head script
+    /// (<c>hyper.js</c>). Once mapped, pages link to these URLs instead of inlining them in <c>&lt;head&gt;</c>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper")
+    {
+        var clean = "/" + prefix.Trim('/');
+        if (clean == "/") clean = "";
+        HyperConfig.AssetPrefix = clean;
+        endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => HyperConfig.StylesheetAsset.WriteAsync(http));
+        endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => HyperConfig.ClientScriptAsset.WriteAsync(http));
+        return endpoints;
+    }
 }
 
 /// <summary>
@@ -717,10 +804,10 @@ internal static class PageRenderer
 }
 
 /// <summary>
-/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/> or the themes change,
-/// so it is encoded once for each theme mode instead of on every request. Only the title varies between pages.
+/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/>, the asset prefix
+/// or the themes change, so it is encoded once for each theme mode instead of on every request. Only the title varies.
 /// </summary>
-internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[] BeforeTitle, byte[] AfterTitle)
+internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, string? AssetPrefix, byte[] BeforeTitle, byte[] AfterTitle)
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
@@ -733,9 +820,16 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
     public static DocumentHead For(ThemeMode mode)
     {
         var url = HyperConfig.DatastarUrl;
-        var css = HyperConfig.Stylesheet;
+        var css = HyperConfig.StylesheetAsset;
+        var prefix = HyperConfig.AssetPrefix;
         var modules = HyperConfig.Modules;
-        if (current[(int)mode] is { } c && c.DatastarUrl == url && ReferenceEquals(c.Stylesheet, css) && ReferenceEquals(c.Modules, modules)) return c;
+        if (current[(int)mode] is { } c
+            && c.DatastarUrl == url
+            && ReferenceEquals(c.Stylesheet, css)
+            && c.AssetPrefix == prefix
+            && ReferenceEquals(c.Modules, modules))
+            return c;
+
         var (html, scheme) = mode switch
         {
             ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
@@ -751,28 +845,36 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
             <meta name="color-scheme" content="{{scheme}}">
             <title>
             """;
+        var js = HyperConfig.ClientScriptAsset;
+        var styleAndScript = prefix is not null
+            ? $"""
+              <link rel="stylesheet" href="{Html.Attr(prefix)}/styles.css?v={css.Hash}">
+              <script src="{Html.Attr(prefix)}/hyper.js?v={js.Hash}"></script>
+              """
+            : $"""
+              <style>{css.Text}</style>
+              <script>{js.Text}</script>
+              """;
         var importMap = "{\"imports\":{\"datastar\":" + JsonSerializer.Serialize(url) + "}}";
         var after = $$"""
             </title>
-            <style>{{css}}</style>
-            <script>{{ThemeScript}}</script>
+            {{styleAndScript}}
             <script type="importmap">{{importMap}}</script>
             <script type="module" async src="{{Html.Attr(url)}}"></script>
-            {{string.Concat(modules.Select(m => $"<script type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}
-            <script>addEventListener('popstate', () => location.reload())</script>
-            </head>
+            {{string.Concat(modules.Select(m => $"<script type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
             <body>
             """;
-        var head = new DocumentHead(url, css, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after)) { Modules = modules };
+        var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after)) { Modules = modules };
         current[(int)mode] = head;
         return head;
     }
 
     /// <summary>
-    /// Cycles the mode from system to light to dark. The click changes one attribute on the html element,
-    /// which patches never replace, and a cookie carries the choice to the next full page load.
+    /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
+    /// and browser Back/Forward reloads. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
+    /// is called, or inlined otherwise.
     /// </summary>
-    private const string ThemeScript = """
+    internal const string ClientScript = """
         window.hyperFill = (id) => {
           const script = document.currentScript, template = script.previousElementSibling;
           document.getElementById(id)?.replaceWith(template.content);
@@ -794,6 +896,7 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
             if (meta) meta.content = next === 'system' ? 'light dark' : next;
           },
         };
+        addEventListener('popstate', () => location.reload());
         """;
 }
 

@@ -23,6 +23,9 @@ if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "datastar
     HyperConfig.DatastarUrl = "/datastar.js";
 }
 
+// Serve versioned, cacheable styles.css and hyper.js instead of inlining them in every page head.
+app.MapHyperAssets();
+
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
 // so a patch re-renders the page inside the same layouts that the browser already shows.
 var site = app.MapGroup("").WithLayout((body, _) => new AppShell(body));
