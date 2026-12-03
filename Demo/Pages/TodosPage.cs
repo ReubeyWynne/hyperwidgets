@@ -59,9 +59,10 @@ public sealed partial record TodoItem(Todo Todo) : Component
     protected override Widget Build(BuildContext context)
     {
         var card = Card(Row(spacing: 12, children: [
-            Button(Todo.Done ? "Undo" : "Done", onPressed: Post($"/todos/{Todo.Id}/toggle"), subtle: Todo.Done),
-            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: "#94a3b8", Decoration: "line-through") : null)),
-            Button("Delete", onPressed: Post($"/todos/{Todo.Id}/delete"), subtle: true),
+            Button(Todo.Done ? "Undo" : "Done", onPressed: Post($"/todos/{Todo.Id}/toggle"),
+                variant: Todo.Done ? ButtonVariant.Tonal : ButtonVariant.Filled),
+            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.OnSurfaceVariant, Decoration: TextDecoration.LineThrough) : null)),
+            Button("Delete", onPressed: Post($"/todos/{Todo.Id}/delete"), variant: ButtonVariant.Tonal),
         ]));
 
         // Server state decides whether the condition applies. Client state decides the result.

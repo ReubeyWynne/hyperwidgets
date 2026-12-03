@@ -15,9 +15,10 @@ public sealed record Box : Widget
     public double? Height { get; init; }
 
     public EdgeInsets? Padding { get; init; }
-    public string? Color { get; init; }
+    /// <summary>The background. A theme role that has a matching text role, such as Primary, also sets the text colour.</summary>
+    public Color? Color { get; init; }
     public double? Radius { get; init; }
-    public string? Border { get; init; }
+    public BorderSide? Border { get; init; }
     public string Label { get; init; } = "Container";
 
     protected override string Name => Label;
@@ -47,9 +48,13 @@ public sealed record Box : Widget
         if (fixedWidth && !fill.Width) el.Style("width", Css.Px(Width!.Value));
         if (fixedHeight && !fill.Height) el.Style("height", Css.Px(Height!.Value));
         if (Padding is { } p) el.Style("padding", p.Css);
-        if (Color is not null) el.Style("background", Color);
+        if (Color is { } c)
+        {
+            el.Style("background", c.Css);
+            if (c.On is { } on) el.Style("color", on);
+        }
         if (Radius is { } r) el.Style("border-radius", Css.Px(r));
-        if (Border is not null) el.Style("border", Border);
+        if (Border is { } border) el.Style("border", border.Css);
         el.Open();
 
         var inner = layout.SingleChild((fill.Width || fixedWidth, fill.Height || fixedHeight)) with

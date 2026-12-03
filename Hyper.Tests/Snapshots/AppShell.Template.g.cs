@@ -12,15 +12,15 @@ partial record AppShell : global::Hyper.ITemplated
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Column(crossAxisAlignment:CrossAxisAlignment.Stretch, children:[Container(
-                key: "nav",
-                color: "#1e1b4b",
+        Column(crossAxisAlignment:CrossAxisAlignment.Stretch, children:[Theme(Brightness.Dark, key: "nav", child: Container(
+                color: Colors.SurfaceContainer,
                 padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
                 child: Row(spacing: 20, children: [
-                    Text("hyperwidgets", style: new TextStyle(Size: 18, Weight: 700, Color: "#fff")),
+                    Text("hyperwidgets", style: TextStyle.Title with { Weight = FontWeight.Bold }),
                     Spacer(),
                     Link("/", Text("Home")),
                     Link("/todos", Text("Todos")),
                     Link("/settings", Text("Settings")),
-                ])), Expanded(Scroll(Padding(EdgeInsets.All(24), __m.Widget(0))))]);
+                    ThemeToggle(),
+                ]))), Expanded(Scroll(Padding(EdgeInsets.All(24), __m.Widget(0))))]);
 }

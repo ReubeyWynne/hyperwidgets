@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Immutable;
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +22,59 @@ public static class HyperConfig
     /// so use it in development and tests only.
     /// </summary>
     public static bool VerifyTemplates { get; set; }
+
+    private static readonly Lock themeGate = new();
+    private static ThemeData theme = ThemeData.Default;
+    private static ImmutableList<ThemeData> scopedThemes = [];
+    private static string? stylesheet;
+
+    /// <summary>
+    /// The app's theme. The library's default theme has a light and a dark scheme, so an app without its own
+    /// theme still follows the operating system's mode. Set it at start-up.
+    /// </summary>
+    public static ThemeData Theme
+    {
+        get => theme;
+        set
+        {
+            lock (themeGate)
+            {
+                theme = value;
+                stylesheet = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Registers a theme that the <see cref="Widgets.Theme(ThemeData, Widget)"/> widget can apply to part of a page.
+    /// Every page's stylesheet carries one class per registered theme, so register them all at start-up:
+    /// a page that loaded before a registration doesn't have the new class.
+    /// </summary>
+    public static void AddTheme(ThemeData scoped)
+    {
+        if (scoped.Name is null)
+            throw new ArgumentException("A scoped theme needs a Name, which becomes its CSS class.", nameof(scoped));
+        lock (themeGate)
+        {
+            if (scopedThemes.Any(t => t.Name == scoped.Name))
+                throw new InvalidOperationException($"A theme named '{scoped.Name}' is already registered.");
+            scopedThemes = scopedThemes.Add(scoped);
+            stylesheet = null;
+        }
+    }
+
+    internal static ThemeData? FindTheme(string name) => scopedThemes.Find(t => t.Name == name);
+
+    /// <summary>The stylesheet for the current themes. It is built once and rebuilt only when a theme changes.</summary>
+    internal static string Stylesheet
+    {
+        get
+        {
+            if (stylesheet is { } css) return css;
+            lock (themeGate)
+                return stylesheet ??= ThemeCss.Build(theme, scopedThemes);
+        }
+    }
 }
 
 /// <summary>Wraps a page body in a layout. The page is passed too, so a layout can show its title.</summary>
@@ -234,7 +288,7 @@ internal static class PageRenderer
             // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.
             http.Response.ContentType = "text/html; charset=utf-8";
             var w = new Utf8Writer(http.Response.BodyWriter);
-            var head = DocumentHead.Current;
+            var head = DocumentHead.For(BuildContext.ReadThemeMode(http));
             w.WriteBytes(head.BeforeTitle);
             w.Write(Html.Text(page.Title));
             w.WriteBytes(head.AfterTitle);
@@ -250,38 +304,72 @@ internal static class PageRenderer
 }
 
 /// <summary>
-/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/> changes,
-/// so it is encoded once instead of on every request. Only the title varies between pages.
+/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/> or the themes change,
+/// so it is encoded once for each theme mode instead of on every request. Only the title varies between pages.
 /// </summary>
-internal sealed record DocumentHead(string DatastarUrl, byte[] BeforeTitle, byte[] AfterTitle)
+internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[] BeforeTitle, byte[] AfterTitle)
 {
-    private static DocumentHead? current;
+    private static readonly DocumentHead?[] current = new DocumentHead?[3];
 
-    public static DocumentHead Current
+    /// <summary>
+    /// The mode that the user picked goes into the first response, so the page never shows the other mode
+    /// before a script runs.
+    /// </summary>
+    public static DocumentHead For(ThemeMode mode)
     {
-        get
+        var url = HyperConfig.DatastarUrl;
+        var css = HyperConfig.Stylesheet;
+        if (current[(int)mode] is { } c && c.DatastarUrl == url && ReferenceEquals(c.Stylesheet, css)) return c;
+        var (html, scheme) = mode switch
         {
-            var url = HyperConfig.DatastarUrl;
-            if (current is { } c && c.DatastarUrl == url) return c;
-            var before = """
-                <!doctype html>
-                <html lang="en">
-                <head>
-                <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                <title>
-                """;
-            var after = $$"""
-                </title>
-                <style>{{Css.Reset}}</style>
-                <script type="module" src="{{Html.Attr(url)}}"></script>
-                <script>addEventListener('popstate', () => location.reload())</script>
-                </head>
-                <body>
-                """;
-            return current = new DocumentHead(url, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after));
-        }
+            ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
+            ThemeMode.Dark => ("<html lang=\"en\" data-theme=\"dark\">", "dark"),
+            _ => ("<html lang=\"en\">", "light dark"),
+        };
+        var before = $$"""
+            <!doctype html>
+            {{html}}
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="color-scheme" content="{{scheme}}">
+            <title>
+            """;
+        var after = $$"""
+            </title>
+            <style>{{css}}</style>
+            <script>{{ThemeScript}}</script>
+            <script type="module" src="{{Html.Attr(url)}}"></script>
+            <script>addEventListener('popstate', () => location.reload())</script>
+            </head>
+            <body>
+            """;
+        var head = new DocumentHead(url, css, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after));
+        current[(int)mode] = head;
+        return head;
     }
+
+    /// <summary>
+    /// Cycles the mode from system to light to dark. The click changes one attribute on the html element,
+    /// which patches never replace, and a cookie carries the choice to the next full page load.
+    /// </summary>
+    private const string ThemeScript = """
+        window.hyperTheme = {
+          cycle() {
+            const html = document.documentElement;
+            const next = { light: 'dark', dark: 'system' }[html.dataset.theme] ?? 'light';
+            const meta = document.querySelector('meta[name=color-scheme]');
+            if (next === 'system') {
+              delete html.dataset.theme;
+              document.cookie = 'hw-theme=; path=/; max-age=0; samesite=lax';
+            } else {
+              html.dataset.theme = next;
+              document.cookie = `hw-theme=${next}; path=/; max-age=31536000; samesite=lax`;
+            }
+            if (meta) meta.content = next === 'system' ? 'light dark' : next;
+          },
+        };
+        """;
 }
 
 /// <summary>Encodes text straight into the response's pipe, so that no intermediate strings are needed.</summary>

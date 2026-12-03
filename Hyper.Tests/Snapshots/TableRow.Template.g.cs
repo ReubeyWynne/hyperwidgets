@@ -16,5 +16,5 @@ partial record TableRow : global::Hyper.ITemplated
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Row(spacing:8, children:[SizedBox(width:60, child:Text(__m.Str(0))), Expanded(Text(__m.Str(1))), Expanded(Text(__m.Str(2), style:TextStyle.Muted)), SizedBox(width:90, child:Text(__m.Str(3))), Button("Edit", onPressed:Post(__m.Str(4)), subtle:true)]);
+        Row(spacing:8, children:[SizedBox(width:60, child:Text(__m.Str(0))), Expanded(Text(__m.Str(1))), Expanded(Text(__m.Str(2), style:TextStyle.Muted)), SizedBox(width:90, child:Text(__m.Str(3))), Button("Edit", onPressed:Post(__m.Str(4)), variant:ButtonVariant.Tonal)]);
 }

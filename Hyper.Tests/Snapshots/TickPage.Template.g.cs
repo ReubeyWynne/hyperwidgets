@@ -13,5 +13,5 @@ partial record TickPage : global::Hyper.ITemplated
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:12, children:[Text("Progress", style: TextStyle.Headline), Container(key:"panel", padding:EdgeInsets.All(16), color:"#fff", radius:12, child:Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:8, children:[Container(width:300, height:10, color:"#e2e8f0", radius:5, child:Row(children:[Container(width:3 * (Tick % 101), height:10, color:"#4f46e5", radius:5)])), Text(__m.Str(0)), Button("Cancel", onPressed: Post("/cancel"), subtle: true)]))]);
+        Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:12, children:[Text("Progress", style: TextStyle.Headline), Container(key:"panel", padding:EdgeInsets.All(16), color:Colors.SurfaceContainer, radius:12, child:Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:8, children:[Container(width:300, height:10, color:Colors.OutlineVariant, radius:5, child:Row(children:[Container(width:3 * (Tick % 101), height:10, color:Colors.Primary, radius:5)])), Text(__m.Str(0)), Button("Cancel", onPressed: Post("/cancel"), variant: ButtonVariant.Tonal)]))]);
 }

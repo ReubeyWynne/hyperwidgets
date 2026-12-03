@@ -96,15 +96,23 @@ public readonly record struct Alignment(double X, double Y)
     private static string Part(double v) => v < 0 ? "start" : v > 0 ? "end" : "center";
 }
 
+/// <summary>
+/// How a piece of text looks. The presets such as <see cref="Title"/> refer to the theme's text roles, so they
+/// render as <c>var(--hw-title-size)</c>. Use <c>with</c> to change one property of a preset.
+/// </summary>
 public sealed record TextStyle(
     double? Size = null,
-    int? Weight = null,
-    string? Color = null,
-    string? Decoration = null)
+    FontWeight? Weight = null,
+    Color? Color = null,
+    TextDecoration? Decoration = null)
 {
-    public static TextStyle Headline { get; } = new(Size: 28, Weight: 700);
-    public static TextStyle Title { get; } = new(Size: 18, Weight: 600);
-    public static TextStyle Muted { get; } = new(Color: "#64748b");
+    /// <summary>The text role of the theme that supplies the size and weight, unless Size or Weight is set.</summary>
+    internal string? Role { get; init; }
+
+    public static TextStyle Headline { get; } = new() { Role = "headline" };
+    public static TextStyle Title { get; } = new() { Role = "title" };
+    public static TextStyle Body { get; } = new() { Role = "body" };
+    public static TextStyle Muted { get; } = new(Color: Colors.OnSurfaceVariant);
 }
 
 /// <summary>CSS helpers and the reset stylesheet that every widget element depends on.</summary>
@@ -135,29 +143,52 @@ public static class Css
         _ => "flex-start",
     };
 
+    /// <summary>The stylesheet that every page carries: the theme's tokens, the reset and the classes of the built-in widgets.</summary>
+    public static string Stylesheet => HyperConfig.Stylesheet;
+
     /// <summary>
     /// Every widget element gets the class <c>w</c>. The rule makes every element a flex column that does
     /// not shrink, does not stretch unless told to, and can become smaller than its content.
     /// The renderer then only ever adds a small, predictable set of properties.
     /// </summary>
-    public const string Reset = """
-        *,*::before,*::after{box-sizing:border-box}
+    internal const string Base = """
         html,body{margin:0;height:100%}
-        body{font:15px/1.45 system-ui,sans-serif;color:#1f2937;background:#f8fafc}
+        body{font-family:var(--hw-font-family);font-size:var(--hw-body-size);font-weight:var(--hw-body-weight);
+             line-height:1.45;color:var(--hw-on-surface);background:var(--hw-surface)}
         .w{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;min-width:0;min-height:0;
            position:relative;margin:0;padding:0;border:0 solid;font:inherit;color:inherit;
            text-decoration:none;background:none;text-align:inherit}
         .w.t{display:block}
         #app{height:100%}
-        .btn{flex-direction:row;align-items:center;padding:6px 14px;border-radius:8px;
-             background:#4f46e5;color:#fff;cursor:pointer}
-        .btn:hover{background:#4338ca}
-        .btn.subtle{background:#e2e8f0;color:#334155}
-        .btn.subtle:hover{background:#cbd5e1}
-        .field{padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
-        .check{flex-direction:row;align-items:center;gap:6px;cursor:pointer}
+
+        """;
+
+    /// <summary>
+    /// The default look of the built-in widgets. Every colour is a theme token. Hover, focus and disabled states
+    /// live here, because inline styles can't target them.
+    /// </summary>
+    internal const string Components = """
+        .btn{flex-direction:row;align-items:center;padding:6px 14px;border-radius:var(--hw-radius-md);
+             background:var(--hw-primary);color:var(--hw-on-primary);cursor:pointer}
+        .btn:hover{background:color-mix(in oklab,var(--hw-primary) 88%,var(--hw-on-surface))}
+        .btn.tonal{background:var(--hw-secondary-container);color:var(--hw-on-secondary-container)}
+        .btn.tonal:hover{background:color-mix(in oklab,var(--hw-secondary-container) 88%,var(--hw-on-surface))}
+        .btn.outlined{background:none;color:var(--hw-primary);border:1px solid var(--hw-outline)}
+        .btn.text{background:none;color:var(--hw-primary);padding:6px 8px}
+        .btn.outlined:hover,.btn.text:hover{background:color-mix(in oklab,var(--hw-primary) 12%,transparent)}
+        .btn:focus-visible{outline:2px solid var(--hw-primary);outline-offset:2px}
+        .btn:disabled{opacity:.45;cursor:default;pointer-events:none}
+        .field{padding:8px 10px;border:1px solid var(--hw-outline);border-radius:var(--hw-radius-md);
+               background:var(--hw-surface-container);color:var(--hw-on-surface)}
+        .field::placeholder{color:var(--hw-on-surface-variant)}
+        .field:focus-visible{outline:2px solid var(--hw-primary);outline-offset:-1px}
+        .check{flex-direction:row;align-items:center;gap:6px;cursor:pointer;accent-color:var(--hw-primary)}
         a.w{cursor:pointer}
-        .layout-error{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:#fff;
-                      background:#b91c1c;padding:16px;border-radius:8px}
+        .w.hw-mode{display:none}
+        :root:not([data-theme]) .w.hw-mode-system,html[data-theme=light] .w.hw-mode-light,
+        html[data-theme=dark] .w.hw-mode-dark{display:block}
+        .layout-error{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:var(--hw-on-error);
+                      background:var(--hw-error);padding:16px;border-radius:var(--hw-radius-md)}
+
         """;
 }

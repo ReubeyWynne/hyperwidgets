@@ -10,9 +10,9 @@ Read `README.md` first. It explains the layout model, the design rules and compi
 |---|---|
 | `Hyper` | The library: widgets, layout constraints, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.Generators` | The source generator that compiles partial components into templates |
-| `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, and a page with a layout error |
+| `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, and a page with a layout error |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
-| `Hyper.Tests` | xUnit tests: template output equality and snapshots of the generated template code |
+| `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo in Chrome |
 
 ## Decisions already made
@@ -27,6 +27,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **C# 15 unions are for server-internal types only**, such as `Result`. Anything that crosses the wire uses closed hierarchies or plain types, because ASP.NET Core can't bind unions from routes, query strings, headers or forms.
 - **Patches re-render the whole page inside its layouts** and send only the keyed elements, so every element gets the same layout context and CSS as in the full page.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
+- **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--hw-primary)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. The README's "Theming" section has the details.
 
 ## Performance
 
@@ -53,6 +54,8 @@ Known gaps:
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
 - Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
+- `ThemeData` has no `FromSeed`. Deriving Material 3 schemes from one colour needs Material's HCT colour maths, so the library ships a hand-picked default theme instead.
+- `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
@@ -65,6 +68,7 @@ cd Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verificati
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome
+cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 ```
 
 The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.

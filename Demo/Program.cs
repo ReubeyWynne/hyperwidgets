@@ -9,6 +9,10 @@ builder.Services.AddSingleton<ImportJobs>();
 
 var app = builder.Build();
 
+// The app's theme, and a scoped theme that one section of the About page uses.
+HyperConfig.Theme = Ui.AppTheme;
+HyperConfig.AddTheme(Ui.Promo);
+
 // Renders every templated component the normal way too, and throws if the outputs differ.
 HyperConfig.VerifyTemplates = app.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
 

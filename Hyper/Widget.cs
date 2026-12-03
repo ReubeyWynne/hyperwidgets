@@ -101,6 +101,19 @@ public sealed class BuildContext(HttpContext http)
     }
 
     public T Service<T>() where T : notnull => Http.RequestServices.GetRequiredService<T>();
+
+    /// <summary>
+    /// The mode that the user picked with the theme toggle, from the <c>hw-theme</c> cookie. Use it rarely:
+    /// colours follow the mode in the browser without it, and output that depends on it differs between requests.
+    /// </summary>
+    public ThemeMode ThemeMode => ReadThemeMode(Http);
+
+    internal static ThemeMode ReadThemeMode(HttpContext http) => http.Request.Cookies["hw-theme"] switch
+    {
+        "light" => ThemeMode.Light,
+        "dark" => ThemeMode.Dark,
+        _ => ThemeMode.System,
+    };
 }
 
 /// <summary>
