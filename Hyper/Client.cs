@@ -21,6 +21,13 @@ public sealed record Signal<T>(string Name)
 {
     public Expr Ref => new("$" + Name);
 
+    /// <summary>The signal's value. Only translated lambdas can use it: <c>TownName.Value</c> becomes <c>$name</c>.</summary>
+    public T Value
+    {
+        get => throw ClientCode.NotTranslated();
+        set => throw ClientCode.NotTranslated();
+    }
+
     public static implicit operator Expr(Signal<T> signal) => signal.Ref;
 
     public Expr Set(Expr value) => new($"${Name} = {value.Code}");
@@ -53,6 +60,12 @@ public sealed class Signals
     private readonly JsonElement root;
 
     private Signals(JsonElement root) => this.root = root;
+
+    /// <summary>Reads a signals group that the request sent. Groups whose names start with an underscore never arrive.</summary>
+    public T? Get<T>() where T : ClientSignals =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(ClientSignals.NameOf(typeof(T)), out var value)
+            ? value.Deserialize<T>(new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            : null;
 
     public T? Get<T>(Signal<T> signal) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(signal.Name, out var value)

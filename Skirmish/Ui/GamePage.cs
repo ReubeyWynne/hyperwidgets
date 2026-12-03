@@ -7,7 +7,7 @@ namespace Skirmish.Ui;
 /// One player's view of the kingdom. The page renders from one snapshot, so every panel shows the same moment.
 /// The live stream renders this page again after each change and sends only the keyed parts that changed.
 /// </summary>
-public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : Page
+public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : Page
 {
     public override string Title => "Skirmish";
 
@@ -37,9 +37,21 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
                     ])))),
             ])),
         ]))
-        .Signals($"{{_now: Date.now(), _skew: {S.NowMs} - Date.now(), _patches: 0, _kb: 0, _ms: 0}}", ifMissing: true)
-        .Every(TimeSpan.FromMilliseconds(250), Js("$_now = Date.now()"))
-        .Init(Get($"/play/{Token}/live"));
+        .Signals(Time, ifMissing: true)
+        .Signals(Sent, ifMissing: true)
+        .Init(() =>
+        {
+            Time.Now = Browser.Now;
+            Time.Skew = S.NowMs - Browser.Now;
+            Get($"/play/{Token}/live");
+        })
+        .Every(TimeSpan.FromMilliseconds(250), () => Time.Now = Browser.Now);
+
+    /// <summary>The browser's clock. The instances only name the signal groups and hold their initial values.</summary>
+    public static readonly Clock Time = new();
+
+    /// <summary>What the live stream has sent.</summary>
+    public static readonly Meter Sent = new();
 
     // The bar across the top
 
@@ -60,7 +72,7 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
                 Stat("Kills", Short(own.Kills)),
                 Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
                     Class("live-dot", SizedBox(width: 8, height: 8)),
-                    Class("tabular", Text(Js("'live · ' + $_patches + ' patches · ' + $_kb.toFixed(1) + ' KB · ' + $_ms.toFixed(2) + ' ms render'"),
+                    Class("tabular", Text(() => $"live · {Sent.Patches} patches · {Sent.Kb:F1} KB · {Sent.Ms:F2} ms render",
                         style: TextStyle.Muted with { Size = 12 })),
                 ]),
                 ThemeToggle(),
@@ -95,7 +107,7 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
             BonusTable(t),
             Row(spacing: 8, children: [
                 Expanded(Muted("Heroes: " + string.Join(", ", t.Heroes.Select(h => $"{h.Name} ({h.Stars}★)")) + ". Their skills are not modelled.")),
-                Button("Profile JSON", onPressed: Js($"window.open('/players/{t.Id}/profile', '_blank')"), variant: ButtonVariant.Outlined),
+                Button("Profile JSON", onPressed: () => Browser.Open($"/players/{t.Id}/profile", "_blank"), variant: ButtonVariant.Outlined),
             ]),
         ]));
     }
@@ -225,11 +237,10 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
                 var incoming = m.OwnerId != own.Id;
                 var other = S.Town(incoming ? m.FromId : m.Phase == MarchPhase.Outbound ? m.ToId : m.FromId);
                 var label = incoming ? $"{other?.Name} attacks you" : m.Phase == MarchPhase.Outbound ? $"To {other?.Name}" : $"Back from {other?.Name}";
-                var eta = $"Math.max(0, Math.ceil(({m.ArriveMs} - $_now - $_skew) / 1000)) + ' s'";
                 return Row(spacing: 8, children: [
                     Expanded(Text(label, style: incoming ? new TextStyle(Color: Look.Danger, Weight: FontWeight.Bold) : null)),
                     Class("tabular", Muted(Short(m.Troops))),
-                    SizedBox(width: 44, child: Align(Alignment.CenterRight, Class("tabular", Text(Js(eta))))),
+                    SizedBox(width: 44, child: Align(Alignment.CenterRight, Class("tabular", Text(() => $"{Math.Max(0, Math.Ceiling((m.ArriveMs - Time.Now - Time.Skew) / 1000))} s")))),
                 ]);
             }),
         ]));
@@ -241,12 +252,14 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
         var mine = S.Reports.Where(r => r.AttackerId == own.Id || r.DefenderId == own.Id).Take(5).ToList();
         var feed = S.Reports.Take(6).ToList();
         Widget Item(ReportView r) =>
-            Class("row-button", On("click", Post($"/play/{Token}/report/{r.Id}"), Padding(EdgeInsets.Symmetric(horizontal: 4, vertical: 3),
+            Padding(EdgeInsets.Symmetric(horizontal: 4, vertical: 3),
                 Row(spacing: 6, children: [
                     Text(r.AttackerWon ? "⚔" : "⛨", style: new TextStyle(Color: r.AttackerWon ? Look.Win : Look.Danger)),
                     Expanded(Text($"{r.AttackerName} → {r.DefenderName}")),
                     Class("tabular", Muted($"−{Short(r.AttackerStart.Sum() - r.AttackerLeft.Sum())} / −{Short(r.DefenderStart.Sum() - r.DefenderLeft.Sum())}")),
-                ]))));
+                ]))
+            .Class("row-button")
+            .On(Events.Click, () => Post($"/play/{Token}/report/{r.Id}"));
         return Panel("Battle reports", key: "reports", child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             Muted("Yours"),
             mine.Count == 0 ? Muted("You haven't fought yet.") : null,
@@ -261,13 +274,15 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
     {
         var top = S.Towns.OrderByDescending(t => t.Kills).Take(8).ToList();
         return Panel("Most kills", key: "leaderboard", child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
-            .. top.Select((t, i) => Class("row-button", On("click", Post($"/play/{Token}/select/{t.Id}"), Row(spacing: 8, children: [
+            .. top.Select((t, i) => Row(spacing: 8, children: [
                 SizedBox(width: 18, child: Muted($"{i + 1}")),
                 Chip(t.Alliance),
                 Expanded(Text(t.Name + (t.Id == Own.Id ? " (you)" : t.IsBot ? "" : t.Online ? " ●" : ""),
                     style: t.Id == Own.Id ? new TextStyle(Weight: FontWeight.Bold, Color: Look.Gold) : null)),
                 Class("tabular", Text(Short(t.Kills))),
-            ])))),
+            ])
+            .Class("row-button")
+            .On(Events.Click, () => Post($"/play/{Token}/select/{t.Id}"))),
         ]));
     }
 }

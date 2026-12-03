@@ -42,8 +42,8 @@ public static class Look
         .map{position:relative;overflow:hidden;background:#070a11;cursor:grab;touch-action:none;user-select:none}
         .map:active{cursor:grabbing}
         .map-world{position:absolute;left:0;top:0;transform-origin:0 0}
-        .layer{position:absolute;left:0;top:0;overflow:visible}
-        .town{cursor:pointer}
+        .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+        .town{cursor:pointer;pointer-events:visiblePainted}
         .town:hover .plate{stroke:#f5c851}
         .plate{fill:#0b0e16;fill-opacity:.82;stroke:#3a3f52;stroke-width:1}
         .plate-text{fill:#e9dfc6;font:600 11px Alegreya,Georgia,serif}

@@ -83,6 +83,43 @@ public static class WidgetModifiers
     public static Widget AttrFrom(this Widget child, string name, Expr value) =>
         Node(child).Add("data-attr:" + name, value.Code);
 
+    // Typed overloads. The generator translates each lambda into a Datastar expression at compile time and calls the
+    // Expr overload with it. Server values in a lambda go in as JSON literals. These bodies only run when the
+    // generator couldn't translate the lambda, and then they throw.
+
+    /// <summary>Declares a signals group with its initial values: <c>data-signals</c>.</summary>
+    /// <remarks>
+    /// Each group gets its own keyed attribute, such as <c>data-signals:_camera</c>, so one element can declare several.
+    /// </remarks>
+    public static Widget Signals(this Widget child, ClientSignals initial, bool ifMissing = false) =>
+        Node(child).Add($"data-signals:{ClientNames.Kebab(initial.SignalName)}{(ifMissing ? "__ifmissing" : "")}", ClientJson.Value(initial));
+
+    /// <summary>Runs a translated lambda when an event fires. The lambda can read the typed event object.</summary>
+    public static Widget On<TEvent>(this Widget child, EventName<TEvent> @event, [ClientLambda] Action<TEvent> action,
+        EventModifiers modifiers = EventModifiers.None) where TEvent : DomEvent => throw ClientCode.NotTranslated();
+
+    /// <summary>Runs a translated lambda when an event fires.</summary>
+    public static Widget On<TEvent>(this Widget child, EventName<TEvent> @event, [ClientLambda] Action action,
+        EventModifiers modifiers = EventModifiers.None) where TEvent : DomEvent => throw ClientCode.NotTranslated();
+
+    public static Widget On<TEvent>(this Widget child, EventName<TEvent> @event, Expr action,
+        EventModifiers modifiers = EventModifiers.None) where TEvent : DomEvent => child.On(@event.Name, action, modifiers);
+
+    public static Widget Every(this Widget child, TimeSpan interval, [ClientLambda] Action action) => throw ClientCode.NotTranslated();
+
+    public static Widget Init(this Widget child, [ClientLambda] Action action) => throw ClientCode.NotTranslated();
+
+    public static Widget Show(this Widget child, [ClientLambda] Func<bool> when) => throw ClientCode.NotTranslated();
+
+    public static Widget ClassWhen(this Widget child, string className, [ClientLambda] Func<bool> when) => throw ClientCode.NotTranslated();
+
+    public static Widget AttrFrom<T>(this Widget child, string name, [ClientLambda] Func<T> value) => throw ClientCode.NotTranslated();
+
+    /// <summary>Keeps inline styles equal to a translated <see cref="CssStyle"/>: <c>data-style</c>.</summary>
+    public static Widget Style(this Widget child, [ClientLambda] Func<CssStyle> style) => throw ClientCode.NotTranslated();
+
+    public static Widget Style(this Widget child, Expr style) => Node(child).Add("data-style", style.Code);
+
     private static Nodes.Attributes Node(Widget child) => child as Nodes.Attributes ?? new Nodes.Attributes(child);
 
     private static string Suffix(EventModifiers modifiers)

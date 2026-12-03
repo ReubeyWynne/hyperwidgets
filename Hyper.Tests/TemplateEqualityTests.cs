@@ -43,6 +43,8 @@ public sealed class TemplateEqualityTests : IDisposable
             ["status page (block bodies)"] = (h => new StatusPage(16).ExecuteAsync(h), false),
             ["patch status-5"] = (h => Patch.Keys(new StatusPage(16), "status-5").ExecuteAsync(h), true),
             ["chained attributes"] = (h => new ChainPage(9).ExecuteAsync(h), false),
+            ["translated lambdas"] = (h => new LambdaPage(9).ExecuteAsync(h), false),
+            ["patch lambda-3"] = (h => Patch.Keys(new LambdaPage(9), "lambda-3").ExecuteAsync(h), true),
             ["patch chain-4"] = (h => Patch.Keys(new ChainPage(9), "chain-4").ExecuteAsync(h), true),
             ["append chain-8"] = (h => Patch.Keys(new ChainPage(9)).Append("chain-list", "chain-8").ExecuteAsync(h), true),
         };

@@ -9,7 +9,7 @@ Read `README.md` first. It explains the layout model, the design rules and compi
 | Project | Purpose |
 |---|---|
 | `Hyper` | The library: widgets, layout constraints, rendering, templates, HTTP integration and the SSE writer |
-| `Hyper.Generators` | The source generator that compiles partial components into templates |
+| `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
 | `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, and a page with a layout error |
 | `Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
@@ -28,6 +28,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **C# 15 unions are for server-internal types only**, such as `Result`. Anything that crosses the wire uses closed hierarchies or plain types, because ASP.NET Core can't bind unions from routes, query strings, headers or forms.
 - **Patches re-render the whole page inside its layouts** and send only the keyed elements, so every element gets the same layout context and CSS as in the full page.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
+- **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. The README's "Browser code in C#" section has the rules.
 - **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--hw-primary)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. The README's "Theming" section has the details.
 
 ## Performance
@@ -48,7 +49,8 @@ Open work:
 
 1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
-3. Build the action generator described under "Decisions already made".
+3. Build the action generator described under "Decisions already made". The lambda translator would then turn `Send(new ToggleTodo(5))` into the matching request.
+4. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas. Skirmish's march dots still build their `data-style:transform` as a raw SVG attribute, because `SvgNode` has no lambda API.
 
 Known gaps:
 
@@ -59,6 +61,8 @@ Known gaps:
 - `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
 - Skirmish identifies a player by a token in the URL, and its pages don't use compiled templates yet.
+- A translated lambda inside a collection spread stops its component from compiling, because generated code isn't intercepted. Skirmish's join page is an example.
+- Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things

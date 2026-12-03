@@ -26,10 +26,13 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | `Hyper/Widgets.cs` | Factory methods for `using static Hyper.Widgets` |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/Modifiers.cs` | Chainable methods that add Datastar attributes and classes to a widget's element |
+| `Hyper/ClientCode.cs` | Signals groups, plugin declarations and the runtime half of translated lambdas |
+| `Hyper/Dom.cs` | Typed browser objects and events for translated lambdas |
 | `Hyper/Http.cs` | Layout metadata, page rendering, `Patch`, live streams and the SSE writer |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
+| `Hyper.Generators/ClientTranslator.cs`, `ClientGenerator.cs` | The translation of lambdas into Datastar expressions, the interceptors and the plugin methods |
 
 ## Design rules
 
@@ -72,20 +75,38 @@ The page follows the operating system's mode by default. The `ThemeToggle` widge
 
 Browsers from before May 2024 don't support `light-dark()`. The stylesheet gives them the light values.
 
-## Datastar attributes
+## Browser code in C#
 
-Chainable methods add Datastar attributes to the element that a widget renders. A whole chain becomes one wrapper widget, and the element gets the attributes in the order of the calls:
+Lambdas that run in the browser are written in C#. The `ClientGenerator` translates each one into a Datastar expression at compile time, and the translated code goes into the matching attribute:
 
 ```csharp
+[SignalName("_camera")]                       // an underscore keeps the signals out of requests
+public sealed class Camera : ClientSignals { public double Zoom { get; set; } = 0.9; public bool Moved { get; set; } }
+
+static readonly Camera Cam = new();           // names the group and holds its initial values
+
 Container(key: "map", child: world)
-    .Class("map")
-    .Signals("{_x: 0, _drag: 0}", ifMissing: true)
-    .On("pointerdown", Js("$_drag = 1"))
-    .On("pointerup", Js("$_drag = 0"), EventModifiers.Window)
-    .On("wheel", Js(zoom), EventModifiers.Prevent)
+    .Signals(Cam, ifMissing: true)                                    // data-signals:_camera__ifmissing='{"zoom":0.9,"moved":false}'
+    .On(Events.Wheel, e => Cam.Zoom *= e.DeltaY < 0 ? 1.15 : 0.87)    // $_camera.zoom *= (evt.deltaY < 0) ? 1.15 : 0.87
+    .Show(() => Cam.Zoom > 0.5);
+
+Button("Done", onPressed: () => Post($"/todos/{Todo.Id}/toggle"));   // @post("/todos/5/toggle")
+Text(() => $"Hello, {DisplayName.Value}");                           // "Hello, " + $displayName
 ```
 
-The methods cover the attributes that apps use most often:
+These rules decide what a lambda can contain:
+
+1. A property of a `ClientSignals` class becomes a signal in that group, and `Signal<T>.Value` becomes the signal itself. Assignment, compound assignment, `++` and `--` work only on signals.
+2. The event object is typed by its `EventName`: `Events.Wheel` gives a `WheelEvent`, so `e.DeltaY` becomes `evt.deltaY`. Members of `DomEvent`, `DomElement` and their subclasses become the same members in camelCase.
+3. Operators, `?:`, `??`, `?.`, `if` statements, blocks and string interpolation translate, as do `Math` methods, common `string` methods, `Css.Translate`, `Css.Scale`, `Browser.Now` and `Get`, `Post`, `Put`, `Patch` and `Delete`. Integer division becomes `Math.trunc`, and the `F0` to `F9` formats become `toFixed`.
+4. Any part that doesn't touch the browser is a server value. A constant becomes a literal, and anything else is evaluated on each render and written as a JSON literal. `@`, `$` and the backtick are escaped in that JSON, because Datastar rewrites `@name(` even inside strings. A server value can therefore never end a string early or add code.
+5. Anything else is a compile error, `HW0002`, that names the construct.
+
+A lambda that uses server values reads them from its closure, so its type must be `partial`: the generator adds a method that reads the values to the type, which lets it read private members too. A lambda in a compiled component becomes part of the template instead, with its server values as string holes.
+
+The generator replaces each call with C# interceptors. `Directory.Build.props` enables them with `<InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>`, and an app outside this repository needs the same line. Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter, and `Js("...")` still takes raw code.
+
+The chainable methods add the attributes to the element that a widget renders. A whole chain becomes one wrapper widget, and the element gets the attributes in the order of the calls:
 
 | Method | Attribute |
 |---|---|
@@ -93,11 +114,25 @@ The methods cover the attributes that apps use most often:
 | `Every(interval, action)` | `data-on-interval__duration.250ms` |
 | `Init(action)` | `data-init` |
 | `Show(when)` | `data-show` |
-| `Signals(objectLiteral, ifMissing)` | `data-signals` or `data-signals__ifmissing` |
-| `ClassWhen(name, when)`, `StyleFrom(property, value)`, `AttrFrom(name, value)` | `data-class:name`, `data-style:property`, `data-attr:name` |
+| `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
+| `ClassWhen(name, when)`, `Style(() => new() { ... })`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-attr:name` |
 | `Class(names)`, `Attr(name, value)` | A CSS class, or any other attribute |
 
-Order matters when one attribute uses a signal that an earlier one declares, so put `Signals` first. The generator compiles a chain like a nested call, so a chain doesn't stop a component from compiling. The older `Attribute`, `On`, `Show` and `Class` factory methods still work.
+### Datastar plugins
+
+Behaviour that is too complex for an expression belongs in a Datastar plugin, written in JavaScript. A partial method declares the plugin in C#, and the generator writes its body:
+
+```csharp
+[DatastarAttribute("pan-zoom")]
+public static partial Widget PanZoom(this Widget child, Camera camera, double centreX, double centreY, double minZoom = 0.3);
+
+[DatastarAction("zoomTo")]
+public static partial void ZoomTo(Camera camera, double zoom);
+```
+
+An attribute plugin method adds `data-pan-zoom` with a JSON object of its arguments. A `ClientSignals` argument becomes the group's name, so the plugin can find the signals in Datastar's `root`. Inside a translated lambda, `ZoomTo(Cam, 2)` becomes `@zoomTo("_camera", 2)`.
+
+`HyperConfig.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperConfig.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy. Skirmish's `wwwroot/map.js` is a complete example.
 
 ## Keyed lists
 

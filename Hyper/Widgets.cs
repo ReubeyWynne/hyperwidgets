@@ -102,6 +102,14 @@ public static class Widgets
     public static Widget Text(Expr bind, TextStyle? style = null, string? key = null) =>
         new Nodes.Text { Bound = bind, Style = style, Key = key };
 
+    /// <summary>Text that Datastar keeps equal to a translated lambda.</summary>
+    public static Widget Text([ClientLambda] Func<string> bind, TextStyle? style = null, string? key = null) =>
+        throw ClientCode.NotTranslated();
+
+    /// <summary>A button that runs a translated lambda.</summary>
+    public static Widget Button(string label, [ClientLambda] Action onPressed, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
+        throw ClientCode.NotTranslated();
+
     public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
         new Nodes.Button(Text(label)) { OnPressed = onPressed, Variant = variant, Key = key };
 
@@ -184,8 +192,17 @@ public static class Widgets
     public static Expr Put(string url) => new($"@put({JsString(url)})");
     public static Expr Delete(string url) => new($"@delete({JsString(url)})");
 
-    /// <summary>A raw Datastar expression.</summary>
+    /// <summary>A raw Datastar expression. Prefer a lambda, which the generator translates and checks.</summary>
     public static Expr Js(string code) => new(code);
+
+    /// <summary>A translated action, for any parameter that takes an <see cref="Expr"/>.</summary>
+    public static Expr Js([ClientLambda] Action action) => throw ClientCode.NotTranslated();
+
+    /// <summary>A translated value, for any parameter that takes an <see cref="Expr"/>.</summary>
+    public static Expr Js<T>([ClientLambda] Func<T> value) => throw ClientCode.NotTranslated();
+
+    /// <summary>The identity overload that a translated <c>Js(() =&gt; ...)</c> call uses.</summary>
+    public static Expr Js(Expr translated) => translated;
 
     private static string JsString(string value) =>
         "'" + value.Replace("\\", "\\\\").Replace("'", "\\'") + "'";

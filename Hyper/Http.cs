@@ -31,6 +31,21 @@ public static class HyperConfig
     /// <summary>How long a deferred section may take to load before it shows an error instead.</summary>
     public static TimeSpan SectionTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    private static ImmutableList<string> modules = [];
+
+    /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>
+    public static IReadOnlyList<string> Modules => modules;
+
+    /// <summary>
+    /// Loads a JavaScript module on every page, for example a module that registers Datastar plugins. The page shell
+    /// maps the import <c>datastar</c> to <see cref="DatastarUrl"/>, so a module can write
+    /// <c>import { attribute } from 'datastar'</c> and get the same copy of Datastar as the page. Add it at start-up.
+    /// </summary>
+    public static void AddModule(string url)
+    {
+        if (!modules.Contains(url)) modules = modules.Add(url);
+    }
+
     private static string extraCss = "";
 
     /// <summary>
@@ -431,6 +446,9 @@ public sealed class PatchStream
         return previous.Where(inCurrent.Contains).SequenceEqual(current.Where(inPrevious.Contains));
     }
 
+    /// <summary>Sets a signals group in the browser, for values that change too often to be worth a render.</summary>
+    public Task Signals(ClientSignals values) => sse.PatchSignals(values.ToJson());
+
     /// <summary>Sets signals in the browser, for values that change too often to be worth a render.</summary>
     public Task Signals(object values) => sse.PatchSignals(JsonSerializer.Serialize(values));
 
@@ -698,6 +716,8 @@ internal static class PageRenderer
 /// </summary>
 internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[] BeforeTitle, byte[] AfterTitle)
 {
+    public IReadOnlyList<string> Modules { get; init; } = [];
+
     private static readonly DocumentHead?[] current = new DocumentHead?[3];
 
     /// <summary>
@@ -708,7 +728,8 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
     {
         var url = HyperConfig.DatastarUrl;
         var css = HyperConfig.Stylesheet;
-        if (current[(int)mode] is { } c && c.DatastarUrl == url && ReferenceEquals(c.Stylesheet, css)) return c;
+        var modules = HyperConfig.Modules;
+        if (current[(int)mode] is { } c && c.DatastarUrl == url && ReferenceEquals(c.Stylesheet, css) && ReferenceEquals(c.Modules, modules)) return c;
         var (html, scheme) = mode switch
         {
             ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
@@ -724,16 +745,19 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
             <meta name="color-scheme" content="{{scheme}}">
             <title>
             """;
+        var importMap = "{\"imports\":{\"datastar\":" + JsonSerializer.Serialize(url) + "}}";
         var after = $$"""
             </title>
             <style>{{css}}</style>
             <script>{{ThemeScript}}</script>
+            <script type="importmap">{{importMap}}</script>
             <script type="module" async src="{{Html.Attr(url)}}"></script>
+            {{string.Concat(modules.Select(m => $"<script type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}
             <script>addEventListener('popstate', () => location.reload())</script>
             </head>
             <body>
             """;
-        var head = new DocumentHead(url, css, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after));
+        var head = new DocumentHead(url, css, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after)) { Modules = modules };
         current[(int)mode] = head;
         return head;
     }

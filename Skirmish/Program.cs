@@ -21,6 +21,10 @@ if (File.Exists(datastar))
     HyperConfig.DatastarUrl = "/datastar.js";
 }
 
+// The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.
+app.UseStaticFiles();
+HyperConfig.AddModule("/map.js");
+
 var world = app.Services.GetRequiredService<World>();
 MapView.Prepare(world.Terrain);
 
@@ -59,11 +63,11 @@ play.MapGet("/live", (string token, World w, Forecasts f) =>
                 var sent = await stream.List(page, "map-towns", GamePage.TownKeys(snapshot));
                 sent += await stream.Changed(page, GamePage.LiveKeys);
                 if (sent > 0)
-                    await stream.Signals(new
+                    await stream.Signals(new Meter
                     {
-                        _patches = stream.Stats.Patches,
-                        _kb = stream.Stats.Bytes / 1024.0,
-                        _ms = stream.Stats.LastRender.TotalMilliseconds,
+                        Patches = stream.Stats.Patches,
+                        Kb = stream.Stats.Bytes / 1024.0,
+                        Ms = stream.Stats.LastRender.TotalMilliseconds,
                     });
                 // At most ten renders a second for each tab. Changes in between collapse into the next render.
                 await Task.Delay(100, ct);
