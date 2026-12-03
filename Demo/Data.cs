@@ -14,9 +14,14 @@ public sealed class TodoStore
         lock (gate) return [.. todos];
     }
 
-    public void Add(string title)
+    public Todo Add(string title)
     {
-        lock (gate) todos.Add(new Todo(nextId++, title, false));
+        lock (gate)
+        {
+            var todo = new Todo(nextId++, title, false);
+            todos.Add(todo);
+            return todo;
+        }
     }
 
     public void Toggle(int id)

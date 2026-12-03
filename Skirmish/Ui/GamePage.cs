@@ -11,20 +11,19 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
 {
     public override string Title => "Skirmish";
 
+    /// <summary>The keyed parts that the live stream compares and patches.</summary>
+    public static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard"];
+
     /// <summary>
-    /// The keyed parts that the live stream compares and patches. Each town on the map is its own part, so a battle
-    /// sends the two towns that fought, not the whole map.
+    /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed
+    /// list, so a battle sends the two towns that fought and a new player's town is inserted in its place.
     /// </summary>
-    public static string[] LiveKeys(Snapshot s) =>
-        ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", .. s.Towns.Select(t => $"town-{t.Id}")];
+    public static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => $"town-{t.Id}");
 
     private string Token => Player.Token;
     private TownView Own => S.Town(Player.TownId)!;
 
     protected override Widget Build(BuildContext context) =>
-        Attribute("data-signals__ifmissing", $"{{_now: Date.now(), _skew: {S.NowMs} - Date.now(), _patches: 0, _kb: 0, _ms: 0}}",
-        Attribute("data-on-interval__duration.250ms", "$_now = Date.now()",
-        Attribute("data-init", $"@get('/play/{Token}/live')",
         Container(color: Colors.Surface, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             TopBar(),
             Expanded(Row(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -37,7 +36,10 @@ public sealed record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : 
                         Leaderboard(),
                     ])))),
             ])),
-        ])))));
+        ]))
+        .Signals($"{{_now: Date.now(), _skew: {S.NowMs} - Date.now(), _patches: 0, _kb: 0, _ms: 0}}", ifMissing: true)
+        .Every(TimeSpan.FromMilliseconds(250), Js("$_now = Date.now()"))
+        .Init(Get($"/play/{Token}/live"));
 
     // The bar across the top
 

@@ -318,7 +318,24 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         }
 
         private string RewriteInvocation(InvocationExpressionSyntax inv) =>
-            $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+            IsWidgetExtensionCall(inv, out var ma)
+                ? $"{Rewrite(ma.Expression)}.{ma.Name}({RewriteArguments(inv.ArgumentList)})"
+                : $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+
+        /// <summary>
+        /// A chained call such as <c>Text(Name).Class("x")</c>: an extension method on a widget. The widget it is called on
+        /// is part of the marked tree like any other argument, so the chain doesn't turn into one hole.
+        /// </summary>
+        private bool IsWidgetExtensionCall(InvocationExpressionSyntax inv, out MemberAccessExpressionSyntax memberAccess)
+        {
+            memberAccess = null!;
+            if (inv.Expression is not MemberAccessExpressionSyntax ma) return false;
+            if (model.GetSymbolInfo(inv, ct).Symbol is not IMethodSymbol { ReducedFrom: not null }) return false;
+            var receiver = model.GetTypeInfo(ma.Expression, ct);
+            if (!Types.IsWidget(receiver.Type) && !Types.IsWidget(receiver.ConvertedType)) return false;
+            memberAccess = ma;
+            return true;
+        }
 
         private string RewriteCreation(ObjectCreationExpressionSyntax creation)
         {
@@ -357,6 +374,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         {
             if (model.GetSymbolInfo(inv, ct).Symbol is not IMethodSymbol method) return false;
             if (method.IsStatic) return true;
+            if (IsWidgetExtensionCall(inv, out _)) return true;
             return inv.Expression is MemberAccessExpressionSyntax ma && !IsData(ma.Expression);
         }
 

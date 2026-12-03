@@ -49,17 +49,15 @@ play.MapGet("/live", (string token, World w, Forecasts f) =>
     return Patch.Stream(async (stream, ct) =>
     {
         w.Connected(player, +1);
-        var towns = -1;
         try
         {
             await foreach (var _ in w.Changes.Watch(ct))
             {
                 var snapshot = w.Snapshot;
                 var page = new GamePage(snapshot, player, f);
-                // A new player adds a town, which a patch of the existing towns can't do, so the whole layer goes once.
-                if (towns >= 0 && towns != snapshot.Towns.Length) await stream.Keys(page, "map-towns");
-                towns = snapshot.Towns.Length;
-                var sent = await stream.Changed(page, GamePage.LiveKeys(snapshot));
+                // The towns are a keyed list: a battle patches the towns that fought, and a new player's town is inserted.
+                var sent = await stream.List(page, "map-towns", GamePage.TownKeys(snapshot));
+                sent += await stream.Changed(page, GamePage.LiveKeys);
                 if (sent > 0)
                     await stream.Signals(new
                     {

@@ -12,7 +12,6 @@ public sealed record JoinPage(int Players, int Towns) : Page
     public static readonly Signal<string> AllianceTag = new("alliance");
 
     protected override Widget Build(BuildContext context) =>
-        Attribute("data-signals", "{name: '', alliance: 'ASH'}",
         Container(color: Colors.Surface, child: Center(
             Container(width: 460, padding: EdgeInsets.All(28), color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), child:
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16, children: [
@@ -21,11 +20,13 @@ public sealed record JoinPage(int Players, int Towns) : Page
                     TextField(TownName, placeholder: "Your town's name", onSubmit: Post("/join")),
                     Row(spacing: 8, children: [
                         .. World.Alliances.Select(a =>
-                            Attribute($"data-class:selected", $"$alliance === '{a.Tag}'",
-                            Class($"alliance-pick pick-{a.Tag.ToLowerInvariant()}", Button(a.Tag, onPressed: AllianceTag.Set(Js($"'{a.Tag}'")), variant: ButtonVariant.Outlined)))),
+                            Button(a.Tag, onPressed: AllianceTag.Set(Js($"'{a.Tag}'")), variant: ButtonVariant.Outlined)
+                                .Class($"alliance-pick pick-{a.Tag.ToLowerInvariant()}")
+                                .ClassWhen("selected", Js($"$alliance === '{a.Tag}'"))),
                     ]),
                     Button("Enter the kingdom", onPressed: Post("/join")),
                     Muted("Open another tab and join again to play against yourself."),
                     Align(Alignment.CenterRight, ThemeToggle()),
-                ])))));
+                ]))))
+        .Signals("{name: '', alliance: 'ASH'}");
 }

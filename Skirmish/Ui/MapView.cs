@@ -32,20 +32,19 @@ public static class MapView
             "($_cx = $_mx - ($_mx - $_cx) * $_k), ($_cy = $_my - ($_my - $_cy) * $_k), ($_z = $_z * $_k)";
         const string transform = "'translate(' + $_cx + 'px,' + $_cy + 'px) scale(' + $_z + ')'";
 
-        return
-            Attribute("data-signals__ifmissing", signals,
-            Attribute("data-init", centre,
-            Attribute("data-on:pointerdown", down,
-            Attribute("data-on:pointermove", move,
-            Attribute("data-on:pointerup__window", "$_drag = 0",
-            Attribute("data-on:wheel__prevent", wheel,
-            Class("map", Container(key: "map", child:
-                Attribute("data-style:transform", transform, Class("map-world", Container(child: Column(children: [
+        return Container(key: "map", child: Container(child: Column(children: [
                     Class("layer", Svg(Iso.Width, Iso.Height, [terrain!])),
                     Marches(s, own),
                     Towns(s, own, player, token),
                     SelectionLayer(s, own, player),
-                ]))))))))))));
+                ])).Class("map-world").StyleFrom("transform", Js(transform)))
+            .Class("map")
+            .Signals(signals, ifMissing: true)
+            .Init(Js(centre))
+            .On("pointerdown", Js(down))
+            .On("pointermove", Js(move))
+            .On("pointerup", Js("$_drag = 0"), EventModifiers.Window)
+            .On("wheel", Js(wheel), EventModifiers.Prevent);
     }
 
     // Terrain: each run of equal ground along a row of tiles is one parallelogram, and each ground kind is one path.
@@ -95,12 +94,15 @@ public static class MapView
 
     // Towns
 
+    /// <summary>Back to front, so that nearer towns cover the ones behind them.</summary>
+    public static IEnumerable<TownView> TownOrder(Snapshot s) => s.Towns.OrderBy(t => t.X + t.Y);
+
     private static Widget Towns(Snapshot s, TownView own, Player player, string token)
     {
-        var shapes = s.Towns.OrderBy(t => t.X + t.Y).Select(t => Town(t, t.Id == own.Id)).ToList();
+        var shapes = TownOrder(s).Select(t => Town(t, t.Id == own.Id)).ToList();
         // One click handler for every town. Each town is its own keyed shape, so a change to one town patches only that town.
         const string click = "!$_moved && evt.target.closest('.town') && @post('/play/{0}/select/' + evt.target.closest('.town').dataset.town)";
-        return Class("layer", Attribute("data-on:click", string.Format(click, token), Svg(Iso.Width, Iso.Height, shapes, key: "map-towns")));
+        return Svg(Iso.Width, Iso.Height, shapes, key: "map-towns").Class("layer").On("click", Js(string.Format(click, token)));
     }
 
     private static SvgNode Town(TownView t, bool isOwn)
