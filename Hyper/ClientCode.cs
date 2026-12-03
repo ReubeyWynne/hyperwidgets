@@ -103,17 +103,23 @@ public static class ClientCode
 
     private sealed record SignalReference(string Code);
 
-    /// <summary>The containing instance that a lambda captured.</summary>
-    public static T This<T>(Delegate lambda) where T : class
+    // The compiler puts a lambda's closure classes inside the type that declares the lambda. Annotating that type with
+    // NonPublicNestedTypes makes the trimmer and Native AOT keep every nested type with all its members and their
+    // metadata, so the fields that Closures reads survive. The generator passes the declaring type, so the app's own
+    // code is still trimmed.
+    private const DynamicallyAccessedMemberTypes Nested = DynamicallyAccessedMemberTypes.NonPublicNestedTypes;
+
+    /// <summary>The containing instance that a lambda captured. <typeparamref name="T"/> is the type that declares the lambda.</summary>
+    public static T This<[DynamicallyAccessedMembers(Nested)] T>(Delegate lambda) where T : class
     {
         if (lambda.Target is T direct) return direct;
-        return (T)(Closures.Find(lambda, "<>4__this")
+        return (T)(Closures.Find(lambda, typeof(T), "<>4__this")
             ?? throw new InvalidOperationException($"The lambda didn't capture an instance of {typeof(T).Name}."));
     }
 
-    /// <summary>A local variable or parameter that a lambda captured.</summary>
-    public static T Local<T>(Delegate lambda, string name) =>
-        (T)Closures.Find(lambda, name)!;
+    /// <summary>A local variable or parameter that a lambda captured. <paramref name="owner"/> is the type that declares the lambda.</summary>
+    public static T Local<T>(Delegate lambda, [DynamicallyAccessedMembers(Nested)] Type owner, string name) =>
+        (T)Closures.Find(lambda, owner, name)!;
 
     /// <summary>
     /// Reads captured variables from the compiler's closure classes. The compiler stores each captured local in a field
@@ -124,20 +130,29 @@ public static class ClientCode
     {
         private static readonly ConcurrentDictionary<(Type, string), FieldInfo[]?> Paths = new();
 
-        public static object? Find(Delegate lambda, string name)
+        public static object? Find(Delegate lambda, [DynamicallyAccessedMembers(Nested)] Type owner, string name)
         {
             var target = lambda.Target ?? throw new InvalidOperationException($"The lambda captured nothing, so '{name}' isn't available.");
-            var path = Paths.GetOrAdd((target.GetType(), name), static key => Search(key.Item1, key.Item2, 0))
-                ?? throw new InvalidOperationException($"Can't find the captured variable '{name}' in {target.GetType().Name}.");
+            var type = target.GetType();
+            if (!IsNestedIn(type, owner))
+                throw new InvalidOperationException($"The lambda's closure {type.Name} isn't nested in {owner.Name}, so its fields may have been trimmed.");
+            var path = Paths.GetOrAdd((type, name), static key => Search(key.Item1, key.Item2, 0))
+                ?? throw new InvalidOperationException($"Can't find the captured variable '{name}' in {type.Name}.");
             object? value = target;
             foreach (var field in path) value = field.GetValue(value);
             return value;
         }
 
-        // The compiler names closure classes itself, so no annotation can keep their fields. Under Native AOT and
-        // trimming, the app's assembly is a trimmer root instead (see Directory.Build.targets), which keeps every
-        // closure field and its metadata.
-        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The app's assembly is a trimmer root, so closure fields keep their metadata.")]
+        private static bool IsNestedIn(Type type, Type owner)
+        {
+            for (var t = type.DeclaringType; t is not null; t = t.DeclaringType)
+                if (t == owner) return true;
+            return false;
+        }
+
+        // Find checks that every closure type is nested in the annotated owner, and an outer closure is nested in the
+        // same owner, so the annotation has kept the fields that this method reads.
+        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Closure types are nested in the owner, whose annotation keeps all their members.")]
         private static FieldInfo[]? Search(Type type, string name, int depth)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;

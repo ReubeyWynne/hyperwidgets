@@ -61,7 +61,7 @@ Known gaps:
 - `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
 - Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. The map takes about 90% of the render time, and the shapes that it builds in C# cost more than writing them.
-- Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, this works only because `Directory.Build.targets` roots the app's assembly. The README's "Native AOT" section has the details.
+- Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The README's "Native AOT" section has the details.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
