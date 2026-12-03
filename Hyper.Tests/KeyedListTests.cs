@@ -187,8 +187,7 @@ public sealed class KeyedListTests
     public async Task AFeedMergesTheKeysThatAWatcherMissed()
     {
         var feed = new ChangeFeed();
-        using var cts = new CancellationTokenSource();
-        await using var watch = feed.Watch(cts.Token).GetAsyncEnumerator();
+        await using var watch = feed.Watch(TestContext.Current.CancellationToken).GetAsyncEnumerator();
 
         Assert.True(await watch.MoveNextAsync());
         Assert.True(watch.Current.IsAll);
