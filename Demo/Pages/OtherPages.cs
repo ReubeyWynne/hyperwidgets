@@ -27,7 +27,27 @@ public sealed partial record AboutPage : Page
             SectionTitle("About"),
             Text("This page and the profile page share two layouts: the site shell and the settings sidebar."),
             Text("Both layouts come from nested route groups in Program.cs.", style: TextStyle.Muted),
+            SizedBox(height: 12),
+            Text("Themes", style: TextStyle.Title),
+            Text("The same card in each theme. The page's own mode doesn't change the first two.", style: TextStyle.Muted),
+            Row(spacing: 16, crossAxisAlignment: CrossAxisAlignment.Start, children: [
+                Theme(Brightness.Light, ThemeSample("Always light")),
+                Theme(Brightness.Dark, ThemeSample("Always dark")),
+                Theme(Promo, ThemeSample("Promo theme")),
+            ]),
         ]);
+
+    private static Widget ThemeSample(string title) =>
+        Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+            Text(title, style: TextStyle.Title),
+            Text("Secondary text", style: TextStyle.Muted),
+            Text("Saved", style: new TextStyle(Color: Success, Weight: FontWeight.W600)),
+            Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
+                Button("Filled", onPressed: Js("void 0")),
+                Button("Tonal", onPressed: Js("void 0"), variant: ButtonVariant.Tonal),
+                Button("Outlined", onPressed: Js("void 0"), variant: ButtonVariant.Outlined),
+            ]),
+        ]));
 }
 
 /// <summary>

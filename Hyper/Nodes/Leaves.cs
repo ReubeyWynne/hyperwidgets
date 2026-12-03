@@ -16,9 +16,17 @@ public sealed record Text : Widget
         if (Style is { } s)
         {
             if (s.Size is { } size) el.Style("font-size", Css.Px(size));
-            if (s.Weight is { } weight) el.Style("font-weight", weight.ToString());
-            if (s.Color is not null) el.Style("color", s.Color);
-            if (s.Decoration is not null) el.Style("text-decoration", s.Decoration);
+            else if (s.Role is { } role) el.Style("font-size", $"var(--hw-{role}-size)");
+            if (s.Weight is { } weight) el.Style("font-weight", weight.Css);
+            else if (s.Role is { } role) el.Style("font-weight", $"var(--hw-{role}-weight)");
+            if (s.Color is { } color) el.Style("color", color.Css);
+            if (s.Decoration is { } decoration) el.Style("text-decoration", decoration switch
+            {
+                TextDecoration.Underline => "underline",
+                TextDecoration.LineThrough => "line-through",
+                TextDecoration.Overline => "overline",
+                _ => "none",
+            });
         }
         if (Bound is { } bound) el.Attr("data-text", bound.Code);
         el.Open();
@@ -29,14 +37,21 @@ public sealed record Text : Widget
 
 public sealed record Button(Widget Label) : Widget
 {
+    /// <summary>The action to run on click. Without one, the button is disabled, as in Flutter.</summary>
     public Expr? OnPressed { get; init; }
-    public bool Subtle { get; init; }
+    public ButtonVariant Variant { get; init; }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
         var el = ctx.Element("button", Key, ctx.Layout.Fill((false, false))).Class("btn");
-        if (Subtle) el.Class("subtle");
+        switch (Variant)
+        {
+            case ButtonVariant.Tonal: el.Class("tonal"); break;
+            case ButtonVariant.Outlined: el.Class("outlined"); break;
+            case ButtonVariant.Text: el.Class("text"); break;
+        }
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
+        else el.Attr("disabled");
         el.Open();
         Label.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
         el.Close();

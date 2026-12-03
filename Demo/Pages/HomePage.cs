@@ -22,7 +22,7 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build(BuildContext context) =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Post("/counter/dec"), subtle: true),
+            Button("−", onPressed: Post("/counter/dec"), variant: ButtonVariant.Tonal),
             SizedBox(width: 56, child: Center(Text($"{Count}", style: TextStyle.Title))),
             Button("+", onPressed: Post("/counter/inc")),
         ]));
@@ -34,12 +34,12 @@ public sealed partial record BadgeDemo : Component
     protected override Widget Build(BuildContext context) =>
         Stack(children: [
             Container(
-                width: 180, height: 96, color: "#e0e7ff", radius: 12,
+                width: 180, height: 96, color: Colors.PrimaryContainer, radius: 12,
                 child: Center(Text("Inbox", style: TextStyle.Title))),
             Positioned(top: -8, right: -8, child:
                 Container(
                     padding: EdgeInsets.Symmetric(horizontal: 8, vertical: 2),
-                    color: "#dc2626", radius: 999,
-                    child: Text("3", style: new TextStyle(Color: "#fff", Weight: 700)))),
+                    color: Colors.Error, radius: 999,
+                    child: Text("3", style: new TextStyle(Weight: FontWeight.Bold)))),
         ]);
 }

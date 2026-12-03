@@ -26,6 +26,49 @@ public sealed record Attribute(string AttrName, string? Value, Widget Child) : W
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
-    protected internal override void RenderCore(RenderContext ctx) =>
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        // The element writes its own class and style attributes, and a browser ignores a second one.
+        if (AttrName.Equals("class", StringComparison.OrdinalIgnoreCase) || AttrName.Equals("style", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Attribute can't set '{AttrName}'. Use the Class widget, or a widget's own styling arguments.");
         Child.Render(ForwardKey(ctx).WithRootAttr(AttrName, Value));
+    }
+}
+
+/// <summary>Adds CSS classes to the child's element, for an app's own stylesheet rules.</summary>
+public sealed record ClassName(string Names, Widget Child) : Widget
+{
+    protected override string Name => "Class";
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx) =>
+        Child.Render(ForwardKey(ctx).WithRootClass(Names));
+}
+
+/// <summary>
+/// Applies a theme to the child and everything inside it, through CSS inheritance. With a brightness, the subtree
+/// uses that mode's half of every token. With a registered theme, the subtree uses that theme's tokens.
+/// </summary>
+public sealed record Theme(Widget Child) : Widget
+{
+    public Brightness? Brightness { get; init; }
+    public ThemeData? Data { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var next = ForwardKey(ctx);
+        if (Data is { } data)
+        {
+            if (data.Name is not { } name || HyperConfig.FindTheme(name) is not { } registered
+                || !(ReferenceEquals(registered, data) || registered == data))
+                throw new InvalidOperationException(
+                    $"The theme '{data.Name}' isn't registered. Call HyperConfig.AddTheme at start-up, so that every page's stylesheet has its class.");
+            next = next.WithRootClass("hw-t-" + name);
+        }
+        if (Brightness is { } b) next = next.WithRootClass(b == Hyper.Brightness.Dark ? "hw-dark" : "hw-light");
+        Child.Render(next);
+    }
 }

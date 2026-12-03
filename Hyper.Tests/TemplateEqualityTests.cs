@@ -9,6 +9,7 @@ namespace Hyper.Tests;
 /// Compiled templates must write exactly the bytes that normal rendering writes. Each case renders once without
 /// templates, once while the templates record, and once from the cached templates.
 /// </summary>
+[Collection(nameof(HyperConfig))]
 public sealed class TemplateEqualityTests : IDisposable
 {
     private static readonly Endpoint WithShell = new(

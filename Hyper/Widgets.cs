@@ -58,9 +58,9 @@ public static class Widgets
         double? width = null,
         double? height = null,
         EdgeInsets? padding = null,
-        string? color = null,
+        Color? color = null,
         double? radius = null,
-        string? border = null,
+        BorderSide? border = null,
         string? key = null) =>
         new Nodes.Box
         {
@@ -102,11 +102,32 @@ public static class Widgets
     public static Widget Text(Expr bind, TextStyle? style = null, string? key = null) =>
         new Nodes.Text { Bound = bind, Style = style, Key = key };
 
-    public static Widget Button(string label, Expr? onPressed = null, bool subtle = false, string? key = null) =>
-        new Nodes.Button(Text(label)) { OnPressed = onPressed, Subtle = subtle, Key = key };
+    public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
+        new Nodes.Button(Text(label)) { OnPressed = onPressed, Variant = variant, Key = key };
 
-    public static Widget Button(Widget label, Expr? onPressed = null, bool subtle = false, string? key = null) =>
-        new Nodes.Button(label) { OnPressed = onPressed, Subtle = subtle, Key = key };
+    public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
+        new Nodes.Button(label) { OnPressed = onPressed, Variant = variant, Key = key };
+
+    [Obsolete("Use variant: ButtonVariant.Tonal.")]
+    public static Widget Button(string label, Expr? onPressed, bool subtle, string? key = null) =>
+        Button(label, onPressed, subtle ? ButtonVariant.Tonal : ButtonVariant.Filled, key);
+
+    /// <summary>
+    /// A button that cycles the page between the system mode, light and dark. It works in the browser alone:
+    /// it changes an attribute on the html element and stores the choice in a cookie for the next page load.
+    /// The label comes from CSS, so the HTML is the same for every user and every mode.
+    /// </summary>
+    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Text, string? key = null) =>
+        Attribute("title", "Switch between the system, light and dark themes",
+            Button(
+                Row(mainAxisSize: MainAxisSize.Min, children: [
+                    Class("hw-mode hw-mode-system", Text("Theme: System")),
+                    Class("hw-mode hw-mode-light", Text("Theme: Light")),
+                    Class("hw-mode hw-mode-dark", Text("Theme: Dark")),
+                ]),
+                onPressed: Js("hyperTheme.cycle()"),
+                variant: variant,
+                key: key));
 
     public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null, string? key = null) =>
         new Nodes.TextField(bind) { Placeholder = placeholder, OnSubmit = onSubmit, Key = key };
@@ -124,6 +145,19 @@ public static class Widgets
     public static Widget Show(Expr when, Widget child) => new Nodes.Show(when, child);
 
     public static Widget Attribute(string name, string? value, Widget child) => new Nodes.Attribute(name, value, child);
+
+    /// <summary>Adds one or more space-separated CSS classes to the child's element.</summary>
+    public static Widget Class(string names, Widget child) => new Nodes.ClassName(names, child);
+
+    // Theming
+
+    /// <summary>Renders the child and everything inside it in one mode, whatever mode the page is in.</summary>
+    public static Widget Theme(Brightness brightness, Widget child, string? key = null) =>
+        new Nodes.Theme(child) { Brightness = brightness, Key = key };
+
+    /// <summary>Applies a scoped theme to the child. Register the theme with <see cref="HyperConfig.AddTheme"/> first.</summary>
+    public static Widget Theme(ThemeData data, Widget child, Brightness? brightness = null, string? key = null) =>
+        new Nodes.Theme(child) { Data = data, Brightness = brightness, Key = key };
 
     // Client actions. Each one becomes a Datastar expression in a data-on attribute.
 

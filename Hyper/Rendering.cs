@@ -36,6 +36,10 @@ public sealed record RenderContext
     public RenderContext WithRootAttr(string name, string? value) =>
         this with { Root = Root with { Attrs = Root.Attrs.Add((name, value)) } };
 
+    /// <summary>Adds a class to the next element that renders.</summary>
+    public RenderContext WithRootClass(string name) =>
+        this with { Root = Root with { Classes = Root.Classes.Add(name) } };
+
     public RenderContext WithRootId(string id)
     {
         if (Root.Id is not null && Root.Id != id)
@@ -67,9 +71,10 @@ internal sealed class PathNode(Widget widget, PathNode? parent)
 internal sealed record RootAttrs(
     string? Id,
     ImmutableList<(string Name, string Value)> Styles,
-    ImmutableList<(string Name, string? Value)> Attrs)
+    ImmutableList<(string Name, string? Value)> Attrs,
+    ImmutableList<string> Classes)
 {
-    public static RootAttrs Empty { get; } = new(null, [], []);
+    public static RootAttrs Empty { get; } = new(null, [], [], []);
 }
 
 /// <summary>State that every context in one render shares.</summary>
@@ -194,6 +199,7 @@ public sealed class El
         AddFill(ctx.Layout, fill);
         styles.AddRange(ctx.Root.Styles);
         attrs.AddRange(ctx.Root.Attrs);
+        foreach (var name in ctx.Root.Classes) Class(name);
     }
 
     /// <summary>

@@ -19,35 +19,34 @@ public sealed partial record NavBar : Component
     public override string? Key => "nav";
 
     protected override Widget Build(BuildContext context) =>
-        Container(
-            color: "#1e1b4b",
+        // The nav bar is dark in both modes. The Theme widget switches the subtree to the dark half of every token,
+        // so the links inside need no flag for the surface behind them.
+        Theme(Brightness.Dark, Container(
+            color: Colors.SurfaceContainer,
             padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
             child: Row(spacing: 20, children: [
-                Text("hyperwidgets", style: new TextStyle(Size: 18, Weight: 700, Color: "#fff")),
+                Text("hyperwidgets", style: TextStyle.Title with { Weight = FontWeight.Bold }),
                 Spacer(),
-                new NavLink("Home", "/", OnDark: true),
-                new NavLink("Todos", "/todos", OnDark: true),
-                new NavLink("Import", "/import", OnDark: true),
-                new NavLink("Settings", "/settings/profile", OnDark: true, ActivePrefix: "/settings"),
-                new NavLink("Broken", "/broken", OnDark: true),
-            ]));
+                new NavLink("Home", "/"),
+                new NavLink("Todos", "/todos"),
+                new NavLink("Import", "/import"),
+                new NavLink("Settings", "/settings/profile", ActivePrefix: "/settings"),
+                new NavLink("Broken", "/broken"),
+                ThemeToggle(),
+            ])));
 }
 
 /// <summary>A link that highlights itself when the current page matches. It reads the page path from BuildContext.</summary>
-public sealed partial record NavLink(string Label, string Href, bool OnDark = false, string? ActivePrefix = null) : Component
+public sealed partial record NavLink(string Label, string Href, string? ActivePrefix = null) : Component
 {
     protected override Widget Build(BuildContext context)
     {
         var path = context.PagePath;
         bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix) : path == Href;
-        var color = (OnDark, active) switch
-        {
-            (true, true) => "#fff",
-            (true, false) => "#a5b4fc",
-            (false, true) => "#4338ca",
-            (false, false) => "#475569",
-        };
-        return Link(Href, Text(Label, style: new TextStyle(Color: color, Weight: active ? 600 : 400)));
+        // The surrounding theme decides what these roles look like, so the same link works on any surface.
+        return Link(Href, Text(Label, style: active
+            ? new TextStyle(Color: Colors.Primary, Weight: FontWeight.W600)
+            : new TextStyle(Color: Colors.OnSurfaceVariant)));
     }
 }
 

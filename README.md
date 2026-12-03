@@ -18,7 +18,8 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
-| `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types and the CSS reset |
+| `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types, `TextStyle` and the CSS of the built-in widgets |
+| `Hyper/Theme.cs` | `Color`, `Colors`, `ColorScheme`, `ThemeData` and the stylesheet that the theme becomes |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
 | `Hyper/Nodes/*.cs` | The built-in widgets, as records |
@@ -36,6 +37,38 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 4. The renderer throws a `LayoutException` for trees that Flutter also rejects, such as an `Expanded` inside a scrolling `Column` or a `TextField` in a `Row` without `Expanded`.
 5. A patch re-renders the whole page inside its layouts and sends only the keyed elements. A partial therefore always gets the same CSS that it had in the full page.
 6. Layouts come from route-group metadata. Nested groups nest their layouts.
+
+## Theming
+
+Widgets refer to named design tokens instead of fixed colours, and the browser picks the light or dark value of each token. The server never works out which mode is active, so a page or a patch has the same HTML in both modes, and compiled templates keep every colour in their static parts.
+
+The page shell writes each token once as a CSS custom property that holds both values through `light-dark()`:
+
+```css
+:root { color-scheme: light dark; --hw-primary: light-dark(#4f46e5, #a5b4fc); /* one line per token */ }
+```
+
+Widgets take a typed `Color` instead of a string. A role such as `Colors.Surface` renders as `var(--hw-surface)`. A fixed colour must go through `Color.Hex("#4f46e5")`, which checks the value and is easy to find in a search. `Color.Mix` mixes two colours in the browser with `color-mix()`, so it works on roles too.
+
+```csharp
+Container(color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), radius: 12, child: ...)
+Text("Saved", style: TextStyle.Muted)
+Button("Clear", onPressed: Post("/todos/clear"), variant: ButtonVariant.Tonal)
+```
+
+These rules decide what the tokens look like:
+
+1. `HyperConfig.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, a radius scale and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
+2. A `Container` whose colour is a role with a matching text role, such as `Primary` and `OnPrimary`, also sets the text colour.
+3. `TextStyle.Headline`, `Title` and `Body` refer to the theme's text roles, so `TextStyle.Title` renders as `font-size: var(--hw-title-size)`. Use `with` to change one property.
+4. Buttons, text fields and checkboxes get their look from stylesheet classes that use the tokens. Hover, focus and disabled states live in those classes, because inline styles can't target them. A button without `onPressed` is disabled.
+5. An app adds roles that Material 3 lacks by declaring a `ColorRole`, such as `new ColorRole("success")`, and giving it values with `ThemeData.WithRole`. A `ColorRole` converts to a `Color`.
+
+The `Theme` widget changes the tokens for one subtree, and CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promoTheme, child)` applies a scoped theme, which the app registers with `HyperConfig.AddTheme` at start-up, so that every page's stylesheet has its class. Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
+
+The page follows the operating system's mode by default. The `ThemeToggle` widget cycles between system, light and dark in the browser alone: it sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests.
+
+Browsers from before May 2024 don't support `light-dark()`. The stylesheet gives them the light values.
 
 ## Compiled templates
 

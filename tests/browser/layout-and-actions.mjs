@@ -41,7 +41,10 @@ await page.waitForTimeout(500);
 check('url pushed', page.url() === base + '/todos', page.url());
 check('title updated', (await page.title()) === 'Todos', await page.title());
 const activeColor = await page.locator('#nav a[href="/todos"] span').evaluate(e => getComputedStyle(e).color);
-check('nav link active', activeColor === 'rgb(255, 255, 255)', activeColor);
+// The nav bar is always dark, so the active link takes the dark primary colour (#a5b4fc) in either mode.
+check('nav link active', activeColor === 'rgb(165, 180, 252)', activeColor);
+const idleColor = await page.locator('#nav a[href="/"] span').evaluate(e => getComputedStyle(e).color);
+check('nav link idle', idleColor === 'rgb(148, 163, 184)', idleColor);
 
 // Expanded TextField fills the row next to the button.
 const field = await box('input.field');
@@ -86,7 +89,7 @@ await page.click('a[href="/settings/about"]');
 await page.waitForTimeout(500);
 check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');
 const settingsActive = await page.locator('#nav a[href="/settings/profile"] span').evaluate(e => getComputedStyle(e).color);
-check('settings nav active', settingsActive === 'rgb(255, 255, 255)', settingsActive);
+check('settings nav active', settingsActive === 'rgb(165, 180, 252)', settingsActive);
 await page.screenshot({ path: '/tmp/pwtest/about.png' });
 
 // Back button.

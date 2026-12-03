@@ -308,8 +308,10 @@ internal sealed class TemplateKey
 
     private static bool SameRoot(RootAttrs a, RootAttrs b)
     {
-        if (ReferenceEquals(a.Styles, b.Styles) && ReferenceEquals(a.Attrs, b.Attrs)) return true;
-        if (a.Styles.Count != b.Styles.Count || a.Attrs.Count != b.Attrs.Count) return false;
+        if (ReferenceEquals(a.Styles, b.Styles) && ReferenceEquals(a.Attrs, b.Attrs) && ReferenceEquals(a.Classes, b.Classes)) return true;
+        if (a.Styles.Count != b.Styles.Count || a.Attrs.Count != b.Attrs.Count || a.Classes.Count != b.Classes.Count) return false;
+        for (var i = 0; i < a.Classes.Count; i++)
+            if (a.Classes[i] != b.Classes[i]) return false;
         for (var i = 0; i < a.Styles.Count; i++)
             if (a.Styles[i] != b.Styles[i]) return false;
         for (var i = 0; i < a.Attrs.Count; i++)
