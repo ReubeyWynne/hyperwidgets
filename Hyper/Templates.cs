@@ -443,7 +443,7 @@ internal static class TemplateEngine
         }
 
         if (rootId is not null && ctx.Shared.Capture?.Contains(rootId) == true)
-            ctx.Shared.Captured[rootId] = o.ToArray(start, o.Length - start);
+            ctx.Shared.AddCaptured(rootId, start);
 
         if (before is not null)
             Verify(component, ctx, before, o.ToString(start, o.Length - start));

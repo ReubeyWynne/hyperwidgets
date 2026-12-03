@@ -38,7 +38,7 @@ public sealed class GeneratorSnapshotTests
     {
         var names = Run.Value.GeneratedSources.Select(s => s.HintName).Order().ToArray();
         Assert.Equal(
-            ["AppShell.Template.g.cs", "SmallPage.Template.g.cs", "StatusPage.Template.g.cs", "StatusRow.Template.g.cs",
+            ["AppShell.Template.g.cs", "ChainPage.Template.g.cs", "ChainRow.Template.g.cs", "SmallPage.Template.g.cs", "StatusPage.Template.g.cs", "StatusRow.Template.g.cs",
              "TablePage.Template.g.cs", "TableRow.Template.g.cs", "TickPage.Template.g.cs", "TodoRow.Template.g.cs"],
             names);
     }

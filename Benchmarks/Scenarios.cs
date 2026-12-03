@@ -151,3 +151,32 @@ public sealed partial record StatusRow(int Number, string? Owner) : Component
             return Column(children: [row, Text($"Owner: {Owner}")]);
     }
 }
+
+/// <summary>
+/// Rows that add attributes with the chainable methods. The widgets that the methods are called on depend on the
+/// data, so the generator must keep them in the marked tree.
+/// </summary>
+public sealed partial record ChainPage(int Count) : Page
+{
+    public override string Title => "Chain";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(key: "chain-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+            .. Enumerable.Range(0, Count).Select(i => new ChainRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")),
+        ]).Signals("{picked: -1}", ifMissing: true);
+}
+
+public sealed partial record ChainRow(int Number, string Label) : Component
+{
+    public override string? Key => $"chain-{Number}";
+
+    protected override Widget Build(BuildContext context) =>
+        Row(spacing: 8, children: [
+            Expanded(Number % 2 == 0 ? Text(Label) : Text(Label).Class("odd")),
+            Button("Pick", onPressed: Js($"$picked = {Number}"))
+                .ClassWhen("picked", Js($"$picked === {Number}"))
+                .Attr("title", Label),
+        ])
+        .On("click", Post($"/rows/{Number}"), EventModifiers.Stop)
+        .Every(TimeSpan.FromSeconds(1), Js("void 0"));
+}

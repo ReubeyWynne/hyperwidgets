@@ -1,0 +1,134 @@
+using System.Globalization;
+using System.Text;
+
+namespace Hyper.Nodes
+{
+
+/// <summary>
+/// An inline SVG drawing. The drawing has a fixed size in CSS pixels, like an image, and its shapes are typed
+/// <see cref="SvgNode"/> records, so every attribute and text is escaped. Patch the drawing by its key, or a shape
+/// inside it by its <c>id</c> attribute. A patch sends a shape in the SVG namespace, so the browser parses it as SVG.
+/// </summary>
+public sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> Children) : Widget
+{
+    /// <summary>The coordinate system of the shapes, such as <c>0 0 100 50</c>. Without one, a unit is one CSS pixel.</summary>
+    public string? ViewBox { get; init; }
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("svg", Key, ctx.Layout.Fill((false, false)))
+            .Attr("xmlns", "http://www.w3.org/2000/svg")
+            .Attr("width", SvgNode.Num(Width))
+            .Attr("height", SvgNode.Num(Height));
+        if (ViewBox is not null) el.Attr("viewBox", ViewBox);
+        el.Open();
+        foreach (var child in Children) child.Write(ctx.Out, ctx.Shared);
+        el.Close();
+    }
+}
+
+}
+
+namespace Hyper
+{
+/// <summary>One shape or group in an <see cref="Svg"/> drawing.</summary>
+public abstract record SvgNode
+{
+    internal abstract void Write(HtmlBuffer o, RenderShared? shared);
+
+    internal static string Num(double value) =>
+        Math.Round(value, 2).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>An element with attributes, child shapes and optional text.</summary>
+    public static SvgNode El(string tag, IReadOnlyList<(string Name, string Value)> attrs, IReadOnlyList<SvgNode>? children = null, string? text = null) =>
+        new SvgElement(tag, attrs, children ?? [], text);
+
+    public static SvgNode Group(IReadOnlyList<SvgNode> children, params (string Name, string Value)[] attrs) =>
+        new SvgElement("g", attrs, children, null);
+
+    public static SvgNode Path(string d, params (string Name, string Value)[] attrs) =>
+        new SvgElement("path", [("d", d), .. attrs], [], null);
+
+    public static SvgNode Polygon(IEnumerable<(double X, double Y)> points, params (string Name, string Value)[] attrs) =>
+        new SvgElement("polygon", [("points", Points(points)), .. attrs], [], null);
+
+    public static SvgNode Line(double x1, double y1, double x2, double y2, params (string Name, string Value)[] attrs) =>
+        new SvgElement("line", [("x1", Num(x1)), ("y1", Num(y1)), ("x2", Num(x2)), ("y2", Num(y2)), .. attrs], [], null);
+
+    public static SvgNode Circle(double cx, double cy, double r, params (string Name, string Value)[] attrs) =>
+        new SvgElement("circle", [("cx", Num(cx)), ("cy", Num(cy)), ("r", Num(r)), .. attrs], [], null);
+
+    public static SvgNode Rect(double x, double y, double width, double height, params (string Name, string Value)[] attrs) =>
+        new SvgElement("rect", [("x", Num(x)), ("y", Num(y)), ("width", Num(width)), ("height", Num(height)), .. attrs], [], null);
+
+    public static SvgNode Text(double x, double y, string text, params (string Name, string Value)[] attrs) =>
+        new SvgElement("text", [("x", Num(x)), ("y", Num(y)), .. attrs], [], text);
+
+    /// <summary>
+    /// Shapes that never change, such as terrain, encoded once. Rendering a frozen node copies the stored bytes,
+    /// so a large static drawing costs a memory copy per render.
+    /// </summary>
+    public static SvgNode Freeze(IReadOnlyList<SvgNode> children)
+    {
+        var buffer = new HtmlBuffer(64 * 1024);
+        try
+        {
+            foreach (var child in children) child.Write(buffer, null);
+            return new FrozenSvg(buffer.ToArray(0, buffer.Length));
+        }
+        finally
+        {
+            buffer.Dispose();
+        }
+    }
+
+    public static string Points(IEnumerable<(double X, double Y)> points)
+    {
+        var sb = new StringBuilder();
+        foreach (var (x, y) in points)
+        {
+            if (sb.Length > 0) sb.Append(' ');
+            sb.Append(Num(x)).Append(',').Append(Num(y));
+        }
+        return sb.ToString();
+    }
+}
+
+internal sealed record SvgElement(string Tag, IReadOnlyList<(string Name, string Value)> Attrs, IReadOnlyList<SvgNode> Children, string? Content) : SvgNode
+{
+    internal override void Write(HtmlBuffer o, RenderShared? shared)
+    {
+        // A shape with an id can be patched on its own, in the SVG namespace.
+        string? id = null;
+        foreach (var (name, value) in Attrs) if (name == "id") id = value;
+        var start = id is not null && shared?.Capture?.Contains(id) == true ? o.Length : -1;
+        WriteElement(o, shared);
+        if (start >= 0)
+        {
+            shared!.AddCaptured(id!, start);
+            shared.SvgCaptured.Add(id!);
+        }
+    }
+
+    private void WriteElement(HtmlBuffer o, RenderShared? shared)
+    {
+        o.Append('<').Append(Tag);
+        foreach (var (name, value) in Attrs)
+            Html.AppendAttr(o.Append(' ').Append(name).Append("=\""), value).Append('"');
+        if (Children.Count == 0 && Content is null)
+        {
+            o.Append("/>");
+            return;
+        }
+        o.Append('>');
+        if (Content is not null) Html.AppendText(o, Content);
+        foreach (var child in Children) child.Write(o, shared);
+        o.Append("</").Append(Tag).Append('>');
+    }
+}
+
+internal sealed record FrozenSvg(byte[] Utf8) : SvgNode
+{
+    internal override void Write(HtmlBuffer o, RenderShared? shared) => o.AppendUtf8(Utf8);
+}
+}

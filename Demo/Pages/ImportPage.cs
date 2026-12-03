@@ -29,10 +29,11 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
             Button("Start import", onPressed: Post("/imports")))
         : Job.Status switch
     {
-        ImportStatus.Running(var percent) => Attribute("data-init", Get($"/imports/{Job.Id}/progress").Code, Panel(
+        ImportStatus.Running(var percent) => Panel(
             ProgressBar(percent),
             Text($"Importing… {percent}%", key: "import-percent"),
-            Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Tonal))),
+            Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Tonal))
+            .Init(Get($"/imports/{Job.Id}/progress")),
 
         ImportStatus.Completed(var rows) => Panel(
             Text($"Imported {rows:N0} rows."),

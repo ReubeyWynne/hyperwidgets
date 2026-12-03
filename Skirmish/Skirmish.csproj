@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hyper\Hyper.csproj" />
+    <ProjectReference Include="..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <Using Include="Hyper" />
+    <Using Include="Hyper.Widgets" Static="true" />
+  </ItemGroup>
+
+</Project>

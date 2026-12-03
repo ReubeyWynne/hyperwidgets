@@ -138,6 +138,24 @@ public static class Widgets
     public static Widget Link(string href, Widget child, string? key = null) =>
         new Nodes.Link(href, child) { Key = key };
 
+    /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
+    public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>
+        new Nodes.Svg(width, height, children) { ViewBox = viewBox, Key = key };
+
+    // Streaming
+
+    /// <summary>
+    /// A section that loads after the rest of the page. The page shows <paramref name="placeholder"/> at once, and the
+    /// content replaces it when <paramref name="load"/> finishes. On a full page load, the browser gets the rest of the page
+    /// first and each section as soon as it is ready. The placeholder and the content must fill the same axes.
+    /// </summary>
+    public static Widget Deferred(string key, Func<CancellationToken, Task<Widget>> load, Widget placeholder, Func<Exception, Widget>? onError = null) =>
+        new Nodes.Deferred(load, placeholder) { Key = key, OnError = onError };
+
+    /// <summary>A deferred section that loads data and then builds its content from the data.</summary>
+    public static Widget Deferred<T>(string key, Func<CancellationToken, Task<T>> load, Func<T, Widget> build, Widget placeholder, Func<Exception, Widget>? onError = null) =>
+        new Nodes.Deferred(async ct => build(await load(ct).ConfigureAwait(false)), placeholder) { Key = key, OnError = onError };
+
     // Decorators
 
     public static Widget On(string @event, Expr action, Widget child) => new Nodes.On(@event, action, child);

@@ -11,9 +11,10 @@ Read `README.md` first. It explains the layout model, the design rules and compi
 | `Hyper` | The library: widgets, layout constraints, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.Generators` | The source generator that compiles partial components into templates |
 | `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, and a page with a layout error |
+| `Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
-| `tests/browser` | Playwright scripts that drive the demo in Chrome |
+| `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
 
 ## Decisions already made
 
@@ -56,6 +57,8 @@ Known gaps:
 - Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
 - `ThemeData` has no `FromSeed`. Deriving Material 3 schemes from one colour needs Material's HCT colour maths, so the library ships a hand-picked default theme instead.
 - `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.
+- Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
+- Skirmish identifies a player by a token in the URL, and its pages don't use compiled templates yet.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
@@ -69,6 +72,7 @@ cd Benchmarks && dotnet run -c Release -- --filter '*'               # Benchmark
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
+cd Skirmish && dotnet run --urls http://localhost:5090                # the game; then cd tests/browser && node skirmish.mjs
 ```
 
 The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.

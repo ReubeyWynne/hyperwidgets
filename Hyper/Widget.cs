@@ -76,6 +76,12 @@ public abstract record Page : Component, IResult
 {
     public abstract string Title { get; }
 
+    /// <summary>
+    /// Whether a full page load sends the page before its <see cref="Nodes.Deferred"/> sections have loaded, and then
+    /// each section as it finishes. When false, the response waits for every section and sends the finished page.
+    /// </summary>
+    public virtual bool StreamSections => HyperConfig.StreamSections;
+
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
 }
 

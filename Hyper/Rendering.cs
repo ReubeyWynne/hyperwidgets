@@ -36,6 +36,12 @@ public sealed record RenderContext
     public RenderContext WithRootAttr(string name, string? value) =>
         this with { Root = Root with { Attrs = Root.Attrs.Add((name, value)) } };
 
+    /// <summary>Adds attributes and classes to the next element that renders, in one step.</summary>
+    internal RenderContext WithRootAttrs(ImmutableList<(string Name, string? Value)> attrs, ImmutableList<string> classes) =>
+        attrs.Count == 0 && classes.Count == 0
+            ? this
+            : this with { Root = Root with { Attrs = Root.Attrs.AddRange(attrs), Classes = Root.Classes.AddRange(classes) } };
+
     /// <summary>Adds a class to the next element that renders.</summary>
     public RenderContext WithRootClass(string name) =>
         this with { Root = Root with { Classes = Root.Classes.Add(name) } };
@@ -134,6 +140,21 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
     public Dictionary<string, byte[]> Captured { get; } = [];
+
+    /// <summary>Where each captured element starts and ends in <see cref="Out"/>, so that deferred sections inside it can be found.</summary>
+    public Dictionary<string, (int Start, int End)> CapturedRanges { get; } = [];
+
+    public void AddCaptured(string id, int start)
+    {
+        Captured[id] = Out.ToArray(start, Out.Length - start);
+        CapturedRanges[id] = (start, Out.Length);
+    }
+
+    /// <summary>Captured ids that belong to SVG shapes. A patch must send them in the SVG namespace.</summary>
+    public HashSet<string> SvgCaptured { get; } = [];
+
+    /// <summary>The deferred sections whose placeholders this render wrote, in the order of the output.</summary>
+    public List<PendingSection> Pending { get; } = [];
 
     /// <summary>
     /// Builds each component once per render. A parent asks a child whether it expands
@@ -291,7 +312,7 @@ public sealed class El
 
     private void EndCapture()
     {
-        if (start >= 0) ctx.Shared.Captured[id!] = ctx.Out.ToArray(start, ctx.Out.Length - start);
+        if (start >= 0) ctx.Shared.AddCaptured(id!, start);
     }
 }
 

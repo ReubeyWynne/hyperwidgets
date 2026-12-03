@@ -1,0 +1,259 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hyper.Nodes
+{
+
+/// <summary>
+/// A section of the page whose content loads after the rest of the page has rendered. The page renders the
+/// placeholder at once. A full page load then sends the shell to the browser, keeps the response open, and
+/// sends each section as soon as its content is ready, in whatever order the sections finish.
+/// </summary>
+/// <remarks>
+/// The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that
+/// waited for everything. The placeholder and the content must therefore fill the same axes.
+/// </remarks>
+public sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widget Placeholder) : Widget
+{
+    /// <summary>The content to show when loading fails. The default shows a short error in place of the section.</summary>
+    public Func<Exception, Widget>? OnError { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Placeholder.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (Key is null) throw ctx.Error("Deferred needs a key, because the content replaces the placeholder by its id.");
+        // A template would store the placeholder as static text, and the section would never load.
+        if (ctx.Shared.Recording is not null) throw new TemplateNotSupportedException("A template can't contain a Deferred section.");
+
+        var keyed = ctx.WithRootId(Key);
+        var start = ctx.Out.Length;
+        Placeholder.Render(keyed);
+        ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
+    }
+}
+
+}
+
+namespace Hyper
+{
+using Hyper.Nodes;
+
+/// <summary>A placeholder in one render's output, and what is needed to render the content in its place.</summary>
+internal sealed record PendingSection(Deferred Widget, RenderContext Context, (bool Width, bool Height) Expands, int Start, int End)
+{
+    public string Key => Widget.Key!;
+}
+
+/// <summary>Shows why a deferred section has no content, in the place of the content.</summary>
+internal sealed record SectionError(string Message, (bool Width, bool Height) Fill) : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Fill;
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("div", Key, ctx.Layout.Fill(Fill)).Class("layout-error");
+        el.Open();
+        Html.AppendText(ctx.Out, Message);
+        el.Close();
+    }
+}
+
+/// <summary>Loads deferred sections and renders their content.</summary>
+internal static class Sections
+{
+    /// <summary>
+    /// Loads one section and renders its content into a render of its own. The result can hold placeholders
+    /// of nested sections. Failures become an error in place of the section, because by then the response
+    /// may already be on its way to the browser.
+    /// </summary>
+    public static async Task<RenderShared> Resolve(PendingSection pending, IReadOnlySet<string>? capture, CancellationToken ct)
+    {
+        Widget content;
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        {
+            timeout.CancelAfter(HyperConfig.SectionTimeout);
+            try
+            {
+                content = await pending.Widget.Load(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                Log(pending, e);
+                content = pending.Widget.OnError?.Invoke(e)
+                    ?? new SectionError(e is OperationCanceledException ? "This section took too long to load." : "This section failed to load.", pending.Expands);
+            }
+        }
+
+        return Render(content, pending, capture);
+    }
+
+    private static RenderShared Render(Widget content, PendingSection pending, IReadOnlySet<string>? capture)
+    {
+        var shared = new RenderShared(capture);
+        var ctx = pending.Context with { Shared = shared };
+        try
+        {
+            var expands = content.ExpandsCached(ctx);
+            if (expands != pending.Expands)
+                throw ctx.Error(
+                    $"The content of the deferred section '{pending.Key}' fills {Axes(expands)}, but its placeholder fills {Axes(pending.Expands)}. " +
+                    "Give the placeholder the same size behaviour, so that the page keeps its layout when the content arrives.");
+            content.Render(ctx);
+            shared.ReleaseCaches();
+            return shared;
+        }
+        catch (LayoutException e)
+        {
+            shared.ReleaseCaches();
+            shared.Out.Dispose();
+            var fallback = new RenderShared(capture);
+            new SectionError($"Layout error: {e.Reason}\n\nat {e.WidgetPath}", pending.Expands).Render(pending.Context with { Shared = fallback });
+            fallback.ReleaseCaches();
+            return fallback;
+        }
+    }
+
+    private static string Axes((bool Width, bool Height) e) => e switch
+    {
+        (true, true) => "both axes",
+        (true, false) => "the width",
+        (false, true) => "the height",
+        _ => "neither axis",
+    };
+
+    private static void Log(PendingSection pending, Exception e)
+    {
+        var logger = pending.Context.Build.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
+        logger?.LogError(e, "The deferred section {Key} failed to load.", pending.Key);
+    }
+
+    /// <summary>
+    /// Resolves sections and every section nested in their content, and yields each one as soon as it has rendered.
+    /// The caller owns each yielded render and disposes its output.
+    /// </summary>
+    public static async IAsyncEnumerable<(PendingSection Section, RenderShared Content)> Stream(
+        IEnumerable<PendingSection> sections, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        var running = new List<Task<(PendingSection, RenderShared)>>();
+        void Start(PendingSection p) => running.Add(Task.Run(async () => (p, await Resolve(p, null, ct).ConfigureAwait(false)), ct));
+        foreach (var p in TopLevel(sections)) Start(p);
+        try
+        {
+            while (running.Count > 0)
+            {
+                var done = await Task.WhenAny(running).ConfigureAwait(false);
+                running.Remove(done);
+                var (section, content) = await done.ConfigureAwait(false);
+                foreach (var nested in TopLevel(content.Pending)) Start(nested);
+                yield return (section, content);
+            }
+        }
+        finally
+        {
+            // The browser went away, or the caller stopped early. Release whatever finished meanwhile.
+            foreach (var task in running)
+                _ = task.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Item2.Out.Dispose(); }, TaskScheduler.Default);
+        }
+    }
+
+    /// <summary>
+    /// A placeholder can contain a Deferred of its own. That section belongs to the placeholder, which the content
+    /// replaces, so only the outermost sections count.
+    /// </summary>
+    public static IEnumerable<PendingSection> TopLevel(IEnumerable<PendingSection> sections)
+    {
+        var end = -1;
+        foreach (var p in sections.OrderBy(p => p.Start).ThenByDescending(p => p.End))
+        {
+            if (p.Start < end) continue;
+            end = p.End;
+            yield return p;
+        }
+    }
+
+    /// <summary>
+    /// Waits for every section in a range of a render's output and returns the range with the content in place of the
+    /// placeholders. The result is what the page would have been if every section had loaded before it rendered.
+    /// </summary>
+    public static async Task<byte[]> Assemble(RenderShared shared, int start, int end, Resolver resolver)
+    {
+        var inside = TopLevel(shared.Pending.Where(p => p.Start >= start && p.End <= end)).ToList();
+        if (inside.Count == 0) return shared.Out.ToArray(start, end - start);
+
+        var contents = await Task.WhenAll(inside.Select(async p =>
+        {
+            var content = await resolver.Get(p).ConfigureAwait(false);
+            return await Assemble(content, 0, content.Out.Length, resolver).ConfigureAwait(false);
+        })).ConfigureAwait(false);
+
+        var output = new HtmlBuffer(end - start + contents.Sum(c => c.Length));
+        try
+        {
+            var at = start;
+            for (var i = 0; i < inside.Count; i++)
+            {
+                output.AppendUtf8(shared.Out.Written[at..inside[i].Start]);
+                output.AppendUtf8(contents[i]);
+                at = inside[i].End;
+            }
+            output.AppendUtf8(shared.Out.Written[at..end]);
+            return output.ToArray(0, output.Length);
+        }
+        finally
+        {
+            output.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Finds the element with a key, loading deferred sections only when the key isn't in the output that is already there.
+    /// </summary>
+    public static async Task<Fragment?> Find(RenderShared shared, string key, Resolver resolver)
+    {
+        if (shared.CapturedRanges.TryGetValue(key, out var range))
+            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.SvgCaptured.Contains(key));
+        foreach (var p in TopLevel(shared.Pending))
+        {
+            var content = await resolver.Get(p).ConfigureAwait(false);
+            if (await Find(content, key, resolver).ConfigureAwait(false) is { } found) return found;
+        }
+        return null;
+    }
+}
+
+/// <summary>The HTML of one keyed element. An SVG shape must be patched in the SVG namespace.</summary>
+internal sealed record Fragment(byte[] Html, bool Svg);
+
+/// <summary>Loads each section of one response once, however many fragments need it, and owns the renders.</summary>
+internal sealed class Resolver(IReadOnlySet<string>? capture, CancellationToken ct) : IDisposable
+{
+    private readonly Dictionary<PendingSection, Task<RenderShared>> loads = new(ReferenceEqualityComparer.Instance);
+    private readonly Lock gate = new();
+
+    public Task<RenderShared> Get(PendingSection pending)
+    {
+        lock (gate)
+        {
+            if (!loads.TryGetValue(pending, out var task))
+                loads[pending] = task = Sections.Resolve(pending, capture, ct);
+            return task;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            foreach (var task in loads.Values)
+                _ = task.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Out.Dispose(); }, TaskScheduler.Default);
+            loads.Clear();
+        }
+    }
+}
+}

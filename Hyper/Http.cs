@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
@@ -22,6 +24,27 @@ public static class HyperConfig
     /// so use it in development and tests only.
     /// </summary>
     public static bool VerifyTemplates { get; set; }
+
+    /// <summary>Sends pages before their deferred sections have loaded. A page can override it with <see cref="Page.StreamSections"/>.</summary>
+    public static bool StreamSections { get; set; } = true;
+
+    /// <summary>How long a deferred section may take to load before it shows an error instead.</summary>
+    public static TimeSpan SectionTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    private static string extraCss = "";
+
+    /// <summary>
+    /// Adds CSS to every page's stylesheet, for an app's own classes. Use theme tokens such as <c>var(--hw-primary)</c>
+    /// in it, so that it follows the mode. Add it at start-up.
+    /// </summary>
+    public static void AddCss(string css)
+    {
+        lock (themeGate)
+        {
+            extraCss += css + "\n";
+            stylesheet = null;
+        }
+    }
 
     private static readonly Lock themeGate = new();
     private static ThemeData theme = ThemeData.Default;
@@ -72,7 +95,7 @@ public static class HyperConfig
         {
             if (stylesheet is { } css) return css;
             lock (themeGate)
-                return stylesheet ??= ThemeCss.Build(theme, scopedThemes);
+                return stylesheet ??= ThemeCss.Build(theme, scopedThemes) + extraCss;
         }
     }
 }
@@ -104,6 +127,8 @@ public sealed class Patch : IResult
     private readonly string[]? keys;
     private readonly Dictionary<string, object?> signals = [];
     private readonly List<string> scripts = [];
+    private readonly List<Insertion> inserts = [];
+    private readonly List<string> removals = [];
 
     private Patch(Page page, string[]? keys)
     {
@@ -130,28 +155,117 @@ public sealed class Patch : IResult
         return this;
     }
 
+    /// <summary>
+    /// Adds the element with <paramref name="itemKey"/> to the end of the element with <paramref name="listKey"/>.
+    /// The item renders inside the page like any other key, so it gets the same CSS as in the full page.
+    /// </summary>
+    public Patch Append(string listKey, string itemKey) => Insert(itemKey, listKey, "append");
+
+    /// <summary>Adds the element with <paramref name="itemKey"/> to the start of the element with <paramref name="listKey"/>.</summary>
+    public Patch Prepend(string listKey, string itemKey) => Insert(itemKey, listKey, "prepend");
+
+    /// <summary>Adds the element with <paramref name="itemKey"/> straight after its sibling with <paramref name="afterKey"/>.</summary>
+    public Patch InsertAfter(string afterKey, string itemKey) => Insert(itemKey, afterKey, "after");
+
+    /// <summary>Removes the element with this key from the page.</summary>
+    public Patch Remove(string key)
+    {
+        removals.Add(key);
+        return this;
+    }
+
+    private Patch Insert(string itemKey, string targetKey, string mode)
+    {
+        if (keys is null) throw new InvalidOperationException("Patch.Morph sends the whole app, so it has no separate inserts.");
+        inserts.Add(new Insertion(itemKey, SseWriter.IdSelector(targetKey), mode));
+        return this;
+    }
+
+    private string[] RenderKeys => inserts.Count == 0 ? keys! : [.. keys!, .. inserts.Select(i => i.Key)];
+
+    private Task Send(SseWriter sse, int index, Fragment fragment) =>
+        index < keys!.Length
+            ? sse.PatchElements(fragment.Html, fragment.Svg)
+            : sse.PatchElements(fragment.Html, fragment.Svg, inserts[index - keys.Length].Selector, inserts[index - keys.Length].Mode);
+
+    private sealed record Insertion(string Key, string Selector, string Mode);
+
     public async Task ExecuteAsync(HttpContext http)
     {
-        // Render everything before the response starts, so that a layout error can still become a 500.
-        HtmlBuffer? app = null;
-        List<byte[]> fragments = [];
-        if (keys is null) app = PageRenderer.Render(PageRenderer.Compose(page, http), http).Out;
-        else fragments = PageRenderer.Fragments(page, http, keys);
+        if (keys is not null && page.StreamSections)
+        {
+            await StreamKeys(http, RenderKeys);
+            return;
+        }
+
+        // Render and load everything before the response starts, so that an error can still become a 500.
+        byte[]? app = null;
+        List<Fragment> fragments = [];
+        if (keys is null) app = await PageRenderer.AssembledAsync(page, http);
+        else fragments = await PageRenderer.FragmentsAsync(page, http, RenderKeys);
 
         var sse = SseWriter.Start(http);
-        if (app is not null)
+        if (app is not null) await sse.PatchElements(app);
+        for (var i = 0; i < fragments.Count; i++)
+            await Send(sse, i, fragments[i]);
+        await Finish(sse);
+    }
+
+    /// <summary>
+    /// Sends the elements at once with the placeholders of their deferred sections, then each section as it loads.
+    /// The page renders before the response starts, so a layout error in it still becomes a 500. A section that fails
+    /// later shows its error in place, as it does on a full page load.
+    /// </summary>
+    private async Task StreamKeys(HttpContext http, string[] keys)
+    {
+        var capture = keys.ToHashSet();
+        var shared = PageRenderer.Render(PageRenderer.Compose(page, http), http, capture);
+        using var resolver = new Resolver(capture, http.RequestAborted);
+        try
         {
-            try
+            // A key that is inside a section can only be found by loading sections, so that key waits.
+            var fragments = new List<Fragment>();
+            var later = new List<PendingSection>();
+            foreach (var key in keys)
             {
-                await sse.PatchElements(app.Written);
+                if (shared.CapturedRanges.TryGetValue(key, out var range))
+                {
+                    fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.SvgCaptured.Contains(key)));
+                    later.AddRange(shared.Pending.Where(p => p.Start >= range.Start && p.End <= range.End));
+                }
+                else
+                {
+                    fragments.Add(await Sections.Find(shared, key, resolver)
+                        ?? throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'."));
+                }
             }
-            finally
+
+            var sse = SseWriter.Start(http);
+            for (var i = 0; i < fragments.Count; i++)
+                await Send(sse, i, fragments[i]);
+            await Finish(sse);
+            await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
             {
-                app.Dispose();
+                try { await sse.PatchElements(content.Out.Written); }
+                finally { content.Out.Dispose(); }
             }
         }
-        foreach (var html in fragments)
-            await sse.PatchElements(html);
+        catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        {
+            // The browser left before every section had loaded.
+        }
+        finally
+        {
+            shared.Out.Dispose();
+        }
+    }
+
+    private async Task Finish(SseWriter sse)
+    {
+        // A morph of the whole app already leaves out removed elements.
+        if (keys is not null)
+            foreach (var key in removals)
+                await sse.RemoveElements(SseWriter.IdSelector(key));
         if (signals.Count > 0)
             await sse.PatchSignals(JsonSerializer.Serialize(signals));
         foreach (var js in scripts)
@@ -163,6 +277,26 @@ public sealed class Patch : IResult
     /// The stream ends when the handler returns or the browser disconnects.
     /// </summary>
     public static IResult Stream(Func<PatchStream, CancellationToken, Task> run) => new StreamResult(run);
+
+    /// <summary>
+    /// Keeps a page live. The response stays open. After each change that <paramref name="feed"/> publishes, it renders
+    /// the page that <paramref name="page"/> returns and sends the keyed elements whose HTML changed since the last send.
+    /// A burst of changes costs one render, because each render uses the latest state. The stream ends when the browser
+    /// disconnects or <paramref name="page"/> returns null.
+    /// </summary>
+    /// <param name="minInterval">The shortest time between two renders. It caps the rate of patches for each browser.</param>
+    public static IResult Live(ChangeFeed feed, Func<Page?> page, string[] keys, TimeSpan? minInterval = null,
+        Func<PatchStream, Task>? afterSend = null) =>
+        Stream(async (stream, ct) =>
+        {
+            await foreach (var _ in feed.Watch(ct))
+            {
+                if (page() is not { } current) return;
+                await stream.Changed(current, keys);
+                if (afterSend is not null) await afterSend(stream);
+                if (minInterval is { } wait) await Task.Delay(wait, ct);
+            }
+        });
 
     private sealed class StreamResult(Func<PatchStream, CancellationToken, Task> run) : IResult
     {
@@ -186,6 +320,8 @@ public sealed class PatchStream
 {
     private readonly HttpContext http;
     private readonly SseWriter sse;
+    private readonly Dictionary<string, Fragment> sent = [];
+    private readonly Dictionary<string, string[]> lists = [];
 
     internal PatchStream(HttpContext http, SseWriter sse)
     {
@@ -193,11 +329,191 @@ public sealed class PatchStream
         this.sse = sse;
     }
 
+    /// <summary>What this stream has rendered and sent so far.</summary>
+    public PatchStreamStats Stats { get; } = new();
+
     /// <summary>Re-renders the page inside its layouts and sends the elements with these keys.</summary>
     public async Task Keys(Page page, params string[] keys)
     {
-        foreach (var html in PageRenderer.Fragments(page, http, keys))
-            await sse.PatchElements(html);
+        var fragments = await Render(page, keys);
+        for (var i = 0; i < keys.Length; i++)
+        {
+            sent[keys[i]] = fragments[i];
+            await Send(fragments[i]);
+        }
+    }
+
+    /// <summary>
+    /// Re-renders the page inside its layouts and sends only the keyed elements whose HTML differs from what this stream
+    /// sent last. Returns how many elements it sent.
+    /// </summary>
+    public async Task<int> Changed(Page page, params string[] keys)
+    {
+        var fragments = await Render(page, keys);
+        var count = 0;
+        for (var i = 0; i < keys.Length; i++)
+        {
+            if (sent.TryGetValue(keys[i], out var previous) && previous.Html.AsSpan().SequenceEqual(fragments[i].Html)) continue;
+            sent[keys[i]] = fragments[i];
+            await Send(fragments[i]);
+            count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Keeps a keyed list in step with the page. <paramref name="itemKeys"/> are the keys of the list's items in the
+    /// order that the page renders them. The first call sends the whole list. Each later call removes the items that
+    /// left, inserts each new item after the item before it, and sends the existing items whose HTML changed.
+    /// When the items that stayed change their order, the call sends the whole list again. Returns how many patches it sent.
+    /// </summary>
+    /// <remarks>
+    /// Don't pass the list's key or its items' keys to <see cref="Changed"/> on the same stream, because the two
+    /// methods would each send the same elements.
+    /// </remarks>
+    public async Task<int> List(Page page, string listKey, IEnumerable<string> itemKeys)
+    {
+        var items = itemKeys.ToArray();
+        if (items.Distinct().Count() != items.Length)
+            throw new ArgumentException($"The items of '{listKey}' have duplicate keys.", nameof(itemKeys));
+
+        if (!lists.TryGetValue(listKey, out var previous) || !SameOrder(previous, items))
+        {
+            var all = await Render(page, [listKey, .. items]);
+            for (var i = 0; i < items.Length; i++) sent[items[i]] = all[i + 1];
+            lists[listKey] = items;
+            await Send(all[0]);
+            return 1;
+        }
+
+        var fragments = await Render(page, items);
+        var count = 0;
+        var current = items.ToHashSet();
+        foreach (var key in previous)
+        {
+            if (current.Contains(key)) continue;
+            sent.Remove(key);
+            await sse.RemoveElements(SseWriter.IdSelector(key));
+            Stats.AddPatch(0);
+            count++;
+        }
+
+        var before = previous.ToHashSet();
+        for (var i = 0; i < items.Length; i++)
+        {
+            var key = items[i];
+            var fragment = fragments[i];
+            if (!before.Contains(key))
+            {
+                // The item before this one is already on the page, because the loop goes in order.
+                var (selector, mode) = i == 0 ? (SseWriter.IdSelector(listKey), "prepend") : (SseWriter.IdSelector(items[i - 1]), "after");
+                sent[key] = fragment;
+                Stats.AddPatch(fragment.Html.Length);
+                await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
+                count++;
+            }
+            else if (!sent.TryGetValue(key, out var old) || !old.Html.AsSpan().SequenceEqual(fragment.Html))
+            {
+                sent[key] = fragment;
+                await Send(fragment);
+                count++;
+            }
+        }
+        lists[listKey] = items;
+        return count;
+    }
+
+    /// <summary>Whether the items that are in both lists keep the same order.</summary>
+    private static bool SameOrder(string[] previous, string[] current)
+    {
+        var inCurrent = current.ToHashSet();
+        var inPrevious = previous.ToHashSet();
+        return previous.Where(inCurrent.Contains).SequenceEqual(current.Where(inPrevious.Contains));
+    }
+
+    /// <summary>Sets signals in the browser, for values that change too often to be worth a render.</summary>
+    public Task Signals(object values) => sse.PatchSignals(JsonSerializer.Serialize(values));
+
+    private async Task<List<Fragment>> Render(Page page, string[] keys)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var fragments = await PageRenderer.FragmentsAsync(page, http, keys);
+        Stats.AddRender(Stopwatch.GetElapsedTime(started));
+        return fragments;
+    }
+
+    private Task Send(Fragment fragment)
+    {
+        Stats.AddPatch(fragment.Html.Length);
+        return sse.PatchElements(fragment.Html, fragment.Svg);
+    }
+}
+
+/// <summary>Counts what one patch stream has rendered and sent.</summary>
+public sealed class PatchStreamStats
+{
+    public int Renders { get; private set; }
+    public int Patches { get; private set; }
+    public long Bytes { get; private set; }
+    public TimeSpan RenderTime { get; private set; }
+    public TimeSpan LastRender { get; private set; }
+
+    internal void AddRender(TimeSpan time)
+    {
+        Renders++;
+        RenderTime += time;
+        LastRender = time;
+    }
+
+    internal void AddPatch(int bytes)
+    {
+        Patches++;
+        Bytes += bytes;
+    }
+}
+
+/// <summary>
+/// Tells live pages that the app's state changed. The app publishes after it changes its state, and each live page
+/// renders again with the latest state. A watcher that is busy while several changes happen sees only the last one.
+/// </summary>
+public sealed class ChangeFeed
+{
+    private readonly Lock gate = new();
+    private long revision;
+    private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public long Revision
+    {
+        get { lock (gate) return revision; }
+    }
+
+    public void Publish()
+    {
+        TaskCompletionSource previous;
+        lock (gate)
+        {
+            revision++;
+            previous = next;
+            next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        previous.TrySetResult();
+    }
+
+    /// <summary>Yields the current revision at once, then the latest revision after each change.</summary>
+    public async IAsyncEnumerable<long> Watch([EnumeratorCancellation] CancellationToken ct)
+    {
+        while (true)
+        {
+            long current;
+            Task changed;
+            lock (gate)
+            {
+                current = revision;
+                changed = next.Task;
+            }
+            yield return current;
+            await changed.WaitAsync(ct);
+        }
     }
 }
 
@@ -216,20 +532,45 @@ internal static class PageRenderer
         return tree;
     }
 
-    /// <summary>The UTF-8 HTML of the elements with the given keys.</summary>
-    public static List<byte[]> Fragments(Page page, HttpContext http, string[] keys)
+    /// <summary>
+    /// The UTF-8 HTML of the elements with the given keys, with every deferred section inside them loaded.
+    /// A section outside the requested elements loads only when a key isn't found anywhere else.
+    /// </summary>
+    public static async Task<List<Fragment>> FragmentsAsync(Page page, HttpContext http, string[] keys)
     {
-        var shared = Render(Compose(page, http), http, keys.ToHashSet());
-        shared.Out.Dispose();
-        var captured = shared.Captured;
-        var fragments = new List<byte[]>();
-        foreach (var key in keys)
+        var capture = keys.ToHashSet();
+        var shared = Render(Compose(page, http), http, capture);
+        using var resolver = new Resolver(capture, http.RequestAborted);
+        try
         {
-            if (!captured.TryGetValue(key, out var html))
-                throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
-            fragments.Add(html);
+            var fragments = new List<Fragment>(keys.Length);
+            foreach (var key in keys)
+            {
+                var fragment = await Sections.Find(shared, key, resolver)
+                    ?? throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
+                fragments.Add(fragment);
+            }
+            return fragments;
         }
-        return fragments;
+        finally
+        {
+            shared.Out.Dispose();
+        }
+    }
+
+    /// <summary>The whole app element, after every deferred section has loaded.</summary>
+    public static async Task<byte[]> AssembledAsync(Page page, HttpContext http)
+    {
+        var shared = Render(Compose(page, http), http);
+        using var resolver = new Resolver(null, http.RequestAborted);
+        try
+        {
+            return await Sections.Assemble(shared, 0, shared.Out.Length, resolver);
+        }
+        finally
+        {
+            shared.Out.Dispose();
+        }
     }
 
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
@@ -259,29 +600,49 @@ internal static class PageRenderer
     public static async Task WritePageAsync(Page page, HttpContext http)
     {
         bool datastar = IsDatastarRequest(http);
-        HtmlBuffer app;
+        RenderShared? shared = null;
+        byte[]? error = null;
         try
         {
-            app = Render(Compose(page, http), http).Out;
+            shared = Render(Compose(page, http), http);
         }
         catch (LayoutException e)
         {
             // Like Flutter's red error screen: show the rule that broke and where.
             if (!datastar) http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            app = new HtmlBuffer().Append($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
+            error = Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
         }
 
         try
         {
+            var stream = shared is { Pending.Count: > 0 } && page.StreamSections;
+            byte[]? assembled = null;
+            if (shared is { Pending.Count: > 0 } && !stream)
+            {
+                using var resolver = new Resolver(null, http.RequestAborted);
+                assembled = await Sections.Assemble(shared, 0, shared.Out.Length, resolver);
+            }
+
             if (datastar)
             {
                 // A link click: morph the new page into the old one, then update the title and the URL.
                 var sse = SseWriter.Start(http);
-                await sse.PatchElements(app.Written);
+                if (error is not null) await sse.PatchElements(error);
+                else if (assembled is not null) await sse.PatchElements(assembled);
+                else await sse.PatchElements(shared!.Out.Written);
                 var path = JsonSerializer.Serialize(http.Request.Path.Value ?? "/");
                 await sse.Script(
                     $"document.title = {JsonSerializer.Serialize(page.Title)}; " +
                     $"if (location.pathname !== {path}) history.pushState(null, '', {path});");
+                // Each section patches its placeholder by id as soon as it has loaded.
+                if (stream)
+                {
+                    await foreach (var (_, content) in Sections.Stream(shared!.Pending, http.RequestAborted))
+                    {
+                        try { await sse.PatchElements(content.Out.Written); }
+                        finally { content.Out.Dispose(); }
+                    }
+                }
                 return;
             }
 
@@ -292,13 +653,41 @@ internal static class PageRenderer
             w.WriteBytes(head.BeforeTitle);
             w.Write(Html.Text(page.Title));
             w.WriteBytes(head.AfterTitle);
-            w.WriteBytes(app.Written);
-            w.WriteBytes("</body>\n</html>\n"u8);
+            if (error is not null) w.WriteBytes(error);
+            else if (assembled is not null) w.WriteBytes(assembled);
+            else w.WriteBytes(shared!.Out.Written);
+
+            if (stream)
+            {
+                // The shell goes out now. Each section follows in a template, and a script moves it into its placeholder.
+                await w.FlushAsync();
+                await foreach (var (section, content) in Sections.Stream(shared!.Pending, http.RequestAborted))
+                {
+                    try
+                    {
+                        w.WriteBytes("\n<template>"u8);
+                        w.WriteBytes(content.Out.Written);
+                        w.WriteBytes("</template><script>hyperFill("u8);
+                        w.Write(JsonSerializer.Serialize(section.Key));
+                        w.WriteBytes(")</script>"u8);
+                        await w.FlushAsync();
+                    }
+                    finally
+                    {
+                        content.Out.Dispose();
+                    }
+                }
+            }
+            w.WriteBytes("\n</body>\n</html>\n"u8);
             await w.FlushAsync();
+        }
+        catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        {
+            // The browser left before every section had loaded.
         }
         finally
         {
-            app.Dispose();
+            shared?.Out.Dispose();
         }
     }
 }
@@ -339,7 +728,7 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
             </title>
             <style>{{css}}</style>
             <script>{{ThemeScript}}</script>
-            <script type="module" src="{{Html.Attr(url)}}"></script>
+            <script type="module" async src="{{Html.Attr(url)}}"></script>
             <script>addEventListener('popstate', () => location.reload())</script>
             </head>
             <body>
@@ -354,6 +743,12 @@ internal sealed record DocumentHead(string DatastarUrl, string Stylesheet, byte[
     /// which patches never replace, and a cookie carries the choice to the next full page load.
     /// </summary>
     private const string ThemeScript = """
+        window.hyperFill = (id) => {
+          const script = document.currentScript, template = script.previousElementSibling;
+          document.getElementById(id)?.replaceWith(template.content);
+          template.remove();
+          script.remove();
+        };
         window.hyperTheme = {
           cycle() {
             const html = document.documentElement;
@@ -407,11 +802,18 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    /// <summary>Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix.</summary>
-    public Task PatchElements(ReadOnlySpan<byte> html)
+    /// <summary>
+    /// Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix. An SVG shape goes in the
+    /// SVG namespace, because Datastar would otherwise parse a lone shape such as a <c>g</c> element as HTML.
+    /// </summary>
+    public Task PatchElements(ReadOnlySpan<byte> html, bool svg = false, string? selector = null, string? mode = null)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        w.WriteBytes("event: datastar-patch-elements\ndata: elements "u8);
+        w.WriteBytes("event: datastar-patch-elements\n"u8);
+        if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
+        if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        if (svg) w.WriteBytes("data: namespace svg\n"u8);
+        w.WriteBytes("data: elements "u8);
         int i;
         while ((i = html.IndexOf((byte)'\n')) >= 0)
         {
@@ -447,6 +849,24 @@ internal sealed class SseWriter(HttpResponse response)
             html = html[(i + 1)..];
         }
         w.Write(html);
+    }
+
+    /// <summary>Removes the elements that match a CSS selector.</summary>
+    public Task RemoveElements(string selector)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        w.Write("event: datastar-patch-elements\ndata: selector ");
+        w.Write(selector);
+        w.Write("\ndata: mode remove\n\n");
+        return w.FlushAsync();
+    }
+
+    /// <summary>A CSS selector for the element with an id. Ids that aren't plain identifiers use an attribute selector.</summary>
+    public static string IdSelector(string id)
+    {
+        var plain = id.Length > 0 && !char.IsAsciiDigit(id[0]) && id[0] != '-';
+        foreach (var c in id) plain &= char.IsAsciiLetterOrDigit(c) || c is '-' or '_';
+        return plain ? "#" + id : "[id=\"" + id.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\a ") + "\"]";
     }
 
     public Task PatchSignals(string json)
