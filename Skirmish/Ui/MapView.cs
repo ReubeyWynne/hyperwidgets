@@ -10,7 +10,7 @@ namespace Skirmish.Ui;
 /// Towns, marches and the selection are separate keyed layers, so a patch sends only the layer that changed.
 /// Panning and zooming happen in the browser, on signals that patches never touch.
 /// </summary>
-public static class MapView
+public static partial class MapView
 {
     private static SvgNode? terrain;
 
@@ -19,32 +19,22 @@ public static class MapView
 
     private static string N(double v) => Math.Round(v, 1).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The map viewport: camera signals, drag and wheel handlers, and the layers.</summary>
+    /// <summary>The camera signals. The instance only names the group and holds its initial values.</summary>
+    public static readonly Camera Cam = new();
+
+    /// <summary>The map viewport: the camera, the pan-zoom plugin and the layers.</summary>
     public static Widget Viewport(Snapshot s, TownView own, Player player, string token)
     {
         var (hx, hy) = Iso.TownCentre(own.X, own.Y);
-        const string signals = "{_cx: 0, _cy: 0, _z: 0.9, _drag: 0, _px: 0, _py: 0, _moved: false, _k: 1, _mx: 0, _my: 0}";
-        var centre = $"$_cx = el.clientWidth / 2 - {N(hx)} * $_z; $_cy = el.clientHeight / 2 - {N(hy)} * $_z";
-        const string down = "$_drag = 1; $_moved = false; $_px = evt.clientX; $_py = evt.clientY";
-        const string move = "$_drag && (($_moved = $_moved || Math.abs(evt.clientX - $_px) + Math.abs(evt.clientY - $_py) > 4), ($_cx += evt.clientX - $_px), ($_cy += evt.clientY - $_py), ($_px = evt.clientX), ($_py = evt.clientY))";
-        const string wheel = "($_k = Math.min(2.2, Math.max(0.3, $_z * (evt.deltaY < 0 ? 1.15 : 0.87))) / $_z), " +
-            "($_mx = evt.clientX - el.getBoundingClientRect().left), ($_my = evt.clientY - el.getBoundingClientRect().top), " +
-            "($_cx = $_mx - ($_mx - $_cx) * $_k), ($_cy = $_my - ($_my - $_cy) * $_k), ($_z = $_z * $_k)";
-        const string transform = "'translate(' + $_cx + 'px,' + $_cy + 'px) scale(' + $_z + ')'";
-
         return Container(key: "map", child: Container(child: Column(children: [
                     Class("layer", Svg(Iso.Width, Iso.Height, [terrain!])),
                     Marches(s, own),
                     Towns(s, own, player, token),
                     SelectionLayer(s, own, player),
-                ])).Class("map-world").StyleFrom("transform", Js(transform)))
+                ])).Class("map-world"))
             .Class("map")
-            .Signals(signals, ifMissing: true)
-            .Init(Js(centre))
-            .On("pointerdown", Js(down))
-            .On("pointermove", Js(move))
-            .On("pointerup", Js("$_drag = 0"), EventModifiers.Window)
-            .On("wheel", Js(wheel), EventModifiers.Prevent);
+            .Signals(Cam, ifMissing: true)
+            .PanZoom(Cam, centreX: Math.Round(hx, 1), centreY: Math.Round(hy, 1));
     }
 
     // Terrain: each run of equal ground along a row of tiles is one parallelogram, and each ground kind is one path.
@@ -101,8 +91,11 @@ public static class MapView
     {
         var shapes = TownOrder(s).Select(t => Town(t, t.Id == own.Id)).ToList();
         // One click handler for every town. Each town is its own keyed shape, so a change to one town patches only that town.
-        const string click = "!$_moved && evt.target.closest('.town') && @post('/play/{0}/select/' + evt.target.closest('.town').dataset.town)";
-        return Svg(Iso.Width, Iso.Height, shapes, key: "map-towns").Class("layer").On("click", Js(string.Format(click, token)));
+        return Svg(Iso.Width, Iso.Height, shapes, key: "map-towns").Class("layer").On(Events.Click, e =>
+        {
+            if (!Cam.Moved && e.Target.Closest(".town") != null)
+                Post($"/play/{token}/select/{e.Target.Closest(".town")!.Dataset["town"]}");
+        });
     }
 
     private static SvgNode Town(TownView t, bool isOwn)
@@ -152,7 +145,7 @@ public static class MapView
             var mine = m.OwnerId == own.Id;
             var colour = mine ? "#f5c851" : m.Alliance.Colour;
             var back = m.Phase == MarchPhase.Returning ? " march-back" : "";
-            var progress = $"Math.min(1, Math.max(0, ($_now + $_skew - {m.DepartMs}) / {m.ArriveMs - m.DepartMs}))";
+            var progress = $"Math.min(1, Math.max(0, ($_clock.now + $_clock.skew - {m.DepartMs}) / {m.ArriveMs - m.DepartMs}))";
             var position = $"'translate(' + ({N(x1)} + {N(x2 - x1)} * {progress}) + 'px,' + ({N(y1)} + {N(y2 - y1)} * {progress}) + 'px)'";
             shapes.Add(Group([
                 Line(x1, y1, x2, y2, ("class", "march-under")),

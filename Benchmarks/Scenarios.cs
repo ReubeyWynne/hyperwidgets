@@ -180,3 +180,35 @@ public sealed partial record ChainRow(int Number, string Label) : Component
         .On("click", Post($"/rows/{Number}"), EventModifiers.Stop)
         .Every(TimeSpan.FromSeconds(1), Js("void 0"));
 }
+
+public sealed class RowSignals : ClientSignals
+{
+    public int Picked { get; set; } = -1;
+}
+
+/// <summary>Rows whose actions are translated lambdas. Server values in the lambdas become string holes in the template.</summary>
+public sealed partial record LambdaPage(int Count) : Page
+{
+    public static readonly RowSignals Rows = new();
+
+    public override string Title => "Lambdas";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(key: "lambda-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+            Text(() => $"Picked row {Rows.Picked}"),
+            .. Enumerable.Range(0, Count).Select(i => new LambdaRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")),
+        ]).Signals(Rows, ifMissing: true);
+}
+
+public sealed partial record LambdaRow(int Number, string Label) : Component
+{
+    public override string? Key => $"lambda-{Number}";
+
+    protected override Widget Build(BuildContext context) =>
+        Row(spacing: 8, children: [
+            Expanded(Text(Label).ClassWhen("picked", () => LambdaPage.Rows.Picked == Number)),
+            Button("Pick", onPressed: () => LambdaPage.Rows.Picked = Number),
+            Button("Open", onPressed: () => Post($"/rows/{Label}")),
+        ])
+        .On(Events.KeyDown, e => { if (e.Key == "Escape" && LambdaPage.Rows.Picked == Number) LambdaPage.Rows.Picked = -1; });
+}

@@ -58,10 +58,45 @@ await bob.waitForSelector('#side-panel :text("seeded battles")', { timeout: 5000
 check('forecast streams in after the panel', true, placeholderSeen ? '(placeholder seen)' : '(already cached)');
 if (shots) await bob.screenshot({ path: `${shots}/skirmish-selected.png` });
 
+// The pan-zoom plugin moves the map. A drag that ends on a town doesn't select it, and a real click does.
+const transform = () => bob.evaluate(() => document.querySelector('.map-world').style.transform);
+const start = await transform();
+const map = await bob.locator('#map').boundingBox();
+await bob.mouse.move(map.x + 300, map.y + 300);
+await bob.mouse.down();
+await bob.mouse.move(map.x + 380, map.y + 340, { steps: 4 });
+await bob.mouse.up();
+const dragged = await transform();
+await bob.mouse.wheel(0, -200);
+await bob.waitForTimeout(100);
+check('dragging and scrolling move the map', start !== dragged && dragged !== await transform(), `${start} -> ${dragged}`);
+const ownTown = () => bob.evaluate(() => {
+  const g = document.querySelector('#map-towns .plate-own').closest('.town');
+  const b = g.getBoundingClientRect();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+});
+// The town moves with the map, so a drag that starts on it also ends on it.
+const from = await ownTown();
+await bob.mouse.move(from.x, from.y);
+await bob.mouse.down();
+await bob.mouse.move(from.x + 60, from.y, { steps: 4 });
+await bob.mouse.up();
+await bob.waitForTimeout(500);
+const afterDrag = await bob.textContent('#side-panel');
+const to = await ownTown();
+await bob.mouse.click(to.x, to.y);
+await bob.waitForSelector('#side-panel :text("Bob Hold")');
+check('a drag doesn\'t select a town, and a click does', afterDrag.includes('Alice Keep'));
+await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), aliceTown);
+await bob.waitForSelector('#side-panel :text("Alice Keep")');
+await bob.waitForSelector('#side-panel button:has-text("Send all")', { timeout: 5000 });
+
 // Bob attacks. Alice's live stream shows the incoming march and the threat ring without a reload.
 await bob.click('button:has-text("Send all")');
 await alice.waitForSelector('#marches :text("Bob Hold attacks you")', { timeout: 5000 });
 check('Alice sees the incoming march', true);
+const eta = await alice.locator('#marches .tabular').last().textContent();
+check('the march counts down in the browser', /^\d+ s$/.test(eta), eta);
 check('the threat ring is on Alice\'s map', (await alice.locator('#map-marches .threat').count()) > 0);
 const disabled = await bob.locator('#side-panel button:has-text("Send all")').isDisabled();
 check('Bob cannot send again with no troops at home', disabled);

@@ -13,7 +13,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Hyper\Hyper.csproj" />
-    <ProjectReference Include="..\Hyper.Generators\Hyper.Generators.csproj" />
+    <ProjectReference Include="..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <!-- The scenarios that the benchmarks render. Their components are compiled by the generator in that project. -->
     <ProjectReference Include="..\Benchmarks\Benchmarks.csproj" />
     <Using Include="Xunit" />

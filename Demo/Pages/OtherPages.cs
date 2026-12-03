@@ -13,7 +13,7 @@ public sealed partial record ProfilePage : Page
                 Text("Display name"),
                 TextField(DisplayName, placeholder: "Ada Lovelace"),
                 // Data-bound text: Datastar updates it as you type, without a request.
-                Text(Js("'Hello, ' + ($displayName || 'stranger')"), style: TextStyle.Muted),
+                Text(() => "Hello, " + (string.IsNullOrEmpty(DisplayName.Value) ? "stranger" : DisplayName.Value), style: TextStyle.Muted),
             ]))),
         ]);
 }
@@ -43,9 +43,9 @@ public sealed partial record AboutPage : Page
             Text("Secondary text", style: TextStyle.Muted),
             Text("Saved", style: new TextStyle(Color: Success, Weight: FontWeight.W600)),
             Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
-                Button("Filled", onPressed: Js("void 0")),
-                Button("Tonal", onPressed: Js("void 0"), variant: ButtonVariant.Tonal),
-                Button("Outlined", onPressed: Js("void 0"), variant: ButtonVariant.Outlined),
+                Button("Filled", onPressed: () => { }),
+                Button("Tonal", onPressed: () => { }, variant: ButtonVariant.Tonal),
+                Button("Outlined", onPressed: () => { }, variant: ButtonVariant.Outlined),
             ]),
         ]));
 }

@@ -120,6 +120,12 @@ public static class Css
 {
     private static readonly string[] PxCache = Enumerable.Range(0, 1025).Select(i => i + "px").ToArray();
 
+    /// <summary><c>translate(xpx, ypx)</c>. In a translated lambda, it builds the same text in the browser.</summary>
+    public static string Translate(double x, double y) => $"translate({Px(x)}, {Px(y)})";
+
+    /// <summary><c>scale(factor)</c>. In a translated lambda, it builds the same text in the browser.</summary>
+    public static string Scale(double factor) => $"scale({factor.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
     public static string Px(double value) =>
         value >= 0 && value <= 1024 && value == Math.Floor(value)
             ? PxCache[(int)value]

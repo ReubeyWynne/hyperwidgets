@@ -5,6 +5,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The client generator intercepts calls that pass lambdas to translate, in this namespace. -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
 </Project>

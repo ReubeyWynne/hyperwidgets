@@ -1,0 +1,227 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace Hyper;
+
+/// <summary>
+/// A group of client signals with typed properties. Lambdas that the generator translates read and write the
+/// properties as Datastar signals: <c>camera.Zoom</c> becomes <c>$camera.zoom</c>. The group's name is the class
+/// name in camelCase, or the name in <see cref="SignalNameAttribute"/>. A name that starts with an underscore keeps
+/// the signals in the browser, because Datastar leaves them out of requests.
+/// </summary>
+/// <remarks>
+/// On the server, an instance holds initial values for <see cref="WidgetModifiers.Signals(Widget, ClientSignals, bool)"/>,
+/// or the values that a request sent. Inside a translated lambda, the instance only names the group.
+/// </remarks>
+public abstract class ClientSignals
+{
+    private static readonly ConcurrentDictionary<Type, string> Names = new();
+
+    /// <summary>The group's name in the browser, such as <c>_camera</c>.</summary>
+    public static string NameOf(Type type) => Names.GetOrAdd(type, static t =>
+        ClientNames.Check(t.GetCustomAttribute<SignalNameAttribute>()?.Name ?? ClientNames.Camel(t.Name), t.Name));
+
+    /// <summary>The group's name in the browser, such as <c>_camera</c>.</summary>
+    [JsonIgnore]
+    public string SignalName => NameOf(GetType());
+
+    /// <summary>The group as a Datastar signals object, such as <c>{"_camera":{"x":0}}</c>.</summary>
+    public string ToJson() => ClientJson.Object([(SignalName, this)]);
+}
+
+/// <summary>Sets the browser name of a <see cref="ClientSignals"/> group, for example to start it with an underscore.</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class SignalNameAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}
+
+/// <summary>
+/// Marks a delegate parameter whose lambda the generator translates into a Datastar expression. The method must have
+/// an overload that takes <see cref="Expr"/> in the same position, which the translated call uses.
+/// </summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class ClientLambdaAttribute : Attribute;
+
+/// <summary>
+/// Declares a Datastar attribute plugin as a typed extension method. The generator implements the partial method:
+/// it adds <c>data-name</c> with a JSON object of the arguments. A <see cref="ClientSignals"/> argument becomes the
+/// group's name, so the plugin can read and write the signals.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class DatastarAttributeAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}
+
+/// <summary>
+/// Declares a Datastar action plugin as a typed method. Inside a translated lambda, a call becomes <c>@name(...)</c>.
+/// The generator implements the partial method, which throws if server code calls it.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class DatastarActionAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}
+
+/// <summary>Values that only exist in the browser. Translated lambdas can read them.</summary>
+public static class Browser
+{
+    /// <summary><c>Date.now()</c>: milliseconds since 1970 by the browser's clock.</summary>
+    public static double Now => throw ClientCode.NotTranslated();
+
+    /// <summary><c>window.open(url, target)</c>.</summary>
+    public static void Open(string url, string target = "_self") => throw ClientCode.NotTranslated();
+}
+
+/// <summary>Runtime support for translated lambdas. Generated code calls these methods.</summary>
+public static class ClientCode
+{
+    public static Exception NotTranslated() => new InvalidOperationException(
+        "This member only exists in the browser. Use it inside a lambda that the generator translates, and check the HW0002 diagnostics.");
+
+    /// <summary>
+    /// Joins the static parts of a translated expression with its server values. Each value goes in as a JSON literal,
+    /// so a value can't end a string early or add code.
+    /// </summary>
+    public static Expr Join(string[] parts, object?[] values)
+    {
+        if (values.Length == 0) return new(parts[0]);
+        var sb = new StringBuilder(parts[0]);
+        for (var i = 0; i < values.Length; i++)
+            sb.Append(values[i] is SignalReference r ? r.Code : ClientJson.Value(values[i])).Append(parts[i + 1]);
+        return new(sb.ToString());
+    }
+
+    /// <summary>A server value that names a <see cref="Signal{T}"/>: it goes in as <c>$name</c>, not as JSON.</summary>
+    public static object SignalRef<T>(Signal<T> signal) => new SignalReference("$" + ClientNames.Check(signal.Name, "a Signal"));
+
+    private sealed record SignalReference(string Code);
+
+    /// <summary>The containing instance that a lambda captured.</summary>
+    public static T This<T>(Delegate lambda) where T : class
+    {
+        if (lambda.Target is T direct) return direct;
+        return (T)(Closures.Find(lambda, "<>4__this")
+            ?? throw new InvalidOperationException($"The lambda didn't capture an instance of {typeof(T).Name}."));
+    }
+
+    /// <summary>A local variable or parameter that a lambda captured.</summary>
+    public static T Local<T>(Delegate lambda, string name) =>
+        (T)Closures.Find(lambda, name)!;
+
+    /// <summary>
+    /// Reads captured variables from the compiler's closure classes. The compiler stores each captured local in a field
+    /// with the local's name, the containing instance in <c>&lt;&gt;4__this</c>, and an outer scope's closure in a field
+    /// whose name starts with <c>CS$&lt;&gt;8__locals</c>. The path to each variable is found once per closure type.
+    /// </summary>
+    private static class Closures
+    {
+        private static readonly ConcurrentDictionary<(Type, string), FieldInfo[]?> Paths = new();
+
+        public static object? Find(Delegate lambda, string name)
+        {
+            var target = lambda.Target ?? throw new InvalidOperationException($"The lambda captured nothing, so '{name}' isn't available.");
+            var path = Paths.GetOrAdd((target.GetType(), name), static key => Search(key.Item1, key.Item2, 0))
+                ?? throw new InvalidOperationException($"Can't find the captured variable '{name}' in {target.GetType().Name}.");
+            object? value = target;
+            foreach (var field in path) value = field.GetValue(value);
+            return value;
+        }
+
+        private static FieldInfo[]? Search(Type type, string name, int depth)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            if (depth > 8) return null;
+            if (type.GetField(name, flags) is { } field) return [field];
+            foreach (var outer in type.GetFields(flags).Where(f => f.Name.StartsWith("CS$<>8__locals", StringComparison.Ordinal)))
+                if (Search(outer.FieldType, name, depth + 1) is { } rest) return [outer, .. rest];
+            return null;
+        }
+    }
+}
+
+/// <summary>Writes server values as JavaScript literals that Datastar can't misread.</summary>
+public static class ClientJson
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = new CamelNames(),
+        DictionaryKeyPolicy = null,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>
+    /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
+    /// string, so <c>@</c> is escaped. <c>$</c> and the backtick are escaped too, so that no rewrite can match.
+    /// </summary>
+    public static string Value(object? value)
+    {
+        var json = value is ClientSignals s ? JsonSerializer.Serialize(s, s.GetType(), Options) : JsonSerializer.Serialize(value, Options);
+        return json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
+    }
+
+    /// <summary>A JSON object of named values. A signals group becomes its name, so that a plugin can find it.</summary>
+    public static string Object(IEnumerable<(string Name, object? Value)> values)
+    {
+        var sb = new StringBuilder("{");
+        foreach (var (name, value) in values)
+        {
+            if (sb.Length > 1) sb.Append(',');
+            sb.Append(Value(name)).Append(':').Append(Value(value));
+        }
+        return sb.Append('}').ToString();
+    }
+
+    private sealed class CamelNames : JsonNamingPolicy
+    {
+        public override string ConvertName(string name) => ClientNames.Camel(name);
+    }
+}
+
+/// <summary>The naming rules that the generator also follows, so the two sides agree on every name.</summary>
+public static partial class ClientNames
+{
+    /// <summary>Lowercases the first character: <c>ClientX</c> becomes <c>clientX</c>.</summary>
+    public static string Camel(string name) =>
+        name.Length == 0 || char.IsLower(name[0]) ? name : char.ToLowerInvariant(name[0]) + name[1..];
+
+    /// <summary>
+    /// The form of a name in an attribute key. HTML lowercases attribute names, so Datastar reads kebab-case and
+    /// converts it back: <c>rowSignals</c> becomes <c>row-signals</c>.
+    /// </summary>
+    public static string Kebab(string name)
+    {
+        var sb = new StringBuilder();
+        foreach (var c in name)
+        {
+            if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
+            else sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    public static string Check(string name, string what) =>
+        Identifier().IsMatch(name) ? name : throw new ArgumentException($"'{name}' isn't a valid signal name for {what}.");
+
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")]
+    internal static partial Regex Identifier();
+}
+
+/// <summary>Builds the attributes of declared Datastar attribute plugins.</summary>
+public static class ClientPlugins
+{
+    /// <summary>Adds <c>data-name</c> with a JSON object of the arguments. Generated plugin methods call this.</summary>
+    public static Widget Attribute(Widget child, string name, params (string Name, object? Value)[] arguments) =>
+        child.Attr("data-" + name, ClientJson.Object(arguments.Select(a => (a.Name, Reference(a.Value)))));
+
+    private static object? Reference(object? value) => value switch
+    {
+        ClientSignals s => s.SignalName,
+        _ => value,
+    };
+}

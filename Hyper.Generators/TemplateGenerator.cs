@@ -72,6 +72,10 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         else if (build.Body is { } body) marked = analyzer.RewriteBody(body.Statements);
         else return Skip("Build has no body.");
         if (analyzer.Failure is { } failure) return Skip(failure);
+        // Generated code isn't intercepted, so a translated lambda that the template would copy as written can't run.
+        var lambdas = build.DescendantNodes().OfType<ArgumentSyntax>().Count(a => ClientTranslator.IsClientLambdaArgument(ctx.SemanticModel, a, ct));
+        if (lambdas != analyzer.TranslatedLambdas)
+            return Skip("a translated lambda is inside a hole, such as a collection spread, so the template can't translate it.");
 
         return new Result(
             $"{type.Name}.Template.g.cs", type.Name,
@@ -246,7 +250,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             ct.ThrowIfCancellationRequested();
             // A widget local is declared with markers in BuildMarked, so its name stays as written.
             if (e is IdentifierNameSyntax name && IsWidgetLocal(name)) return e.ToString();
-            if (!IsData(e) && !ContainsComponent(e)) return e.ToString();
+            if (!IsData(e) && !ContainsComponent(e) && !ContainsClientLambda(e)) return e.ToString();
 
             var info = model.GetTypeInfo(e, ct);
             var type = info.Type ?? info.ConvertedType;
@@ -354,9 +358,40 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         private string RewriteArguments(ArgumentListSyntax args) =>
             string.Join(", ", args.Arguments.Select(a =>
-                a.RefKindKeyword.IsKind(SyntaxKind.None)
-                    ? $"{a.NameColon?.ToString() ?? ""}{Rewrite(a.Expression)}"
-                    : a.ToString()));
+                !a.RefKindKeyword.IsKind(SyntaxKind.None) ? a.ToString()
+                : ClientTranslator.IsClientLambdaArgument(model, a, ct) ? $"{a.NameColon?.ToString() ?? ""}{TranslateLambda((LambdaExpressionSyntax)a.Expression)}"
+                : $"{a.NameColon?.ToString() ?? ""}{Rewrite(a.Expression)}"));
+
+        /// <summary>
+        /// A lambda that runs in the browser. The marked tree gets the translated code, which selects the method's Expr
+        /// overload. Code with server values is a string hole, so Evaluate joins the values on every render.
+        /// </summary>
+        public int TranslatedLambdas { get; private set; }
+
+        private string TranslateLambda(LambdaExpressionSyntax lambda)
+        {
+            TranslatedLambdas++;
+            var result = new ClientTranslator(model, ct).Translate(lambda);
+            if (result.Error is { } error)
+            {
+                Fail($"a lambda can't be translated: {error}");
+                return "default";
+            }
+            if (result.Holes.Count == 0) return $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})";
+
+            foreach (var hole in result.Holes) CheckScope(hole.Expression);
+            var parts = string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString));
+            var values = string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())));
+            var index = holes++;
+            if (index >= 255) Fail("the component has more than 255 holes.");
+            Evaluations.Add(guards.Count == 0
+                ? $"__v.Str({index}, global::Hyper.ClientCode.Join([{parts}], [{values}]).Code);"
+                : $"if ({string.Join(" && ", guards)}) __v.Str({index}, global::Hyper.ClientCode.Join([{parts}], [{values}]).Code);");
+            return $"new global::Hyper.Expr(__m.Str({index}))";
+        }
+
+        private bool ContainsClientLambda(SyntaxNode e) =>
+            e.DescendantNodesAndSelf().OfType<ArgumentSyntax>().Any(a => ClientTranslator.IsClientLambdaArgument(model, a, ct));
 
         private string RewriteCollection(CollectionExpressionSyntax collection)
         {
@@ -457,7 +492,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         }
     }
 
-    private static class Types
+    internal static class Types
     {
         public static bool DerivesFrom(ITypeSymbol? type, string fullName)
         {

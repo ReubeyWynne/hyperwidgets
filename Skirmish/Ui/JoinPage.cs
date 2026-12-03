@@ -4,7 +4,7 @@ using static Skirmish.Ui.Look;
 namespace Skirmish.Ui;
 
 /// <summary>The front door. Each join makes a new town, so each browser tab can be a different player.</summary>
-public sealed record JoinPage(int Players, int Towns) : Page
+public sealed partial record JoinPage(int Players, int Towns) : Page
 {
     public override string Title => "Skirmish";
 
@@ -20,9 +20,9 @@ public sealed record JoinPage(int Players, int Towns) : Page
                     TextField(TownName, placeholder: "Your town's name", onSubmit: Post("/join")),
                     Row(spacing: 8, children: [
                         .. World.Alliances.Select(a =>
-                            Button(a.Tag, onPressed: AllianceTag.Set(Js($"'{a.Tag}'")), variant: ButtonVariant.Outlined)
+                            Button(a.Tag, onPressed: () => AllianceTag.Value = a.Tag, variant: ButtonVariant.Outlined)
                                 .Class($"alliance-pick pick-{a.Tag.ToLowerInvariant()}")
-                                .ClassWhen("selected", Js($"$alliance === '{a.Tag}'"))),
+                                .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
                     ]),
                     Button("Enter the kingdom", onPressed: Post("/join")),
                     Muted("Open another tab and join again to play against yourself."),
