@@ -135,6 +135,18 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     public IReadOnlySet<string>? Capture { get; } = capture;
     public Dictionary<string, byte[]> Captured { get; } = [];
 
+    /// <summary>Where each captured element starts and ends in <see cref="Out"/>, so that deferred sections inside it can be found.</summary>
+    public Dictionary<string, (int Start, int End)> CapturedRanges { get; } = [];
+
+    public void AddCaptured(string id, int start)
+    {
+        Captured[id] = Out.ToArray(start, Out.Length - start);
+        CapturedRanges[id] = (start, Out.Length);
+    }
+
+    /// <summary>The deferred sections whose placeholders this render wrote, in the order of the output.</summary>
+    public List<PendingSection> Pending { get; } = [];
+
     /// <summary>
     /// Builds each component once per render. A parent asks a child whether it expands
     /// before the child renders, so the result is needed twice.
@@ -291,7 +303,7 @@ public sealed class El
 
     private void EndCapture()
     {
-        if (start >= 0) ctx.Shared.Captured[id!] = ctx.Out.ToArray(start, ctx.Out.Length - start);
+        if (start >= 0) ctx.Shared.AddCaptured(id!, start);
     }
 }
 

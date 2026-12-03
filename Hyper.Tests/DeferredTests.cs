@@ -1,0 +1,193 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+/// <summary>Deferred sections: streaming, assembling, patches and failures.</summary>
+[Collection(nameof(HyperConfig))]
+public sealed partial class DeferredTests
+{
+    private sealed record TestPage(Func<Widget> Body, bool Stream = true) : Page
+    {
+        public override string Title => "Test";
+        public override bool StreamSections => Stream;
+        protected override Widget Build(BuildContext context) => Body();
+    }
+
+    private static Widget Slow(string key, int delay, string text, Action? loaded = null) =>
+        Deferred(key, async ct =>
+        {
+            await Task.Delay(delay, ct);
+            loaded?.Invoke();
+            return Text(text);
+        }, Text("…"));
+
+    private static async Task<string> Load(Page page)
+    {
+        var http = new DefaultHttpContext();
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        await page.ExecuteAsync(http);
+        return Encoding.UTF8.GetString(body.ToArray());
+    }
+
+    private static string App(string document)
+    {
+        var start = document.IndexOf("<div id=\"app\"", StringComparison.Ordinal);
+        var end = Fill(document).LastIndexOf("</div>", StringComparison.Ordinal);
+        return Fill(document)[start..(end + "</div>".Length)];
+    }
+
+    /// <summary>Does what the browser does with the streamed templates: moves each one into its placeholder.</summary>
+    private static string Fill(string document)
+    {
+        while (FillPattern().Match(document) is { Success: true } m)
+        {
+            document = document.Remove(m.Index, m.Length);
+            var key = m.Groups["key"].Value;
+            var (start, end) = Element(document, key);
+            document = document[..start] + m.Groups["content"].Value + document[end..];
+        }
+        return document;
+    }
+
+    /// <summary>The start and end of the element with an id. Widget output nests its tags properly.</summary>
+    private static (int Start, int End) Element(string html, string id)
+    {
+        var at = html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        var start = html.LastIndexOf('<', at);
+        var tag = Regex.Match(html[(start + 1)..], "^[a-z]+").Value;
+        var depth = 0;
+        for (var i = start; i < html.Length; i++)
+        {
+            if (string.CompareOrdinal(html, i, $"<{tag}", 0, tag.Length + 1) == 0 && !char.IsLetter(html[i + tag.Length + 1])) depth++;
+            else if (string.CompareOrdinal(html, i, $"</{tag}>", 0, tag.Length + 3) == 0 && --depth == 0) return (start, i + tag.Length + 3);
+        }
+        throw new InvalidOperationException($"The element '{id}' isn't closed.");
+    }
+
+    [GeneratedRegex("""\n<template>(?<content>.*?)</template><script>hyperFill\("(?<key>[^"]+)"\)</script>""", RegexOptions.Singleline)]
+    private static partial Regex FillPattern();
+
+    private static Widget TwoSections() => Column(children: [
+        Text("Shell"),
+        Slow("slow", 80, "Slow content"),
+        Slow("fast", 1, "Fast content"),
+    ]);
+
+    [Fact]
+    public async Task AStreamedPageEndsTheSameAsAPageThatWaited()
+    {
+        var streamed = await Load(new TestPage(TwoSections));
+        var waited = await Load(new TestPage(TwoSections, Stream: false));
+
+        Assert.Equal(App(waited), App(streamed));
+        Assert.Contains("Slow content", App(streamed));
+        Assert.DoesNotContain("<template>", waited);
+    }
+
+    [Fact]
+    public async Task SectionsArriveInTheOrderThatTheyFinish()
+    {
+        var html = await Load(new TestPage(TwoSections));
+        Assert.True(html.IndexOf("hyperFill(\"fast\")", StringComparison.Ordinal) < html.IndexOf("hyperFill(\"slow\")", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("hyperFill(\"", StringComparison.Ordinal) > html.IndexOf("Shell", StringComparison.Ordinal));
+        Assert.EndsWith("</html>\n", html);
+    }
+
+    [Fact]
+    public async Task TheContentTakesThePlaceholdersLayoutAndKey()
+    {
+        var page = new TestPage(() => Row(children: [Expanded(Deferred("wide", _ => Task.FromResult(Text("x")), Text("…")))]));
+        var html = App(await Load(page));
+        Assert.Matches("""<span id="wide" class="w t" style="flex:1 1 0">x</span>""", html);
+    }
+
+    [Fact]
+    public async Task ANestedSectionLoadsAfterItsParent()
+    {
+        var page = new TestPage(() => Deferred("outer", async ct =>
+        {
+            await Task.Delay(5, ct);
+            return Column(children: [Text("Outer"), Slow("inner", 5, "Inner")]);
+        }, Column(children: [Text("…")])));
+        var html = App(await Load(page));
+        Assert.Contains("Outer", html);
+        Assert.Contains("Inner", html);
+        Assert.DoesNotContain("…", html);
+    }
+
+    [Fact]
+    public async Task AFailedLoadShowsAnErrorInPlace()
+    {
+        var page = new TestPage(() => Column(children: [
+            Deferred("broken", _ => Task.FromException<Widget>(new InvalidOperationException("no")), Text("…")),
+            Text("After"),
+        ]));
+        var html = App(await Load(page));
+        Assert.Contains("id=\"broken\"", html);
+        Assert.Contains("This section failed to load.", html);
+        Assert.Contains("After", html);
+    }
+
+    [Fact]
+    public async Task ContentThatFillsDifferentAxesFromItsPlaceholderIsALayoutError()
+    {
+        var page = new TestPage(() => Row(children: [Expanded(Deferred("grow", _ => Task.FromResult(TextField(new Signal<string>("q"))), Text("…")))]));
+        var html = App(await Load(page));
+        Assert.Contains("fills the width, but its placeholder fills neither axis", html);
+    }
+
+    [Fact]
+    public async Task APatchLoadsOnlyTheSectionsInsideTheRequestedElements()
+    {
+        var loads = 0;
+        var page = new TestPage(() => Column(children: [
+            Column(key: "panel", children: [Slow("inside", 1, "Inside", () => Interlocked.Increment(ref loads))]),
+            Slow("outside", 1, "Outside", () => Interlocked.Increment(ref loads)),
+        ]));
+        var fragments = await PageRenderer.FragmentsAsync(page, new DefaultHttpContext(), ["panel"]);
+
+        Assert.Contains("Inside", Encoding.UTF8.GetString(fragments[0]));
+        Assert.Equal(1, loads);
+    }
+
+    [Fact]
+    public async Task APatchFindsAKeyInsideASection()
+    {
+        var page = new TestPage(() => Deferred("section", _ => Task.FromResult(Column(children: [Text("Deep", key: "deep")])), Column(children: [])));
+        var fragments = await PageRenderer.FragmentsAsync(page, new DefaultHttpContext(), ["deep"]);
+        Assert.Equal("""<span id="deep" class="w t">Deep</span>""", Encoding.UTF8.GetString(fragments[0]));
+    }
+
+    [Fact]
+    public async Task ALiveStreamSendsOnlyChangedElements()
+    {
+        var feed = new ChangeFeed();
+        var count = 0;
+        var http = new DefaultHttpContext();
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        using var cts = new CancellationTokenSource();
+        http.RequestAborted = cts.Token;
+
+        var renders = 0;
+        var live = Patch.Live(feed, () =>
+        {
+            renders++;
+            return new TestPage(() => Column(children: [Text($"Count {count}", key: "count"), Text("Fixed", key: "fixed")]));
+        }, ["count", "fixed"], afterSend: _ =>
+        {
+            if (renders == 1) { count++; feed.Publish(); }
+            else if (renders == 2) cts.Cancel();
+            return Task.CompletedTask;
+        });
+        await live.ExecuteAsync(http);
+
+        var sse = Encoding.UTF8.GetString(body.ToArray());
+        Assert.Equal(2, Regex.Matches(sse, "Count").Count);
+        Assert.Single(Regex.Matches(sse, "Fixed"));
+    }
+}
