@@ -7,21 +7,27 @@ builder.Services.AddSingleton<TodoStore>();
 builder.Services.AddSingleton<CounterStore>();
 builder.Services.AddSingleton<ImportJobs>();
 
+// This host's Hyper settings. Every request reads them from the host's services.
+var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? "wwwroot", "datastar.js"));
+builder.Services.AddHyper(options =>
+{
+    // The app's theme, and a scoped theme that one section of the About page uses.
+    options.Theme = Ui.AppTheme;
+    options.AddTheme(Ui.Promo);
+
+    // Renders every templated component the normal way too, and throws if the outputs differ.
+    options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
+
+    // Serve a local copy of Datastar if there is one in wwwroot, otherwise use the CDN.
+    if (localDatastar) options.DatastarUrl = "/datastar.js";
+});
+
 var app = builder.Build();
 
-// The app's theme, and a scoped theme that one section of the About page uses.
-HyperConfig.Theme = Ui.AppTheme;
-HyperConfig.AddTheme(Ui.Promo);
+// A strict script policy: only the script tags that carry this response's nonce run, and no inline script does.
+app.UseScriptNonces();
 
-// Renders every templated component the normal way too, and throws if the outputs differ.
-HyperConfig.VerifyTemplates = app.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
-
-// Serve a local copy of Datastar if there is one in wwwroot, otherwise use the CDN.
-if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "datastar.js")))
-{
-    app.UseStaticFiles();
-    HyperConfig.DatastarUrl = "/datastar.js";
-}
+if (localDatastar) app.UseStaticFiles();
 
 // Serve versioned, cacheable styles.css and hyper.js instead of inlining them in every page head.
 app.MapHyperAssets();

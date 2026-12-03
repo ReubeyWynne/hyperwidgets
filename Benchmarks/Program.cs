@@ -11,8 +11,6 @@ using Microsoft.AspNetCore.Routing;
 //   sse <url> <conns> <ticks> <intervalMs>   opens SSE streams and counts patches
 //   anything else                            BenchmarkDotNet, for example: --filter '*PageBenchmarks*'
 var mode = args.FirstOrDefault();
-HyperConfig.CompiledTemplates = Environment.GetEnvironmentVariable("HYPER_TEMPLATES") != "0";
-HyperConfig.VerifyTemplates = Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
 switch (mode)
 {
     case "serve": Server.Run(args.Length > 1 ? args[1] : "http://localhost:5090"); break;
@@ -27,13 +25,18 @@ static class Server
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls(url);
+        builder.Services.AddHyper(options =>
+        {
+            options.CompiledTemplates = Environment.GetEnvironmentVariable("HYPER_TEMPLATES") != "0";
+            options.VerifyTemplates = Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
+        });
         if (Environment.GetEnvironmentVariable("HYPER_INLINE") == "1")
             builder.WebHost.UseSockets(o => o.UnsafePreferInlineScheduling = true);
         var app = builder.Build();
 
         // Baselines: the cost of Kestrel and routing alone, and of sending the same bytes as /small without rendering.
         app.MapGet("/plain", () => Results.Text("hello"));
-        var smallHtml = RenderOnce(new SmallPage(10));
+        var smallHtml = RenderOnce(new SmallPage(10), app.Services);
         app.MapGet("/static-small", () => Results.Content(smallHtml, "text/html; charset=utf-8"));
 
         // The ceiling for compile-time templates: the same bytes as /small, written as UTF-8 literals with holes
@@ -58,9 +61,9 @@ static class Server
         app.Run();
     }
 
-    private static string RenderOnce(Page page)
+    private static string RenderOnce(Page page, IServiceProvider services)
     {
-        var http = new DefaultHttpContext();
+        var http = new DefaultHttpContext { RequestServices = services };
         http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new LayoutMetadata(Scenarios.Layout)), "once"));
         var body = new MemoryStream();
         http.Response.Body = body;

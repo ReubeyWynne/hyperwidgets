@@ -5,7 +5,6 @@ using static Hyper.Widgets;
 namespace Hyper.Tests;
 
 /// <summary>Semantic landmarks, headings, unstyled interactive primitives, and inline RichText.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed partial class SemanticsTests
 {
     private static readonly Signal<string> Email = new("email");

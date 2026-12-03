@@ -382,7 +382,7 @@ internal static class TemplateEngine
         // Expansion doesn't depend on the layout context, so this key uses a fixed one.
         var marked = templated.BuildMarked(ctx.Build, new TemplateMarkers(values, ((bool, bool)[])holeExpands.Clone()));
         result = marked.Expands(ctx);
-        if (cache.ExpandsCount < HyperConfig.MaxTemplatesPerComponent)
+        if (cache.ExpandsCount < ctx.Build.Options.MaxTemplatesPerComponent)
             cache.AddExpands(new TemplateKey(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false), result);
         return result;
     }
@@ -401,7 +401,7 @@ internal static class TemplateEngine
         {
             // A component whose structure values keep changing would add templates without limit, and every lookup
             // scans them. After the limit, new combinations render normally.
-            if (cache.Count >= HyperConfig.MaxTemplatesPerComponent) return false;
+            if (cache.Count >= ctx.Build.Options.MaxTemplatesPerComponent) return false;
             var snapshot = ((bool, bool)[])holeExpands.Clone();
             template = Record(templated, values, snapshot, ctx, rootId is not null);
             cache.Add(new TemplateKey(values, snapshot, ctx.Layout, ctx.Root, rootId is not null), template);
@@ -411,7 +411,7 @@ internal static class TemplateEngine
 
         // Verification renders the normal way before and after the template. Data can change in between
         // (a live job's status, say), so a mismatch only counts when both normal renders agree.
-        var before = HyperConfig.VerifyTemplates ? RenderNormally(component, ctx) : null;
+        var before = ctx.Build.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
 
         var o = ctx.Out;
         var start = o.Length;

@@ -5,7 +5,6 @@ using static Hyper.Widgets;
 namespace Hyper.Tests;
 
 /// <summary>CSS layers, variable bridging, token value types, and versioned stylesheet/script assets.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed class CssLayerTests
 {
     private sealed record SimplePage(Widget Body) : Page
@@ -73,31 +72,23 @@ public sealed class CssLayerTests
     [Fact]
     public async Task ExternalAssetPrefixLinksToHashedStylesheetAndScript()
     {
-        var previousPrefix = HyperConfig.AssetPrefix;
-        try
-        {
-            HyperConfig.AssetPrefix = "/_hyper";
-            var http = new DefaultHttpContext();
-            var body = new MemoryStream();
-            http.Response.Body = body;
-            await new SimplePage(Text("Hello")).ExecuteAsync(http);
-            var doc = Encoding.UTF8.GetString(body.ToArray());
+        var services = Hosts.Services(o => o.AssetPrefix = "/_hyper");
+        var http = Hosts.Context(services);
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        await new SimplePage(Text("Hello")).ExecuteAsync(http);
+        var doc = Encoding.UTF8.GetString(body.ToArray());
 
-            Assert.Contains($"<link rel=\"stylesheet\" href=\"/_hyper/styles.css?v={HyperConfig.StylesheetAsset.Hash}\">", doc);
-            Assert.Contains($"<script src=\"/_hyper/hyper.js?v={HyperConfig.ClientScriptAsset.Hash}\"></script>", doc);
-            Assert.DoesNotContain("<style>", doc);
-            Assert.DoesNotContain("window.hyperTheme", doc);
-        }
-        finally
-        {
-            HyperConfig.AssetPrefix = previousPrefix;
-        }
+        Assert.Contains($"<link rel=\"stylesheet\" href=\"/_hyper/styles.css?v={services.Options().StylesheetAsset.Hash}\">", doc);
+        Assert.Contains($"<script src=\"/_hyper/hyper.js?v={HyperOptions.ClientScriptAsset.Hash}\"></script>", doc);
+        Assert.DoesNotContain("<style>", doc);
+        Assert.DoesNotContain("window.hyperTheme", doc);
     }
 
     [Fact]
     public async Task AssetFileWritesImmutableHeadersAndSupports304()
     {
-        var asset = HyperConfig.StylesheetAsset;
+        var asset = HyperOptions.Default.StylesheetAsset;
 
         // Matching ?v=<hash> gets immutable caching.
         var matching = new DefaultHttpContext();
@@ -129,17 +120,10 @@ public sealed class CssLayerTests
     [Fact]
     public void StylesheetHashChangesWhenThemeChanges()
     {
-        var before = HyperConfig.Theme;
-        try
-        {
-            var hash1 = HyperConfig.StylesheetAsset.Hash;
-            HyperConfig.Theme = before with { Radii = new Radii(1, 2, 3) };
-            var hash2 = HyperConfig.StylesheetAsset.Hash;
-            Assert.NotEqual(hash1, hash2);
-        }
-        finally
-        {
-            HyperConfig.Theme = before;
-        }
+        var options = new HyperOptions();
+        var hash1 = options.StylesheetAsset.Hash;
+        options.Theme = options.Theme with { Radii = new Radii(1, 2, 3) };
+        var hash2 = options.StylesheetAsset.Hash;
+        Assert.NotEqual(hash1, hash2);
     }
 }

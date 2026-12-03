@@ -6,13 +6,12 @@ using static Hyper.Widgets;
 namespace Hyper.Tests;
 
 /// <summary>Deferred sections: streaming, assembling, patches and failures.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed partial class DeferredTests
 {
     private sealed record TestPage(Func<Widget> Body, bool Stream = true) : Page
     {
         public override string Title => "Test";
-        public override bool StreamSections => Stream;
+        public override bool? StreamSections => Stream;
         protected override Widget Build(BuildContext context) => Body();
     }
 

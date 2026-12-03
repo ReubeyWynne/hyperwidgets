@@ -9,15 +9,10 @@ namespace Hyper.Tests;
 /// Compiled templates must write exactly the bytes that normal rendering writes. Each case renders once without
 /// templates, once while the templates record, and once from the cached templates.
 /// </summary>
-[Collection(nameof(HyperConfig))]
-public sealed class TemplateEqualityTests : IDisposable
+public sealed class TemplateEqualityTests
 {
     private static readonly Endpoint WithShell = new(
         null, new EndpointMetadataCollection(new LayoutMetadata(Scenarios.Layout)), "test");
-
-    private readonly bool templatesBefore = HyperConfig.CompiledTemplates;
-
-    public void Dispose() => HyperConfig.CompiledTemplates = templatesBefore;
 
     public static TheoryData<string> Cases()
     {
@@ -63,7 +58,6 @@ public sealed class TemplateEqualityTests : IDisposable
     [Fact]
     public async Task KeepsOneTemplateForRecordAndNumberValues()
     {
-        HyperConfig.CompiledTemplates = true;
         var templates = () => TemplateEngine.For(typeof(OwnerPage)).Count;
         await Render(h => new OwnerPage(new Owner(0, "First"), 10, false).ExecuteAsync(h), false);
         var after = templates();
@@ -78,22 +72,12 @@ public sealed class TemplateEqualityTests : IDisposable
     [Fact]
     public async Task RendersNormallyPastTheTemplateLimit()
     {
-        var limit = HyperConfig.MaxTemplatesPerComponent;
         Func<HttpContext, Task> op = h => new LambdaListPage(4).ExecuteAsync(h);
-        try
-        {
-            HyperConfig.CompiledTemplates = false;
-            var expected = await Render(op, false);
-            HyperConfig.CompiledTemplates = true;
-            HyperConfig.MaxTemplatesPerComponent = 0;
-            var count = TemplateEngine.For(typeof(LambdaListPage)).Count;
-            Assert.Equal(expected, await Render(op, false));
-            Assert.Equal(count, TemplateEngine.For(typeof(LambdaListPage)).Count);
-        }
-        finally
-        {
-            HyperConfig.MaxTemplatesPerComponent = limit;
-        }
+        var expected = await Render(op, false, Hosts.NoTemplates);
+        var noRoom = Hosts.Services(o => o.MaxTemplatesPerComponent = 0);
+        var count = TemplateEngine.For(typeof(LambdaListPage)).Count;
+        Assert.Equal(expected, await Render(op, false, noRoom));
+        Assert.Equal(count, TemplateEngine.For(typeof(LambdaListPage)).Count);
     }
 
     [Theory]
@@ -102,9 +86,7 @@ public sealed class TemplateEqualityTests : IDisposable
     {
         var (op, datastar) = Ops[name];
 
-        HyperConfig.CompiledTemplates = false;
-        var expected = await Render(op, datastar);
-        HyperConfig.CompiledTemplates = true;
+        var expected = await Render(op, datastar, Hosts.NoTemplates);
         var recording = await Render(op, datastar);
         var cached = await Render(op, datastar);
 
@@ -117,22 +99,20 @@ public sealed class TemplateEqualityTests : IDisposable
     [InlineData(true)]
     public async Task EscapesAndEncodesTextInHoles(bool templates)
     {
-        HyperConfig.CompiledTemplates = templates;
-        var html = await Render(h => new StatusPage(8).ExecuteAsync(h), datastar: false);
+        var html = await Render(h => new StatusPage(8).ExecuteAsync(h), datastar: false, Hosts.For(templates));
         Assert.Contains("Owner: &lt;Zoë &amp; \"Bo\" 7&gt; 😀", html);
     }
 
     [Fact]
     public async Task CompiledComponentsUseTemplates()
     {
-        HyperConfig.CompiledTemplates = true;
         await Render(h => new SmallPage(10).ExecuteAsync(h), datastar: false);
         Assert.True(TemplateEngine.CachedTemplates > 0);
     }
 
-    private static async Task<string> Render(Func<HttpContext, Task> op, bool datastar)
+    private static async Task<string> Render(Func<HttpContext, Task> op, bool datastar, IServiceProvider? services = null)
     {
-        var http = new DefaultHttpContext();
+        var http = Hosts.Context(services ?? Hosts.Templates);
         http.SetEndpoint(WithShell);
         http.Request.Method = datastar ? "POST" : "GET";
         http.Request.Path = "/test";

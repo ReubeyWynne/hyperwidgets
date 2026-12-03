@@ -5,12 +5,11 @@ using static Hyper.Widgets;
 namespace Hyper.Tests;
 
 /// <summary>Browser-resolved responsive layout widgets and their LayoutContext rules.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed partial class ResponsiveTests
 {
-    private static string Html(Widget tree)
+    private static string Html(Widget tree, IServiceProvider? services = null)
     {
-        var shared = PageRenderer.Render(tree, new DefaultHttpContext());
+        var shared = PageRenderer.Render(tree, Hosts.Context(services ?? Hosts.Templates));
         try { return Encoding.UTF8.GetString(shared.Out.Written); }
         finally { shared.Out.Dispose(); }
     }
@@ -88,38 +87,28 @@ public sealed partial class ResponsiveTests
         Assert.Throws<InvalidOperationException>(() => Html(Split(unregistered, Text("A"), Text("B"), 300)));
 
         var wide = Breakpoint.Custom("tests-wide", 880);
-        if (!HyperConfig.HasBreakpoint(wide)) HyperConfig.AddBreakpoint(wide);
+        var services = Hosts.Services(o => o.AddBreakpoint(wide));
 
-        var html = Html(Split(wide, Text("A"), Text("B"), 300));
+        var html = Html(Split(wide, Text("A"), Text("B"), 300), services);
         Assert.Contains("hw-split-tests-wide", html);
-        Assert.Contains("@container (min-width:880px){.hw-split-tests-wide{", Css.Stylesheet);
+        Assert.Contains("@container (min-width:880px){.hw-split-tests-wide{", services.Options().Stylesheet);
     }
 
     [Fact]
     public async Task ResponsiveComponentCompilesToIdenticalTemplateOutput()
     {
-        var before = HyperConfig.CompiledTemplates;
-        try
-        {
-            var page = new ResponsiveSamplePage("Hello", 240);
-            HyperConfig.CompiledTemplates = false;
-            var normal = await RenderPage(page);
-            HyperConfig.CompiledTemplates = true;
-            var recorded = await RenderPage(page);
-            var cached = await RenderPage(page);
+        var page = new ResponsiveSamplePage("Hello", 240);
+        var normal = await RenderPage(page, Hosts.NoTemplates);
+        var recorded = await RenderPage(page, Hosts.Templates);
+        var cached = await RenderPage(page, Hosts.Templates);
 
-            Assert.Equal(normal, recorded);
-            Assert.Equal(normal, cached);
-        }
-        finally
-        {
-            HyperConfig.CompiledTemplates = before;
-        }
+        Assert.Equal(normal, recorded);
+        Assert.Equal(normal, cached);
     }
 
-    private static async Task<string> RenderPage(Page page)
+    private static async Task<string> RenderPage(Page page, IServiceProvider services)
     {
-        var http = new DefaultHttpContext();
+        var http = Hosts.Context(services);
         var body = new MemoryStream();
         http.Response.Body = body;
         await page.ExecuteAsync(http);

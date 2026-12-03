@@ -130,9 +130,9 @@ public sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Seconda
     {
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("Split has an unbounded width. Inside a Row, wrap it in Expanded or a ConstrainedBox.");
-        if (!Breakpoint.BuiltIn && !HyperConfig.HasBreakpoint(Breakpoint))
+        if (!Breakpoint.BuiltIn && !ctx.Build.Options.HasBreakpoint(Breakpoint))
             throw new InvalidOperationException(
-                $"The breakpoint '{Breakpoint.Name}' isn't registered. Call HyperConfig.AddBreakpoint at start-up.");
+                $"The breakpoint '{Breakpoint.Name}' isn't registered. Call options.AddBreakpoint in AddHyper.");
 
         var fill = ctx.Layout.Fill(Expands(ctx));
         // Container queries match an ancestor container, so the outer element establishes container-type: inline-size

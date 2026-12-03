@@ -90,10 +90,10 @@ public sealed record Theme(Widget Child) : Widget
         var next = ForwardKey(ctx);
         if (Data is { } data)
         {
-            if (data.Name is not { } name || HyperConfig.FindTheme(name) is not { } registered
+            if (data.Name is not { } name || ctx.Build.Options.FindTheme(name) is not { } registered
                 || !(ReferenceEquals(registered, data) || registered == data))
                 throw new InvalidOperationException(
-                    $"The theme '{data.Name}' isn't registered. Call HyperConfig.AddTheme at start-up, so that every page's stylesheet has its class.");
+                    $"The theme '{data.Name}' isn't registered. Call options.AddTheme in AddHyper, so that every page's stylesheet has its class.");
             next = next.WithRootClass("hw-t-" + name);
         }
         if (Brightness is { } b) next = next.WithRootClass(b == Hyper.Brightness.Dark ? "hw-dark" : "hw-light");

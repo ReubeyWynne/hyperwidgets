@@ -10,7 +10,7 @@ namespace Hyper;
 /// <summary>
 /// The JSON settings for server values in the browser, signals in requests and patched signals. Hyper's own context
 /// covers strings, numbers and other primitives. An app adds a context for its own types, such as its
-/// <see cref="ClientSignals"/> groups, with <see cref="HyperConfig.AddJsonTypes"/>. Without that context the app needs
+/// <see cref="ClientSignals"/> groups, with <see cref="HyperOptions.AddJsonTypes"/>. Without that context the app needs
 /// reflection-based serialisation, which Native AOT and trimming turn off.
 /// </summary>
 internal static class HyperJson
@@ -34,6 +34,7 @@ internal static class HyperJson
     {
         lock (gate)
         {
+            if (resolvers.Contains(resolver)) return;
             resolvers = resolvers.Add(resolver);
             settings = null;
         }
@@ -59,7 +60,7 @@ internal static class HyperJson
         {
             throw new NotSupportedException(
                 $"Hyper has no JSON metadata for {type}. Add [JsonSerializable(typeof({type.Name}))] to a JsonSerializerContext " +
-                "and register the context with HyperConfig.AddJsonTypes.", e);
+                "and register the context with HyperOptions.AddJsonTypes.", e);
         }
     }
 

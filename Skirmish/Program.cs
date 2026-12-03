@@ -6,26 +6,30 @@ builder.Services.AddSingleton<World>();
 builder.Services.AddSingleton<Forecasts>();
 builder.Services.AddHostedService<Ticker>();
 
+var datastar = Path.Combine(builder.Environment.ContentRootPath, "..", "Demo", "wwwroot", "datastar.js");
+builder.Services.AddHyper(options =>
+{
+    options.Theme = Look.Theme;
+    options.AddJsonTypes(SkirmishJson.Default);
+    options.AddCss(Look.Css);
+    foreach (var a in World.Alliances)
+        options.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");
+    options.VerifyTemplates = builder.Environment.IsDevelopment();
+    if (File.Exists(datastar)) options.DatastarUrl = "/datastar.js";
+    // The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.
+    options.AddModule("/map.js");
+});
+
 var app = builder.Build();
 
-HyperConfig.Theme = Look.Theme;
-HyperConfig.AddJsonTypes(SkirmishJson.Default);
-HyperConfig.AddCss(Look.Css);
-foreach (var a in World.Alliances)
-    HyperConfig.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");
-HyperConfig.VerifyTemplates = app.Environment.IsDevelopment();
-
-var datastar = Path.Combine(app.Environment.ContentRootPath, "..", "Demo", "wwwroot", "datastar.js");
 if (File.Exists(datastar))
-{
     app.MapGet("/datastar.js", () => Results.File(Path.GetFullPath(datastar), "text/javascript"));
-    HyperConfig.DatastarUrl = "/datastar.js";
-}
 
-// The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.
+// A strict script policy: only script tags with this response's nonce run.
+app.UseScriptNonces();
+
 app.UseStaticFiles();
 app.MapHyperAssets();
-HyperConfig.AddModule("/map.js");
 
 var world = app.Services.GetRequiredService<World>();
 MapView.Prepare(world.Terrain);

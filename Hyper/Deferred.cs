@@ -73,7 +73,7 @@ internal static class Sections
         Widget content;
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
-            timeout.CancelAfter(HyperConfig.SectionTimeout);
+            timeout.CancelAfter(pending.Context.Build.Options.SectionTimeout);
             try
             {
                 content = await pending.Widget.Load(timeout.Token).ConfigureAwait(false);
