@@ -102,7 +102,7 @@ These rules decide what a lambda can contain:
 4. Any part that doesn't touch the browser is a server value. A constant becomes a literal, and anything else is evaluated on each render and written as a JSON literal. `@`, `$` and the backtick are escaped in that JSON, because Datastar rewrites `@name(` even inside strings. A server value can therefore never end a string early or add code.
 5. Anything else is a compile error, `HW0002`, that names the construct.
 
-A lambda that uses server values reads them from its closure, so its type must be `partial`: the generator adds a method that reads the values to the type, which lets it read private members too. A lambda in a compiled component becomes part of the template instead, with its server values as string holes.
+A lambda that uses server values reads them from its closure, so its type must be `partial`: the generator adds a method that reads the values to the type, which lets it read private members too. A lambda in a compiled component becomes part of the template instead, with its server values as string holes. A lambda inside a hole, such as a click handler on each row of a collection spread, is translated in place in the generated code.
 
 The generator replaces each call with C# interceptors. `Directory.Build.props` enables them with `<InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>`, and an app outside this repository needs the same line. Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter, and `Js("...")` still takes raw code.
 
@@ -192,6 +192,8 @@ The generator sorts each part of the `Build` expression into one of three kinds:
 | Static part | `Button("Done", ...)`, `spacing: 12` | Rendered once per template and stored as text |
 | Hole | Text that depends on the data, child components, collection spreads | Filled in on every render |
 | Structure value | `subtle: Todo.Done`, the condition of a `? :` between widgets | Selects a template, so each combination gets its own |
+
+Only a value with a small, fixed set of values can be a structure value: a `bool`, an enum, or a `? :` whose branches are such values or don't depend on the data, such as `overdue ? TextStyle.Muted : null`. A number, a record or any other data would give each distinct value its own template. Instead, the smallest widget around such a value becomes a hole, so `Badge(owner)` or `Container(width: Width)` renders normally on each request while the rest of the component stays compiled. As a safety net, each component type keeps at most `HyperConfig.MaxTemplatesPerComponent` templates, 64 by default, and renders new combinations normally after that.
 
 On first use, the runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component copies the stored text, which is already encoded as UTF-8, and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
 

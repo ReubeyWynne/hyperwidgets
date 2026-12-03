@@ -46,6 +46,9 @@ public sealed class TemplateEqualityTests : IDisposable
             ["translated lambdas"] = (h => new LambdaPage(9).ExecuteAsync(h), false),
             ["patch lambda-3"] = (h => Patch.Keys(new LambdaPage(9), "lambda-3").ExecuteAsync(h), true),
             ["patch chain-4"] = (h => Patch.Keys(new ChainPage(9), "chain-4").ExecuteAsync(h), true),
+            ["lambdas inside a list"] = (h => new LambdaListPage(7).ExecuteAsync(h), false),
+            ["patch lambda-row-3"] = (h => Patch.Keys(new LambdaListPage(7), "lambda-row-3").ExecuteAsync(h), true),
+            ["record and number in widgets"] = (h => new OwnerPage(new Owner(3, "<Zoë & Bo>"), 120, true).ExecuteAsync(h), false),
             ["append chain-8"] = (h => Patch.Keys(new ChainPage(9)).Append("chain-list", "chain-8").ExecuteAsync(h), true),
         };
         // The tick page has a structure value (the bar width) and data in the same subtree.
@@ -55,6 +58,42 @@ public sealed class TemplateEqualityTests : IDisposable
             ops[$"tick {tick}"] = (h => new TickPage(tick).ExecuteAsync(h), false);
         }
         return ops;
+    }
+
+    [Fact]
+    public async Task KeepsOneTemplateForRecordAndNumberValues()
+    {
+        HyperConfig.CompiledTemplates = true;
+        var templates = () => TemplateEngine.For(typeof(OwnerPage)).Count;
+        await Render(h => new OwnerPage(new Owner(0, "First"), 10, false).ExecuteAsync(h), false);
+        var after = templates();
+        for (var i = 1; i < 40; i++)
+        {
+            var (owner, width) = (new Owner(i, $"Owner {i}"), 10 + i);
+            await Render(h => new OwnerPage(owner, width, false).ExecuteAsync(h), false);
+        }
+        Assert.Equal(after, templates());
+    }
+
+    [Fact]
+    public async Task RendersNormallyPastTheTemplateLimit()
+    {
+        var limit = HyperConfig.MaxTemplatesPerComponent;
+        Func<HttpContext, Task> op = h => new LambdaListPage(4).ExecuteAsync(h);
+        try
+        {
+            HyperConfig.CompiledTemplates = false;
+            var expected = await Render(op, false);
+            HyperConfig.CompiledTemplates = true;
+            HyperConfig.MaxTemplatesPerComponent = 0;
+            var count = TemplateEngine.For(typeof(LambdaListPage)).Count;
+            Assert.Equal(expected, await Render(op, false));
+            Assert.Equal(count, TemplateEngine.For(typeof(LambdaListPage)).Count);
+        }
+        finally
+        {
+            HyperConfig.MaxTemplatesPerComponent = limit;
+        }
     }
 
     [Theory]

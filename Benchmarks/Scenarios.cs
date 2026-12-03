@@ -212,3 +212,44 @@ public sealed partial record LambdaRow(int Number, string Label) : Component
         ])
         .On(Events.KeyDown, e => { if (e.Key == "Escape" && LambdaPage.Rows.Picked == Number) LambdaPage.Rows.Picked = -1; });
 }
+
+/// <summary>
+/// A list whose rows are built inline, each with a click handler that runs in the browser. The generator translates
+/// the handlers inside the list hole, so the page still compiles.
+/// </summary>
+public sealed partial record LambdaListPage(int Count) : Page
+{
+    public override string Title => "Lambda list";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(key: "lambda-rows", spacing: 4, children: [
+            Text($"{Count} rows"),
+            .. Enumerable.Range(0, Count).Select(i =>
+                Text(i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}", key: $"lambda-row-{i}")
+                    .On(Events.Click, e => Post($"/rows/{i}/{(i % 3 == 0 ? "x@alert(" : "plain")}"))),
+        ]);
+}
+
+/// <summary>Data that a page passes to a static helper. A record has value equality but far too many possible values.</summary>
+public sealed record Owner(int Id, string Name);
+
+public static class Badges
+{
+    public static Widget Badge(Owner owner, TextStyle? style = null) => Text($"{owner.Name} #{owner.Id}", style: style);
+}
+
+/// <summary>
+/// A page that passes a record and a number to widgets. Each becomes a hole rather than a structure value, so the
+/// page keeps one template however many owners and widths it renders.
+/// </summary>
+public sealed partial record OwnerPage(Owner Owner, int Width, bool Bold) : Page
+{
+    public override string Title => "Owner";
+
+    protected override Widget Build(BuildContext context) =>
+        Column(key: "owner", spacing: 4, children: [
+            Badges.Badge(Owner, style: Bold ? TextStyle.Title : null),
+            Container(width: Width, height: 4, color: Colors.Primary),
+            Text(Owner.Name),
+        ]);
+}

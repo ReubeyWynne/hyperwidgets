@@ -71,6 +71,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         if (build.ExpressionBody is { } arrow) marked = analyzer.Rewrite(arrow.Expression);
         else if (build.Body is { } body) marked = analyzer.RewriteBody(body.Statements);
         else return Skip("Build has no body.");
+        analyzer.FailIfUnbounded();
         if (analyzer.Failure is { } failure) return Skip(failure);
         // Generated code isn't intercepted, so a translated lambda that the template would copy as written can't run.
         var lambdas = build.DescendantNodes().OfType<ArgumentSyntax>().Count(a => ClientTranslator.IsClientLambdaArgument(ctx.SemanticModel, a, ct));
@@ -272,9 +273,9 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                     case ConditionalExpressionSyntax c:
                         return RewriteConditional(c);
                     case InvocationExpressionSyntax inv when CanRewriteCall(inv):
-                        return RewriteInvocation(inv);
+                        return WidgetOrHole(e, () => RewriteInvocation(inv));
                     case ObjectCreationExpressionSyntax creation:
-                        return RewriteCreation(creation);
+                        return WidgetOrHole(e, () => RewriteCreation(creation));
                     default:
                         return Hole("Widget", e);
                 }
@@ -291,14 +292,63 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                     return RewriteCreation(creation);
             }
 
-            // Anything else is a structure value: each distinct value gets its own template.
-            if (!Types.HasValueEquality(type))
+            // Anything else is a structure value: each distinct value gets its own template. Only a value with a few
+            // possible values can do that. Anything else, such as a number or a record, turns the smallest widget
+            // around it into a hole, because one template per value would grow the cache without limit.
+            if (!IsBoundedKey(e, type))
             {
-                Fail($"'{e}' depends on the component's data, but its type ({type?.ToDisplayString() ?? "unknown"}) has no value equality, so it can't select a template.");
+                unbounded ??= $"'{e}' depends on the component's data, and its type ({type?.ToDisplayString() ?? "unknown"}) can have too many values to select a template.";
                 return e.ToString();
             }
             Add($"__v.Key({e});", e);
             return e.ToString();
+        }
+
+        /// <summary>The first data value in the current widget that can't select a template, if any.</summary>
+        private string? unbounded;
+
+        /// <summary>
+        /// Rewrites a widget call or creation. When one of its values can't select a template, the analysis of the
+        /// call is undone and the whole widget becomes a hole, which renders normally on each request.
+        /// </summary>
+        private string WidgetOrHole(ExpressionSyntax e, Func<string> rewrite)
+        {
+            var (evaluations, holeCount, lambdas, failure, outer) = (Evaluations.Count, holes, TranslatedLambdas, Failure, unbounded);
+            unbounded = null;
+            var result = rewrite();
+            if (unbounded is null)
+            {
+                unbounded = outer;
+                return result;
+            }
+            Evaluations.RemoveRange(evaluations, Evaluations.Count - evaluations);
+            (holes, TranslatedLambdas, Failure, unbounded) = (holeCount, lambdas, failure, outer);
+            return Hole("Widget", e);
+        }
+
+        /// <summary>
+        /// Whether a value has a small, fixed set of possible values: a bool, an enum, or a conditional whose branches
+        /// both have such a set or don't depend on the data, such as <c>overdue ? TextStyle.Muted : null</c>.
+        /// </summary>
+        private bool IsBoundedKey(ExpressionSyntax e, ITypeSymbol? type)
+        {
+            if (!IsData(e)) return true;
+            if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+                type = nullable.TypeArguments[0];
+            if (type is { SpecialType: SpecialType.System_Boolean } or { TypeKind: TypeKind.Enum }) return true;
+            return e switch
+            {
+                ParenthesizedExpressionSyntax p => IsBoundedKey(p.Expression, type),
+                ConditionalExpressionSyntax c => IsBoundedKey(c.WhenTrue, model.GetTypeInfo(c.WhenTrue, ct).Type)
+                    && IsBoundedKey(c.WhenFalse, model.GetTypeInfo(c.WhenFalse, ct).Type),
+                _ => false,
+            };
+        }
+
+        /// <summary>The analysis failed because a structure value outside any widget can't select a template.</summary>
+        public void FailIfUnbounded()
+        {
+            if (unbounded is not null) Fail(unbounded);
         }
 
         private string RewriteConditional(ConditionalExpressionSyntax c) =>
@@ -417,8 +467,42 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         {
             var index = holes++;
             if (index >= 255) Fail("the component has more than 255 holes.");
-            Add($"__v.{kind}({index}, {e});", e);
+            Add($"__v.{kind}({index}, {HoleCode(e)});", e);
             return $"__m.{kind}({index})";
+        }
+
+        /// <summary>
+        /// The code that evaluates a hole. Generated code isn't intercepted, so a lambda that runs in the browser, such
+        /// as a click handler on each row of a list, is translated here, in place, where its captured variables are in scope.
+        /// </summary>
+        private string HoleCode(ExpressionSyntax e)
+        {
+            var lambdas = e.DescendantNodesAndSelf().OfType<ArgumentSyntax>()
+                .Where(a => ClientTranslator.IsClientLambdaArgument(model, a, ct))
+                .ToList();
+            // A client lambda can't contain another, but keep only the outermost ones in case that changes.
+            lambdas.RemoveAll(a => lambdas.Any(o => o != a && o.Span.Contains(a.Span)));
+            if (lambdas.Count == 0) return e.ToString();
+
+            var text = e.ToString();
+            var start = e.SpanStart;
+            foreach (var argument in lambdas.OrderByDescending(a => a.SpanStart))
+            {
+                TranslatedLambdas++;
+                var result = new ClientTranslator(model, ct).Translate((LambdaExpressionSyntax)argument.Expression);
+                if (result.Error is { } error)
+                {
+                    Fail($"a lambda can't be translated: {error}");
+                    return e.ToString();
+                }
+                var code = result.Holes.Count == 0
+                    ? $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})"
+                    : $"new global::Hyper.Expr(global::Hyper.ClientCode.Join([{string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString))}], " +
+                      $"[{string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())))}]).Code)";
+                var span = argument.Expression.Span;
+                text = text[..(span.Start - start)] + code + text[(span.End - start)..];
+            }
+            return text;
         }
 
         private void Add(string statement, ExpressionSyntax source)

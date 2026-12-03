@@ -369,6 +369,8 @@ internal sealed class TypeTemplates
     }
 
     public int Count => entries.Length;
+
+    public int ExpandsCount => expands.Length;
 }
 
 /// <summary>Records templates, caches them and writes them.</summary>
@@ -378,7 +380,7 @@ internal static class TemplateEngine
 
     public static int CachedTemplates => Cache.Values.Sum(t => t.Count);
 
-    private static TypeTemplates For(Type type) =>
+    internal static TypeTemplates For(Type type) =>
         Cache.TryGetValue(type, out var t) ? t : Cache.GetOrAdd(type, static _ => new TypeTemplates());
 
     public static (bool Width, bool Height) Expands(Component component, ITemplated templated, RenderContext ctx)
@@ -391,7 +393,8 @@ internal static class TemplateEngine
         // Expansion doesn't depend on the layout context, so this key uses a fixed one.
         var marked = templated.BuildMarked(ctx.Build, new TemplateMarkers(values, ((bool, bool)[])holeExpands.Clone()));
         result = marked.Expands(ctx);
-        cache.AddExpands(new TemplateKey(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false), result);
+        if (cache.ExpandsCount < HyperConfig.MaxTemplatesPerComponent)
+            cache.AddExpands(new TemplateKey(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false), result);
         return result;
     }
 
@@ -407,6 +410,9 @@ internal static class TemplateEngine
         var cache = For(component.GetType());
         if (!cache.TryFind(values, holeExpands, ctx.Layout, ctx.Root, rootId is not null, out var template))
         {
+            // A component whose structure values keep changing would add templates without limit, and every lookup
+            // scans them. After the limit, new combinations render normally.
+            if (cache.Count >= HyperConfig.MaxTemplatesPerComponent) return false;
             var snapshot = ((bool, bool)[])holeExpands.Clone();
             template = Record(templated, values, snapshot, ctx, rootId is not null);
             cache.Add(new TemplateKey(values, snapshot, ctx.Layout, ctx.Root, rootId is not null), template);
