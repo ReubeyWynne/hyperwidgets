@@ -39,4 +39,36 @@ public sealed class NavigationTests
 
         Assert.Equal(expected, PageRenderer.PageUrl(http.Request));
     }
+
+    [Fact]
+    public void ARequestUrlEscapesEveryCharacterAsTheTranslatorDoes()
+    {
+        var all = new string([.. Enumerable.Range(0, 0x3000).Select(i => (char)i)]);
+        Assert.Equal(TranslatorJsString(all), ClientJson.String(all));
+        Assert.Equal("\"/plain/path\"", ClientJson.String("/plain/path"));
+        Assert.Equal("\"\"", ClientJson.String(""));
+    }
+
+    /// <summary>A copy of the generator's <c>ClientTranslator.JsString</c>, which is internal to the generator.</summary>
+    private static string TranslatorJsString(string value)
+    {
+        var sb = new System.Text.StringBuilder("\"");
+        foreach (var c in value)
+        {
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '@' or '$' or '`' or '<' or '>' or '&' or '\'':
+                case < ' ':
+                case '\u2028' or '\u2029':
+                    sb.Append("\\u").Append(((int)c).ToString("x4")); break;
+                default: sb.Append(c); break;
+            }
+        }
+        return sb.Append('"').ToString();
+    }
 }

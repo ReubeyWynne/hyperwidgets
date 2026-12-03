@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -181,25 +182,54 @@ public static class ClientJson
     /// </summary>
     public static string String(string value)
     {
-        var sb = new StringBuilder(value.Length + 2).Append('"');
-        foreach (var c in value)
+        // Most URLs need no escapes: one allocation for the result, and a vectorised search to find that out.
+        var first = value.AsSpan().IndexOfAny(Escaped);
+        if (first < 0) return string.Concat("\"", value, "\"");
+
+        var length = value.Length + 2;
+        foreach (var c in value.AsSpan(first))
+            length += EscapeLength(c) - 1;
+
+        return string.Create(length, value, static (span, value) =>
         {
-            switch (c)
+            span[0] = '"';
+            var at = 1;
+            foreach (var c in value)
             {
-                case '"': sb.Append("\\\""); break;
-                case '\\': sb.Append("\\\\"); break;
-                case '\n': sb.Append("\\n"); break;
-                case '\r': sb.Append("\\r"); break;
-                case '\t': sb.Append("\\t"); break;
-                case '@' or '$' or '`' or '<' or '>' or '&' or '\'':
-                case < ' ':
-                case '\u2028' or '\u2029':
-                    sb.Append("\\u").Append(((int)c).ToString("x4")); break;
-                default: sb.Append(c); break;
+                switch (c)
+                {
+                    case '"': span[at++] = '\\'; span[at++] = '"'; break;
+                    case '\\': span[at++] = '\\'; span[at++] = '\\'; break;
+                    case '\n': span[at++] = '\\'; span[at++] = 'n'; break;
+                    case '\r': span[at++] = '\\'; span[at++] = 'r'; break;
+                    case '\t': span[at++] = '\\'; span[at++] = 't'; break;
+                    default:
+                        if (EscapeLength(c) == 1)
+                        {
+                            span[at++] = c;
+                            break;
+                        }
+                        span[at++] = '\\';
+                        span[at++] = 'u';
+                        ((int)c).TryFormat(span[at..], out _, "x4");
+                        at += 4;
+                        break;
+                }
             }
-        }
-        return sb.Append('"').ToString();
+            span[at] = '"';
+        });
     }
+
+    private static readonly SearchValues<char> Escaped = SearchValues.Create(
+        "\"\\@$`<>&'\u2028\u2029" + new string([.. Enumerable.Range(0, 0x20).Select(i => (char)i)]));
+
+    /// <summary>How many characters <see cref="String"/> writes for one character.</summary>
+    private static int EscapeLength(char c) => c switch
+    {
+        '"' or '\\' or '\n' or '\r' or '\t' => 2,
+        '@' or '$' or '`' or '<' or '>' or '&' or '\'' or < ' ' or '\u2028' or '\u2029' => 6,
+        _ => 1,
+    };
 
     private static string Guard(string json) =>
         json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
