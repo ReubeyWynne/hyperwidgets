@@ -287,10 +287,19 @@ public static class Widgets
 
     // Client actions. Each one becomes a Datastar expression in a data-on attribute.
 
-    public static Expr Get(string url) => new($"@get({JsString(url)})");
-    public static Expr Post(string url) => new($"@post({JsString(url)})");
-    public static Expr Put(string url) => new($"@put({JsString(url)})");
-    public static Expr Delete(string url) => new($"@delete({JsString(url)})");
+    // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
+    public static Expr Get(string url) => new($"@get({ClientJson.String(url)})");
+    public static Expr Post(string url) => new($"@post({ClientJson.String(url)})");
+    public static Expr Put(string url) => new($"@put({ClientJson.String(url)})");
+    public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
+
+    /// <summary>
+    /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the
+    /// browser's own behaviour, such as opening the link in a new tab.
+    /// </summary>
+    internal static Expr Navigate(string href) =>
+        new("if (evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey) " +
+            $"{{ evt.preventDefault(); {Get(href).Code} }}");
 
     /// <summary>A raw Datastar expression. Prefer a lambda, which the generator translates and checks.</summary>
     public static Expr Js(string code) => new(code);
@@ -303,7 +312,4 @@ public static class Widgets
 
     /// <summary>The identity overload that a translated <c>Js(() =&gt; ...)</c> call uses.</summary>
     public static Expr Js(Expr translated) => translated;
-
-    private static string JsString(string value) =>
-        "'" + value.Replace("\\", "\\\\").Replace("'", "\\'") + "'";
 }

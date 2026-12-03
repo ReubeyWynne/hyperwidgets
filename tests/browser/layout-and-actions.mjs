@@ -124,10 +124,30 @@ check('wrap moves cards onto multiple rows when narrow', new Set(cardTops).size 
 await page.setViewportSize({ width: 1000, height: 700 });
 await page.screenshot({ path: '/tmp/pwtest/about.png' });
 
-// Back button.
+const historyLength = await page.evaluate(() => history.length);
+// A Ctrl or Cmd click opens the link in a new tab and leaves this page where it is.
+const opened = page.context().waitForEvent('page');
+await page.click('#nav a[href="/todos"]', { modifiers: ['ControlOrMeta'] });
+const tab = await opened;
+await tab.waitForLoadState();
+check('modified click opens a new tab', tab.url() === base + '/todos', tab.url());
+check('modified click leaves the page', page.url() === base + '/settings/about', page.url());
+await tab.close();
+
+// Back and Forward patch the page in place instead of reloading it, so a value set on window stays.
+await page.evaluate(() => { window.notReloaded = true; });
 await page.goBack();
 await page.waitForTimeout(800);
 check('back works', page.url() === base + '/settings/profile', page.url());
+check('back patches the page', (await page.title()) === 'Profile', await page.title());
+check('back keeps the document', await page.evaluate(() => window.notReloaded === true));
+await page.goForward();
+await page.waitForTimeout(800);
+check('forward works', page.url() === base + '/settings/about' && (await page.title()) === 'About', page.url());
+check('forward keeps the document', await page.evaluate(() => window.notReloaded === true));
+await page.goBack();
+await page.waitForTimeout(800);
+check('back adds no history entry', await page.evaluate(() => history.length) === historyLength, String(await page.evaluate(() => history.length)));
 
 // Broken page shows the layout error.
 await page.goto(base + '/broken');

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -172,11 +173,66 @@ public static class ClientJson
     /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
     /// string, so <c>@</c> is escaped. <c>$</c> and the backtick are escaped too, so that no rewrite can match.
     /// </summary>
-    public static string Value(object? value)
+    public static string Value(object? value) => Guard(HyperJson.Serialize(value, HyperJson.Client));
+
+    /// <summary>
+    /// A string as a JavaScript string literal. It escapes the same characters as the generator's translator:
+    /// quotes, backslashes, control characters, <c>@</c>, <c>$</c>, the backtick, and the HTML characters. Other
+    /// characters stay as they are, so a compiled template can still find its markers in the output.
+    /// </summary>
+    public static string String(string value)
     {
-        var json = HyperJson.Serialize(value, HyperJson.Client);
-        return json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
+        // Most URLs need no escapes: one allocation for the result, and a vectorised search to find that out.
+        var first = value.AsSpan().IndexOfAny(Escaped);
+        if (first < 0) return string.Concat("\"", value, "\"");
+
+        var length = value.Length + 2;
+        foreach (var c in value.AsSpan(first))
+            length += EscapeLength(c) - 1;
+
+        return string.Create(length, value, static (span, value) =>
+        {
+            span[0] = '"';
+            var at = 1;
+            foreach (var c in value)
+            {
+                switch (c)
+                {
+                    case '"': span[at++] = '\\'; span[at++] = '"'; break;
+                    case '\\': span[at++] = '\\'; span[at++] = '\\'; break;
+                    case '\n': span[at++] = '\\'; span[at++] = 'n'; break;
+                    case '\r': span[at++] = '\\'; span[at++] = 'r'; break;
+                    case '\t': span[at++] = '\\'; span[at++] = 't'; break;
+                    default:
+                        if (EscapeLength(c) == 1)
+                        {
+                            span[at++] = c;
+                            break;
+                        }
+                        span[at++] = '\\';
+                        span[at++] = 'u';
+                        ((int)c).TryFormat(span[at..], out _, "x4");
+                        at += 4;
+                        break;
+                }
+            }
+            span[at] = '"';
+        });
     }
+
+    private static readonly SearchValues<char> Escaped = SearchValues.Create(
+        "\"\\@$`<>&'\u2028\u2029" + new string([.. Enumerable.Range(0, 0x20).Select(i => (char)i)]));
+
+    /// <summary>How many characters <see cref="String"/> writes for one character.</summary>
+    private static int EscapeLength(char c) => c switch
+    {
+        '"' or '\\' or '\n' or '\r' or '\t' => 2,
+        '@' or '$' or '`' or '<' or '>' or '&' or '\'' or < ' ' or '\u2028' or '\u2029' => 6,
+        _ => 1,
+    };
+
+    private static string Guard(string json) =>
+        json.Replace("@", "\\u0040").Replace("$", "\\u0024").Replace("`", "\\u0060");
 
     /// <summary>A JSON object of named values. A signals group becomes its name, so that a plugin can find it.</summary>
     public static string Object(IEnumerable<(string Name, object? Value)> values)

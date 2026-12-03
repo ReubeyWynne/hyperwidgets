@@ -122,7 +122,7 @@ public static partial class MapView
             Rect(cx - plateWidth / 2, cy + 12, plateWidth, 17, ("class", "plate"), ("rx", "2")),
             Text(cx, cy + 24.5, name, ("class", "plate-text"), ("text-anchor", "middle")),
         ], ("class", isOwn ? "plate-own" : "plate-group")));
-        return Group(children, ("id", $"town-{t.Id}"), ("class", "town"), ("data-town", t.Id.ToString()));
+        return Group(children, ("id", t.Key), ("class", "town"), ("data-town", t.Id.ToString()));
     }
 
     // Marches move in the browser between their recorded start and end, so the server only patches when one starts or ends.

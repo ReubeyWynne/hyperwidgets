@@ -82,6 +82,9 @@ public abstract record Page : Component, IResult
     /// </summary>
     public virtual bool StreamSections => HyperConfig.StreamSections;
 
+    /// <summary>The parts of the page that <see cref="Patch.Live"/> keeps up to date, or null when the page isn't live.</summary>
+    public virtual LiveParts? Live => null;
+
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
 }
 

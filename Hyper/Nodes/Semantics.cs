@@ -158,8 +158,8 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
     {
         o.Append("<a href=\"");
         Html.AppendAttr(o, Href);
-        o.Append("\" data-on:click__prevent=\"");
-        Html.AppendAttr(o, Widgets.Get(Href).Code);
+        o.Append("\" data-on:click=\"");
+        Html.AppendAttr(o, Widgets.Navigate(Href).Code);
         o.Append('"');
         WriteStyle(o, Style);
         o.Append('>');
