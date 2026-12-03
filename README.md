@@ -25,6 +25,7 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | `Hyper/Nodes/*.cs` | The built-in widgets, as records |
 | `Hyper/Widgets.cs` | Factory methods for `using static Hyper.Widgets` |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
+| `Hyper/Modifiers.cs` | Chainable methods that add Datastar attributes and classes to a widget's element |
 | `Hyper/Http.cs` | Layout metadata, page rendering, `Patch`, live streams and the SSE writer |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
@@ -70,6 +71,44 @@ The `Theme` widget changes the tokens for one subtree, and CSS inheritance carri
 The page follows the operating system's mode by default. The `ThemeToggle` widget cycles between system, light and dark in the browser alone: it sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests.
 
 Browsers from before May 2024 don't support `light-dark()`. The stylesheet gives them the light values.
+
+## Datastar attributes
+
+Chainable methods add Datastar attributes to the element that a widget renders. A whole chain becomes one wrapper widget, and the element gets the attributes in the order of the calls:
+
+```csharp
+Container(key: "map", child: world)
+    .Class("map")
+    .Signals("{_x: 0, _drag: 0}", ifMissing: true)
+    .On("pointerdown", Js("$_drag = 1"))
+    .On("pointerup", Js("$_drag = 0"), EventModifiers.Window)
+    .On("wheel", Js(zoom), EventModifiers.Prevent)
+```
+
+The methods cover the attributes that apps use most often:
+
+| Method | Attribute |
+|---|---|
+| `On(event, action, modifiers)` | `data-on:event`, with a suffix such as `__window` for each `EventModifiers` flag |
+| `Every(interval, action)` | `data-on-interval__duration.250ms` |
+| `Init(action)` | `data-init` |
+| `Show(when)` | `data-show` |
+| `Signals(objectLiteral, ifMissing)` | `data-signals` or `data-signals__ifmissing` |
+| `ClassWhen(name, when)`, `StyleFrom(property, value)`, `AttrFrom(name, value)` | `data-class:name`, `data-style:property`, `data-attr:name` |
+| `Class(names)`, `Attr(name, value)` | A CSS class, or any other attribute |
+
+Order matters when one attribute uses a signal that an earlier one declares, so put `Signals` first. The generator compiles a chain like a nested call, so a chain doesn't stop a component from compiling. The older `Attribute`, `On`, `Show` and `Class` factory methods still work.
+
+## Keyed lists
+
+A patch can add and remove the items of a keyed list, so a new item doesn't make the whole list go again. Each new item renders inside the page like any other key, so it gets the same CSS as in the full page:
+
+```csharp
+Patch.Keys(page, "todo-summary").Append("todo-list", $"todo-{todo.Id}")   // also Prepend and InsertAfter
+Patch.Keys(page, "todo-summary").Remove($"todo-{id}")
+```
+
+`PatchStream.List` keeps a keyed list in step on a live stream. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When the items that stayed change their order, it sends the whole list again. Skirmish keeps its map's towns this way, so a new player's town arrives as one shape.
 
 ## Streaming
 

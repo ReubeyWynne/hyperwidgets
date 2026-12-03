@@ -38,20 +38,29 @@ site.MapPost("/todos", (Signals signals, TodoStore store) =>
     var title = signals.Get(TodosPage.NewTitle)?.Trim();
     if (string.IsNullOrEmpty(title)) return Results.NoContent();
 
-    store.Add(title);
-    return Patch.Keys(TodosPage.From(store), "todo-list", "todo-summary").Set(TodosPage.NewTitle, "");
+    var todo = store.Add(title);
+    var page = TodosPage.From(store);
+    // The first todo replaces the "Nothing to do" text, so the whole list goes. After that, only the new row goes.
+    var patch = page.Todos.Count == 1
+        ? Patch.Keys(page, "todo-list", "todo-summary")
+        : Patch.Keys(page, "todo-summary").Append("todo-list", TodoItem.KeyFor(todo.Id));
+    return patch.Set(TodosPage.NewTitle, "");
 });
 
 site.MapPost("/todos/{id:int}/toggle", (int id, TodoStore store) =>
 {
     store.Toggle(id);
-    return Patch.Keys(TodosPage.From(store), $"todo-{id}", "todo-summary");
+    return Patch.Keys(TodosPage.From(store), TodoItem.KeyFor(id), "todo-summary");
 });
 
 site.MapPost("/todos/{id:int}/delete", (int id, TodoStore store) =>
 {
     store.Remove(id);
-    return Patch.Keys(TodosPage.From(store), "todo-list", "todo-summary");
+    var page = TodosPage.From(store);
+    // Removing the last todo brings back the "Nothing to do" text. Otherwise only the row goes.
+    return page.Todos.Count == 0
+        ? Patch.Keys(page, "todo-list", "todo-summary")
+        : Patch.Keys(page, "todo-summary").Remove(TodoItem.KeyFor(id));
 });
 
 site.MapGet("/import", (ImportJobs jobs) => ImportPage.From(jobs));

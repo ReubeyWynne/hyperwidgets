@@ -42,6 +42,9 @@ public sealed class TemplateEqualityTests : IDisposable
             ["morph table 10"] = (h => Patch.Morph(new TablePage(10)).ExecuteAsync(h), true),
             ["status page (block bodies)"] = (h => new StatusPage(16).ExecuteAsync(h), false),
             ["patch status-5"] = (h => Patch.Keys(new StatusPage(16), "status-5").ExecuteAsync(h), true),
+            ["chained attributes"] = (h => new ChainPage(9).ExecuteAsync(h), false),
+            ["patch chain-4"] = (h => Patch.Keys(new ChainPage(9), "chain-4").ExecuteAsync(h), true),
+            ["append chain-8"] = (h => Patch.Keys(new ChainPage(9)).Append("chain-list", "chain-8").ExecuteAsync(h), true),
         };
         // The tick page has a structure value (the bar width) and data in the same subtree.
         for (var t = 0; t < 205; t += 17)

@@ -1,0 +1,104 @@
+using System.Globalization;
+using System.Text;
+
+namespace Hyper;
+
+/// <summary>
+/// Datastar event modifiers. Each flag becomes a <c>__name</c> suffix on the <c>data-on</c> attribute.
+/// </summary>
+[Flags]
+public enum EventModifiers
+{
+    None = 0,
+    /// <summary>Listens on the window instead of the element, for example to end a drag outside it.</summary>
+    Window = 1,
+    /// <summary>Calls <c>preventDefault</c>, for example to stop a wheel event from scrolling the page.</summary>
+    Prevent = 2,
+    /// <summary>Calls <c>stopPropagation</c>.</summary>
+    Stop = 4,
+    /// <summary>Runs the action only the first time that the event fires.</summary>
+    Once = 8,
+    /// <summary>Registers a passive listener.</summary>
+    Passive = 16,
+    /// <summary>Listens in the capture phase.</summary>
+    Capture = 32,
+    /// <summary>Fires when the event happens outside the element.</summary>
+    Outside = 64,
+}
+
+/// <summary>
+/// Chainable methods that add Datastar attributes, other attributes and classes to a widget's element. Each call on
+/// the result of another call adds to the same <see cref="Nodes.Attributes"/> node, so a chain stays one wrapper:
+/// <code>
+/// Container(key: "map", child: world)
+///     .Class("map")
+///     .Signals("{_x: 0, _drag: false}", ifMissing: true)
+///     .On("pointerdown", Js("$_drag = true"))
+///     .On("pointerup", Js("$_drag = false"), EventModifiers.Window)
+/// </code>
+/// The element gets the attributes in the order of the calls, which matters when one attribute uses a signal that an
+/// earlier one declares.
+/// </summary>
+public static class WidgetModifiers
+{
+    /// <summary>Adds any attribute. A null value writes the attribute without a value.</summary>
+    public static Widget Attr(this Widget child, string name, string? value = null) => Node(child).Add(name, value);
+
+    /// <summary>Adds an attribute whose value is a Datastar expression.</summary>
+    public static Widget Attr(this Widget child, string name, Expr value) => Node(child).Add(name, value.Code);
+
+    /// <summary>Adds one or more space-separated CSS classes, for an app's own stylesheet rules.</summary>
+    public static Widget Class(this Widget child, string names) => Node(child).AddClass(names);
+
+    /// <summary>Runs an action when an event fires on the element: <c>data-on:event</c>.</summary>
+    public static Widget On(this Widget child, string @event, Expr action, EventModifiers modifiers = EventModifiers.None) =>
+        Node(child).Add("data-on:" + @event + Suffix(modifiers), action.Code);
+
+    /// <summary>Runs an action at a fixed interval while the element is on the page: <c>data-on-interval</c>.</summary>
+    public static Widget Every(this Widget child, TimeSpan interval, Expr action) =>
+        Node(child).Add($"data-on-interval__duration.{Milliseconds(interval)}ms", action.Code);
+
+    /// <summary>Runs an action once, when the element is added to the page: <c>data-init</c>.</summary>
+    public static Widget Init(this Widget child, Expr action) => Node(child).Add("data-init", action.Code);
+
+    /// <summary>Shows the element only while an expression is true: <c>data-show</c>.</summary>
+    public static Widget Show(this Widget child, Expr when) => Node(child).Add("data-show", when.Code);
+
+    /// <summary>
+    /// Declares signals with a JavaScript object literal, such as <c>{_x: 0, _drag: false}</c>: <c>data-signals</c>.
+    /// With <paramref name="ifMissing"/>, a patch of the element leaves the browser's current values alone.
+    /// </summary>
+    public static Widget Signals(this Widget child, string objectLiteral, bool ifMissing = false) =>
+        Node(child).Add(ifMissing ? "data-signals__ifmissing" : "data-signals", objectLiteral);
+
+    /// <summary>Adds a class while an expression is true: <c>data-class:name</c>.</summary>
+    public static Widget ClassWhen(this Widget child, string className, Expr when) =>
+        Node(child).Add("data-class:" + className, when.Code);
+
+    /// <summary>Keeps one CSS property equal to an expression: <c>data-style:property</c>.</summary>
+    public static Widget StyleFrom(this Widget child, string property, Expr value) =>
+        Node(child).Add("data-style:" + property, value.Code);
+
+    /// <summary>Keeps one attribute equal to an expression: <c>data-attr:name</c>.</summary>
+    public static Widget AttrFrom(this Widget child, string name, Expr value) =>
+        Node(child).Add("data-attr:" + name, value.Code);
+
+    private static Nodes.Attributes Node(Widget child) => child as Nodes.Attributes ?? new Nodes.Attributes(child);
+
+    private static string Suffix(EventModifiers modifiers)
+    {
+        if (modifiers == EventModifiers.None) return "";
+        var sb = new StringBuilder();
+        if (modifiers.HasFlag(EventModifiers.Window)) sb.Append("__window");
+        if (modifiers.HasFlag(EventModifiers.Outside)) sb.Append("__outside");
+        if (modifiers.HasFlag(EventModifiers.Prevent)) sb.Append("__prevent");
+        if (modifiers.HasFlag(EventModifiers.Stop)) sb.Append("__stop");
+        if (modifiers.HasFlag(EventModifiers.Once)) sb.Append("__once");
+        if (modifiers.HasFlag(EventModifiers.Passive)) sb.Append("__passive");
+        if (modifiers.HasFlag(EventModifiers.Capture)) sb.Append("__capture");
+        return sb.ToString();
+    }
+
+    private static string Milliseconds(TimeSpan interval) =>
+        Math.Round(interval.TotalMilliseconds).ToString(CultureInfo.InvariantCulture);
+}

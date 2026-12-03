@@ -54,7 +54,9 @@ public sealed partial record TodoList(IReadOnlyList<Todo> Todos) : Component
 /// <summary>One row. The key comes from the data, so an endpoint can patch a single item.</summary>
 public sealed partial record TodoItem(Todo Todo) : Component
 {
-    public override string? Key => $"todo-{Todo.Id}";
+    public override string? Key => KeyFor(Todo.Id);
+
+    public static string KeyFor(int id) => $"todo-{id}";
 
     protected override Widget Build(BuildContext context)
     {

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Hyper.Nodes;
 
 // Decorators render no element. They add attributes to the element that their child renders,
@@ -33,6 +35,32 @@ public sealed record Attribute(string AttrName, string? Value, Widget Child) : W
             throw new InvalidOperationException($"Attribute can't set '{AttrName}'. Use the Class widget, or a widget's own styling arguments.");
         Child.Render(ForwardKey(ctx).WithRootAttr(AttrName, Value));
     }
+}
+
+/// <summary>
+/// Adds several attributes and classes to the child's element. The chainable methods in <see cref="WidgetModifiers"/>
+/// build this node, and each call on an existing node adds to its lists instead of wrapping it again. The element
+/// gets the attributes in the order of the calls.
+/// </summary>
+public sealed record Attributes(Widget Child) : Widget
+{
+    public ImmutableList<(string Name, string? Value)> Attrs { get; init; } = [];
+    public ImmutableList<string> Classes { get; init; } = [];
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx) =>
+        Child.Render(ForwardKey(ctx).WithRootAttrs(Attrs, Classes));
+
+    internal Attributes Add(string name, string? value)
+    {
+        // The element writes its own class and style attributes, and a browser ignores a second one.
+        if (name.Equals("class", StringComparison.OrdinalIgnoreCase) || name.Equals("style", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Attr can't set '{name}'. Use Class, or a widget's own styling arguments.");
+        return this with { Attrs = Attrs.Add((name, value)) };
+    }
+
+    internal Attributes AddClass(string names) => this with { Classes = Classes.Add(names) };
 }
 
 /// <summary>Adds CSS classes to the child's element, for an app's own stylesheet rules.</summary>

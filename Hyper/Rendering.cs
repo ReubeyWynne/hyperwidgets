@@ -36,6 +36,12 @@ public sealed record RenderContext
     public RenderContext WithRootAttr(string name, string? value) =>
         this with { Root = Root with { Attrs = Root.Attrs.Add((name, value)) } };
 
+    /// <summary>Adds attributes and classes to the next element that renders, in one step.</summary>
+    internal RenderContext WithRootAttrs(ImmutableList<(string Name, string? Value)> attrs, ImmutableList<string> classes) =>
+        attrs.Count == 0 && classes.Count == 0
+            ? this
+            : this with { Root = Root with { Attrs = Root.Attrs.AddRange(attrs), Classes = Root.Classes.AddRange(classes) } };
+
     /// <summary>Adds a class to the next element that renders.</summary>
     public RenderContext WithRootClass(string name) =>
         this with { Root = Root with { Classes = Root.Classes.Add(name) } };
