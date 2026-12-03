@@ -10,172 +10,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hyper;
-
-public static class HyperConfig
-{
-    /// <summary>The URL of the Datastar script that every page loads.</summary>
-    public static string DatastarUrl { get; set; } =
-        "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
-
-    /// <summary>Renders generated components from cached templates. Turn off to compare against normal rendering.</summary>
-    public static bool CompiledTemplates { get; set; } = true;
-
-    /// <summary>
-    /// The most templates that one component type keeps. Each combination of structure values and layout context gets
-    /// its own template, and a lookup scans them all, so a component past the limit renders new combinations normally.
-    /// </summary>
-    public static int MaxTemplatesPerComponent { get; set; } = 64;
-
-    /// <summary>
-    /// Renders every templated component both ways and throws if the output differs. This doubles the cost of rendering,
-    /// so use it in development and tests only.
-    /// </summary>
-    public static bool VerifyTemplates { get; set; }
-
-    /// <summary>Sends pages before their deferred sections have loaded. A page can override it with <see cref="Page.StreamSections"/>.</summary>
-    public static bool StreamSections { get; set; } = true;
-
-    /// <summary>How long a deferred section may take to load before it shows an error instead.</summary>
-    public static TimeSpan SectionTimeout { get; set; } = TimeSpan.FromSeconds(10);
-
-    /// <summary>
-    /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
-    /// reflection-based serialisation, so an AOT app registers a source-generated <see cref="System.Text.Json.Serialization.JsonSerializerContext"/>
-    /// here at startup. Set <c>UseStringEnumConverter = true</c> on the context to write enums as strings.
-    /// </summary>
-    public static void AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver) => HyperJson.Add(resolver);
-
-    private static ImmutableList<string> modules = [];
-
-    /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>
-    public static IReadOnlyList<string> Modules => modules;
-
-    /// <summary>
-    /// Loads a JavaScript module on every page, for example a module that registers Datastar plugins. The page shell
-    /// maps the import <c>datastar</c> to <see cref="DatastarUrl"/>, so a module can write
-    /// <c>import { attribute } from 'datastar'</c> and get the same copy of Datastar as the page. Add it at start-up.
-    /// </summary>
-    public static void AddModule(string url)
-    {
-        if (!modules.Contains(url)) modules = modules.Add(url);
-    }
-
-    private static string componentCss = "";
-    private static string extraCss = "";
-
-    /// <summary>
-    /// Adds CSS to the <c>@layer hw.components</c> layer, for design-system or reusable component packages.
-    /// Rules in this layer override layout classes cleanly without <c>!important</c>. Add at start-up.
-    /// </summary>
-    public static void AddComponentCss(string css)
-    {
-        lock (themeGate)
-        {
-            componentCss += css + "\n";
-            stylesheetAsset = null;
-        }
-    }
-
-    /// <summary>
-    /// Adds CSS to the <c>@layer hw.app</c> layer, for an app's own classes. Use theme tokens such as
-    /// <c>var(--hw-primary)</c> in it, so that it follows the mode. Add it at start-up.
-    /// </summary>
-    public static void AddCss(string css)
-    {
-        lock (themeGate)
-        {
-            extraCss += css + "\n";
-            stylesheetAsset = null;
-        }
-    }
-
-    private static readonly Lock themeGate = new();
-    private static ThemeData theme = ThemeData.Default;
-    private static ImmutableList<ThemeData> scopedThemes = [];
-    private static ImmutableList<Breakpoint> breakpoints = [];
-    private static AssetFile? stylesheetAsset;
-
-    /// <summary>
-    /// The URL prefix where <see cref="HyperEndpointExtensions.MapHyperAssets"/> serves <c>styles.css</c> and
-    /// <c>hyper.js</c>, or null to inline both in the document head.
-    /// </summary>
-    public static string? AssetPrefix { get; set; }
-
-    /// <summary>
-    /// The app's theme. The library's default theme has a light and a dark scheme, so an app without its own
-    /// theme still follows the operating system's mode. Set it at start-up.
-    /// </summary>
-    public static ThemeData Theme
-    {
-        get => theme;
-        set
-        {
-            lock (themeGate)
-            {
-                theme = value;
-                stylesheetAsset = null;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Registers a theme that the <see cref="Widgets.Theme(ThemeData, Widget)"/> widget can apply to part of a page.
-    /// Every page's stylesheet carries one class per registered theme, so register them all at start-up:
-    /// a page that loaded before a registration doesn't have the new class.
-    /// </summary>
-    public static void AddTheme(ThemeData scoped)
-    {
-        if (scoped.Name is null)
-            throw new ArgumentException("A scoped theme needs a Name, which becomes its CSS class.", nameof(scoped));
-        lock (themeGate)
-        {
-            if (scopedThemes.Any(t => t.Name == scoped.Name))
-                throw new InvalidOperationException($"A theme named '{scoped.Name}' is already registered.");
-            scopedThemes = scopedThemes.Add(scoped);
-            stylesheetAsset = null;
-        }
-    }
-
-    /// <summary>
-    /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>. Register at start-up so every
-    /// page's stylesheet carries its <c>@container</c> rule.
-    /// </summary>
-    public static void AddBreakpoint(Breakpoint breakpoint)
-    {
-        if (breakpoint.BuiltIn) return;
-        lock (themeGate)
-        {
-            if (breakpoints.Any(b => b.Name == breakpoint.Name))
-                throw new InvalidOperationException($"A breakpoint named '{breakpoint.Name}' is already registered.");
-            breakpoints = breakpoints.Add(breakpoint);
-            stylesheetAsset = null;
-        }
-    }
-
-    internal static bool HasBreakpoint(Breakpoint breakpoint) =>
-        breakpoint.BuiltIn || breakpoints.Any(b => b.Name == breakpoint.Name && b.MinWidthPx == breakpoint.MinWidthPx);
-
-    internal static ThemeData? FindTheme(string name) => scopedThemes.Find(t => t.Name == name);
-
-    /// <summary>The stylesheet for the current themes. It is built once and rebuilt only when a theme or CSS changes.</summary>
-    internal static string Stylesheet => StylesheetAsset.Text;
-
-    internal static AssetFile StylesheetAsset
-    {
-        get
-        {
-            if (stylesheetAsset is { } asset) return asset;
-            lock (themeGate)
-                return stylesheetAsset ??= AssetFile.Create(
-                    ThemeCss.Build(theme, scopedThemes, breakpoints, componentCss, extraCss),
-                    "text/css; charset=utf-8");
-        }
-    }
-
-    internal static AssetFile ClientScriptAsset { get; } = AssetFile.Create(DocumentHead.ClientScript, "text/javascript; charset=utf-8");
-}
 
 internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string ETag, string ContentType)
 {
@@ -225,9 +62,11 @@ public static class HyperEndpointExtensions
     {
         var clean = "/" + prefix.Trim('/');
         if (clean == "/") clean = "";
-        HyperConfig.AssetPrefix = clean;
-        endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => HyperConfig.StylesheetAsset.WriteAsync(http));
-        endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => HyperConfig.ClientScriptAsset.WriteAsync(http));
+        var options = endpoints.ServiceProvider.GetService<HyperOptions>()
+            ?? throw new InvalidOperationException("Call builder.Services.AddHyper() before MapHyperAssets.");
+        options.AssetPrefix = clean;
+        endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
+        endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => HyperOptions.ClientScriptAsset.WriteAsync(http));
         return endpoints;
     }
 }
@@ -308,7 +147,7 @@ public sealed class Patch : IResult
 
     public async Task ExecuteAsync(HttpContext http)
     {
-        if (keys is not null && page.StreamSections)
+        if (keys is not null && (page.StreamSections ?? HyperOptions.For(http).StreamSections))
         {
             await StreamKeys(http, RenderKeys);
             return;
@@ -892,7 +731,7 @@ internal static class PageRenderer
 
         try
         {
-            var stream = shared is { Pending.Count: > 0 } && page.StreamSections;
+            var stream = shared is { Pending.Count: > 0 } && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
             byte[]? assembled = null;
             if (shared is { Pending.Count: > 0 } && !stream)
             {
@@ -908,9 +747,9 @@ internal static class PageRenderer
                 else if (assembled is not null) await sse.PatchElements(assembled);
                 else await sse.PatchElements(shared!.Out.Written);
                 // A Back or Forward fetch already shows its URL, so the comparison stops it from adding an entry.
-                var url = HyperJson.String(PageUrl(http.Request));
+                var url = ClientJson.String(PageUrl(http.Request));
                 await sse.Script(
-                    $"document.title = {HyperJson.String(page.Title)}; window.hyperUrl = {url}; " +
+                    $"document.title = {ClientJson.String(page.Title)}; window.hyperUrl = {url}; " +
                     $"if (location.pathname + location.search !== {url}) history.pushState(null, '', {url});");
                 // Each section patches its placeholder by id as soon as it has loaded.
                 if (stream)
@@ -927,10 +766,11 @@ internal static class PageRenderer
             // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.
             http.Response.ContentType = "text/html; charset=utf-8";
             var w = new Utf8Writer(http.Response.BodyWriter);
-            var head = DocumentHead.For(BuildContext.ReadThemeMode(http));
+            var head = DocumentHead.For(HyperOptions.For(http), BuildContext.ReadThemeMode(http));
             w.WriteBytes(head.BeforeTitle);
             w.Write(Html.Text(page.Title));
-            w.WriteBytes(head.AfterTitle);
+            var nonce = http.GetScriptNonce();
+            w.WriteBytes(head.AfterTitleFor(nonce));
             if (error is not null) w.WriteBytes(error);
             else if (assembled is not null) w.WriteBytes(assembled);
             else w.WriteBytes(shared!.Out.Written);
@@ -945,7 +785,9 @@ internal static class PageRenderer
                     {
                         w.WriteBytes("\n<template>"u8);
                         w.WriteBytes(content.Out.Written);
-                        w.WriteBytes("</template><script>hyperFill("u8);
+                        w.WriteBytes("</template><script"u8);
+                        if (nonce is not null) w.Write($" nonce=\"{nonce}\"");
+                        w.WriteBytes(">hyperFill("u8);
                         w.Write(HyperJson.String(section.Key));
                         w.WriteBytes(")</script>"u8);
                         await w.FlushAsync();
@@ -971,14 +813,23 @@ internal static class PageRenderer
 }
 
 /// <summary>
-/// The document head as UTF-8 bytes. It only changes when <see cref="HyperConfig.DatastarUrl"/>, the asset prefix
+/// The document head as UTF-8 bytes. It only changes when <see cref="HyperOptions.DatastarUrl"/>, the asset prefix
 /// or the themes change, so it is encoded once for each theme mode instead of on every request. Only the title varies.
 /// </summary>
 internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, string? AssetPrefix, byte[] BeforeTitle, byte[] AfterTitle)
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
-    private static readonly DocumentHead?[] current = new DocumentHead?[3];
+    /// <summary>The text after the title, with <see cref="NonceMarker"/> where each script tag takes its nonce.</summary>
+    private string AfterTitleText { get; init; } = "";
+
+    // A control character can't come from a URL or a module path that the head writes.
+    private const string NonceMarker = "\u0001nonce\u0001";
+
+    /// <summary>The bytes after the title. A response with a nonce encodes them again, because each nonce is new.</summary>
+    public byte[] AfterTitleFor(string? nonce) =>
+        nonce is null ? AfterTitle : Encoding.UTF8.GetBytes(AfterTitleText.Replace(NonceMarker, $" nonce=\"{nonce}\""));
+
 
     /// <summary>
     /// Back and Forward fetch the page at the new URL as a patch, instead of loading a new document, so the
@@ -991,13 +842,13 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     /// The mode that the user picked goes into the first response, so the page never shows the other mode
     /// before a script runs.
     /// </summary>
-    public static DocumentHead For(ThemeMode mode)
+    public static DocumentHead For(HyperOptions options, ThemeMode mode)
     {
-        var url = HyperConfig.DatastarUrl;
-        var css = HyperConfig.StylesheetAsset;
-        var prefix = HyperConfig.AssetPrefix;
-        var modules = HyperConfig.Modules;
-        if (current[(int)mode] is { } c
+        var url = options.DatastarUrl;
+        var css = options.StylesheetAsset;
+        var prefix = options.AssetPrefix;
+        var modules = options.Modules;
+        if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
             && ReferenceEquals(c.Stylesheet, css)
             && c.AssetPrefix == prefix
@@ -1019,27 +870,31 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             <meta name="color-scheme" content="{{scheme}}">
             <title>
             """;
-        var js = HyperConfig.ClientScriptAsset;
+        var js = HyperOptions.ClientScriptAsset;
         var styleAndScript = prefix is not null
             ? $"""
               <link rel="stylesheet" href="{Html.Attr(prefix)}/styles.css?v={css.Hash}">
-              <script src="{Html.Attr(prefix)}/hyper.js?v={js.Hash}"></script>
+              <script{NonceMarker} src="{Html.Attr(prefix)}/hyper.js?v={js.Hash}"></script>
               """
             : $"""
               <style>{css.Text}</style>
-              <script>{js.Text}</script>
+              <script{NonceMarker}>{js.Text}</script>
               """;
         var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
         var after = $$"""
             </title>
             {{styleAndScript}}
-            <script type="importmap">{{importMap}}</script>
-            <script type="module" async src="{{Html.Attr(url)}}"></script>
-            {{string.Concat(modules.Select(m => $"<script type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
+            <script{{NonceMarker}} type="importmap">{{importMap}}</script>
+            <script{{NonceMarker}} type="module" async src="{{Html.Attr(url)}}"></script>
+            {{string.Concat(modules.Select(m => $"<script{NonceMarker} type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
             <body data-on:popstate__window="{{Html.Attr(PopState)}}">
             """;
-        var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after)) { Modules = modules };
-        current[(int)mode] = head;
+        var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
+        {
+            Modules = modules,
+            AfterTitleText = after,
+        };
+        options.Heads[(int)mode] = head;
         return head;
     }
 
@@ -1185,7 +1040,11 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    /// <summary>Runs a script by appending it to the body. The script removes itself after it runs.</summary>
+    /// <summary>
+    /// Runs code by appending an element to the body whose <c>data-init</c> runs it, then removes the element.
+    /// Datastar evaluates the code, so it runs under a policy without <c>'unsafe-inline'</c>, which a script element
+    /// patched into the page would need. Datastar reads <c>$name</c> and <c>@name(</c> in it as signals and actions.
+    /// </summary>
     public Task Script(string js) =>
-        PatchElements($"<script data-effect=\"el.remove()\">{js}</script>", selector: "body", mode: "append");
+        PatchElements($"<div hidden data-init=\"{Html.Attr(js + "; el.remove()")}\"></div>", selector: "body", mode: "append");
 }

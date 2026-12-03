@@ -44,6 +44,21 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 5. A patch re-renders the whole page inside its layouts and sends only the keyed elements. A partial therefore always gets the same CSS that it had in the full page.
 6. Layouts come from route-group metadata. Nested groups nest their layouts.
 
+## Settings and content security policy
+
+Each host registers its own settings with `AddHyper`, and every request reads them from the host's services. Two hosts in one process, such as two test servers, therefore keep separate themes, CSS and switches. A host that doesn't call `AddHyper` renders with `HyperOptions.Default`, which can't be changed.
+
+```csharp
+builder.Services.AddHyper(options =>
+{
+    options.Theme = Ui.AppTheme;
+    options.AddTheme(Ui.Promo);
+    options.VerifyTemplates = builder.Environment.IsDevelopment();
+});
+```
+
+`app.UseScriptNonces()` gives each response a new nonce and sends a `Content-Security-Policy` header that allows only the scripts that carry it. Hyper writes the nonce on every script tag that it emits, including the scripts that move streamed sections into place. A patch that runs code, such as `Patch.Script` or the title and URL update after a link click, appends an element whose `data-init` runs the code, because a script element patched into the page can't know the page's nonce. Datastar evaluates its expressions with `Function`, so the policy still needs `'unsafe-eval'`. An app with its own policy middleware calls `http.SetScriptNonce(nonce)` instead.
+
 ## CSS layers, responsive layout and assets
 
 Hyper declares five CSS layers in order:
@@ -52,7 +67,7 @@ Hyper declares five CSS layers in order:
 @layer hw.reset, hw.tokens, hw.layout, hw.components, hw.app;
 ```
 
-- **Overridable visual properties.** `Container` writes dynamic visual properties (`color`, `border`, `radius`) as custom properties (`--hw-bg`, `--hw-fg`, `--hw-bd`, `--hw-rad`) paired with classes in `@layer hw.layout`. Component styles (`HyperConfig.AddComponentCss` in `@layer hw.components`) and app styles (`HyperConfig.AddCss` in `@layer hw.app`) override them cleanly without `!important`.
+- **Overridable visual properties.** `Container` writes dynamic visual properties (`color`, `border`, `radius`) as custom properties (`--hw-bg`, `--hw-fg`, `--hw-bd`, `--hw-rad`) paired with classes in `@layer hw.layout`. Component styles (`options.AddComponentCss` in `@layer hw.components`) and app styles (`options.AddCss` in `@layer hw.app`) override them cleanly without `!important`.
 - **Typed units.** `Length`, `Space` and `Radius` accept both pixel numbers (`16`, `Length.Infinity`) and theme tokens (`Space.Md`, `Radius.Lg`, `Radius.Full`).
 - **Browser-resolved responsive layout.** `ConstrainedBox`, `Wrap`, `AutoGrid`, `Flexible` and container-query `Split` adapt to available space in CSS alone. The server renders one viewport-agnostic tree, so compiled templates never split by screen width.
 - **Unstyled semantic primitives.** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawCheckbox` and inline `RichText` provide accessible HTML structure and prose wrapping without imposing visual chrome.
@@ -78,13 +93,13 @@ Button("Clear", onPressed: Post("/todos/clear"), variant: ButtonVariant.Tonal)
 
 These rules decide what the tokens look like:
 
-1. `HyperConfig.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, radius and spacing scales and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
+1. `HyperOptions.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, radius and spacing scales and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
 2. A `Container` whose colour is a role with a matching text role, such as `Primary` and `OnPrimary`, also sets the text colour.
 3. `TextStyle.Headline`, `Title` and `Body` refer to the theme's text roles, so `TextStyle.Title` renders as `font-size: var(--hw-title-size)`. Use `with` to change one property.
 4. Buttons, text fields and checkboxes get their look from stylesheet classes in `@layer hw.components` that use the tokens. Hover, focus and disabled states live in those classes, because inline styles can't target them. A button without `onPressed` is disabled.
 5. An app adds roles that Material 3 lacks by declaring a `ColorRole`, such as `new ColorRole("success")`, and giving it values with `ThemeData.WithRole`. A `ColorRole` converts to a `Color`.
 
-The `Theme` widget changes the tokens for one subtree, and CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promoTheme, child)` applies a scoped theme, which the app registers with `HyperConfig.AddTheme` at start-up, so that every page's stylesheet has its class. Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
+The `Theme` widget changes the tokens for one subtree, and CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promoTheme, child)` applies a scoped theme, which the app registers with `options.AddTheme` in `AddHyper`, so that every page's stylesheet has its class. Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
 
 The page follows the operating system's mode by default. The `ThemeToggle` widget cycles between system, light and dark in the browser alone: it sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests.
 
@@ -147,7 +162,7 @@ public static partial void ZoomTo(Camera camera, double zoom);
 
 An attribute plugin method adds `data-pan-zoom` with a JSON object of its arguments. A `ClientSignals` argument becomes the group's name, so the plugin can find the signals in Datastar's `root`. Inside a translated lambda, `ZoomTo(Cam, 2)` becomes `@zoomTo("_camera", 2)`.
 
-`HyperConfig.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperConfig.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy. Skirmish's `wwwroot/map.js` is a complete example.
+`options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy. Skirmish's `wwwroot/map.js` is a complete example.
 
 ## Keyed lists
 
@@ -175,7 +190,7 @@ These rules decide how a section reaches the browser:
 1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. A short inline script moves each one into its placeholder.
 2. A link click and a `Patch.Keys` response send their elements with placeholders first, then each section as a patch of its own.
 3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
-4. A section that fails or takes longer than `HyperConfig.SectionTimeout` shows an error in its place. The rest of the page is unaffected.
+4. A section that fails or takes longer than `HyperOptions.SectionTimeout` shows an error in its place. The rest of the page is unaffected.
 5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The result is byte-for-byte the same as a streamed page after its scripts have run, and the tests check this.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
@@ -225,7 +240,7 @@ The generator sorts each part of the `Build` expression into one of three kinds:
 | Hole | Text that depends on the data, child components, collection spreads | Filled in on every render |
 | Structure value | `subtle: Todo.Done`, the condition of a `? :` between widgets | Selects a template, so each combination gets its own |
 
-Only a value with a small, fixed set of values can be a structure value: a `bool`, an enum, or a `? :` whose branches are such values or don't depend on the data, such as `overdue ? TextStyle.Muted : null`. A number, a record or any other data would give each distinct value its own template. Instead, the smallest widget around such a value becomes a hole, so `Badge(owner)` or `Container(width: Width)` renders normally on each request while the rest of the component stays compiled. As a safety net, each component type keeps at most `HyperConfig.MaxTemplatesPerComponent` templates, 64 by default, and renders new combinations normally after that.
+Only a value with a small, fixed set of values can be a structure value: a `bool`, an enum, or a `? :` whose branches are such values or don't depend on the data, such as `overdue ? TextStyle.Muted : null`. A number, a record or any other data would give each distinct value its own template. Instead, the smallest widget around such a value becomes a hole, so `Badge(owner)` or `Container(width: Width)` renders normally on each request while the rest of the component stays compiled. As a safety net, each component type keeps at most `HyperOptions.MaxTemplatesPerComponent` templates, 64 by default, and renders new combinations normally after that.
 
 On first use, the runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component copies the stored text, which is already encoded as UTF-8, and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
 
@@ -238,7 +253,7 @@ These rules keep the output identical to normal rendering:
 3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a hole that disappears from the output, and escaping that isn't character by character.
 4. A `Patch.Keys` request that needs an element inside a template renders that component normally. A request for the template's root element uses the template.
 
-Components that aren't compiled report an info diagnostic, `HW0001`, with the reason. Set `HyperConfig.VerifyTemplates = true` in development to render every templated component both ways and throw if the outputs differ. The demo turns it on in the Development environment. `HyperConfig.CompiledTemplates = false` turns templates off.
+Components that aren't compiled report an info diagnostic, `HW0001`, with the reason. Set `options.VerifyTemplates = true` in development to render every templated component both ways and throw if the outputs differ. The demo turns it on in the Development environment. `options.CompiledTemplates = false` turns templates off.
 
 The generator targets modern .NET only, so it runs in `dotnet build` but not in compilers that run on .NET Framework. `Hyper.Tests` checks the generated code against stored snapshots and checks that templated output is byte-identical to normal rendering.
 
@@ -248,6 +263,6 @@ Templates make the benchmark's todo page (`SmallPage` with 10 items) render abou
 
 The demo and the game publish with `dotnet publish -c Release -r linux-x64 -p:PublishAot=true`, without trim or AOT warnings. Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata.
 
-Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them at startup with `HyperConfig.AddJsonTypes`. Skirmish registers `SkirmishJson`, which lists its `ClientSignals` groups. Set `UseStringEnumConverter = true` on the context to write enums as strings, because Hyper's general enum converter needs code that it generates at run time. When reflection is on, as in a normal JIT build, Hyper falls back to it for types that no context lists.
+Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them with `options.AddJsonTypes`. The metadata describes the program's types, so every host in the process shares it. Skirmish registers `SkirmishJson`, which lists its `ClientSignals` groups. Set `UseStringEnumConverter = true` on the context to write enums as strings, because Hyper's general enum converter needs code that it generates at run time. When reflection is on, as in a normal JIT build, Hyper falls back to it for types that no context lists.
 
 Translated lambdas read captured variables from the compiler's closure classes by field name. The compiler puts those classes inside the type that declares the lambda, and the generated code passes that type to Hyper with a `[DynamicallyAccessedMembers(NonPublicNestedTypes)]` annotation. Native AOT then keeps the nested closure classes with their fields, and still trims the rest of the app. Hyper checks that each closure is nested in the annotated type before it reads a field.

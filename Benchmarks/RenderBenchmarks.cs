@@ -1,6 +1,7 @@
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Benchmarks;
 
@@ -22,7 +23,7 @@ public class PageBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        HyperConfig.CompiledTemplates = Templates;
+        Contexts.Use(Templates);
         page = Pages.Parse(Scenario);
     }
 
@@ -45,7 +46,7 @@ public class PatchBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        HyperConfig.CompiledTemplates = Templates;
+        Contexts.Use(Templates);
         patch = Pages.Parse(Scenario) switch
         {
             SmallPage p => Patch.Keys(p, "todo-5"),
@@ -76,10 +77,16 @@ internal static class Contexts
 
     private static readonly MemoryStream Sink = new();
 
+    private static IServiceProvider services = new ServiceCollection().AddHyper().BuildServiceProvider();
+
+    /// <summary>Renders the next contexts with compiled templates on or off.</summary>
+    public static void Use(bool templates) =>
+        services = new ServiceCollection().AddHyper(o => o.CompiledTemplates = templates).BuildServiceProvider();
+
     public static HttpContext New(bool datastar)
     {
         Sink.SetLength(0);
-        var http = new DefaultHttpContext();
+        var http = new DefaultHttpContext { RequestServices = services };
         http.SetEndpoint(WithShell);
         http.Request.Method = datastar ? "POST" : "GET";
         http.Request.Path = "/bench";

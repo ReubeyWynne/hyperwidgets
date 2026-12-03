@@ -56,6 +56,7 @@ Known gaps:
 
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
+- `HyperOptions.AddJsonTypes` adds to process-wide JSON metadata, because generated code serialises captured values without a request. Every other setting belongs to one host.
 - Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
 - `ThemeData` has no `FromSeed`. Deriving Material 3 schemes from one colour needs Material's HCT colour maths, so the library ships a hand-picked default theme instead.
 - `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.

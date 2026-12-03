@@ -4,13 +4,12 @@ using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
-/// <summary>Theme tokens, the Theme widget and typed colours. These tests change HyperConfig, so they don't run in parallel with other tests that read it.</summary>
-[Collection(nameof(HyperConfig))]
+/// <summary>Theme tokens, the Theme widget and typed colours. Each test that registers a theme uses a host of its own.</summary>
 public sealed class ThemeTests
 {
-    private static string Html(Widget tree, string? cookie = null)
+    private static string Html(Widget tree, string? cookie = null, IServiceProvider? services = null)
     {
-        var http = new DefaultHttpContext();
+        var http = Hosts.Context(services ?? Hosts.Templates);
         if (cookie is not null) http.Request.Headers.Cookie = cookie;
         var shared = PageRenderer.Render(tree, http);
         try
@@ -86,10 +85,11 @@ public sealed class ThemeTests
     public void ARegisteredThemeAddsItsClassAndItsRules()
     {
         var theme = ThemeData.Default with { Name = "tests-teal", Light = ColorScheme.DefaultLight with { Primary = "#0f766e" } };
-        if (HyperConfig.FindTheme("tests-teal") is null) HyperConfig.AddTheme(theme);
+        var services = Hosts.Services(o => o.AddTheme(theme));
 
-        Assert.Contains("class=\"w hw-f1 hw-as-s hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x"))));
-        Assert.Contains(".hw-t-tests-teal{--hw-primary:light-dark(#0f766e,#a5b4fc);", Css.Stylesheet);
+        Assert.Contains("class=\"w hw-f1 hw-as-s hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x")), services: services));
+        Assert.Contains(".hw-t-tests-teal{--hw-primary:light-dark(#0f766e,#a5b4fc);", services.Options().Stylesheet);
+        Assert.DoesNotContain(".hw-t-tests-teal{", HyperOptions.Default.Stylesheet);
     }
 
     [Fact]

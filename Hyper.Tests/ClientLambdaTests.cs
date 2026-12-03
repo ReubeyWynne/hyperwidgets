@@ -29,7 +29,6 @@ public static partial class TestPlugins
 }
 
 /// <summary>Lambdas that the generator translates into Datastar expressions.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed partial class ClientLambdaTests
 {
     private static readonly Camera Cam = new();

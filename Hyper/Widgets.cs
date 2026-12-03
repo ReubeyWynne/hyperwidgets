@@ -281,7 +281,7 @@ public static class Widgets
     public static Widget Theme(Brightness brightness, Widget child, string? key = null) =>
         new Nodes.Theme(child) { Brightness = brightness, Key = key };
 
-    /// <summary>Applies a scoped theme to the child. Register the theme with <see cref="HyperConfig.AddTheme"/> first.</summary>
+    /// <summary>Applies a scoped theme to the child. Register the theme with <see cref="HyperOptions.AddTheme"/> first.</summary>
     public static Widget Theme(ThemeData data, Widget child, Brightness? brightness = null, string? key = null) =>
         new Nodes.Theme(child) { Data = data, Brightness = brightness, Key = key };
 

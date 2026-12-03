@@ -167,9 +167,6 @@ public static class Css
         _ => null,
     };
 
-    /// <summary>The stylesheet that every page carries: layers, tokens, layout classes, component rules and app CSS.</summary>
-    public static string Stylesheet => HyperConfig.Stylesheet;
-
     internal const string LayerOrder = "@layer hw.reset, hw.tokens, hw.layout, hw.components, hw.app;\n";
 
     /// <summary>

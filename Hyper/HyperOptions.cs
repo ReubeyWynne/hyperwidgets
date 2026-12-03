@@ -1,0 +1,248 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hyper;
+
+/// <summary>
+/// The settings of one host: themes, CSS, scripts and rendering switches. <see cref="HyperServiceExtensions.AddHyper"/>
+/// registers one instance for each host, and every request reads it from the host's services. Two hosts in one
+/// process, such as two test servers, therefore keep separate settings. Configure it before the host starts.
+/// </summary>
+public sealed class HyperOptions
+{
+    /// <summary>The settings of a host that didn't call <c>AddHyper</c>. It can't be changed.</summary>
+    public static HyperOptions Default { get; } = new() { frozen = true };
+
+    private bool frozen;
+
+    private void Change()
+    {
+        if (frozen)
+            throw new InvalidOperationException("These are the default Hyper settings. Call builder.Services.AddHyper(options => ...) to change them.");
+    }
+
+    /// <summary>The settings of the host that serves this request.</summary>
+    public static HyperOptions For(HttpContext http) => http.RequestServices?.GetService<HyperOptions>() ?? Default;
+
+    /// <summary>The URL of the Datastar script that every page loads.</summary>
+    public string DatastarUrl
+    {
+        get;
+        set { Change(); field = value; }
+    } = "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
+
+    /// <summary>Renders generated components from cached templates. Turn off to compare against normal rendering.</summary>
+    public bool CompiledTemplates
+    {
+        get;
+        set { Change(); field = value; }
+    } = true;
+
+    /// <summary>
+    /// The most templates that one component type keeps. Each combination of structure values and layout context gets
+    /// its own template, and a lookup scans them all, so a component past the limit renders new combinations normally.
+    /// </summary>
+    public int MaxTemplatesPerComponent
+    {
+        get;
+        set { Change(); field = value; }
+    } = 64;
+
+    /// <summary>
+    /// Renders every templated component both ways and throws if the output differs. This doubles the cost of rendering,
+    /// so use it in development and tests only.
+    /// </summary>
+    public bool VerifyTemplates
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    /// <summary>Sends pages before their deferred sections have loaded. A page can override it with <see cref="Page.StreamSections"/>.</summary>
+    public bool StreamSections
+    {
+        get;
+        set { Change(); field = value; }
+    } = true;
+
+    /// <summary>How long a deferred section may take to load before it shows an error instead.</summary>
+    public TimeSpan SectionTimeout
+    {
+        get;
+        set { Change(); field = value; }
+    } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// The URL prefix where <see cref="HyperEndpointExtensions.MapHyperAssets"/> serves <c>styles.css</c> and
+    /// <c>hyper.js</c>, or null to inline both in the document head.
+    /// </summary>
+    public string? AssetPrefix
+    {
+        get;
+        internal set { Change(); field = value; }
+    }
+
+    private ImmutableList<string> modules = [];
+
+    /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>
+    public IReadOnlyList<string> Modules => modules;
+
+    /// <summary>
+    /// Loads a JavaScript module on every page, for example a module that registers Datastar plugins. The page shell
+    /// maps the import <c>datastar</c> to <see cref="DatastarUrl"/>, so a module can write
+    /// <c>import { attribute } from 'datastar'</c> and get the same copy of Datastar as the page.
+    /// </summary>
+    public HyperOptions AddModule(string url)
+    {
+        Change();
+        if (!modules.Contains(url)) modules = modules.Add(url);
+        return this;
+    }
+
+    /// <summary>
+    /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
+    /// reflection-based serialisation, so an AOT app registers a source-generated
+    /// <see cref="System.Text.Json.Serialization.JsonSerializerContext"/> here. Set <c>UseStringEnumConverter = true</c>
+    /// on the context to write enums as strings. The metadata describes the program's types rather than one host, so
+    /// every host in the process shares it, and adding the same resolver twice has no effect.
+    /// </summary>
+    public HyperOptions AddJsonTypes(IJsonTypeInfoResolver resolver)
+    {
+        HyperJson.Add(resolver);
+        return this;
+    }
+
+    private readonly Lock gate = new();
+    private string componentCss = "";
+    private string extraCss = "";
+    private ThemeData theme = ThemeData.Default;
+    private ImmutableList<ThemeData> scopedThemes = [];
+    private ImmutableList<Breakpoint> breakpoints = [];
+    private AssetFile? stylesheetAsset;
+
+    /// <summary>
+    /// Adds CSS to the <c>@layer hw.components</c> layer, for design-system or reusable component packages.
+    /// Rules in this layer override layout classes cleanly without <c>!important</c>.
+    /// </summary>
+    public HyperOptions AddComponentCss(string css)
+    {
+        Change();
+        lock (gate)
+        {
+            componentCss += css + "\n";
+            stylesheetAsset = null;
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Adds CSS to the <c>@layer hw.app</c> layer, for an app's own classes. Use theme tokens such as
+    /// <c>var(--hw-primary)</c> in it, so that it follows the mode.
+    /// </summary>
+    public HyperOptions AddCss(string css)
+    {
+        Change();
+        lock (gate)
+        {
+            extraCss += css + "\n";
+            stylesheetAsset = null;
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// The app's theme. The library's default theme has a light and a dark scheme, so an app without its own
+    /// theme still follows the operating system's mode.
+    /// </summary>
+    public ThemeData Theme
+    {
+        get => theme;
+        set
+        {
+            Change();
+            lock (gate)
+            {
+                theme = value;
+                stylesheetAsset = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Registers a theme that the <see cref="Widgets.Theme(ThemeData, Widget, Brightness?, string?)"/> widget can apply
+    /// to part of a page. Every page's stylesheet carries one class per registered theme.
+    /// </summary>
+    public HyperOptions AddTheme(ThemeData scoped)
+    {
+        Change();
+        if (scoped.Name is null)
+            throw new ArgumentException("A scoped theme needs a Name, which becomes its CSS class.", nameof(scoped));
+        lock (gate)
+        {
+            if (scopedThemes.Any(t => t.Name == scoped.Name))
+                throw new InvalidOperationException($"A theme named '{scoped.Name}' is already registered.");
+            scopedThemes = scopedThemes.Add(scoped);
+            stylesheetAsset = null;
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>, so that every page's stylesheet
+    /// carries its <c>@container</c> rule.
+    /// </summary>
+    public HyperOptions AddBreakpoint(Breakpoint breakpoint)
+    {
+        Change();
+        if (breakpoint.BuiltIn) return this;
+        lock (gate)
+        {
+            if (breakpoints.Any(b => b.Name == breakpoint.Name))
+                throw new InvalidOperationException($"A breakpoint named '{breakpoint.Name}' is already registered.");
+            breakpoints = breakpoints.Add(breakpoint);
+            stylesheetAsset = null;
+        }
+        return this;
+    }
+
+    internal bool HasBreakpoint(Breakpoint breakpoint) =>
+        breakpoint.BuiltIn || breakpoints.Any(b => b.Name == breakpoint.Name && b.MinWidthPx == breakpoint.MinWidthPx);
+
+    internal ThemeData? FindTheme(string name) => scopedThemes.Find(t => t.Name == name);
+
+    /// <summary>
+    /// The stylesheet that every page carries: layers, tokens, layout classes, component rules and app CSS.
+    /// It is built once and rebuilt only when a theme or CSS changes.
+    /// </summary>
+    public string Stylesheet => StylesheetAsset.Text;
+
+    internal AssetFile StylesheetAsset
+    {
+        get
+        {
+            if (stylesheetAsset is { } asset) return asset;
+            lock (gate)
+                return stylesheetAsset ??= AssetFile.Create(
+                    ThemeCss.Build(theme, scopedThemes, breakpoints, componentCss, extraCss),
+                    "text/css; charset=utf-8");
+        }
+    }
+
+    internal static AssetFile ClientScriptAsset { get; } = AssetFile.Create(DocumentHead.ClientScript, "text/javascript; charset=utf-8");
+
+    /// <summary>The encoded document heads, one for each theme mode, rebuilt when a setting that they show changes.</summary>
+    internal readonly DocumentHead?[] Heads = new DocumentHead?[3];
+}
+
+public static class HyperServiceExtensions
+{
+    /// <summary>Registers this host's Hyper settings. Pages and patches read them from the request's services.</summary>
+    public static IServiceCollection AddHyper(this IServiceCollection services, Action<HyperOptions>? configure = null)
+    {
+        var options = new HyperOptions();
+        configure?.Invoke(options);
+        return services.AddSingleton(options);
+    }
+}

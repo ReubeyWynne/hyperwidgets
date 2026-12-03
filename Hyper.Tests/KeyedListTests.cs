@@ -5,7 +5,6 @@ using static Hyper.Widgets;
 namespace Hyper.Tests;
 
 /// <summary>The chainable attribute methods, and patches that insert and remove the items of a keyed list.</summary>
-[Collection(nameof(HyperConfig))]
 public sealed class KeyedListTests
 {
     private sealed record ListPage(IReadOnlyList<(string Id, string Text)> Items) : Page

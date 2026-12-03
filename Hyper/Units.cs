@@ -145,7 +145,7 @@ public enum FlexFit { Loose, Tight }
 /// <summary>
 /// A container-query width threshold for responsive layout widgets such as <see cref="Nodes.Split"/>.
 /// The built-in breakpoints (<see cref="Sm"/>, <see cref="Md"/>, <see cref="Lg"/>) are always in the stylesheet.
-/// Register custom breakpoints at start-up with <see cref="HyperConfig.AddBreakpoint"/>.
+/// Register custom breakpoints at start-up with <see cref="HyperOptions.AddBreakpoint"/>.
 /// </summary>
 public readonly partial record struct Breakpoint
 {

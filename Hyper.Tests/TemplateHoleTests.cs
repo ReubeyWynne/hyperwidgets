@@ -8,13 +8,8 @@ namespace Hyper.Tests;
 /// A template key must tell apart every hole, not only the first 32 or 64, and a string hole must escape every ASCII
 /// character the way normal rendering does.
 /// </summary>
-[Collection(nameof(HyperConfig))]
-public sealed class TemplateHoleTests : IDisposable
+public sealed class TemplateHoleTests
 {
-    private readonly bool templatesBefore = HyperConfig.CompiledTemplates;
-
-    public void Dispose() => HyperConfig.CompiledTemplates = templatesBefore;
-
     private static ManyHolesPage Page(int? nullAt = null, int? centreAt = null) =>
         new([.. Enumerable.Range(0, ManyHolesPage.Count).Select(i =>
             i == nullAt ? null : i == centreAt ? Center(Text($"c{i}")) : Text($"t{i}"))]);
@@ -24,11 +19,9 @@ public sealed class TemplateHoleTests : IDisposable
     [InlineData(null, 40)]
     public async Task AHolePastTheFirstWordGetsItsOwnTemplate(int? nullAt, int? centreAt)
     {
-        HyperConfig.CompiledTemplates = false;
-        var expected = await Render(Page(nullAt, centreAt));
+        var expected = await Render(Page(nullAt, centreAt), Hosts.NoTemplates);
 
         // The first render records the template for the plain page. The second must not reuse it.
-        HyperConfig.CompiledTemplates = true;
         await Render(Page());
         Assert.Equal(expected, await Render(Page(nullAt, centreAt)));
     }
@@ -37,9 +30,7 @@ public sealed class TemplateHoleTests : IDisposable
     public async Task AStringHoleEscapesControlCharacters()
     {
         var url = "/go?q=\u0001\b\f\u001f\u007f\0";
-        HyperConfig.CompiledTemplates = false;
-        var expected = await Render(new UrlHolePage(url));
-        HyperConfig.CompiledTemplates = true;
+        var expected = await Render(new UrlHolePage(url), Hosts.NoTemplates);
         await Render(new UrlHolePage("/plain"));
         Assert.Equal(expected, await Render(new UrlHolePage(url)));
         Assert.Contains("\\u0001\\u0008\\u000c\\u001f", expected);
@@ -52,9 +43,9 @@ public sealed class TemplateHoleTests : IDisposable
             Assert.Contains(((char)c).ToString(), Markers.ProbeElements);
     }
 
-    private static async Task<string> Render(Page page)
+    private static async Task<string> Render(Page page, IServiceProvider? services = null)
     {
-        var http = new DefaultHttpContext();
+        var http = Hosts.Context(services ?? Hosts.Templates);
         http.Request.Method = "GET";
         http.Request.Path = "/test";
         var body = new MemoryStream();

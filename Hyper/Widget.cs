@@ -54,13 +54,13 @@ public abstract record Component : Widget
     internal Widget BuildFor(BuildContext context) => Build(context);
 
     protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
-        this is ITemplated templated && HyperConfig.CompiledTemplates
+        this is ITemplated templated && ctx.Build.Options.CompiledTemplates
             ? TemplateEngine.Expands(this, templated, ctx)
             : Built(ctx).ExpandsCached(ctx);
 
     protected internal sealed override void RenderCore(RenderContext ctx)
     {
-        if (this is ITemplated templated && HyperConfig.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
+        if (this is ITemplated templated && ctx.Build.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
             return;
         RenderWithoutTemplate(ctx);
     }
@@ -80,7 +80,8 @@ public abstract record Page : Component, IResult
     /// Whether a full page load sends the page before its <see cref="Nodes.Deferred"/> sections have loaded, and then
     /// each section as it finishes. When false, the response waits for every section and sends the finished page.
     /// </summary>
-    public virtual bool StreamSections => HyperConfig.StreamSections;
+    /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
+    public virtual bool? StreamSections => null;
 
     /// <summary>The parts of the page that <see cref="Patch.Live"/> keeps up to date, or null when the page isn't live.</summary>
     public virtual LiveParts? Live => null;
@@ -92,6 +93,9 @@ public abstract record Page : Component, IResult
 public sealed class BuildContext(HttpContext http)
 {
     public HttpContext Http { get; } = http;
+
+    /// <summary>The settings of the host that serves this request.</summary>
+    public HyperOptions Options { get; } = HyperOptions.For(http);
 
     /// <summary>
     /// The path of the page in the browser. For a Datastar action such as a POST to
