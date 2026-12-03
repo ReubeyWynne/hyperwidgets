@@ -12,13 +12,16 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     public override string Title => "Skirmish";
 
     /// <summary>The keyed parts that the live stream compares and patches.</summary>
-    public static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard"];
+    /// <summary>The parts that the live stream keeps up to date: the panels, and the towns as a keyed list.</summary>
+    public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
+
+    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard"];
 
     /// <summary>
     /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed
     /// list, so a battle sends the two towns that fought and a new player's town is inserted in its place.
     /// </summary>
-    public static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => t.Key);
+    private static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => t.Key);
 
     private string Token => Player.Token;
     private TownView Own => S.Town(Player.TownId)!;

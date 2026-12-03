@@ -16,6 +16,13 @@ public sealed partial class DeferredTests
         protected override Widget Build(BuildContext context) => Body();
     }
 
+    private sealed record LivePage(Func<Widget> Body) : Page
+    {
+        public override string Title => "Live";
+        public override LiveParts Live => new(["count", "fixed"]);
+        protected override Widget Build(BuildContext context) => Body();
+    }
+
     private static Widget Slow(string key, int delay, string text, Action? loaded = null) =>
         Deferred(key, async ct =>
         {
@@ -206,8 +213,8 @@ public sealed partial class DeferredTests
         var live = Patch.Live(feed, () =>
         {
             renders++;
-            return new TestPage(() => Column(children: [Text($"Count {count}", key: "count"), Text("Fixed", key: "fixed")]));
-        }, ["count", "fixed"], afterSend: _ =>
+            return new LivePage(() => Column(children: [Text($"Count {count}", key: "count"), Text("Fixed", key: "fixed")]));
+        }).OnSent(_ =>
         {
             if (renders == 1) { count++; feed.Publish(); }
             else if (renders == 2) cts.Cancel();

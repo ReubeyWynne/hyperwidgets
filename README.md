@@ -179,19 +179,24 @@ These rules decide how a section reaches the browser:
 5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The result is byte-for-byte the same as a streamed page after its scripts have run, and the tests check this.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
-`Patch.Live` keeps a page live over one SSE stream. The app publishes to a `ChangeFeed` after it changes its state. After each change, the stream renders the page again with the latest state and sends only the keyed elements whose HTML changed since its last send. A burst of changes costs one render, because a busy stream merges the changes that it missed into one item. `PatchStream.Changed` does the same inside a handler that needs more control.
-
-A change can name the rows that it touched. `ChangeFeed.Publish(keys)` records the keys, and `ChangeFeed.Watch` yields them as an `IAsyncEnumerable<Changes>`. `PatchStream.Update` takes those changes, the page's keyed elements and its keyed lists, and renders the page once for all of them. Of the rows that stayed in a list, it sends only the rows that the changes name, so a battle in Skirmish sends the two towns that fought:
+`Patch.Live` keeps a page live over one SSE stream. The app publishes to a `ChangeFeed` after it changes its state, with the keys of the rows that the change touched. The page names its live parts by overriding `Page.Live`: keyed elements, which the stream sends when their HTML changes, and keyed lists. After each change, the stream renders the page once with the latest state. Of the rows that stayed in a list, it sends only the rows that the change names, so a battle in Skirmish sends the two towns that fought. A burst of changes costs one render, because a busy stream merges the changes that it missed.
 
 ```csharp
-await foreach (var changes in world.Changes.Watch(ct))
+// In GamePage
+public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
+
+// In Program.cs
+play.MapGet("/live", (string token, World w, Forecasts f) =>
 {
-    var page = new GamePage(world.Snapshot, player);
-    await stream.Update(page, changes, GamePage.LiveKeys, new LiveList("map-towns", GamePage.TownKeys(world.Snapshot)));
-}
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    return Patch.Live(w.Changes, () => new GamePage(w.Snapshot, player, f))
+        .AtMostEvery(TimeSpan.FromMilliseconds(100))
+        .While(() => w.Connect(player))
+        .OnSent(stream => stream.Signals(Meter.Of(stream.Stats)));
+});
 ```
 
-A plain `Publish()` names no rows, so every row renders and the stream compares its HTML, as `PatchStream.List` does.
+`AtMostEvery` caps the renders for each browser, `While` holds a resource for as long as the stream is open, and `OnSent` runs after each render that sent something. A plain `Publish()` names no rows, so every row renders and the stream compares its HTML. `PatchStream.Update` does the same work inside a handler that needs more control.
 
 The `Svg` widget draws typed shapes, so every attribute is escaped. `SvgNode.Freeze` encodes shapes that never change, such as terrain, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
 

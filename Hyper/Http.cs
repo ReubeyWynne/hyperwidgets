@@ -396,25 +396,13 @@ public sealed class Patch : IResult
 
     /// <summary>
     /// Keeps a page live. The response stays open. After each change that <paramref name="feed"/> publishes, it renders
-    /// the page that <paramref name="page"/> returns and sends the keyed elements whose HTML changed since the last send.
-    /// A burst of changes costs one render, because each render uses the latest state. The stream ends when the browser
-    /// disconnects or <paramref name="page"/> returns null.
+    /// the page that <paramref name="page"/> returns, once, and sends the parts that <see cref="Page.Live"/> names whose
+    /// HTML changed. A burst of changes costs one render, because each render uses the latest state. The stream ends
+    /// when the browser disconnects or <paramref name="page"/> returns null.
     /// </summary>
-    /// <param name="minInterval">The shortest time between two renders. It caps the rate of patches for each browser.</param>
-    public static IResult Live(ChangeFeed feed, Func<Page?> page, string[] keys, TimeSpan? minInterval = null,
-        Func<PatchStream, Task>? afterSend = null) =>
-        Stream(async (stream, ct) =>
-        {
-            await foreach (var changes in feed.Watch(ct))
-            {
-                if (page() is not { } current) return;
-                await stream.Update(current, changes, keys);
-                if (afterSend is not null) await afterSend(stream);
-                if (minInterval is { } wait) await Task.Delay(wait, ct);
-            }
-        });
+    public static LiveResult Live(ChangeFeed feed, Func<Page?> page) => new(feed, page);
 
-    private sealed class StreamResult(Func<PatchStream, CancellationToken, Task> run) : IResult
+    internal sealed class StreamResult(Func<PatchStream, CancellationToken, Task> run) : IResult
     {
         public async Task ExecuteAsync(HttpContext http)
         {
@@ -632,6 +620,45 @@ public sealed class PatchStreamStats
 
 /// <summary>A keyed list on a live page: the list's key, and its items' keys in the order that the page renders them.</summary>
 public sealed record LiveList(string Key, IEnumerable<string> Items);
+
+/// <summary>
+/// The parts of a page that a live stream keeps up to date: keyed elements, which it sends when their HTML changes,
+/// and keyed lists, whose rows it inserts, removes and sends when a change names them.
+/// </summary>
+public sealed record LiveParts(IReadOnlyList<string> Keys, params LiveList[] Lists);
+
+/// <summary>
+/// A live page over one SSE stream, from <see cref="Patch.Live"/>. Each method returns a changed copy, so a handler
+/// can describe the stream in one expression.
+/// </summary>
+public sealed record LiveResult(ChangeFeed Feed, Func<Page?> Page) : IResult
+{
+    private TimeSpan interval;
+    private Func<IDisposable>? open;
+    private Func<PatchStream, Task>? sent;
+
+    /// <summary>Renders at most once in each interval. Changes in between merge into the next render.</summary>
+    public LiveResult AtMostEvery(TimeSpan interval) => this with { interval = interval };
+
+    /// <summary>Holds what <paramref name="open"/> returns for as long as the stream is open, such as a presence count.</summary>
+    public LiveResult While(Func<IDisposable> open) => this with { open = open };
+
+    /// <summary>Runs after each render that sent something, for example to update a meter in the browser.</summary>
+    public LiveResult OnSent(Func<PatchStream, Task> sent) => this with { sent = sent };
+
+    public Task ExecuteAsync(HttpContext http) => new Patch.StreamResult(async (stream, ct) =>
+    {
+        using var held = open?.Invoke();
+        await foreach (var changes in Feed.Watch(ct))
+        {
+            if (Page() is not { } page) return;
+            var parts = page.Live
+                ?? throw new InvalidOperationException($"{page.GetType().Name} has no live parts. Override Page.Live to name them.");
+            if (await stream.Update(page, changes, parts.Keys, parts.Lists) > 0 && sent is not null) await sent(stream);
+            if (interval > TimeSpan.Zero) await Task.Delay(interval, ct);
+        }
+    }).ExecuteAsync(http);
+}
 
 /// <summary>
 /// What changed since a watcher last looked: the keys of the elements whose data changed, or everything.

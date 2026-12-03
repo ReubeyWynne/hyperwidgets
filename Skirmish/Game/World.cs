@@ -147,7 +147,24 @@ public sealed class World
         lock (gate) return players.GetValueOrDefault(token);
     }
 
-    public void Connected(Player player, int delta)
+    /// <summary>Counts an open live stream for the player until the result is disposed, so the map shows who is online.</summary>
+    public IDisposable Connect(Player player)
+    {
+        Connected(player, +1);
+        return new Connection(this, player);
+    }
+
+    private sealed class Connection(World world, Player player) : IDisposable
+    {
+        private int disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) == 0) world.Connected(player, -1);
+        }
+    }
+
+    private void Connected(Player player, int delta)
     {
         lock (gate)
         {

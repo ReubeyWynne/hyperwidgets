@@ -31,6 +31,13 @@ public sealed class Meter : ClientSignals
     public int Patches { get; set; }
     public double Kb { get; set; }
     public double Ms { get; set; }
+
+    public static Meter Of(PatchStreamStats stats) => new()
+    {
+        Patches = stats.Patches,
+        Kb = stats.Bytes / 1024.0,
+        Ms = stats.LastRender.TotalMilliseconds,
+    };
 }
 
 /// <summary>JSON metadata for the signals groups, so that Hyper can write them without reflection under Native AOT.</summary>
