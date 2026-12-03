@@ -6,7 +6,8 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
     public MainAxisAlignment MainAxisAlignment { get; init; }
     public CrossAxisAlignment CrossAxisAlignment { get; init; } = CrossAxisAlignment.Center;
     public MainAxisSize MainAxisSize { get; init; } = MainAxisSize.Max;
-    public double Spacing { get; init; }
+    public Space Spacing { get; init; }
+    public SemanticTag Tag { get; init; }
 
     private bool Vertical => Direction == Axis.Vertical;
 
@@ -32,14 +33,14 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
             throw ctx.Error($"{Name} stretches its children across an unbounded {(Vertical ? "width" : "height")}.");
 
         var fill = layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill)
-            .Style("flex-direction", Vertical ? "column" : "row")
-            .Style("align-items", Css.Align(CrossAxisAlignment));
-        if (MainAxisAlignment != MainAxisAlignment.Start) el.Style("justify-content", Css.Justify(MainAxisAlignment));
-        if (Spacing > 0) el.Style("gap", Css.Px(Spacing));
+        var el = ctx.Element(Tag.Tag, Key, fill);
+        if (!Vertical) el.Class("hw-row");
+        if (Css.AlignClass(CrossAxisAlignment) is { } align) el.Class(align);
+        if (Css.JustifyClass(MainAxisAlignment) is { } justify) el.Class(justify);
+        if (!Spacing.IsZero) el.Style("gap", Spacing.Css);
         el.Open();
 
-        // Children get an unbounded main axis, as in Flutter. Only Expanded gives a child a definite size.
+        // Children get an unbounded main axis, as in Flutter. Only Expanded or Flexible gives a child a bounded size.
         var childLayout = new LayoutContext
         {
             Parent = Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
@@ -81,6 +82,37 @@ public sealed record Expanded(Widget Child, int Flex = 1) : Widget
         var inner = axis == Axis.Vertical
             ? layout with { BoundedHeight = true, TightHeight = true }
             : layout with { BoundedWidth = true, TightWidth = true };
-        Child.Render(ForwardKey(ctx) with { Layout = inner with { FlexAxis = null, FlexFactor = Flex } });
+        Child.Render(ForwardKey(ctx) with { Layout = inner with { FlexAxis = null, FlexFactor = Flex, FlexFit = FlexFit.Tight } });
+    }
+}
+
+/// <summary>
+/// Gives its child a bounded share of a Row or Column. With <see cref="FlexFit.Loose"/>, the child keeps its
+/// natural size when there is room and shrinks when space is tight. With <see cref="FlexFit.Tight"/>, it behaves
+/// like <see cref="Expanded"/>.
+/// </summary>
+public sealed record Flexible(Widget Child, int Flex = 1, FlexFit Fit = FlexFit.Loose) : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var layout = ctx.Layout;
+        if (layout.FlexAxis is not { } axis)
+            throw ctx.Error("Flexible must be a direct child of a Row or Column.");
+
+        if (!layout.FlexMainBounded)
+        {
+            var (parent, dimension) = axis == Axis.Vertical ? ("Column", "height") : ("Row", "width");
+            throw ctx.Error(
+                $"Flexible is inside a {parent} that has an unbounded {dimension}, so there is no remaining space to share. " +
+                $"This happens when the {parent} is inside a Scroll or inside another {parent} without Expanded.");
+        }
+
+        var tight = Fit == FlexFit.Tight;
+        var inner = axis == Axis.Vertical
+            ? layout with { BoundedHeight = true, TightHeight = tight }
+            : layout with { BoundedWidth = true, TightWidth = tight };
+        Child.Render(ForwardKey(ctx) with { Layout = inner with { FlexAxis = null, FlexFactor = Flex, FlexFit = Fit } });
     }
 }

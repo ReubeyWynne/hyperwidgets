@@ -9,13 +9,13 @@ public static class Ui
     public static Widget Card(Widget child, string? key = null) =>
         Container(
             key: key,
-            padding: EdgeInsets.All(16),
+            padding: EdgeInsets.All(Space.Md),
             color: Colors.SurfaceContainer,
-            radius: 12,
+            radius: Radius.Lg,
             border: new BorderSide(Colors.OutlineVariant),
             child: child);
 
-    public static Widget SectionTitle(string text) => Text(text, style: TextStyle.Headline);
+    public static Widget SectionTitle(string text) => Heading(HeadingLevel.H1, text, style: TextStyle.Headline);
 
     /// <summary>A role that Material 3 lacks. The app gives it a value in each mode, in the themes below.</summary>
     public static readonly ColorRole Success = new("success");

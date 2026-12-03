@@ -34,8 +34,11 @@ public sealed record LayoutContext
     /// <summary>Whether that Row or Column has a bounded main axis, which Expanded requires.</summary>
     public bool FlexMainBounded { get; init; }
 
-    /// <summary>The flex factor that an Expanded parent set, or 0.</summary>
+    /// <summary>The flex factor that an Expanded or Flexible parent set, or 0.</summary>
     public int FlexFactor { get; init; }
+
+    /// <summary>Whether the flex child must fill its share tightly (Expanded) or may shrink to fit (Flexible).</summary>
+    public FlexFit FlexFit { get; init; } = FlexFit.Tight;
 
     /// <summary>Whether the parent is a Stack, which Positioned requires.</summary>
     public bool InStack { get; init; }
@@ -61,20 +64,20 @@ public sealed record LayoutContext
     };
 }
 
-public readonly record struct EdgeInsets(double Left, double Top, double Right, double Bottom)
+public readonly record struct EdgeInsets(Space Left, Space Top, Space Right, Space Bottom)
 {
-    public static EdgeInsets All(double value) => new(value, value, value, value);
+    public static EdgeInsets All(Space value) => new(value, value, value, value);
 
-    public static EdgeInsets Symmetric(double horizontal = 0, double vertical = 0) =>
+    public static EdgeInsets Symmetric(Space horizontal = default, Space vertical = default) =>
         new(horizontal, vertical, horizontal, vertical);
 
-    public static EdgeInsets Only(double left = 0, double top = 0, double right = 0, double bottom = 0) =>
+    public static EdgeInsets Only(Space left = default, Space top = default, Space right = default, Space bottom = default) =>
         new(left, top, right, bottom);
 
     internal string Css =>
-        Top == Right && Right == Bottom && Bottom == Left ? Hyper.Css.Px(Top)
-        : Top == Bottom && Left == Right ? $"{Hyper.Css.Px(Top)} {Hyper.Css.Px(Right)}"
-        : $"{Hyper.Css.Px(Top)} {Hyper.Css.Px(Right)} {Hyper.Css.Px(Bottom)} {Hyper.Css.Px(Left)}";
+        Top == Right && Right == Bottom && Bottom == Left ? Top.Css
+        : Top == Bottom && Left == Right ? $"{Top.Css} {Right.Css}"
+        : $"{Top.Css} {Right.Css} {Bottom.Css} {Left.Css}";
 }
 
 /// <summary>A position inside a box, where -1 is the start, 0 is the centre and 1 is the end.</summary>
@@ -92,6 +95,20 @@ public readonly record struct Alignment(double X, double Y)
 
     /// <summary>The value for CSS <c>place-items</c>, which takes the vertical position first.</summary>
     internal string PlaceItems => $"{Part(Y)} {Part(X)}";
+
+    /// <summary>The layout class for this alignment in <c>@layer hw.layout</c>.</summary>
+    internal string PlaceItemsClass => (Y < 0 ? -1 : Y > 0 ? 1 : 0, X < 0 ? -1 : X > 0 ? 1 : 0) switch
+    {
+        (-1, -1) => "hw-pi-tl",
+        (-1, 0) => "hw-pi-tc",
+        (-1, 1) => "hw-pi-tr",
+        (0, -1) => "hw-pi-cl",
+        (0, 0) => "hw-pi-c",
+        (0, 1) => "hw-pi-cr",
+        (1, -1) => "hw-pi-bl",
+        (1, 0) => "hw-pi-bc",
+        _ => "hw-pi-br",
+    };
 
     private static string Part(double v) => v < 0 ? "start" : v > 0 ? "end" : "center";
 }
@@ -115,7 +132,7 @@ public sealed record TextStyle(
     public static TextStyle Muted { get; } = new(Color: Colors.OnSurfaceVariant);
 }
 
-/// <summary>CSS helpers and the reset stylesheet that every widget element depends on.</summary>
+/// <summary>CSS helpers and the layered stylesheets that built-in widgets depend on.</summary>
 public static class Css
 {
     private static readonly string[] PxCache = Enumerable.Range(0, 1025).Select(i => i + "px").ToArray();
@@ -124,54 +141,104 @@ public static class Css
     public static string Translate(double x, double y) => $"translate({Px(x)}, {Px(y)})";
 
     /// <summary><c>scale(factor)</c>. In a translated lambda, it builds the same text in the browser.</summary>
-    public static string Scale(double factor) => $"scale({factor.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+    public static string Scale(double factor) => $"scale({factor.ToString(CultureInfo.InvariantCulture)})";
 
     public static string Px(double value) =>
         value >= 0 && value <= 1024 && value == Math.Floor(value)
             ? PxCache[(int)value]
             : value.ToString(CultureInfo.InvariantCulture) + "px";
 
-    internal static string Justify(MainAxisAlignment a) => a switch
+    internal static string? JustifyClass(MainAxisAlignment a) => a switch
     {
-        MainAxisAlignment.End => "flex-end",
-        MainAxisAlignment.Center => "center",
-        MainAxisAlignment.SpaceBetween => "space-between",
-        MainAxisAlignment.SpaceAround => "space-around",
-        MainAxisAlignment.SpaceEvenly => "space-evenly",
-        _ => "flex-start",
+        MainAxisAlignment.End => "hw-jc-e",
+        MainAxisAlignment.Center => "hw-jc-c",
+        MainAxisAlignment.SpaceBetween => "hw-jc-sb",
+        MainAxisAlignment.SpaceAround => "hw-jc-sa",
+        MainAxisAlignment.SpaceEvenly => "hw-jc-se",
+        _ => null,
     };
 
-    internal static string Align(CrossAxisAlignment a) => a switch
+    // .w already sets align-items: flex-start, so Start needs no extra class.
+    internal static string? AlignClass(CrossAxisAlignment a) => a switch
     {
-        CrossAxisAlignment.End => "flex-end",
-        CrossAxisAlignment.Center => "center",
-        CrossAxisAlignment.Stretch => "stretch",
-        _ => "flex-start",
+        CrossAxisAlignment.End => "hw-ai-e",
+        CrossAxisAlignment.Center => "hw-ai-c",
+        CrossAxisAlignment.Stretch => "hw-ai-st",
+        _ => null,
     };
 
-    /// <summary>The stylesheet that every page carries: the theme's tokens, the reset and the classes of the built-in widgets.</summary>
+    /// <summary>The stylesheet that every page carries: layers, tokens, layout classes, component rules and app CSS.</summary>
     public static string Stylesheet => HyperConfig.Stylesheet;
+
+    internal const string LayerOrder = "@layer hw.reset, hw.tokens, hw.layout, hw.components, hw.app;\n";
 
     /// <summary>
     /// Every widget element gets the class <c>w</c>. The rule makes every element a flex column that does
     /// not shrink, does not stretch unless told to, and can become smaller than its content.
-    /// The renderer then only ever adds a small, predictable set of properties.
     /// </summary>
-    internal const string Base = """
+    internal const string Reset = """
+        *,*::before,*::after{box-sizing:border-box}
         html,body{margin:0;height:100%}
         body{font-family:var(--hw-font-family);font-size:var(--hw-body-size);font-weight:var(--hw-body-weight);
              line-height:1.45;color:var(--hw-on-surface);background:var(--hw-surface)}
         .w{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;min-width:0;min-height:0;
            position:relative;margin:0;padding:0;border:0 solid;font:inherit;color:inherit;
            text-decoration:none;background:none;text-align:inherit}
-        .w.t{display:block}
         #app{height:100%}
 
         """;
 
     /// <summary>
+    /// Short utility classes for structural layout and CSS-variable bridges. Living in <c>@layer hw.layout</c> lets
+    /// component classes and app stylesheets override visual properties cleanly without <c>!important</c>.
+    /// </summary>
+    internal const string Layout = """
+        .hw-t{display:block}
+        .hw-in{display:inline}
+        .hw-row{flex-direction:row}
+        .hw-wrap{flex-wrap:wrap}
+        .hw-f1{flex:1 1 0}
+        .hw-fa{flex:0 1 auto}
+        .hw-as-s{align-self:stretch}
+        .hw-js-s{justify-self:stretch}
+        .hw-ai-e{align-items:flex-end}
+        .hw-ai-c{align-items:center}
+        .hw-ai-st{align-items:stretch}
+        .hw-jc-e{justify-content:flex-end}
+        .hw-jc-c{justify-content:center}
+        .hw-jc-sb{justify-content:space-between}
+        .hw-jc-sa{justify-content:space-around}
+        .hw-jc-se{justify-content:space-evenly}
+        .hw-grid{display:grid}
+        .hw-g11{grid-area:1/1}
+        .hw-pi-tl{place-items:start start}
+        .hw-pi-tc{place-items:start center}
+        .hw-pi-tr{place-items:start end}
+        .hw-pi-cl{place-items:center start}
+        .hw-pi-c{place-items:center}
+        .hw-pi-cr{place-items:center end}
+        .hw-pi-bl{place-items:end start}
+        .hw-pi-bc{place-items:end center}
+        .hw-pi-br{place-items:end end}
+        .hw-sy{overflow-y:auto}
+        .hw-sx{overflow-x:auto}
+        .hw-abs{position:absolute}
+        .hw-bg{background:var(--hw-bg)}
+        .hw-fg{color:var(--hw-fg)}
+        .hw-bd{border:var(--hw-bd)}
+        .hw-rad{border-radius:var(--hw-rad)}
+        .hw-cq{container-type:inline-size}
+        .hw-split{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+        .hw-split-fill{grid-template-rows:minmax(240px,1fr) auto;overflow-y:auto}
+        @container (min-width:480px){.hw-split-sm{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-sm.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
+        @container (min-width:720px){.hw-split-md{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-md.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
+        @container (min-width:1024px){.hw-split-lg{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-lg.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
+
+        """;
+
+    /// <summary>
     /// The default look of the built-in widgets. Every colour is a theme token. Hover, focus and disabled states
-    /// live here, because inline styles can't target them.
+    /// live here in <c>@layer hw.components</c>, above <c>hw.layout</c>.
     /// </summary>
     internal const string Components = """
         .btn{flex-direction:row;align-items:center;padding:6px 14px;border-radius:var(--hw-radius-md);
@@ -189,7 +256,12 @@ public static class Css
         .field::placeholder{color:var(--hw-on-surface-variant)}
         .field:focus-visible{outline:2px solid var(--hw-primary);outline-offset:-1px}
         .check{flex-direction:row;align-items:center;gap:6px;cursor:pointer;accent-color:var(--hw-primary)}
+        button.w{cursor:pointer}
+        button.w:focus-visible{outline:2px solid var(--hw-primary);outline-offset:2px}
+        button.w:disabled{opacity:.45;cursor:default;pointer-events:none}
         a.w{cursor:pointer}
+        .hw-prose a{color:var(--hw-primary);text-decoration:underline;cursor:pointer}
+        .hw-prose code{font-family:ui-monospace,monospace;font-size:.9em}
         .w.hw-mode{display:none}
         :root:not([data-theme]) .w.hw-mode-system,html[data-theme=light] .w.hw-mode-light,
         html[data-theme=dark] .w.hw-mode-dark{display:block}

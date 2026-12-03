@@ -18,17 +18,18 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
-| `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types, `TextStyle` and the CSS of the built-in widgets |
-| `Hyper/Theme.cs` | `Color`, `Colors`, `ColorScheme`, `ThemeData` and the stylesheet that the theme becomes |
-| `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS |
+| `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
+| `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types, `TextStyle` and the layered CSS rules |
+| `Hyper/Theme.cs` | `Color`, `Colors`, `ColorScheme`, `ThemeData` and the layered stylesheet builder |
+| `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
-| `Hyper/Nodes/*.cs` | The built-in widgets, as records |
+| `Hyper/Nodes/*.cs` | Built-in layout, responsive, semantic and interactive widgets, as records |
 | `Hyper/Widgets.cs` | Factory methods for `using static Hyper.Widgets` |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/Modifiers.cs` | Chainable methods that add Datastar attributes and classes to a widget's element |
 | `Hyper/ClientCode.cs` | Signals groups, plugin declarations and the runtime half of translated lambdas |
 | `Hyper/Dom.cs` | Typed browser objects and events for translated lambdas |
-| `Hyper/Http.cs` | Layout metadata, page rendering, `Patch`, live streams and the SSE writer |
+| `Hyper/Http.cs` | Layout metadata, versioned asset endpoints (`MapHyperAssets`), page rendering, `Patch`, live streams and the SSE writer |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
@@ -36,18 +37,32 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 
 ## Design rules
 
-1. Every widget element gets the class `w`, which makes the element a flex column that does not shrink or stretch by default. The renderer only adds `flex`, `align-self` or `justify-self` to make an element fill an axis.
+1. Every widget element gets the class `w`, which makes the element a flex column that does not shrink or stretch by default. Structural layout properties (`flex`, `flex-direction`, `align-items`, `justify-content`, `align-self`, `display: grid`, `place-items`, `overflow`) live as short utility classes in `@layer hw.layout`.
 2. Each parent passes a `LayoutContext` to its children. The context says whether each axis is bounded and whether the child must fill it, which is a simplified version of Flutter's box constraints.
-3. Wrapper widgets such as `Expanded`, `Positioned`, `Show` and `On` render no element. They add styles or attributes to the element that their child renders, so they do not break the chain of flex containers.
-4. The renderer throws a `LayoutException` for trees that Flutter also rejects, such as an `Expanded` inside a scrolling `Column` or a `TextField` in a `Row` without `Expanded`.
+3. Wrapper widgets such as `Expanded`, `Flexible`, `Positioned`, `Show` and `On` render no element. They add classes, styles or attributes to the element that their child renders, so they do not break the chain of flex containers.
+4. The renderer throws a `LayoutException` for trees that Flutter also rejects, such as an `Expanded` inside a scrolling `Column` or `Wrap`, or a `TextField` in a `Row` without `Expanded` or `Flexible`.
 5. A patch re-renders the whole page inside its layouts and sends only the keyed elements. A partial therefore always gets the same CSS that it had in the full page.
 6. Layouts come from route-group metadata. Nested groups nest their layouts.
+
+## CSS layers, responsive layout and assets
+
+Hyper declares five CSS layers in order:
+
+```css
+@layer hw.reset, hw.tokens, hw.layout, hw.components, hw.app;
+```
+
+- **Overridable visual properties.** `Container` writes dynamic visual properties (`color`, `border`, `radius`) as custom properties (`--hw-bg`, `--hw-fg`, `--hw-bd`, `--hw-rad`) paired with classes in `@layer hw.layout`. Component styles (`HyperConfig.AddComponentCss` in `@layer hw.components`) and app styles (`HyperConfig.AddCss` in `@layer hw.app`) override them cleanly without `!important`.
+- **Typed units.** `Length`, `Space` and `Radius` accept both pixel numbers (`16`, `Length.Infinity`) and theme tokens (`Space.Md`, `Radius.Lg`, `Radius.Full`).
+- **Browser-resolved responsive layout.** `ConstrainedBox`, `Wrap`, `AutoGrid`, `Flexible` and container-query `Split` adapt to available space in CSS alone. The server renders one viewport-agnostic tree, so compiled templates never split by screen width.
+- **Unstyled semantic primitives.** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawCheckbox` and inline `RichText` provide accessible HTML structure and prose wrapping without imposing visual chrome.
+- **Cacheable assets.** Call `app.MapHyperAssets()` to serve `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with `ETag` and `Cache-Control: public, max-age=31536000, immutable`. Apps that skip `MapHyperAssets()` fall back to inline `<style>` and `<script>` tags automatically.
 
 ## Theming
 
 Widgets refer to named design tokens instead of fixed colours, and the browser picks the light or dark value of each token. The server never works out which mode is active, so a page or a patch has the same HTML in both modes, and compiled templates keep every colour in their static parts.
 
-The page shell writes each token once as a CSS custom property that holds both values through `light-dark()`:
+The stylesheet writes each token once as a CSS custom property that holds both values through `light-dark()`:
 
 ```css
 :root { color-scheme: light dark; --hw-primary: light-dark(#4f46e5, #a5b4fc); /* one line per token */ }
@@ -56,17 +71,17 @@ The page shell writes each token once as a CSS custom property that holds both v
 Widgets take a typed `Color` instead of a string. A role such as `Colors.Surface` renders as `var(--hw-surface)`. A fixed colour must go through `Color.Hex("#4f46e5")`, which checks the value and is easy to find in a search. `Color.Mix` mixes two colours in the browser with `color-mix()`, so it works on roles too.
 
 ```csharp
-Container(color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), radius: 12, child: ...)
+Container(color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), radius: Radius.Lg, child: ...)
 Text("Saved", style: TextStyle.Muted)
 Button("Clear", onPressed: Post("/todos/clear"), variant: ButtonVariant.Tonal)
 ```
 
 These rules decide what the tokens look like:
 
-1. `HyperConfig.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, a radius scale and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
+1. `HyperConfig.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, radius and spacing scales and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
 2. A `Container` whose colour is a role with a matching text role, such as `Primary` and `OnPrimary`, also sets the text colour.
 3. `TextStyle.Headline`, `Title` and `Body` refer to the theme's text roles, so `TextStyle.Title` renders as `font-size: var(--hw-title-size)`. Use `with` to change one property.
-4. Buttons, text fields and checkboxes get their look from stylesheet classes that use the tokens. Hover, focus and disabled states live in those classes, because inline styles can't target them. A button without `onPressed` is disabled.
+4. Buttons, text fields and checkboxes get their look from stylesheet classes in `@layer hw.components` that use the tokens. Hover, focus and disabled states live in those classes, because inline styles can't target them. A button without `onPressed` is disabled.
 5. An app adds roles that Material 3 lacks by declaring a `ColorRole`, such as `new ColorRole("success")`, and giving it values with `ThemeData.WithRole`. A `ColorRole` converts to a `Color`.
 
 The `Theme` widget changes the tokens for one subtree, and CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promoTheme, child)` applies a scoped theme, which the app registers with `HyperConfig.AddTheme` at start-up, so that every page's stylesheet has its class. Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.

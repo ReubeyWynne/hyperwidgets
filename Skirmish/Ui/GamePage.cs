@@ -26,16 +26,17 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     protected override Widget Build(BuildContext context) =>
         Container(color: Colors.Surface, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             TopBar(),
-            Expanded(Row(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Expanded(MapView.Viewport(S, Own, Player, Token)),
-                Container(width: 410, border: new BorderSide(Colors.OutlineVariant), color: Colors.Surface, child:
+            Expanded(Split(
+                Breakpoint.Md,
+                primary: MapView.Viewport(S, Own, Player, Token),
+                secondary: Container(border: new BorderSide(Colors.OutlineVariant), color: Colors.Surface, child:
                     Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         SidePanel(),
                         MarchesPanel(),
                         ReportsPanel(),
                         Leaderboard(),
                     ])))),
-            ])),
+                secondaryWidth: 410)),
         ]))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
@@ -252,14 +253,15 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         var mine = S.Reports.Where(r => r.AttackerId == own.Id || r.DefenderId == own.Id).Take(5).ToList();
         var feed = S.Reports.Take(6).ToList();
         Widget Item(ReportView r) =>
-            Padding(EdgeInsets.Symmetric(horizontal: 4, vertical: 3),
-                Row(spacing: 6, children: [
-                    Text(r.AttackerWon ? "⚔" : "⛨", style: new TextStyle(Color: r.AttackerWon ? Look.Win : Look.Danger)),
-                    Expanded(Text($"{r.AttackerName} → {r.DefenderName}")),
-                    Class("tabular", Muted($"−{Short(r.AttackerStart.Sum() - r.AttackerLeft.Sum())} / −{Short(r.DefenderStart.Sum() - r.DefenderLeft.Sum())}")),
-                ]))
-            .Class("row-button")
-            .On(Events.Click, () => Post($"/play/{Token}/report/{r.Id}"));
+            RawButton(
+                Padding(EdgeInsets.Symmetric(horizontal: 4, vertical: 3),
+                    Row(spacing: 6, children: [
+                        Text(r.AttackerWon ? "⚔" : "⛨", style: new TextStyle(Color: r.AttackerWon ? Look.Win : Look.Danger)),
+                        Expanded(Text($"{r.AttackerName} → {r.DefenderName}")),
+                        Class("tabular", Muted($"−{Short(r.AttackerStart.Sum() - r.AttackerLeft.Sum())} / −{Short(r.DefenderStart.Sum() - r.DefenderLeft.Sum())}")),
+                    ])),
+                onPressed: () => Post($"/play/{Token}/report/{r.Id}"))
+            .Class("row-button");
         return Panel("Battle reports", key: "reports", child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             Muted("Yours"),
             mine.Count == 0 ? Muted("You haven't fought yet.") : null,
@@ -274,15 +276,16 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     {
         var top = S.Towns.OrderByDescending(t => t.Kills).Take(8).ToList();
         return Panel("Most kills", key: "leaderboard", child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
-            .. top.Select((t, i) => Row(spacing: 8, children: [
-                SizedBox(width: 18, child: Muted($"{i + 1}")),
-                Chip(t.Alliance),
-                Expanded(Text(t.Name + (t.Id == Own.Id ? " (you)" : t.IsBot ? "" : t.Online ? " ●" : ""),
-                    style: t.Id == Own.Id ? new TextStyle(Weight: FontWeight.Bold, Color: Look.Gold) : null)),
-                Class("tabular", Text(Short(t.Kills))),
-            ])
-            .Class("row-button")
-            .On(Events.Click, () => Post($"/play/{Token}/select/{t.Id}"))),
+            .. top.Select((t, i) => RawButton(
+                Row(spacing: 8, children: [
+                    SizedBox(width: 18, child: Muted($"{i + 1}")),
+                    Chip(t.Alliance),
+                    Expanded(Text(t.Name + (t.Id == Own.Id ? " (you)" : t.IsBot ? "" : t.Online ? " ●" : ""),
+                        style: t.Id == Own.Id ? new TextStyle(Weight: FontWeight.Bold, Color: Look.Gold) : null)),
+                    Class("tabular", Text(Short(t.Kills))),
+                ]),
+                onPressed: () => Post($"/play/{Token}/select/{t.Id}"))
+            .Class("row-button")),
         ]));
     }
 }

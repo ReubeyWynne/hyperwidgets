@@ -1,0 +1,180 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Hyper;
+
+/// <summary>
+/// A CSS length value: a pixel measurement, <see cref="Infinity"/> to fill a bounded axis, or a CSS token.
+/// Plain numbers convert implicitly, so <c>width: 360</c> and <c>width: Length.Infinity</c> both work.
+/// </summary>
+public readonly record struct Length
+{
+    private readonly double px;
+    private readonly string? css;
+
+    private Length(double px) => this.px = px;
+    private Length(string css) => this.css = css;
+
+    public static Length Zero => default;
+    public static Length Infinity { get; } = new(double.PositiveInfinity);
+
+    public static Length Px(double value) => new(value);
+
+    internal static Length Var(string css) => new(css);
+
+    public bool IsZero => css is null && px == 0;
+    public bool IsInfinity => css is null && double.IsInfinity(px);
+
+    public string Css => css ?? Hyper.Css.Px(px);
+
+    public static implicit operator Length(double px) => new(px);
+    public static implicit operator Length(int px) => new(px);
+
+    public override string ToString() => Css;
+}
+
+/// <summary>
+/// A spacing value for padding and gaps. Use the theme's spacing tokens (<see cref="Xs"/> to <see cref="Xl"/>)
+/// so a scoped theme can adjust density, or pass a pixel number when an exact size is needed.
+/// </summary>
+public readonly record struct Space
+{
+    private readonly double px;
+    private readonly string? css;
+
+    private Space(double px) => this.px = px;
+    private Space(string css) => this.css = css;
+
+    public static Space Zero => default;
+    public static Space Xs { get; } = new("var(--hw-space-xs)");
+    public static Space Sm { get; } = new("var(--hw-space-sm)");
+    public static Space Md { get; } = new("var(--hw-space-md)");
+    public static Space Lg { get; } = new("var(--hw-space-lg)");
+    public static Space Xl { get; } = new("var(--hw-space-xl)");
+
+    public static Space Px(double value) => new(value);
+
+    public bool IsZero => css is null && px == 0;
+
+    public string Css => css ?? Hyper.Css.Px(px);
+
+    public static implicit operator Space(double px) => new(px);
+    public static implicit operator Space(int px) => new(px);
+
+    public override string ToString() => Css;
+}
+
+/// <summary>
+/// A corner radius for boxes. Use the theme's radius tokens (<see cref="Sm"/>, <see cref="Md"/>, <see cref="Lg"/>),
+/// <see cref="Full"/> for pills, or pass a pixel number.
+/// </summary>
+public readonly record struct Radius
+{
+    private readonly double px;
+    private readonly string? css;
+
+    private Radius(double px) => this.px = px;
+    private Radius(string css) => this.css = css;
+
+    public static Radius None => default;
+    public static Radius Sm { get; } = new("var(--hw-radius-sm)");
+    public static Radius Md { get; } = new("var(--hw-radius-md)");
+    public static Radius Lg { get; } = new("var(--hw-radius-lg)");
+    public static Radius Full { get; } = new("9999px");
+
+    public static Radius Px(double value) => new(value);
+
+    public string Css => css ?? Hyper.Css.Px(px);
+
+    public static implicit operator Radius(double px) => new(px);
+    public static implicit operator Radius(int px) => new(px);
+
+    public override string ToString() => Css;
+}
+
+/// <summary>A validated HTML structural element tag for layout containers.</summary>
+public readonly record struct SemanticTag
+{
+    private readonly string? tag;
+
+    private SemanticTag(string tag) => this.tag = tag;
+
+    public string Tag => tag ?? "div";
+
+    public static SemanticTag Div => default;
+    public static SemanticTag Main { get; } = new("main");
+    public static SemanticTag Nav { get; } = new("nav");
+    public static SemanticTag Header { get; } = new("header");
+    public static SemanticTag Footer { get; } = new("footer");
+    public static SemanticTag Section { get; } = new("section");
+    public static SemanticTag Article { get; } = new("article");
+    public static SemanticTag Aside { get; } = new("aside");
+    public static SemanticTag UnorderedList { get; } = new("ul");
+    public static SemanticTag OrderedList { get; } = new("ol");
+    public static SemanticTag ListItem { get; } = new("li");
+    public static SemanticTag Form { get; } = new("form");
+
+    public override string ToString() => Tag;
+}
+
+public enum HeadingLevel { H1 = 1, H2 = 2, H3 = 3, H4 = 4, H5 = 5, H6 = 6 }
+
+/// <summary>An HTML <c>input</c> type for <see cref="Nodes.RawInput"/>.</summary>
+public readonly record struct InputType
+{
+    private readonly string? type;
+
+    private InputType(string type) => this.type = type;
+
+    public string Value => type ?? "text";
+
+    public static InputType Text => default;
+    public static InputType Email { get; } = new("email");
+    public static InputType Password { get; } = new("password");
+    public static InputType Search { get; } = new("search");
+    public static InputType Url { get; } = new("url");
+    public static InputType Tel { get; } = new("tel");
+    public static InputType Number { get; } = new("number");
+
+    public override string ToString() => Value;
+}
+
+/// <summary>How a <see cref="Nodes.Flexible"/> child uses its share of a Row or Column.</summary>
+public enum FlexFit { Loose, Tight }
+
+/// <summary>
+/// A container-query width threshold for responsive layout widgets such as <see cref="Nodes.Split"/>.
+/// The built-in breakpoints (<see cref="Sm"/>, <see cref="Md"/>, <see cref="Lg"/>) are always in the stylesheet.
+/// Register custom breakpoints at start-up with <see cref="HyperConfig.AddBreakpoint"/>.
+/// </summary>
+public readonly partial record struct Breakpoint
+{
+    public string Name { get; }
+    public int MinWidthPx { get; }
+    internal bool BuiltIn { get; }
+
+    private Breakpoint(string name, int minWidthPx, bool builtIn)
+    {
+        Name = name;
+        MinWidthPx = minWidthPx;
+        BuiltIn = builtIn;
+    }
+
+    public static Breakpoint Sm { get; } = new("sm", 480, builtIn: true);
+    public static Breakpoint Md { get; } = new("md", 720, builtIn: true);
+    public static Breakpoint Lg { get; } = new("lg", 1024, builtIn: true);
+
+    public static Breakpoint Custom(string name, int minWidthPx)
+    {
+        if (!NamePattern().IsMatch(name))
+            throw new ArgumentException($"'{name}' isn't a valid breakpoint name. Use lower-case letters, digits and hyphens.", nameof(name));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minWidthPx);
+        return new(name, minWidthPx, builtIn: false);
+    }
+
+    internal string SplitClass => $"hw-split-{Name}";
+    internal string CssWidth => MinWidthPx.ToString(CultureInfo.InvariantCulture) + "px";
+
+    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    private static partial Regex NamePattern();
+}

@@ -11,8 +11,18 @@ const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
 const box = async sel => page.locator(sel).first().boundingBox();
 
+const assetResponses = new Map();
+page.on('response', r => {
+  if (r.url().includes('/_hyper/')) assetResponses.set(new URL(r.url()).pathname, { status: r.status(), cache: r.headers()['cache-control'] ?? '' });
+});
+
 await page.goto(base + '/');
 await page.waitForTimeout(500);
+
+const cssAsset = assetResponses.get('/_hyper/styles.css');
+const jsAsset = assetResponses.get('/_hyper/hyper.js');
+check('styles.css served immutable', cssAsset?.status === 200 && cssAsset.cache.includes('immutable'), JSON.stringify(cssAsset));
+check('hyper.js served immutable', jsAsset?.status === 200 && jsAsset.cache.includes('immutable'), JSON.stringify(jsAsset));
 
 // Layout: the shell fills the viewport, the nav spans the width, the scroll area takes the rest.
 const nav = await box('#nav');
@@ -22,7 +32,7 @@ check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 
 
 // Stack + Positioned: badge overlaps the tile's top-right corner by 8px.
 const tile = await page.locator('text=Inbox').locator('xpath=../..').boundingBox();
-const badge = await page.locator('span.t', { hasText: /^3$/ }).locator('xpath=..').boundingBox();
+const badge = await page.locator('span.hw-t', { hasText: /^3$/ }).locator('xpath=..').boundingBox();
 check('badge right edge', Math.abs((badge.x + badge.width) - (tile.x + tile.width + 8)) < 1, `${badge.x + badge.width} vs ${tile.x + tile.width + 8}`);
 check('badge top edge', Math.abs(badge.y - (tile.y - 8)) < 1, `${badge.y} vs ${tile.y - 8}`);
 check('tile size', tile.width === 180 && tile.height === 96, JSON.stringify(tile));
@@ -31,7 +41,7 @@ check('tile size', tile.width === 180 && tile.height === 96, JSON.stringify(tile
 await page.click('button:has-text("+")');
 await page.click('button:has-text("+")');
 await page.waitForTimeout(400);
-const count = await page.locator('#counter span.t').nth(1).innerText();
+const count = await page.locator('#counter span.hw-t').nth(1).innerText();
 check('counter patched', count === '2', count);
 await page.screenshot({ path: '/tmp/pwtest/home.png' });
 
@@ -90,6 +100,28 @@ await page.waitForTimeout(500);
 check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');
 const settingsActive = await page.locator('#nav a[href="/settings/profile"] span').evaluate(e => getComputedStyle(e).color);
 check('settings nav active', settingsActive === 'rgb(165, 180, 252)', settingsActive);
+check('rich text renders inline markup', (await page.locator('p.hw-prose strong').count()) === 1 && (await page.locator('p.hw-prose code').count()) === 1);
+
+// @layer hw.app overrides Container(color: ...) cleanly without !important.
+const layerOverride = await page.evaluate(() => {
+  const card = document.querySelector('.hw-bg.hw-bd');
+  const style = document.createElement('style');
+  style.textContent = '@layer hw.app { .test-layer-override { background: rgb(1, 2, 3); } }';
+  document.head.append(style);
+  card.classList.add('test-layer-override');
+  const bg = getComputedStyle(card).backgroundColor;
+  card.classList.remove('test-layer-override');
+  style.remove();
+  return bg;
+});
+check('app layer overrides container background without !important', layerOverride === 'rgb(1, 2, 3)', layerOverride);
+
+// Wrap reflows cards onto multiple rows on a narrow viewport.
+await page.setViewportSize({ width: 520, height: 700 });
+await page.waitForTimeout(100);
+const cardTops = await page.locator('.hw-wrap > div').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+check('wrap moves cards onto multiple rows when narrow', new Set(cardTops).size > 1, JSON.stringify(cardTops));
+await page.setViewportSize({ width: 1000, height: 700 });
 await page.screenshot({ path: '/tmp/pwtest/about.png' });
 
 // Back button.
@@ -105,3 +137,4 @@ await page.screenshot({ path: '/tmp/pwtest/broken.png' });
 check('no console errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));
 await browser.close();
+if (results.some(r => r.startsWith('FAIL'))) process.exit(1);
