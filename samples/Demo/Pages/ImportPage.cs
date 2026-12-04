@@ -34,7 +34,7 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
             ProgressBar(percent),
             Text($"Importing… {percent}%", key: "import-percent"),
             Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Outline))
-            .Init(OpenStream($"/imports/{Job.Id}/progress")),
+            .Init(Get($"/imports/{Job.Id}/progress", closeWhenRemoved: true)),
 
         ImportStatus.Completed(var rows) => Panel(
             Text($"Imported {rows:N0} rows."),

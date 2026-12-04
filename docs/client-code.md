@@ -57,7 +57,7 @@ A key must start with an ASCII letter or digit, and it may contain single unders
 
 1. A property of a `ClientSignals` class becomes a signal in that group, and `Signal<T>.Value` becomes the signal itself. Assignment, compound assignment, `++` and `--` work only on signals.
 2. The event object is typed by its `EventName`. `Events.Wheel` gives a `WheelEvent`, so `e.DeltaY` becomes `evt.deltaY`. Members of `DomEvent`, `DomElement` and their subclasses become the same members in camel case.
-3. Operators, `?:`, `??`, `?.`, `if` statements, blocks and string interpolation translate. So do `Math` methods, common `string` methods, `Css.Translate`, `Css.Scale`, `Browser.Now`, and the actions `Get`, `Post`, `Put`, `Patch`, `Delete` and `OpenStream`. Integer division becomes `Math.trunc`, and the `F0` to `F9` formats become `toFixed`.
+3. Operators, `?:`, `??`, `?.`, `if` statements, blocks and string interpolation translate. So do `Math` methods, common `string` methods, `Css.Translate`, `Css.Scale`, `Browser.Now`, and the actions `Get`, `Post`, `Put`, `Patch` and `Delete`. `Get` also takes `closeWhenRemoved` as a constant `true` or `false`. Integer division becomes `Math.trunc`, and the `F0` to `F9` formats become `toFixed`.
 4. Any part that doesn't touch the browser is a server value. A constant becomes a literal, and anything else is evaluated on each render and written as a JSON literal. Hyper escapes `@`, `$` and the backtick in that JSON, because Datastar rewrites `@name(` even inside strings. A server value can therefore never end a string early or add code.
 5. Anything else is a compile error, `HW0002`, that names the construct.
 

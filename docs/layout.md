@@ -77,7 +77,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
 | Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Show`, `On`, `Deferred`, `Theme` |
-| Actions | `Get`, `Post`, `Put`, `Delete`, `OpenStream`, `Js` |
+| Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Stack` and `Positioned` overlap widgets, for example a badge on the corner of a tile:
 

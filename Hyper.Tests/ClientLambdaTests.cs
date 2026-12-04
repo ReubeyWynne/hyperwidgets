@@ -79,11 +79,11 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
-    public void ATranslatedStreamMatchesOpenStream()
+    public void ATranslatedStreamMatchesGetWithCloseWhenRemoved()
     {
         var id = 3;
-        var widget = Text("x").Init(() => OpenStream($"/imports/{id}/progress"));
-        Assert.Equal(OpenStream("/imports/3/progress").Code, Attr(widget, "data-init"));
+        var widget = Text("x").Init(() => Get($"/imports/{id}/progress", closeWhenRemoved: true));
+        Assert.Equal(Get("/imports/3/progress", closeWhenRemoved: true).Code, Attr(widget, "data-init"));
     }
 
     [Fact]
