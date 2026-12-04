@@ -235,6 +235,15 @@ const narrowMap = await alice.locator('#map').boundingBox();
 const narrowSide = await alice.locator('#side-panel').boundingBox();
 check('split stacks vertically when narrow', narrowSide.y >= narrowMap.y + narrowMap.height - 2 && Math.abs(narrowSide.x - narrowMap.x) < 20,
   `map=${JSON.stringify(narrowMap)} side=${JSON.stringify(narrowSide)}`);
+// On a phone the side column is a bottom sheet in view under the map, and its handle makes it taller.
+await alice.setViewportSize({ width: 390, height: 700 });
+await alice.waitForTimeout(300);
+const phone = await alice.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, sheet: document.querySelector('.side').getBoundingClientRect().top }));
+check('a phone has no sideways scroll and shows the sheet', phone.overflow <= 0 && phone.sheet < 700 - 150, JSON.stringify(phone));
+await alice.click('.sheet-handle');
+await alice.waitForTimeout(500);
+const opened = await alice.evaluate(() => document.querySelector('.side').getBoundingClientRect().top);
+check('the sheet handle makes the sheet taller', opened < phone.sheet - 100, `${phone.sheet} -> ${opened}`);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));

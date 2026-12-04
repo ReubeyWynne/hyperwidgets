@@ -265,6 +265,39 @@ public static class Look
         .find-row{justify-content:stretch;text-align:start;text-transform:none;clip-path:none;padding:0 10px;font-family:var(--hw-font-family);font-weight:500;letter-spacing:0}
         .find-row > *{flex:1}
         @media (width < 900px){.hide-narrow{display:none}}
+        .topbar-row > .player-strip{flex:1;justify-content:flex-end}
+        .sheet-handle{display:none}
+
+        .stat-row{flex-wrap:wrap;row-gap:10px;column-gap:12px}
+
+        /* Tablets and phones: the top bar wraps onto two lines. */
+        @media (width < 1100px){
+          .topbar-row{flex-wrap:wrap;row-gap:6px;column-gap:10px}
+          .topbar-row > .player-strip{order:3;flex-basis:100%;justify-content:space-between;gap:10px}
+          .find-open{margin-inline-start:auto}
+        }
+
+        /* Phones: the side column becomes a bottom sheet under the map. */
+        @media (width < 720px){
+          .topbar{padding:6px 12px}
+          .topbar .brand{font-size:20px}
+          .topbar .crest{width:24px;height:24px}
+          .topbar .town-name{display:none}
+          .topbar .stat .ui-label{display:none}
+          .topbar .stat > .icon{width:16px;height:16px}
+          .topbar .stat .hw-t{font-size:15px}
+          .find-label,.kbd,.theme-toggle{display:none}
+          .game-split > .hw-split{grid-template-rows:minmax(0,1fr) minmax(0,42%);overflow:hidden;transition:grid-template-rows .25s ease}
+          .game-split.sheet-open > .hw-split{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
+          .side{position:relative;z-index:2;background:var(--grain),var(--ui-canvas);border-top:1px solid var(--sk-frame);border-radius:14px 14px 0 0;
+            box-shadow:0 -8px 24px rgb(0 0 0/.45);overflow:hidden}
+          .sheet-handle{display:flex;justify-content:center;align-items:center;align-self:stretch;height:22px;padding:0;border:0;background:none;cursor:pointer}
+          .grip{width:44px;flex:none;align-self:center;border-radius:3px;background:var(--sk-frame-light);opacity:.7}
+          .side-scroll > *{padding-top:2px}
+          .map-controls{padding:4px}
+          .ui-card{--ui-card-pad:12px}
+        }
+        @media (pointer:coarse){.kbd{display:none}}
         .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ui-success);box-shadow:0 0 6px var(--ui-success);animation:breathe 2.4s ease-in-out infinite}
         @keyframes breathe{50%{opacity:.45}}
         @media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
@@ -272,10 +305,11 @@ public static class Look
 
         .title-screen{background:var(--grain),radial-gradient(ellipse 80% 70% at 50% 40%,light-dark(#efe2c4,#1d2a33),light-dark(#b89a68,#07090c) 80%)}
         .title-card .crest{width:64px;height:64px;align-self:center}
-        .title-card .display{text-align:center;font-size:48px;line-height:1}
+        .title-card .display{text-align:center;font-size:clamp(36px,11vw,48px);line-height:1}
         .tagline{text-align:center}
-        .alliance-pick{flex:1;gap:8px}
-        .alliance-pick::before{content:"";width:14px;height:16px;background:var(--tint);mask:var(--icon-heraldry) center/contain no-repeat}
+        .title-wrap{width:min(480px,calc(100vw - 24px));margin-inline:auto}
+        .alliance-pick{flex:1;padding-inline:10px}
+        .shield{color:var(--tint);--icon:var(--icon-heraldry)}
         .alliance-pick.selected{--hw-bg:color-mix(in oklab,var(--tint) 30%,var(--ui-surface-subtle));--edge:var(--tint);color:var(--ui-ink)}
         .alliance-pick.selected::before{inset:2px}
         """;

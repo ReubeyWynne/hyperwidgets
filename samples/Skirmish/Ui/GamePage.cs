@@ -30,21 +30,25 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             Expanded(Split(
                 Breakpoint.Md,
                 primary: MapView.Viewport(S, Own, Player, Token),
-                secondary: Container(child:
-                    Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
+                // On a phone the side column is a bottom sheet under the map. Its handle makes it taller or shorter.
+                secondary: Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                    RawButton(SizedBox(width: 44, height: 5).Class("grip"), onPressed: Js(() => Sheet.Value = !Sheet.Value))
+                        .Class("sheet-handle").Attr("aria-label", "Show more or less of the panel"),
+                    Expanded(Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         Container(key: "side-panel", child: SidePanel()),
                         PlansPanel.For(S, Own, Token),
                         MarchesPanel.For(S, Own),
                         ReportsPanel.For(S, Own, Token),
                         Leaderboard.For(S, Own, Token),
-                    ]))).Class("side-scroll")).Class("side"),
-                secondaryWidth: 420)),
+                    ]))).Class("side-scroll")),
+                ])).Class("side"),
+                secondaryWidth: 420).Class("game-split").ClassWhen("sheet-open", () => Sheet.Value)),
             new FindTown(FindTownList.For(S, Token)),
             new PlanBoard(PlanBoardList.For(S, Own, Token)),
         ]))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
-        .Signals("{_findTown: '', _planFilter: 'open', _hud: false}", ifMissing: true)
+        .Signals("{_findTown: '', _planFilter: 'open', _hud: false, _sheet: false}", ifMissing: true)
         .Init(() =>
         {
             Time.Now = Browser.Now;
@@ -68,6 +72,9 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
 
     /// <summary>The browser's clock. The instances only name the signal groups and hold their initial values.</summary>
     public static readonly Clock Time = new();
+
+    /// <summary>Whether the bottom sheet on a phone is tall.</summary>
+    public static readonly Signal<bool> Sheet = new("_sheet");
 
     /// <summary>Whether the developer overlay with the stream's numbers shows. F3 toggles it.</summary>
     public static readonly Signal<bool> Hud = new("_hud");

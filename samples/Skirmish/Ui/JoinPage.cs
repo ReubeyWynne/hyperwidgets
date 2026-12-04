@@ -12,7 +12,7 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
     public static readonly Signal<string> AllianceTag = new("alliance");
 
     protected override Widget Build(BuildContext context) =>
-        Container(child: Center(Container(width: 480, child:
+        Container(child: Center(Container(child:
             Card(Padding(EdgeInsets.All(16), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 18, children: [
                 SizedBox(width: 64, height: 64).Class("icon crest"),
                 Text("Skirmish", style: TextStyle.Display).Class("display brand"),
@@ -21,7 +21,8 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                 Label("Your alliance"),
                 Row(spacing: 8, children: [
                     .. World.Alliances.Select(a =>
-                        Button(a.Tag, onPressed: () => AllianceTag.Value = a.Tag, variant: ButtonVariant.Outline)
+                        Button(Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [SizedBox(width: 14, height: 16).Class("icon shield"), Text(a.Tag)]),
+                                onPressed: Js(() => AllianceTag.Value = a.Tag), variant: ButtonVariant.Outline)
                             .Class("alliance-pick")
                             .Var("--tint", a.Colour)
                             .Attr("title", a.Name)
@@ -32,6 +33,6 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                     Expanded(Text("Open another tab and join again to play against yourself.", style: TextStyle.Muted with { Size = 13 })),
                     ThemeToggle(),
                 ]),
-            ]))).Class("title-card")))).Class("title-screen")
+            ]))).Class("title-card")).Class("title-wrap"))).Class("title-screen")
         .Signals("{name: '', alliance: 'ASH'}");
 }

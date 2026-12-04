@@ -35,7 +35,7 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
                 new Stat("Kills", Look.Short(Town.Kills), Look.Icon("swords")),
                 new Stat("Walls", $"{Town.Walls} of 5", Look.Icon("tower")),
                 new Stat("Record", $"{Town.Wins}–{Town.Losses}", Look.Icon("shield")),
-            ]),
+            ]).Class("stat-row"),
             Attack,
             new TroopTable(Town.Troops, Town.Drill),
         ]));
