@@ -45,11 +45,11 @@ const timeline = await alice.evaluate(async url => {
 check('page streams', timeline.shell !== null, JSON.stringify(timeline));
 
 // Alice joined first, so her map gets Bob's new town from the stream.
-await alice.waitForSelector('#map-towns g.town:has-text("Bob Hold")', { state: 'attached', timeout: 5000 });
+await alice.waitForSelector('#map-towns .town:has-text("Bob Hold")', { state: 'attached', timeout: 5000 });
 check('Alice\'s map shows Bob\'s new town', true);
 
 // Bob selects Alice's town by clicking it on the map.
-const aliceTown = await bob.evaluate(() => [...document.querySelectorAll('#map-towns g.town')].find(g => g.textContent.includes('Alice Keep'))?.id);
+const aliceTown = await bob.evaluate(() => [...document.querySelectorAll('#map-towns .town')].find(g => g.textContent.includes('Alice Keep'))?.id);
 check('Alice is on Bob\'s map', Boolean(aliceTown), aliceTown);
 await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), aliceTown);
 await bob.waitForSelector('#side-panel :text("Alice Keep")');
@@ -58,21 +58,46 @@ await bob.waitForSelector('#side-panel :text("seeded battles")', { timeout: 5000
 check('forecast streams in after the panel', true, placeholderSeen ? '(placeholder seen)' : '(already cached)');
 if (shots) await bob.screenshot({ path: `${shots}/skirmish-selected.png` });
 
-// The pan-zoom plugin moves the map. A drag that ends on a town doesn't select it, and a real click does.
-const transform = () => bob.evaluate(() => document.querySelector('.map-world').style.transform);
-const start = await transform();
+// The map is a native scroll container. A mouse drag and a plain wheel scroll it, and Ctrl with the wheel zooms it.
+const view = () => bob.evaluate(() => {
+  const m = document.getElementById('map');
+  return { x: m.scrollLeft, y: m.scrollTop, zoom: Number(m.firstElementChild.style.zoom), width: m.scrollWidth };
+});
+// Start from the middle of the world, so that a drag in any direction has room to scroll.
+await bob.evaluate(() => { const m = document.getElementById('map'); m.scrollTo((m.scrollWidth - m.clientWidth) / 2, (m.scrollHeight - m.clientHeight) / 2); });
+const start = await view();
 const map = await bob.locator('#map').boundingBox();
 await bob.mouse.move(map.x + 300, map.y + 300);
 await bob.mouse.down();
 await bob.mouse.move(map.x + 380, map.y + 340, { steps: 4 });
 await bob.mouse.up();
-const dragged = await transform();
-await bob.mouse.wheel(0, -200);
+const dragged = await view();
+check('a mouse drag scrolls the map', dragged.x === start.x - 80 && dragged.y === start.y - 40, `${JSON.stringify(start)} -> ${JSON.stringify(dragged)}`);
+await bob.mouse.wheel(0, 120);
+await bob.waitForTimeout(300);
+const wheeled = await view();
+check('a plain wheel scrolls the map natively', wheeled.y > dragged.y && wheeled.zoom === dragged.zoom, JSON.stringify(wheeled));
+// Ctrl and the wheel zoom around the pointer, so the world point under it stays put.
+const px = 400, py = 300;
+const under = (v) => ({ x: (v.x + px) / v.zoom, y: (v.y + py) / v.zoom });
+await bob.mouse.move(map.x + px, map.y + py);
+await bob.keyboard.down('Control');
+await bob.mouse.wheel(0, -100);
+await bob.keyboard.up('Control');
 await bob.waitForTimeout(100);
-check('dragging and scrolling move the map', start !== dragged && dragged !== await transform(), `${start} -> ${dragged}`);
+const zoomed = await view();
+const drift = Math.hypot(under(zoomed).x - under(wheeled).x, under(zoomed).y - under(wheeled).y);
+check('Ctrl and the wheel zoom around the pointer', zoomed.zoom > wheeled.zoom && drift < 2, `zoom ${wheeled.zoom} -> ${zoomed.zoom}, drift ${drift.toFixed(2)} px`);
+await bob.click('.map-controls button:has-text("−")');
+await bob.waitForTimeout(100);
+check('the − button zooms out', (await view()).zoom < zoomed.zoom);
+check('the world is the size of the map', zoomed.width < 20000, `${zoomed.width} px wide`);
+check('towns are buttons with a name', await bob.evaluate(() => {
+  const t = document.querySelector('#map-towns .town');
+  return t.tagName === 'BUTTON' && /troops at home/.test(t.getAttribute('aria-label'));
+}));
 const ownTown = () => bob.evaluate(() => {
-  const g = document.querySelector('#map-towns .plate-own').closest('.town');
-  const b = g.getBoundingClientRect();
+  const b = document.querySelector('#map-towns .town.own .plate').getBoundingClientRect();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 });
 // The town moves with the map, so a drag that starts on it also ends on it.
@@ -98,6 +123,15 @@ check('Alice sees the incoming march', true);
 const eta = await alice.locator('#marches .tabular').last().textContent();
 check('the march counts down in the browser', /^\d+ s$/.test(eta), eta);
 check('the threat ring is on Alice\'s map', (await alice.locator('#map-marches .threat').count()) > 0);
+const dot = () => alice.evaluate(() => {
+  const d = document.querySelector('#map-marches .march-dot.mine, #map-marches .march-dot');
+  return d ? new DOMMatrix(getComputedStyle(d).transform) : null;
+});
+const dot1 = await dot();
+await alice.waitForTimeout(1000);
+const dot2 = await dot();
+check('the march dot moves between its towns without a patch', dot1 && dot2 && (dot1.e !== dot2.e || dot1.f !== dot2.f) && dot2.e < 20000 && dot2.f < 20000,
+  dot1 && dot2 ? `(${dot1.e.toFixed(0)}, ${dot1.f.toFixed(0)}) -> (${dot2.e.toFixed(0)}, ${dot2.f.toFixed(0)})` : 'no dot');
 const disabled = await bob.locator('#side-panel button:has-text("Send all")').isDisabled();
 check('Bob cannot send again with no troops at home', disabled);
 if (shots) await alice.screenshot({ path: `${shots}/skirmish-incoming.png` });

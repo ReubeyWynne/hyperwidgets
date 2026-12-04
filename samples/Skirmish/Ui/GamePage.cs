@@ -24,6 +24,19 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     private static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => t.Key);
 
     private string Token => Player.Token;
+
+    /// <summary>Scrolls the map to the player's town and selects it.</summary>
+    private Expr ShowOwn()
+    {
+        var (x, y) = Iso.TownCentre(Own.X, Own.Y);
+        double cx = Math.Round(x, 1), cy = Math.Round(y, 1);
+        var url = $"/play/{Token}/select/{Own.Id}";
+        return Js(() =>
+        {
+            Plugins.FocusOn(MapView.Cam, cx, cy);
+            Post(url);
+        });
+    }
     private TownView Own => S.Town(Player.TownId)!;
 
     protected override Widget Build(BuildContext context) =>
@@ -90,8 +103,8 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         Selection.Town { Id: var id } when S.Town(id) is { } town => TownCard(town),
         Selection.Report { Id: var id } when S.Reports.FirstOrDefault(r => r.Id == id) is { } report => ReportCard(report),
         _ => Panel("Your town", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-            Muted("Drag to pan and scroll to zoom. Select a town to see its army and to march on it."),
-            Button("Show my town", onPressed: Post($"/play/{Token}/select/{Own.Id}"), variant: ButtonVariant.Outline),
+            Muted("Scroll or drag to pan, and pinch or hold Ctrl and scroll to zoom. Select a town to see its army and to march on it."),
+            Button("Show my town", onPressed: ShowOwn(), variant: ButtonVariant.Outline),
         ])),
     });
 

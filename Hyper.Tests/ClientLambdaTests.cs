@@ -133,6 +133,15 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
+    public void CssHelpersAddTheirArgumentsBeforeJoiningThem()
+    {
+        // Without parentheses, 'translate(' + 10 + $_camera.x would join the digits instead of adding them.
+        var offset = 10.0;
+        var widget = Text("x").Style(() => new() { Transform = Css.Translate(offset + Cam.X, Cam.Y * 2) });
+        Assert.Equal("{transform: 'translate(' + (10 + $_camera.x) + 'px, ' + ($_camera.y * 2) + 'px)'}", Attr(widget, "data-style"));
+    }
+
+    [Fact]
     public void PluginsTakeSignalGroupsByName()
     {
         Assert.Equal("{\"camera\":\"_camera\",\"maxZoom\":2}", Attr(Text("x").PanZoom(Cam), "data-pan-zoom"));

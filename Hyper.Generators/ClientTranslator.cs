@@ -390,7 +390,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
         if (containing == "Hyper.Css")
         {
-            var a = args.Select(x => Unwrap(Expression(x.Expression))).ToArray();
+            // Each argument keeps its parentheses, because string concatenation would otherwise join the digits of
+            // an argument such as x + dx instead of adding them.
+            var a = args.Select(x => Expression(x.Expression)).ToArray();
             return method.Name switch
             {
                 "Translate" when a.Length == 2 => $"('translate(' + {a[0]} + 'px, ' + {a[1]} + 'px)')",

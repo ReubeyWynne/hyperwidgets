@@ -2,11 +2,12 @@ using System.Globalization;
 using System.Text;
 using Skirmish.Game;
 using static Hyper.SvgNode;
+using static Skirmish.Ui.Plugins;
 
 namespace Skirmish.Ui;
 
 /// <summary>
-/// The kingdom map, drawn on the server as stacked SVG layers. The terrain never changes, so it is encoded once.
+/// The kingdom map: a native scroll container around stacked layers. The terrain never changes, so it is encoded once.
 /// Towns, marches and the selection are separate keyed layers, so a patch sends only the layer that changed.
 /// Panning and zooming happen in the browser, on signals that patches never touch.
 /// </summary>
@@ -15,27 +16,41 @@ public static partial class MapView
     private static SvgNode? terrain;
 
     /// <summary>Encodes the terrain once at start-up. Every page then copies the same bytes.</summary>
-    public static void Prepare(Terrain kingdom) => terrain = Freeze(TerrainShapes(kingdom));
+    public static void Prepare(Terrain kingdom) => terrain = Freeze([.. TerrainShapes(kingdom), El("defs", [], [TownMarker.Definition])]);
 
     private static string N(double v) => Math.Round(v, 1).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The camera signals. The instance only names the group and holds its initial values.</summary>
     public static readonly Camera Cam = new();
 
-    /// <summary>The map viewport: the camera, the pan-zoom plugin and the layers.</summary>
+    /// <summary>
+    /// The map viewport: a native scroll container around the world. Scrolling, a trackpad and a touch screen pan it
+    /// with the browser's own momentum, and the map plugin adds zoom and dragging with a mouse.
+    /// </summary>
     public static Widget Viewport(Snapshot s, TownView own, Player player, string token)
     {
         var (hx, hy) = Iso.TownCentre(own.X, own.Y);
-        return Container(key: "map", child: Container(child: Column(children: [
-                    Class("layer", Svg(Iso.Width, Iso.Height, [terrain!])),
-                    Marches(s, own),
-                    Towns(s, own, player, token),
-                    SelectionLayer(s, own, player),
-                ])).Class("map-world"))
-            .Class("map")
-            .Signals(Cam, ifMissing: true)
-            .PanZoom(Cam, centreX: Math.Round(hx, 1), centreY: Math.Round(hy, 1));
+        return Stack(fit: StackFit.Expand, children: [
+            Container(key: "map", child: Container(child: Column(children: [
+                        Class("layer", Svg(Iso.Width, Iso.Height, [terrain!])),
+                        Marches(s, own),
+                        Towns(s, own, token),
+                        SelectionLayer(s, own, player),
+                    ])).Class("map-world"))
+                .Class("map")
+                .Attr("tabindex", "0")
+                .Attr("aria-label", "Kingdom map")
+                .Signals(Cam, ifMissing: true)
+                .MapScroll(Cam, centreX: Math.Round(hx, 1), centreY: Math.Round(hy, 1)),
+            Positioned(right: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
+                Button("−", onPressed: Js(() => Cam.Zoom = Math.Max(MinZoom, Cam.Zoom / 1.25)), variant: ButtonVariant.Outline),
+                Button("+", onPressed: Js(() => Cam.Zoom = Math.Min(MaxZoom, Cam.Zoom * 1.25)), variant: ButtonVariant.Outline),
+                Button("Home", onPressed: Js(() => FocusOn(Cam, Math.Round(hx, 1), Math.Round(hy, 1))), variant: ButtonVariant.Outline),
+            ]).Class("map-controls")),
+        ]);
     }
+
+    public const double MinZoom = 0.35, MaxZoom = 2.2;
 
     // Terrain: each run of equal ground along a row of tiles is one parallelogram, and each ground kind is one path.
 
@@ -87,49 +102,15 @@ public static partial class MapView
     /// <summary>Back to front, so that nearer towns cover the ones behind them.</summary>
     public static IEnumerable<TownView> TownOrder(Snapshot s) => s.Towns.OrderBy(t => t.X + t.Y);
 
-    private static Widget Towns(Snapshot s, TownView own, Player player, string token)
-    {
-        var shapes = TownOrder(s).Select(t => Town(t, t.Id == own.Id)).ToList();
-        // One click handler for every town. Each town is its own keyed shape, so a change to one town patches only that town.
-        return Svg(Iso.Width, Iso.Height, shapes, key: "map-towns").Class("layer").On(Events.Click, e =>
-        {
-            if (!Cam.Moved && e.Target.Closest(".town") != null)
-                Post($"/play/{token}/select/{e.Target.Closest(".town")!.Dataset["town"]}");
-        });
-    }
-
-    private static SvgNode Town(TownView t, bool isOwn)
-    {
-        var (cx, cy) = Iso.TownCentre(t.X, t.Y);
-        var colour = t.Alliance.Colour;
-        var footprint = new[] { Iso.Corner(t.X, t.Y), Iso.Corner(t.X + 2, t.Y), Iso.Corner(t.X + 2, t.Y + 2), Iso.Corner(t.X, t.Y + 2) };
-        // The keep grows with the troops at home, so a beaten town looks smaller until it has trained again.
-        // Steps of 10,000 troops, so that training doesn't change the drawing on every tick.
-        var scale = 0.75 + Math.Min(0.6, Math.Round(t.Home / 10_000.0) * 10_000 / 120_000.0);
-        double W(double v) => v * scale;
-        var name = t.Name.Length > 14 ? t.Name[..13] + "…" : t.Name;
-        var plateWidth = 14 + name.Length * 6.2;
-        var children = new List<SvgNode>
-        {
-            Polygon(footprint, ("fill", colour), ("fill-opacity", "0.28"), ("stroke", colour), ("stroke-opacity", "0.7")),
-            Polygon([(cx - W(14), cy - W(4)), (cx, cy + W(3)), (cx, cy - W(15)), (cx - W(14), cy - W(22))], ("fill", "#b9a47a")),
-            Polygon([(cx + W(14), cy - W(4)), (cx, cy + W(3)), (cx, cy - W(15)), (cx + W(14), cy - W(22))], ("fill", "#8f7c58")),
-            Polygon([(cx - W(14), cy - W(22)), (cx, cy - W(15)), (cx + W(14), cy - W(22)), (cx, cy - W(38))], ("fill", colour)),
-            Line(cx, cy - W(38), cx, cy - W(50), ("stroke", "#e9dfc6"), ("stroke-width", "1.2")),
-            Polygon([(cx, cy - W(50)), (cx + 9, cy - W(47)), (cx, cy - W(44))], ("fill", t.IsBot ? "#a49a84" : "#f5c851")),
-        };
-        children.Add(Group([
-            Rect(cx - plateWidth / 2, cy + 12, plateWidth, 17, ("class", "plate"), ("rx", "2")),
-            Text(cx, cy + 24.5, name, ("class", "plate-text"), ("text-anchor", "middle")),
-        ], ("class", isOwn ? "plate-own" : "plate-group")));
-        return Group(children, ("id", t.Key), ("class", "town"), ("data-town", t.Id.ToString()));
-    }
+    private static Widget Towns(Snapshot s, TownView own, string token) =>
+        Stack(key: "map-towns", children: [.. TownOrder(s).Select(t => new TownMarker(t, t.Id == own.Id, token))]).Class("layer towns");
 
     // Marches move in the browser between their recorded start and end, so the server only patches when one starts or ends.
 
     private static Widget Marches(Snapshot s, TownView own)
     {
         var shapes = new List<SvgNode>();
+        var dots = new List<Widget>();
         // A pulsing ring marks each town that a march is heading for.
         foreach (var id in s.Marches.Where(m => m.Phase == MarchPhase.Outbound).Select(m => m.ToId).Distinct().Order())
         {
@@ -145,16 +126,31 @@ public static partial class MapView
             var mine = m.OwnerId == own.Id;
             var colour = mine ? "#f5c851" : m.Alliance.Colour;
             var back = m.Phase == MarchPhase.Returning ? " march-back" : "";
-            var progress = $"Math.min(1, Math.max(0, ($_clock.now + $_clock.skew - {m.DepartMs}) / {m.ArriveMs - m.DepartMs}))";
-            var position = $"'translate(' + ({N(x1)} + {N(x2 - x1)} * {progress}) + 'px,' + ({N(y1)} + {N(y2 - y1)} * {progress}) + 'px)'";
             shapes.Add(Group([
                 Line(x1, y1, x2, y2, ("class", "march-under")),
                 Line(x1, y1, x2, y2, ("class", "march-line" + back), ("stroke", colour), ("stroke-width", mine ? "3.5" : "2.5")),
-                Circle(0, 0, mine ? 6 : 4.5, ("class", "march-dot"), ("fill", colour), ("stroke", "#05070c"), ("stroke-width", "1.5"),
-                    ("data-style:transform", position)),
             ], ("id", $"march-{m.Id}")));
+            dots.Add(MarchDot(m, mine, colour, Math.Round(x1, 1), Math.Round(y1, 1), Math.Round(x2 - x1, 1), Math.Round(y2 - y1, 1)));
         }
-        return Class("layer", Svg(Iso.Width, Iso.Height, shapes, key: "map-marches"));
+        return Stack(key: "map-marches", children: [Svg(Iso.Width, Iso.Height, shapes), .. dots]).Class("layer marches");
+    }
+
+    /// <summary>
+    /// A march's dot. A translated lambda places it between its two towns from the browser's clock, so the dot moves
+    /// on every tick of the clock without a patch. The march's numbers enter the expression as JSON literals.
+    /// </summary>
+    private static Widget MarchDot(MarchView m, bool mine, string colour, double x, double y, double dx, double dy)
+    {
+        double depart = m.DepartMs, span = Math.Max(1, m.ArriveMs - m.DepartMs);
+        return Container(key: $"march-dot-{m.Id}")
+            .Class(mine ? "march-dot mine" : "march-dot")
+            .Var("--tint", colour)
+            .Style(() => new CssStyle
+            {
+                Transform = Css.Translate(
+                    x + dx * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span)),
+                    y + dy * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span))),
+            });
     }
 
     private static Widget SelectionLayer(Snapshot s, TownView own, Player player)
