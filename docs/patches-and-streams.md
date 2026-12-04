@@ -1,0 +1,95 @@
+# Patches and streams
+
+An action changes the app's state and returns the new representation. Hyper sends that representation as Datastar patches over server-sent events. This page covers the four ways to send them: `Patch.Keys`, keyed list edits, `Deferred` sections and live pages.
+
+## `Patch.Keys` sends the keyed elements of a freshly rendered page
+
+A component with a `Key` renders an element with that `id`. An endpoint renders the whole page again inside its layouts and names the keys to send:
+
+```csharp
+site.MapPost("/todos/{id:int}/toggle", (int id, TodoStore store) =>
+{
+    store.Toggle(id);
+    return Patch.Keys(TodosPage.From(store), TodoItem.KeyFor(id), "todo-summary").WithViewTransition();
+});
+```
+
+The page renders inside the same layouts that the browser already shows, because the action lives in the same route group as its page. Every sent element therefore gets the same layout context and CSS as in the full page.
+
+A patch can also do these things:
+
+- `.Set(signal, value)` sets a signal in the browser, for example to clear a text field after a todo is added.
+- `.Script(code)` runs code in the browser. Hyper appends an element whose `data-init` runs the code, so it works under the page's script nonce.
+- `.WithViewTransition()` asks Datastar to apply the elements inside one view transition. `.ViewTransition(name)` on a widget names its element, so that it slides from its old box to its new one.
+
+Inserts and removals in the same patch are separate events, which apply without animation. To animate a new or removed item, patch its whole list by key.
+
+## A patch can add or remove one item of a keyed list
+
+A new item renders inside the page like any other key, so it gets the same CSS as in the full page:
+
+```csharp
+Patch.Keys(page, "todo-summary").Append("todo-list", TodoItem.KeyFor(todo.Id))   // also Prepend and InsertAfter
+Patch.Keys(page, "todo-summary").Remove(TodoItem.KeyFor(id))
+```
+
+## A `Deferred` section loads after the rest of the page
+
+A `Deferred` section renders a placeholder at once and loads its content afterwards:
+
+```csharp
+Deferred("forecast", ct => forecasts.For(own, target, ct), ForecastView, placeholder: ForecastSkeleton())
+```
+
+These rules decide how a section reaches the browser:
+
+1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. A short inline script moves each section into its placeholder.
+2. A link click and a `Patch.Keys` response send their elements with placeholders first, then each section as a patch of its own.
+3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
+4. A section that fails, or that takes longer than `HyperOptions.SectionTimeout`, shows an error in its place. The rest of the page is unaffected.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after its scripts have run.
+6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
+
+## `Patch.Stream` keeps one response open and sends patches as work progresses
+
+The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(Get(...))`. The stream re-renders the panel on each change and ends with the final state:
+
+```csharp
+site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(async (stream, ct) =>
+{
+    if (jobs.Find(id) is not { } job) return;
+    await foreach (var _ in job.Watch(ct))
+        await stream.Keys(new ImportPage(job), "import-panel");
+}));
+```
+
+Closing the tab ends the stream but not the import, because the job lives in a singleton that handlers look up by ID.
+
+## `Patch.Live` keeps a whole page live over one stream
+
+The app publishes to a `ChangeFeed` after it changes its state, with the keys of the rows that the change touched. The page names its live parts by overriding `Page.Live`. A live part is either a keyed element, which the stream sends when its HTML changes, or a keyed list:
+
+```csharp
+// In GamePage
+public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
+
+// In Program.cs
+play.MapGet("/live", (string token, World w, Forecasts f) =>
+{
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    return Patch.Live(w.Changes, () => new GamePage(w.Snapshot, player, f))
+        .AtMostEvery(TimeSpan.FromMilliseconds(100))
+        .While(() => w.Connect(player))
+        .OnSent(stream => stream.Signals(Meter.Of(stream.Stats)));
+});
+```
+
+After each change, the stream renders the page once with the latest state. Of the rows that stayed in a list, it sends only the rows that the change names, so a battle in Skirmish sends the two towns that fought. A burst of changes costs one render, because a busy stream merges the changes that it missed. A plain `Publish()` names no rows, so every row renders and the stream compares its HTML.
+
+The builder methods control the stream:
+
+- `AtMostEvery` caps the number of renders for each browser.
+- `While` holds a resource, such as the player's online status, for as long as the stream is open.
+- `OnSent` runs after each render that sent something.
+
+`PatchStream.List` keeps a keyed list in step inside a handler that needs more control. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When the items that stayed change their order, it sends the whole list again. `PatchStream.Update` does the same work for keyed elements.

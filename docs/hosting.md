@@ -1,0 +1,79 @@
+# Hosting
+
+Each host configures Hyper with `AddHyper`, and every request reads the settings from the host's services. Two hosts in one process, such as two test servers, therefore keep separate themes, CSS and switches. A host that doesn't call `AddHyper` renders with `HyperOptions.Default`, which can't be changed.
+
+## The demo's `Program.cs` shows a complete setup
+
+```csharp
+builder.Services.AddHyper(options =>
+{
+    options.UseHyperUI(Ui.AppTheme);
+    options.AddTheme(Ui.Promo);
+    options.VerifyTemplates = builder.Environment.IsDevelopment();
+});
+
+var app = builder.Build();
+app.UseScriptNonces();
+app.MapHyperAssets();
+
+var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
+site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
+```
+
+## `HyperOptions` holds these settings
+
+| Setting | Effect |
+|---|---|
+| `Theme` | The page's theme. `UseHyperUI(theme)` sets it together with the kit's CSS and script. |
+| `AddTheme(theme)` | Registers a scoped theme, so that every page's stylesheet has its class. |
+| `AddCss(css)`, `AddComponentCss(css)` | Adds app CSS in `@layer hw.app`, or component CSS in `@layer hw.components`. |
+| `AddScript(js)` | Adds a classic script to `hyper.js`, which every page runs before Datastar. |
+| `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
+| `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
+| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types. |
+| `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
+| `AssetPrefix` | The URL prefix of the cached assets, or null to inline them. |
+| `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
+| `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
+
+`AddJsonTypes` is the one exception to per-host settings. It adds to process-wide JSON metadata, because generated code serialises captured values without a request.
+
+## `UseScriptNonces` sends a strict script policy
+
+`app.UseScriptNonces()` gives each response a new 128-bit nonce and sends this `Content-Security-Policy` header:
+
+```text
+script-src 'nonce-…' 'unsafe-eval'; object-src 'none'; base-uri 'none'
+```
+
+Hyper writes the nonce on every script tag that it emits, including the scripts that move streamed sections into place. A patch that runs code, such as `Patch.Script` or the title and URL update after a link click, appends an element whose `data-init` runs the code. A patched script element couldn't know the page's nonce. Datastar evaluates its expressions with `Function`, so the policy still needs `'unsafe-eval'`.
+
+`UseScriptNonces` takes an optional callback that receives the nonce and returns the whole header value. An app with its own policy middleware calls `http.SetScriptNonce(nonce)` instead.
+
+## `MapHyperAssets` serves cacheable CSS and script
+
+`app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
+
+## The demo and the game publish with Native AOT
+
+This command publishes without trim or AOT warnings:
+
+```sh
+cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
+```
+
+Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata. Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them:
+
+```csharp
+[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
+[JsonSerializable(typeof(Camera))]
+[JsonSerializable(typeof(Clock))]
+[JsonSerializable(typeof(Meter))]
+public sealed partial class SkirmishJson : JsonSerializerContext;
+
+options.AddJsonTypes(SkirmishJson.Default);
+```
+
+Set `UseStringEnumConverter = true` on the context to write enums as strings, because Hyper's general enum converter needs code that it generates at run time. When reflection is on, as in a normal JIT build, Hyper falls back to it for types that no context lists.
+
+Translated lambdas read captured variables from the compiler's closure classes by field name. The compiler puts those classes inside the type that declares the lambda. The generated code passes that type to Hyper with a `[DynamicallyAccessedMembers(NonPublicNestedTypes)]` annotation, so Native AOT keeps the nested closure classes with their fields and still trims the rest of the app. Hyper checks that each closure is nested in the annotated type before it reads a field.

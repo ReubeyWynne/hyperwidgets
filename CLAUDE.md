@@ -2,7 +2,7 @@
 
 A toy project: Flutter-style declarative widget trees in C#, rendered on the server to HTML, with Datastar for interaction. There is no Blazor and no official Datastar SDK. The owner dislikes the C# Datastar SDK, which wraps an F# core and has an MVC-style API.
 
-Read `README.md` first. It explains the layout model, the design rules and compiled templates.
+Read `README.md` first. It shows the main ideas in code and links to the `docs` folder, which explains the layout model, patches and streams, browser code, theming, the kit, compiled templates and hosting. Keep the README and `docs` in step when a change alters a public API or a rule.
 
 ## Projects
 
@@ -29,10 +29,10 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **C# 15 unions are for server-internal types only**, such as `Result`. Anything that crosses the wire uses closed hierarchies or plain types, because ASP.NET Core can't bind unions from routes, query strings, headers or forms.
 - **Patches re-render the whole page inside its layouts** and send only the keyed elements, so every element gets the same layout context and CSS as in the full page.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
-- **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. The README's "Browser code in C#" section has the rules.
+- **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. `docs/client-code.md` has the rules.
 - **The core is unstyled, and Hyper.UI is the look.** The core names only a few tokens (`CoreTokens`) and has no buttons or fields with a look. The kit declares its own tokens and registers its CSS and script through `UseHyperUI`. Its default theme, Drafting, uses 0 to 2 px corners, hairline rules, monospace capital labels and a teal accent. It replaced the earlier Material 3 roles.
 - **The kit depends only on Baseline web features**, including the newest ones: invoker commands, popover, anchor positioning, `contrast-color()`, container style queries and view transitions. Gestures are native scrolls, and there are no WebKit-only tricks.
-- **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--ui-accent)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. The README's "Theming" section has the details.
+- **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--ui-accent)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. `docs/theming.md` has the details.
 
 ## Performance
 
@@ -68,7 +68,7 @@ Known gaps:
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
 - Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. The map takes about 90% of the render time, and the shapes that it builds in C# cost more than writing them.
-- Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The README's "Native AOT" section has the details.
+- Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
@@ -83,6 +83,7 @@ cd Benchmarks && dotnet run -c Release -- serve                      # the serve
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
+cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step
 cd Skirmish && dotnet run --urls http://localhost:5090                # the game; then cd tests/browser && node skirmish.mjs
 cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
 ```
