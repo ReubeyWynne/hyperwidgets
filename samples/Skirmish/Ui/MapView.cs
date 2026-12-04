@@ -117,6 +117,13 @@ public static partial class MapView
             if (s.Town(id) is not { } t) continue;
             shapes.Add(Polygon([Iso.Corner(t.X, t.Y), Iso.Corner(t.X + 2, t.Y), Iso.Corner(t.X + 2, t.Y + 2), Iso.Corner(t.X, t.Y + 2)], ("class", "threat")));
         }
+        // A flag ring marks each town that the player's alliance plans to attack.
+        foreach (var plan in s.Plans.Where(p => p.Alliance == own.Alliance && p.IsOpen))
+        {
+            if (s.Town(plan.TargetId) is not { } t) continue;
+            shapes.Add(Polygon([Iso.Corner(t.X - 0.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y + 2.5), Iso.Corner(t.X - 0.5, t.Y + 2.5)],
+                ("class", "plan-target"), ("stroke", own.Alliance.Colour)));
+        }
         foreach (var m in s.Marches.OrderBy(m => m.Id))
         {
             if (s.Town(m.FromId) is not { } from || s.Town(m.ToId) is not { } to) continue;
@@ -164,6 +171,18 @@ public static partial class MapView
             {
                 var (x1, y1) = Iso.TownCentre(own.X, own.Y);
                 var (x2, y2) = Iso.TownCentre(t.X, t.Y);
+                shapes.Add(Line(x1, y1 - 8, x2, y2 - 8, ("class", "route")));
+            }
+        }
+        if (player.Selection is Selection.Plan { Id: var planId } && s.Plan(planId) is { } plan && s.Town(plan.TargetId) is { } target)
+        {
+            shapes.Add(Polygon([Iso.Corner(target.X - 0.3, target.Y - 0.3), Iso.Corner(target.X + 2.3, target.Y - 0.3), Iso.Corner(target.X + 2.3, target.Y + 2.3), Iso.Corner(target.X - 0.3, target.Y + 2.3)],
+                ("class", "ring")));
+            var (x2, y2) = Iso.TownCentre(target.X, target.Y);
+            foreach (var pledge in plan.Pledges)
+            {
+                if (s.Town(pledge.TownId) is not { } from) continue;
+                var (x1, y1) = Iso.TownCentre(from.X, from.Y);
                 shapes.Add(Line(x1, y1 - 8, x2, y2 - 8, ("class", "route")));
             }
         }

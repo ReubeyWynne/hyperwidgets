@@ -37,6 +37,19 @@ public sealed class TemplateHoleTests
         Assert.Contains("\\u0001\\u0008\\u000c\\u001f", expected);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AConditionalWithoutItsOwnTypeSelectsATemplate(bool closes)
+    {
+        // `closes ? Command.Close(...) : null` has only the type that the parameter gives it, so the generated
+        // template code must name that type to record it as a structure value.
+        var expected = await Render(new ConditionalCommandPage(closes), Hosts.NoTemplates);
+        await Render(new ConditionalCommandPage(!closes));
+        Assert.Equal(expected, await Render(new ConditionalCommandPage(closes)));
+        Assert.Equal(closes, expected.Contains("commandfor=\"board\""));
+    }
+
     [Fact]
     public void TheProbeCoversEveryAsciiCharacter()
     {
@@ -142,4 +155,12 @@ public sealed partial record ManyHolesPage(IReadOnlyList<Widget?> Children) : Pa
             Container(child: Children[68]),
             Container(child: Children[69])
         ]));
+}
+
+public sealed partial record ConditionalCommandPage(bool Closes) : Page
+{
+    public override string Title => "Command";
+
+    protected override Widget Build(BuildContext context) =>
+        RawButton(Text("Open"), onPressed: Post("/open"), command: Closes ? Command.Close("board") : null);
 }

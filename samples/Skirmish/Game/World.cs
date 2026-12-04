@@ -42,9 +42,11 @@ public sealed record ReportView(int Id, long AtMs, int AttackerId, string Attack
     Army AttackerStart, Army AttackerLeft, Army DefenderStart, Army DefenderLeft, long[] AttackerCurve, long[] DefenderCurve);
 
 public sealed record Snapshot(long Revision, long NowMs, ImmutableArray<TownView> Towns, ImmutableArray<MarchView> Marches,
-    ImmutableArray<ReportView> Reports)
+    ImmutableArray<ReportView> Reports, ImmutableArray<PlanView> Plans)
 {
     public TownView? Town(int id) => Towns.FirstOrDefault(t => t.Id == id);
+
+    public PlanView? Plan(int id) => Plans.FirstOrDefault(p => p.Id == id);
 }
 
 /// <summary>What one browser tab has selected. It is the player's own view state, so it lives with the player.</summary>
@@ -53,6 +55,7 @@ public abstract record Selection
     public sealed record None : Selection;
     public sealed record Town(int Id) : Selection;
     public sealed record Report(int Id) : Selection;
+    public sealed record Plan(int Id) : Selection;
 }
 
 public sealed class Player(string token, int townId)
@@ -67,7 +70,7 @@ public sealed class Player(string token, int townId)
 /// The whole game, server-side. Commands change the state under one lock and then publish a new snapshot and a change,
 /// and every open page renders again from the snapshot. Bots, marches and training run on a timer in <see cref="Ticker"/>.
 /// </summary>
-public sealed class World
+public sealed partial class World
 {
     public const int Size = 48;
     public const int Kingdom = 2129;
@@ -105,6 +108,7 @@ public sealed class World
         public required Army Troops;
         public required MarchPhase Phase;
         public required long DepartMs, ArriveMs;
+        public Plan? Plan;
     }
 
     private readonly Lock gate = new();
@@ -202,7 +206,7 @@ public sealed class World
     public static bool CanAttack(TownView own, TownView target, Snapshot s) =>
         own.Id != target.Id && own.Home > 0 && s.Marches.Count(m => m.OwnerId == own.Id) < MarchSlots;
 
-    private SendResult Launch(Town owner, int targetId, int percent)
+    private SendResult Launch(Town owner, int targetId, int percent, Plan? plan = null)
     {
         if (towns.FirstOrDefault(t => t.Id == targetId) is not { } target) return SendResult.Unknown;
         if (target == owner) return SendResult.OwnTown;
@@ -214,7 +218,7 @@ public sealed class World
         marches.Add(new March
         {
             Id = nextId++, Owner = owner, Target = target, Troops = sent, Phase = MarchPhase.Outbound,
-            DepartMs = now, ArriveMs = now + TravelMs(owner, target),
+            DepartMs = now, ArriveMs = now + TravelMs(owner, target), Plan = plan,
         });
         return SendResult.Sent;
     }
@@ -241,7 +245,8 @@ public sealed class World
                     march.Owner.Troops += march.Troops;
                 }
             }
-            if (bots) changed |= MoveBots();
+            changed |= TickPlans(now);
+            if (bots) changed |= MoveBots() | MovePlanBots();
             if (training) changed |= Train();
             if (changed) Commit();
         }
@@ -262,6 +267,7 @@ public sealed class World
         if (result.AttackerWon) { march.Owner.Wins++; march.Target.Losses++; }
         else { march.Owner.Losses++; march.Target.Wins++; }
         march.Target.Troops = result.DefenderLeft;
+        if (march.Plan is { } plan) Record(plan, result.AttackerWon, defenderLost, attackerLost);
 
         reports.Insert(0, new ReportView(nextId++, now, march.Owner.Id, march.Owner.Name, march.Owner.Alliance,
             march.Target.Id, march.Target.Name, march.Target.Alliance, result.AttackerWon, result.Rounds,
@@ -378,7 +384,7 @@ public sealed class World
             m.Phase == MarchPhase.Outbound ? m.Owner.Id : m.Target.Id,
             m.Phase == MarchPhase.Outbound ? m.Target.Id : m.Owner.Id,
             m.Owner.Alliance, m.Phase, m.DepartMs, m.ArriveMs, m.Troops.Total)).ToImmutableArray();
-        return new Snapshot((snapshot?.Revision ?? 0) + 1, NowMs, views, marchViews, [.. reports]);
+        return new Snapshot((snapshot?.Revision ?? 0) + 1, NowMs, views, marchViews, [.. reports], PlanViews());
     }
 }
 

@@ -47,7 +47,7 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
 /// The attack controls. Each button appears enabled only when the server would accept the march, and the forecast
 /// of the battle streams in after the panel.
 /// </summary>
-public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url, Widget Forecast) : Component
+public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url, Widget Forecast, bool CanPropose, string ProposeUrl) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
@@ -55,6 +55,10 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url
                 Button("Send 25%", onPressed: Allowed ? Post(Url + "/25") : null, variant: ButtonVariant.Outline),
                 Button("Send 50%", onPressed: Allowed ? Post(Url + "/50") : null, variant: ButtonVariant.Outline),
                 Button("Send all", onPressed: Allowed ? Post(Url + "/100") : null),
+            ]),
+            Row(spacing: 8, children: [
+                Expanded(Text("Or plan a joint attack, and your alliance can pledge troops to it.", style: TextStyle.Muted)),
+                Button("Propose a war plan", onPressed: CanPropose ? Post(ProposeUrl) : null, variant: ButtonVariant.Accent),
             ]),
             Text($"{FreeSlots} of {World.MarchSlots} march slots free. A march's troops are away until they return.", style: TextStyle.Muted),
             Forecast,
@@ -64,7 +68,9 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url
         World.CanAttack(own, target, s),
         World.MarchSlots - s.Marches.Count(m => m.OwnerId == own.Id),
         $"/play/{token}/attack/{target.Id}",
-        Deferred($"forecast-{target.Id}", ct => forecasts.For(own, target, ct), f => new ForecastView(f), new ForecastPlaceholder()));
+        Deferred($"forecast-{target.Id}", ct => forecasts.For(own, target, ct), f => new ForecastView(f), new ForecastPlaceholder()),
+        World.CanPropose(own, target, s),
+        $"/play/{token}/plans/propose/{target.Id}");
 }
 
 /// <summary>Grey bars where the forecast will appear, the same size as the forecast.</summary>

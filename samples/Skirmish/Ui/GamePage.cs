@@ -13,7 +13,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     /// <summary>The parts that the live stream keeps up to date: the panels, and the towns as a keyed list.</summary>
     public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
 
-    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", "find-town-list"];
+    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", "find-town-list", "plans", "plan-board-list"];
 
     /// <summary>
     /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed
@@ -33,16 +33,18 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
                 secondary: Container(border: new BorderSide(Colors.Border), color: Colors.Canvas, child:
                     Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         Container(key: "side-panel", child: SidePanel()),
+                        PlansPanel.For(S, Own, Token),
                         MarchesPanel.For(S, Own),
                         ReportsPanel.For(S, Own, Token),
                         Leaderboard.For(S, Own, Token),
                     ])))),
                 secondaryWidth: 410)),
             new FindTown(FindTownList.For(S, Token)),
+            new PlanBoard(PlanBoardList.For(S, Own, Token)),
         ]))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
-        .Signals("{_findTown: ''}", ifMissing: true)
+        .Signals("{_findTown: '', _planFilter: 'open'}", ifMissing: true)
         .Init(() =>
         {
             Time.Now = Browser.Now;
@@ -70,6 +72,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     {
         Selection.Town { Id: var id } when S.Town(id) is { } town => new TownCard(town, Own,
             town.Id == Own.Id ? null : AttackPanel.For(S, Own, town, Token, Forecasts)),
+        Selection.Plan { Id: var id } when S.Plan(id) is { } plan && plan.Alliance == Own.Alliance => new PlanCard(plan, Own, Token),
         Selection.Report { Id: var id } when S.Reports.FirstOrDefault(r => r.Id == id) is { } report => new ReportCard(report, Own.Id, Token),
         _ => new WelcomePanel(Own, Token),
     };

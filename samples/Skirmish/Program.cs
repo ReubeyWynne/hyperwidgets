@@ -92,4 +92,37 @@ play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, in
     return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "marches", "map-marches", "topbar", $"town-{player.TownId}");
 });
 
+// War plans. Each handler checks the rule again, whatever the page showed, and answers with the panels that changed.
+
+IResult PlanPatch(World w, Player player, Forecasts f) =>
+    Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "plans", "plan-board-list", "marches", "map-marches", "topbar", $"town-{player.TownId}");
+
+play.MapPost("/plan/{id:int}", (string token, int id, World w, Forecasts f) =>
+{
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    player.Selection = new Selection.Plan(id);
+    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "map-selection");
+});
+
+play.MapPost("/plans/propose/{target:int}", (string token, int target, World w, Forecasts f) =>
+{
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    if (w.Propose(player, target, out var id) == World.PlanResult.Done) player.Selection = new Selection.Plan(id);
+    return PlanPatch(w, player, f);
+});
+
+play.MapPost("/plans/{id:int}/pledge/{percent:int}", (string token, int id, int percent, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Pledge(player, id, percent), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/withdraw", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Withdraw(player, id), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/schedule/{seconds:int}", (string token, int id, int seconds, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Schedule(player, id, seconds), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/launch", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.LaunchPlan(player, id), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/cancel", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Cancel(player, id), w, f) : Results.NoContent());
+
+// A refused action still answers with the current panels, so the page shows why the control is disabled now.
+IResult Act(Player player, World.PlanResult _, World w, Forecasts f) => PlanPatch(w, player, f);
+
 app.Run();

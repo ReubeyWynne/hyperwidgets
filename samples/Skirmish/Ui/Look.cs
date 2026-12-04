@@ -75,6 +75,12 @@ public static class Look
         @keyframes march{to{stroke-dashoffset:-20}}
         @media (prefers-reduced-motion:reduce){.threat,.ring{animation:none}.march-dot{transition:none}}
         .brand{color:var(--ui-accent)}
+        .plan-target{fill:none;stroke-width:2.5;stroke-dasharray:2 5;stroke-linecap:round}
+        .step-bar{background:var(--ui-border)}
+        .step-bar.reached{background:var(--ui-accent)}
+        .own-name{color:var(--ui-accent);font-weight:700}
+        .launch-countdown{color:var(--ui-warning, var(--ui-accent));font-weight:700}
+        .selected.ui-btn{background:var(--ui-accent);color:var(--ui-on-accent);border-color:var(--ui-accent)}
         .chip{padding:1px 6px;border:1px solid var(--tint);color:color-mix(in oklab,var(--tint) 65%,var(--ui-ink));font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
         .good{color:var(--ui-success);font-weight:700}
         .bad{color:var(--ui-danger)}

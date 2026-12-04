@@ -300,7 +300,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                 unbounded ??= $"'{e}' depends on the component's data, and its type ({type?.ToDisplayString() ?? "unknown"}) can have too many values to select a template.";
                 return e.ToString();
             }
-            Add($"__v.Key({e});", e);
+            // A conditional such as `flag ? Command.Close(id) : null` has no type of its own, only the type that its
+            // target gives it, so the call names that type. Otherwise overload resolution can't pick Key<T>.
+            var converted = info.ConvertedType;
+            Add(info.Type is null && converted is not null
+                ? $"__v.Key<{converted.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>({e});"
+                : $"__v.Key({e});", e);
             return e.ToString();
         }
 

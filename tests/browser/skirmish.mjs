@@ -171,6 +171,54 @@ check('choosing a town closes the search and selects it', !(await alice.evaluate
 const card = await alice.textContent('#side-panel');
 check('the town card shows walls and each troop type with its drill', ['Walls', 'Infantry', 'Cavalry', 'Archer', '% attack'].every(w => card.includes(w)));
 
+// War plans. Bob proposes a plan against Alice's town and walks it through its states. Each control is enabled only
+// when its action is allowed, and Alice, in another alliance, never sees the plan.
+// Bots propose plans too, so Bob picks a town of Alice's alliance that his alliance has no open plan against.
+// Alice's alliance can't plan against its own town, so her board must never show that target.
+const planTarget = await bob.evaluate(() => {
+  const planned = document.querySelector('#plans').textContent;
+  const town = [...document.querySelectorAll('#map-towns .town')].find(t => {
+    const [name, tag] = t.getAttribute('aria-label').split(', ');
+    return tag === 'TID' && !planned.includes(name);
+  });
+  return { id: town.id, name: town.getAttribute('aria-label').split(', ')[0] };
+});
+await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), planTarget.id);
+await bob.waitForSelector(`#side-panel :text("${planTarget.name}")`, { timeout: 3000 });
+await bob.waitForSelector('#side-panel button:has-text("Propose a war plan"):not([disabled])', { timeout: 5000 });
+await bob.click('#side-panel button:has-text("Propose a war plan")');
+await bob.waitForSelector('#side-panel :text("Proposed by")', { timeout: 3000 });
+const planText = await bob.textContent('#side-panel');
+check('proposing opens the plan with Bob\'s pledge', planText.includes('Proposed by Bob Hold') && planText.includes('You pledged 50%'));
+await bob.waitForSelector(`#plans .plan-row:has-text("${planTarget.name}")`, { timeout: 3000 });
+check('the plan is in Bob\'s side column', true);
+const alicePlans = await alice.locator('#plan-board-list .plan-row').allTextContents();
+check('Alice doesn\'t see a rival alliance\'s plan', alicePlans.every(t => !t.includes(planTarget.name)), `${alicePlans.length} plans on her board`);
+await bob.click('#side-panel button:has-text("Launch in 30 s")');
+await bob.waitForSelector('#side-panel .launch-countdown', { timeout: 3000 });
+const countdown = await bob.textContent('#side-panel .launch-countdown');
+if (shots) await bob.screenshot({ path: `${shots}/skirmish-plan.png` });
+check('scheduling starts a countdown in the browser', /Launches in (2\d|3[0-2]) s/.test(countdown), countdown);
+check('a scheduled plan can\'t be scheduled again', await bob.locator('#side-panel button:has-text("Launch in 30 s")').isDisabled());
+await bob.click('#side-panel button:has-text("Launch now")');
+await bob.waitForSelector('#side-panel button:has-text("Cancel plan")', { state: 'detached', timeout: 3000 });
+const launched = await bob.textContent('#side-panel .ui-status');
+check('launching closes the plan and hides the author\'s controls', /Launched|Resolved/.test(launched), launched);
+// The board filters in the browser: no request is sent when a filter changes.
+await bob.click('#plans button:has-text("Board")');
+await bob.waitForSelector('#plan-board[open]');
+let requests = 0;
+const count = () => requests++;
+bob.on('request', count);
+await bob.click('#plan-board button:has-text("Mine")');
+const mine = await bob.evaluate(() => [...document.querySelectorAll('#plan-board-list .plan-row')].filter(r => r.checkVisibility()).length);
+await bob.click('#plan-board button:has-text("Cancelled")');
+const cancelled = await bob.evaluate((name) => [...document.querySelectorAll('#plan-board-list .plan-row')].filter(r => r.checkVisibility() && r.textContent.includes(name)).length, planTarget.name);
+bob.off('request', count);
+if (shots) await bob.screenshot({ path: `${shots}/skirmish-plan-board.png` });
+check('the plan board filters without a request', mine >= 1 && cancelled === 0 && requests === 0, `mine ${mine}, cancelled ${cancelled}, requests ${requests}`);
+await bob.keyboard.press('Escape');
+
 // Container-query Split: side-by-side at 1440px, stacked vertically below 720px.
 const wideMap = await alice.locator('#map').boundingBox();
 const wideSide = await alice.locator('#side-panel').boundingBox();
