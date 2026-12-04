@@ -59,7 +59,7 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 This command publishes without trim or AOT warnings:
 
 ```sh
-cd Demo && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
+cd samples/Demo && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
 Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata. Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them:

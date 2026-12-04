@@ -50,11 +50,11 @@ The browser receives the new `counter` element over server-sent events, and Data
 The demo needs the .NET 11 SDK, which `global.json` pins:
 
 ```sh
-cd Demo
+cd samples/Demo
 dotnet run --urls http://localhost:5080
 ```
 
-The demo has a counter, a todo list, a streaming import with a cancel button, nested settings layouts, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a deliberate layout error on `/broken`. It loads Datastar 1.0.2 from jsDelivr, or a local copy if you put `datastar.js` in `Demo/wwwroot`.
+The demo has a counter, a todo list, a streaming import with a cancel button, nested settings layouts, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a deliberate layout error on `/broken`. It loads Datastar 1.0.2 from jsDelivr, or a local copy if you put `datastar.js` in `samples/Demo/wwwroot`.
 
 ## Widgets follow Flutter's layout rules
 
@@ -180,7 +180,7 @@ The solution has these projects:
 | `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators for compiled templates and for translating lambdas into Datastar expressions |
-| `Demo` | The demo app described above |
+| `samples/Demo` | The demo app described above |
 | `Benchmarks` | BenchmarkDotNet render benchmarks and a server for load tests |
 | `Hyper.Tests` | xUnit tests for template output, generated code snapshots and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |

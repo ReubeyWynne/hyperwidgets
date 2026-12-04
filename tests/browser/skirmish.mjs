@@ -1,5 +1,5 @@
 // Drives the Skirmish game with two players in separate browser contexts, and measures what the live streams send.
-// Start the game first: cd Skirmish && dotnet run --urls http://localhost:5090
+// Start the game first: cd samples/Skirmish && dotnet run --urls http://localhost:5090
 import { chromium } from 'playwright-core';
 
 const base = process.env.BASE_URL ?? 'http://localhost:5090';

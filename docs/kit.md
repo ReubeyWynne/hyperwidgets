@@ -10,7 +10,7 @@ An app registers the kit and its theme in `AddHyper`:
 builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 ```
 
-`UseHyperUI` registers the theme's tokens, the kit's CSS in `@layer hw.components` and its small client script. The demo's `Demo/Pages/KitPage.cs` uses most of the widgets.
+`UseHyperUI` registers the theme's tokens, the kit's CSS in `@layer hw.components` and its small client script. The demo's [`samples/Demo/Pages/KitPage.cs`](../samples/Demo/Pages/KitPage.cs) uses most of the widgets.
 
 ## The kit has these widgets
 

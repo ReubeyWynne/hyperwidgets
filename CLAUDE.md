@@ -11,8 +11,8 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 | `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
-| `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
-| `Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
+| `samples/Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
+| `samples/Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
@@ -77,7 +77,7 @@ Known gaps:
 dotnet build HyperWidgets.slnx
 dotnet test                                                          # templated output must equal normal output; generated code must match the snapshots
 UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites Hyper.Tests/Snapshots after an intended generator change
-cd Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verification compares templates with normal rendering
+cd samples/Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit
@@ -85,11 +85,11 @@ cd tests/browser && npx playwright-core install chromium firefox webkit && npm r
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step
 cd tests/browser && OUT=/some/folder node record-responsive.mjs      # records /kit narrowing to phone width, for docs/images/responsive.gif
-cd Skirmish && dotnet run --urls http://localhost:5090                # the game; then cd tests/browser && node skirmish.mjs
-cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
+cd samples/Skirmish && dotnet run --urls http://localhost:5090                # the game; then, from the root, cd tests/browser && node skirmish.mjs
+cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
 ```
 
-The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
+The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `samples/Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
 
 ## Writing style
 
