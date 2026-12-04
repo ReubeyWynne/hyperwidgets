@@ -266,9 +266,12 @@ public static class Widgets
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the
     /// browser's own behaviour, such as opening the link in a new tab.
     /// </summary>
-    internal static Expr Navigate(string href) =>
-        new("if (evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey) " +
-            $"{{ evt.preventDefault(); {Get(href).Code} }}");
+    internal static Expr Navigate() =>
+        new("const a = evt.currentTarget; const u = new URL(a.href); " +
+            "if (!evt.defaultPrevented && evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey && " +
+            "!a.hasAttribute('download') && (!a.target || a.target.toLowerCase() === '_self') && " +
+            "(u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin && !u.href.includes('#')) " +
+            "{ evt.preventDefault(); @get(u.href) }");
 
     /// <summary>A raw Datastar expression. Prefer a lambda, which the generator translates and checks.</summary>
     public static Expr Js(string code) => new(code);

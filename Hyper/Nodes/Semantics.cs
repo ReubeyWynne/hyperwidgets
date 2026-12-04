@@ -55,7 +55,8 @@ public sealed record RawInput(Signal<string> Bind) : Widget
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Autocomplete is not null) el.Attr("autocomplete", Autocomplete);
-        if (OnSubmit is { } submit) el.Attr("data-on:keydown", $"evt.key === 'Enter' && ({submit.Code})");
+        if (OnSubmit is { } submit)
+            el.Attr("data-on:keydown", $"if (evt.key === 'Enter' && !evt.isComposing && evt.keyCode !== 229 && !evt.defaultPrevented) {{ evt.preventDefault(); {submit.Code} }}");
         el.OpenVoid();
     }
 }
@@ -165,7 +166,7 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
         o.Append("<a href=\"");
         Html.AppendAttr(o, Href);
         o.Append("\" data-on:click=\"");
-        Html.AppendAttr(o, Widgets.Navigate(Href).Code);
+        Html.AppendAttr(o, Widgets.Navigate().Code);
         o.Append('"');
         WriteStyle(o, Style);
         o.Append('>');
