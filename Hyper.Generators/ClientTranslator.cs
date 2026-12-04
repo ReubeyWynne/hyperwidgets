@@ -166,7 +166,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             case PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } bang:
                 return Expression(bang.Operand);
             case CastExpressionSyntax cast:
-                return Expression(cast.Expression);
+                return SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(cast, ct).Type, model.GetTypeInfo(cast.Expression, ct).Type)
+                    ? Expression(cast.Expression)
+                    : Fail(cast, "uses a cast whose conversion can't be preserved in JavaScript.");
             case IdentifierNameSyntax id when IsLambdaParameter(id):
                 return "evt";
             case MemberAccessExpressionSyntax member:
@@ -294,8 +296,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
                 return ServerValue(receiver, signalRef: true, format: null);
             case IPropertySymbol p when DerivesFrom(p.ContainingType, "Hyper.ClientSignals") && !p.IsStatic:
             {
-                var type = receiver is null ? p.ContainingType : model.GetTypeInfo(receiver, ct).Type as INamedTypeSymbol ?? p.ContainingType;
-                return "$" + SignalGroupName(type) + "." + Camel(p.Name);
+                return ServerValue(receiver ?? (ExpressionSyntax)SyntaxFactory.IdentifierName("this"), signalRef: true, format: "@signal-property:" + Camel(p.Name));
             }
             case IPropertySymbol { Name: "Now" } p when IsType(p.ContainingType, "Hyper.Browser"):
                 return "Date.now()";
@@ -371,7 +372,13 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
         var containing = method.ContainingType.ToDisplayString();
         if (containing == "System.Math" && MathName(method.Name) is { } math)
+        {
+            if (method.Name == "Round")
+                return Fail(invocation, "uses Math.Round, whose midpoint rules differ from JavaScript Math.round.");
+            if (method.Parameters.Length != args.Count)
+                return Fail(invocation, "uses a Math overload that can't be translated.");
             return $"Math.{math}({Args()})";
+        }
 
         if (containing == "Hyper.Css")
         {
@@ -389,7 +396,11 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             return $"(!{Expression(args[0].Expression)})";
 
         if (method.ContainingType.SpecialType == SpecialType.System_String && StringMethod(method.Name) is { } stringMethod)
+        {
+            if (method.Parameters.Length != args.Count || method.Parameters.Any(p => p.Type.ToDisplayString() == "System.StringComparison"))
+                return Fail(invocation, "uses a string overload that can't be translated with matching comparison rules.");
             return $"{Receiver()}.{stringMethod}({Args()})";
+        }
 
         if (method.Name == "ToString" && args.Count == 0)
             return $"String({Receiver()})";
@@ -402,7 +413,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     {
         var type = model.GetTypeInfo(argument.Expression, ct).Type;
         if (type is not null && DerivesFrom(type, "Hyper.ClientSignals") && !IsClient(argument.Expression))
-            return JsString(SignalGroupName(type));
+            return ServerValue(argument.Expression, signalRef: false, format: "@signal-group-name");
         return Unwrap(Expression(argument.Expression));
     }
 
@@ -450,6 +461,10 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             _ => null,
         };
         if (op is null) return Fail(assignment, "uses an assignment that translated lambdas don't support.");
+        if (assignment.IsKind(SyntaxKind.DivideAssignmentExpression) && IsIntegral(assignment.Left) && IsIntegral(assignment.Right))
+            return $"({target} = Math.trunc({SignalTarget(assignment.Left)} / {Unwrap(Expression(assignment.Right))}))";
+        if (assignment.IsKind(SyntaxKind.DivideAssignmentExpression) && IsIntegral(assignment.Left))
+            return Fail(assignment, "uses integer division assignment with a non-integral right-hand value.");
         return $"({target} {op} {Unwrap(Expression(assignment.Right))})";
     }
 
@@ -507,7 +522,10 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
     /// <summary>The C# that evaluates a hole: a JSON value, a formatted string or a signal reference.</summary>
     public static string HoleCode(ClientHole hole, string expression) =>
-        hole.SignalRef ? $"global::Hyper.ClientCode.SignalRef({expression})"
+        hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
+            ? $"global::Hyper.ClientCode.SignalPropertyRef({expression}, {CSharpString(special[17..])})"
+        : hole.Format == "@signal-group-name" ? $"(object)global::Hyper.ClientSignals.NameOf({expression})"
+        : hole.SignalRef ? $"global::Hyper.ClientCode.SignalRef({expression})"
         : hole.Format is { } format ? $"(object)string.Format(global::System.Globalization.CultureInfo.InvariantCulture, {CSharpString("{0:" + format + "}")}, {expression})"
         : $"(object)({expression})";
 
@@ -553,9 +571,10 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             .FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "Hyper.DatastarActionAttribute")?
             .ConstructorArguments.FirstOrDefault().Value as string;
 
-    private bool IsIntegral(ExpressionSyntax e) =>
-        model.GetTypeInfo(e, ct).Type?.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64
-            or SpecialType.System_Int16 or SpecialType.System_Byte or SpecialType.System_UInt32 or SpecialType.System_UInt64;
+    private bool IsIntegral(ExpressionSyntax e) => model.GetTypeInfo(e, ct).Type?.SpecialType is
+        SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
+        or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
+        or SpecialType.System_Char;
 
     private static bool IsSignal(INamedTypeSymbol? type) =>
         type is { Name: "Signal", Arity: 1 } && type.ContainingNamespace.ToDisplayString() == "Hyper";
@@ -568,11 +587,6 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             if (t.ToDisplayString() == name) return true;
         return false;
     }
-
-    /// <summary>The browser name of a signals group, as <c>ClientSignals.NameOf</c> computes it at run time.</summary>
-    public static string SignalGroupName(ITypeSymbol type) =>
-        type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "Hyper.SignalNameAttribute")?
-            .ConstructorArguments.FirstOrDefault().Value as string ?? Camel(type.Name);
 
     public static string Camel(string name) =>
         name.Length == 0 || char.IsLower(name[0]) ? name : char.ToLowerInvariant(name[0]) + name.Substring(1);

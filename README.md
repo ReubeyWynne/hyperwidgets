@@ -144,6 +144,8 @@ Button("Done", onPressed: () => Post($"/todos/{Todo.Id}/toggle"));   // @post("/
 Text(() => $"Hello, {DisplayName.Value}");                           // "Hello, " + $displayName
 ```
 
+Set `InstanceKey` when the page renders several instances of one signal type. The key is checked as a signal-name suffix, so each instance gets its own group such as `panel_left`. Read that request group with `signals.Get<Panel>("left")`.
+
 These rules decide what a lambda can contain:
 
 1. A property of a `ClientSignals` class becomes a signal in that group, and `Signal<T>.Value` becomes the signal itself. Assignment, compound assignment, `++` and `--` work only on signals.

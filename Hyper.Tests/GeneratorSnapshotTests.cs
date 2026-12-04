@@ -102,6 +102,28 @@ public sealed class GeneratorSnapshotTests
         Assert.Empty(errors);
     }
 
+    [Theory]
+    [InlineData("Math.Round(Value.Value, 2) > 0")]
+    [InlineData("Name.Value.Contains(\"abc\", StringComparison.OrdinalIgnoreCase)")]
+    [InlineData("(int)Value.Value > 0")]
+    public void ClientGeneratorRejectsOperationsWithDifferentSemantics(string expression)
+    {
+        var compilation = Compile($$"""
+            public partial class Example
+            {
+                private static readonly Signal<double> Value = new("value");
+                private static readonly Signal<string> Name = new("name");
+                public Widget Build() => Text("example").Show(() => {{expression}});
+            }
+            """);
+        var result = CSharpGeneratorDriver
+            .Create([new ClientGenerator().AsSourceGenerator()], parseOptions: Parse)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken)
+            .GetRunResult();
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "HW0002");
+    }
+
     private static GeneratorRunResult RunGenerator() =>
         RunGenerator(File.ReadAllText(Path.Combine(Repo.Root, "Benchmarks", "Scenarios.cs")));
 

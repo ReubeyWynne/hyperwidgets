@@ -556,24 +556,46 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         private bool IsDataIdentifier(IdentifierNameSyntax id)
         {
+            var symbol = model.GetSymbolInfo(id, ct).Symbol;
+            if (symbol is IPropertySymbol { IsStatic: true } or IFieldSymbol { IsStatic: true, IsConst: false })
+                return !IsFixedDesignValue(symbol);
+            if (symbol is IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Ordinary } method
+                && SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, model.Compilation.Assembly)
+                && !Types.IsWidget(method.ReturnType) && !Types.IsWidgetCollection(method.ReturnType))
+                return true;
+
             // In x.Y and x?.Y, the member's data-ness comes from x, which is checked on its own.
             if (id.Parent is MemberAccessExpressionSyntax ma && ma.Name == id) return false;
             if (id.Parent is MemberBindingExpressionSyntax) return false;
             if (id.Parent is NameColonSyntax or NameEqualsSyntax) return false;
             if (id.Parent is AssignmentExpressionSyntax assign && assign.Left == id && assign.Parent is InitializerExpressionSyntax) return false;
 
-            var symbol = model.GetSymbolInfo(id, ct).Symbol;
             if (symbol is not null && widgetLocals.Contains(symbol)) return false;
             return symbol switch
             {
                 IParameterSymbol or ILocalSymbol or IRangeVariableSymbol => true,
-                IFieldSymbol f => !f.IsStatic && !f.IsConst,
+                IFieldSymbol f => !f.IsConst,
                 IPropertySymbol p => !p.IsStatic,
                 IMethodSymbol m => !m.IsStatic && m.MethodKind == MethodKind.Ordinary,
                 IEventSymbol ev => !ev.IsStatic,
                 _ => false,
             };
         }
+        private static bool IsFixedDesignValue(ISymbol member)
+        {
+            var type = member.ContainingType;
+            while (type.ContainingType is { } enclosing) type = enclosing;
+            return member.ContainingAssembly.Name switch
+            {
+                "Hyper" => type.ToDisplayString() is
+                    "Hyper.TextStyle" or "Hyper.FontWeight" or "Hyper.CoreTokens" or "Hyper.Color"
+                    or "Hyper.Space" or "Hyper.Length" or "Hyper.Radius" or "Hyper.Alignment"
+                    or "Hyper.Events" or "Hyper.InputType" or "Hyper.SemanticTag",
+                "Hyper.UI" => type.ToDisplayString() is "Hyper.UI.Colors" or "Hyper.UI.Tokens" or "Hyper.UI.TextStyles",
+                _ => false,
+            };
+        }
+
     }
 
     internal static class Types

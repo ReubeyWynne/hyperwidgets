@@ -22,14 +22,33 @@ namespace Hyper;
 public abstract class ClientSignals
 {
     private static readonly ConcurrentDictionary<Type, string> Names = new();
+    private string? instanceKey;
 
-    /// <summary>The group's name in the browser, such as <c>_camera</c>.</summary>
+    /// <summary>An optional identifier for a repeated instance of the same signals group.</summary>
+    [JsonIgnore]
+    public string? InstanceKey { get => instanceKey; init => instanceKey = value; }
+
+    internal void SetInstanceKey(string key) => instanceKey = key;
+
     public static string NameOf(Type type) => Names.GetOrAdd(type, static t =>
         ClientNames.Check(t.GetCustomAttribute<SignalNameAttribute>()?.Name ?? ClientNames.Camel(t.Name), t.Name));
 
+    public static string NameOf(ClientSignals signals) => NameOf(signals.GetType(), signals.InstanceKey);
+
+    internal static string NameOf(Type type, string? instanceKey)
+    {
+        var name = NameOf(type);
+        if (instanceKey is null) return name;
+        if (instanceKey.Length == 0 || !char.IsAsciiLetterOrDigit(instanceKey[0])
+            || !instanceKey.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
+            || (name + "_" + instanceKey).Contains("__", StringComparison.Ordinal))
+            throw new ArgumentException("A signal instance key must start with an ASCII letter or digit and may contain single underscores.", nameof(instanceKey));
+        return name + "_" + instanceKey;
+    }
+
     /// <summary>The group's name in the browser, such as <c>_camera</c>.</summary>
     [JsonIgnore]
-    public string SignalName => NameOf(GetType());
+    public string SignalName => NameOf(this);
 
     /// <summary>The group as a Datastar signals object, such as <c>{"_camera":{"x":0}}</c>.</summary>
     public string ToJson() => ClientJson.Object([(SignalName, this)]);
@@ -101,6 +120,9 @@ public static class ClientCode
 
     /// <summary>A server value that names a <see cref="Signal{T}"/>: it goes in as <c>$name</c>, not as JSON.</summary>
     public static object SignalRef<T>(Signal<T> signal) => new SignalReference("$" + ClientNames.Check(signal.Name, "a Signal"));
+
+    public static object SignalPropertyRef(ClientSignals signals, string property) =>
+        new SignalReference("$" + ClientSignals.NameOf(signals) + "." + property);
 
     private sealed record SignalReference(string Code);
 

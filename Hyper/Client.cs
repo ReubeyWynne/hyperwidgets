@@ -67,6 +67,15 @@ public sealed class Signals
             ? HyperJson.Deserialize<T>(value, HyperJson.Web)
             : null;
 
+    public T? Get<T>(string instanceKey) where T : ClientSignals
+    {
+        var name = ClientSignals.NameOf(typeof(T), instanceKey);
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(name, out var value)) return null;
+        var signals = HyperJson.Deserialize<T>(value, HyperJson.Web);
+        signals?.SetInstanceKey(instanceKey);
+        return signals;
+    }
+
     public T? Get<T>(Signal<T> signal) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(signal.Name, out var value)
             ? HyperJson.Deserialize<T>(value, HyperJson.Plain)

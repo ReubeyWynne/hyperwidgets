@@ -8,9 +8,12 @@ partial record LambdaPage : global::Hyper.ITemplated
 {
     void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
     {
-        __v.List(0, Enumerable.Range(0, Count).Select(i => new LambdaRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")));
+        __v.Widget(0, Column(key: "lambda-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+            Text(new global::Hyper.Expr(global::Hyper.ClientCode.Join(["\"Picked row \" + ", ""], [global::Hyper.ClientCode.SignalPropertyRef(Rows, "picked")]).Code)),
+            .. Enumerable.Range(0, Count).Select(i => new LambdaRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")),
+        ]).Signals(Rows, ifMissing: true));
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Column(key:"lambda-list", crossAxisAlignment:CrossAxisAlignment.Stretch, spacing:8, children:[Text(new global::Hyper.Expr("\"Picked row \" + $rowSignals.picked")), .. __m.List(0)]).Signals(Rows, ifMissing:true);
+        __m.Widget(0);
 }
