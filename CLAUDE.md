@@ -81,6 +81,7 @@ cd Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verificati
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit
+cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd Skirmish && dotnet run --urls http://localhost:5090                # the game; then cd tests/browser && node skirmish.mjs
 cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings

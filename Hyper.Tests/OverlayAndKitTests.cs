@@ -149,6 +149,18 @@ public sealed class OverlayAndKitTests
         Assert.Contains("ui-sheet-scroller", html);
         Assert.Contains("ui-sheet-spacer", html);
         Assert.Contains("commandfor=\"filters\" command=\"close\"", html);
+        Assert.Contains("aria-labelledby=\"filters-title\"", html);
+        Assert.Contains("id=\"filters-title\"", html);
+    }
+
+    [Fact]
+    public void AFieldAssociatesItsLabelAndDescriptionWithTheControl()
+    {
+        var html = Html(Kit.Field("Email", Kit.TextField(new Signal<string>("email")), hint: "Work address", key: "email-field"));
+
+        Assert.Contains("ui-label\" for=\"email-field-control\"", html);
+        Assert.Contains("id=\"email-field-control\" aria-describedby=\"email-field-control-description\"", html);
+        Assert.Contains("id=\"email-field-control-description\"", html);
     }
 
     private sealed record Row(string Name, int Size);
@@ -165,6 +177,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("--ui-dl-cols:minmax(0,1fr) minmax(max-content,auto)", html);
         Assert.Contains("id=\"row-a\"", html);
         Assert.Contains("role=\"cell\" data-label=\"Size\"", html);
+        Assert.Contains("role=\"columnheader\"", html);
     }
 
     [Fact]

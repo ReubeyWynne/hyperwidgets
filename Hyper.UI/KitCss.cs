@@ -140,7 +140,7 @@ internal static class KitCss
         .ui-dl-head{border-bottom-color:var(--ui-border-strong)}
         @container (max-width:40rem){
           .ui-dl{grid-template-columns:minmax(0,1fr);gap:8px}
-          .ui-dl-head{display:none}
+          .ui-dl-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
           .ui-dl-row{grid-template-columns:minmax(7rem,auto) minmax(0,1fr);border:1px solid var(--ui-border);
             border-radius:var(--hw-radius-lg);background:var(--ui-surface);padding:4px 0}
           .ui-dl-cell{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;padding:4px 12px}

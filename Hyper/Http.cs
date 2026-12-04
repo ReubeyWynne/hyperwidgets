@@ -670,7 +670,7 @@ internal static class PageRenderer
     /// </summary>
     public static string PageUrl(HttpRequest request)
     {
-        var path = request.Path.Value is { Length: > 0 } p ? p : "/";
+        var path = request.PathBase.Add(request.Path).ToUriComponent() is { Length: > 0 } p ? p : "/";
         var query = request.QueryString.Value;
         if (string.IsNullOrEmpty(query)) return path;
         var kept = query[1..].Split('&').Where(part => part.Length > 0 && part != "datastar" && !part.StartsWith("datastar=", StringComparison.Ordinal));

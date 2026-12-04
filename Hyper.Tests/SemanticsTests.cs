@@ -80,6 +80,7 @@ public sealed partial class SemanticsTests
             Span("."),
         ]));
 
-        Assert.Contains("<p class=\"w hw-f1 hw-as-s hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\" data-on:click=\"if (evt.button === 0 &amp;&amp; !evt.metaKey &amp;&amp; !evt.ctrlKey &amp;&amp; !evt.shiftKey &amp;&amp; !evt.altKey) { evt.preventDefault(); @get(&quot;/guide&quot;) }\">the guide</a>.</p>", html);
+        Assert.Contains("<p class=\"w hw-f1 hw-as-s hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\" data-on:click=\"", html);
+        Assert.Contains("\">the guide</a>.</p>", html);
     }
 }

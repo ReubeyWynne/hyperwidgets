@@ -61,7 +61,7 @@ public sealed record Link(string Href, Widget Child) : Widget
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.Element("a", Key, fill)
             .Attr("href", Href)
-            .Attr("data-on:click", Widgets.Navigate(Href).Code);
+            .Attr("data-on:click", Widgets.Navigate().Code);
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();

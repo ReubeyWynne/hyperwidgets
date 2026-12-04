@@ -19,10 +19,14 @@ public sealed class NavigationTests
     [Fact]
     public void ALinkClickWithAModifierKeyIsLeftToTheBrowser()
     {
-        var code = Navigate("/guide").Code;
+        var code = Navigate().Code;
 
-        Assert.StartsWith("if (evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey)", code);
-        Assert.EndsWith("{ evt.preventDefault(); @get(\"/guide\") }", code);
+        Assert.Contains("!evt.defaultPrevented", code);
+        Assert.Contains("!a.hasAttribute('download')", code);
+        Assert.Contains("!u.href.includes('#')", code);
+        Assert.Contains("u.origin === location.origin", code);
+        Assert.Contains("u.protocol === 'http:' || u.protocol === 'https:'", code);
+        Assert.EndsWith("{ evt.preventDefault(); @get(u.href) }", code);
     }
 
     [Theory]
@@ -38,6 +42,17 @@ public sealed class NavigationTests
         http.Request.QueryString = new QueryString(query.Length == 0 ? null : query);
 
         Assert.Equal(expected, PageRenderer.PageUrl(http.Request));
+    }
+
+    [Fact]
+    public void ThePageUrlIncludesThePathBase()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.PathBase = "/app";
+        http.Request.Path = "/todos";
+        http.Request.QueryString = new QueryString("?page=2");
+
+        Assert.Equal("/app/todos?page=2", PageRenderer.PageUrl(http.Request));
     }
 
     [Fact]

@@ -9,10 +9,10 @@ partial record LambdaRow : global::Hyper.ITemplated
     void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
     {
         __v.Str(0, Label);
-        __v.Str(1, global::Hyper.ClientCode.Join(["$rowSignals.picked === ", ""], [(object)(Number)]).Code);
-        __v.Str(2, global::Hyper.ClientCode.Join(["$rowSignals.picked = ", ""], [(object)(Number)]).Code);
+        __v.Str(1, global::Hyper.ClientCode.Join(["", " === ", ""], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number)]).Code);
+        __v.Str(2, global::Hyper.ClientCode.Join(["", " = ", ""], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number)]).Code);
         __v.Str(3, global::Hyper.ClientCode.Join(["@post(", ")"], [(object)($"/rows/{Label}")]).Code);
-        __v.Str(4, global::Hyper.ClientCode.Join(["((evt.key === \"Escape\") && ($rowSignals.picked === ", ")) && ($rowSignals.picked = -1)"], [(object)(Number)]).Code);
+        __v.Str(4, global::Hyper.ClientCode.Join(["((evt.key === \"Escape\") && (", " === ", ")) && (", " = -1)"], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number), global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked")]).Code);
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>

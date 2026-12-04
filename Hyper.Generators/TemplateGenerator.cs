@@ -556,13 +556,22 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         private bool IsDataIdentifier(IdentifierNameSyntax id)
         {
+            // A static value can change between renders, so the template must read it again on each one. Constants,
+            // static readonly fields and the fixed design values of Hyper and Hyper.UI stay in the template.
+            var symbol = model.GetSymbolInfo(id, ct).Symbol;
+            if (symbol is IPropertySymbol { IsStatic: true } or IFieldSymbol { IsStatic: true, IsConst: false, IsReadOnly: false })
+                return !IsHyperMember(symbol);
+            if (symbol is IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Ordinary, IsExtensionMethod: false } method
+                && !IsHyperMember(method)
+                && !Types.IsWidget(method.ReturnType) && !Types.IsWidgetCollection(method.ReturnType))
+                return true;
+
             // In x.Y and x?.Y, the member's data-ness comes from x, which is checked on its own.
             if (id.Parent is MemberAccessExpressionSyntax ma && ma.Name == id) return false;
             if (id.Parent is MemberBindingExpressionSyntax) return false;
             if (id.Parent is NameColonSyntax or NameEqualsSyntax) return false;
             if (id.Parent is AssignmentExpressionSyntax assign && assign.Left == id && assign.Parent is InitializerExpressionSyntax) return false;
 
-            var symbol = model.GetSymbolInfo(id, ct).Symbol;
             if (symbol is not null && widgetLocals.Contains(symbol)) return false;
             return symbol switch
             {
@@ -574,6 +583,8 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                 _ => false,
             };
         }
+        /// <summary>Hyper and Hyper.UI expose only immutable statics, such as tokens, text styles and colours.</summary>
+        private static bool IsHyperMember(ISymbol member) => member.ContainingAssembly?.Name is "Hyper" or "Hyper.UI";
     }
 
     internal static class Types
