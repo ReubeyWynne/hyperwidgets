@@ -24,11 +24,14 @@ const jsAsset = assetResponses.get('/_hyper/hyper.js');
 check('styles.css served immutable', cssAsset?.status === 200 && cssAsset.cache.includes('immutable'), JSON.stringify(cssAsset));
 check('hyper.js served immutable', jsAsset?.status === 200 && jsAsset.cache.includes('immutable'), JSON.stringify(jsAsset));
 
-// Layout: the shell fills the viewport, the nav spans the width, the scroll area takes the rest.
-const nav = await box('#nav');
-const scroll = await box('#app > div > div:nth-child(2)');
-check('nav spans width', nav.width === 1000, JSON.stringify(nav));
-check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 700) < 1 && Math.abs(scroll.y - nav.height) < 1, JSON.stringify(scroll));
+// Layout: the shell fills the viewport, the bar spans the width, and the navigation sits beside the body that takes the rest.
+const bar = await box('.ui-shell-bar');
+const nav = await box('#shell-nav');
+const scroll = await box('main.ui-shell-body');
+check('bar spans width', bar.width === 1000, JSON.stringify(bar));
+check('navigation is a column on a wide window', nav.x === 0 && Math.abs(nav.y - bar.height) < 1 && Math.abs(scroll.x - nav.width) < 1, JSON.stringify(nav));
+check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 700) < 1 && Math.abs(scroll.y - bar.height) < 1, JSON.stringify(scroll));
+check('menu button hidden on a wide window', !(await page.locator('.ui-shell-menu').isVisible()));
 
 // Stack + Positioned: badge overlaps the tile's top-right corner by 8px.
 const tile = await page.locator('text=Inbox').locator('xpath=../..').boundingBox();
@@ -50,25 +53,22 @@ await page.click('#nav a[href="/todos"]');
 await page.waitForTimeout(500);
 check('url pushed', page.url() === base + '/todos', page.url());
 check('title updated', (await page.title()) === 'Todos', await page.title());
-const activeColor = await page.locator('#nav a[href="/todos"] span').evaluate(e => getComputedStyle(e).color);
-// The nav bar is always dark, so the active link takes the dark primary colour (#a5b4fc) in either mode.
-check('nav link active', activeColor === 'rgb(165, 180, 252)', activeColor);
-const idleColor = await page.locator('#nav a[href="/"] span').evaluate(e => getComputedStyle(e).color);
-check('nav link idle', idleColor === 'rgb(148, 163, 184)', idleColor);
+check('nav link active', (await page.getAttribute('#nav a[href="/todos"]', 'aria-current')) === 'page');
+check('nav link idle', (await page.getAttribute('#nav a[href="/"]', 'aria-current')) === null);
 
 // Expanded TextField fills the row next to the button.
-const field = await box('input.field');
+const field = await box('input.ui-field');
 const addBtn = await box('button:has-text("Add")');
-check('textfield fills row', Math.abs(field.x + field.width + 8 - addBtn.x) < 1 && field.width > 700, JSON.stringify(field));
+check('textfield fills row', Math.abs(field.x + field.width + 8 - addBtn.x) < 1 && field.width > 600, `${JSON.stringify(field)} ${JSON.stringify(addBtn)}`);
 
 // Add a todo with Enter: list patched, input cleared via patched signal.
 const before = await page.locator('#todo-list > div').count();
-await page.fill('input.field', 'Write README');
-await page.press('input.field', 'Enter');
+await page.fill('input.ui-field', 'Write README');
+await page.press('input.ui-field', 'Enter');
 await page.waitForTimeout(500);
 const after = await page.locator('#todo-list > div').count();
 check('todo added', after === before + 1, `${before} -> ${after}`);
-check('input cleared', (await page.inputValue('input.field')) === '');
+check('input cleared', (await page.inputValue('input.ui-field')) === '');
 
 // Toggle the new todo: it becomes done and is hidden because showDone is false.
 const newest = page.locator('#todo-list > div').last();
@@ -90,21 +90,20 @@ check('todo deleted', (await page.locator('#' + id).count()) === 0);
 // Nested layouts: settings sidebar inside the shell.
 await page.click('#nav a[href="/settings/profile"]');
 await page.waitForTimeout(500);
-const sidebar = await page.locator('text=Settings').nth(1).locator('xpath=../..').boundingBox();
-check('sidebar width 180', sidebar.width === 180, JSON.stringify(sidebar));
-await page.fill('input.field', 'Ada');
+const sidebar = await page.locator('a[href="/settings/about"]').locator('xpath=..').boundingBox();
+check('sidebar width 200', sidebar.width === 200, JSON.stringify(sidebar));
+await page.fill('input.ui-field', 'Ada');
 await page.waitForTimeout(200);
 check('bound text updates', (await page.locator('text=Hello, Ada').count()) === 1);
 await page.click('a[href="/settings/about"]');
 await page.waitForTimeout(500);
 check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');
-const settingsActive = await page.locator('#nav a[href="/settings/profile"] span').evaluate(e => getComputedStyle(e).color);
-check('settings nav active', settingsActive === 'rgb(165, 180, 252)', settingsActive);
+check('settings nav active', (await page.getAttribute('#nav a[href="/settings/profile"]', 'aria-current')) === 'page');
 check('rich text renders inline markup', (await page.locator('p.hw-prose strong').count()) === 1 && (await page.locator('p.hw-prose code').count()) === 1);
 
-// @layer hw.app overrides Container(color: ...) cleanly without !important.
+// @layer hw.app overrides the kit's card background without !important.
 const layerOverride = await page.evaluate(() => {
-  const card = document.querySelector('.hw-bg.hw-bd');
+  const card = document.querySelector('.ui-card');
   const style = document.createElement('style');
   style.textContent = '@layer hw.app { .test-layer-override { background: rgb(1, 2, 3); } }';
   document.head.append(style);
@@ -114,7 +113,7 @@ const layerOverride = await page.evaluate(() => {
   style.remove();
   return bg;
 });
-check('app layer overrides container background without !important', layerOverride === 'rgb(1, 2, 3)', layerOverride);
+check('app layer overrides card background without !important', layerOverride === 'rgb(1, 2, 3)', layerOverride);
 
 // Wrap reflows cards onto multiple rows on a narrow viewport.
 await page.setViewportSize({ width: 520, height: 700 });

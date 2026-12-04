@@ -13,7 +13,7 @@ partial record AppShell : global::Hyper.ITemplated
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
         Column(crossAxisAlignment:CrossAxisAlignment.Stretch, children:[Theme(Brightness.Dark, key: "nav", child: Container(
-                color: Colors.SurfaceContainer,
+                color: Colors.Surface,
                 padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
                 child: Row(spacing: 20, children: [
                     Text("hyperwidgets", style: TextStyle.Title with { Weight = FontWeight.Bold }),

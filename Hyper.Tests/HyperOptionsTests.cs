@@ -24,8 +24,8 @@ public sealed class HyperOptionsTests
     [Fact]
     public async Task TwoHostsKeepTheirOwnSettings()
     {
-        var teal = ThemeData.Default with { Name = "promo", Light = ColorScheme.DefaultLight with { Primary = "#0f766e" } };
-        var plum = ThemeData.Default with { Name = "promo", Light = ColorScheme.DefaultLight with { Primary = "#7e22ce" } };
+        var teal = (ThemeData.Default with { Name = "promo" }).With(CoreTokens.Focus, "#0f766e", "#2dd4bf");
+        var plum = (ThemeData.Default with { Name = "promo" }).With(CoreTokens.Focus, "#7e22ce", "#d8b4fe");
 
         // The same theme name in two hosts is fine, because each host has its own registry.
         var a = Hosts.Services(o => { o.AddTheme(teal); o.DatastarUrl = "/a/datastar.js"; });

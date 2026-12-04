@@ -66,7 +66,7 @@ public static class HyperEndpointExtensions
             ?? throw new InvalidOperationException("Call builder.Services.AddHyper() before MapHyperAssets.");
         options.AssetPrefix = clean;
         endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
-        endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => HyperOptions.ClientScriptAsset.WriteAsync(http));
+        endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
         return endpoints;
     }
 }
@@ -122,6 +122,24 @@ public sealed class Patch : IResult
     /// <summary>Adds the element with <paramref name="itemKey"/> straight after its sibling with <paramref name="afterKey"/>.</summary>
     public Patch InsertAfter(string afterKey, string itemKey) => Insert(itemKey, afterKey, "after");
 
+    /// <summary>
+    /// Asks Datastar to apply the keyed elements inside one view transition. Elements that carry a
+    /// <see cref="WidgetModifiers.ViewTransition"/> name animate from their old box to their new one. Browsers without
+    /// view transitions, and users who prefer reduced motion, get the patch without animation.
+    /// </summary>
+    /// <remarks>
+    /// Every event with a transition starts a new one and cancels the one before, so the keyed elements go out as one
+    /// event. Inserts and removals are separate events, so they apply at once, before the transition captures the old
+    /// state, and don't animate. To animate a new or removed item, patch its whole list by key instead.
+    /// </remarks>
+    public Patch WithViewTransition()
+    {
+        viewTransition = true;
+        return this;
+    }
+
+    private bool viewTransition;
+
     /// <summary>Removes the element with this key from the page.</summary>
     public Patch Remove(string key)
     {
@@ -143,6 +161,28 @@ public sealed class Patch : IResult
             ? sse.PatchElements(fragment.Html, fragment.Svg)
             : sse.PatchElements(fragment.Html, fragment.Svg, inserts[index - keys.Length].Selector, inserts[index - keys.Length].Mode);
 
+    private async Task SendAll(SseWriter sse, List<Fragment> fragments)
+    {
+        var merged = viewTransition ? MergedHtml(fragments) : null;
+        if (merged is not null)
+        {
+            // Datastar morphs each top-level element of one event into the element with the same id.
+            sse.UseViewTransition = true;
+            await sse.PatchElements(merged);
+        }
+        sse.UseViewTransition = false;
+        for (var i = 0; i < fragments.Count; i++)
+            if (merged is null || i >= keys!.Length || fragments[i].Svg)
+                await Send(sse, i, fragments[i]);
+    }
+
+    /// <summary>The HTML of the keyed elements as one event, or null when there is nothing to merge.</summary>
+    private byte[]? MergedHtml(List<Fragment> fragments)
+    {
+        var html = fragments.Take(keys!.Length).Where(f => !f.Svg).Select(f => f.Html).ToArray();
+        return html.Length == 0 ? null : [.. html.SelectMany(h => h)];
+    }
+
     private sealed record Insertion(string Key, string Selector, string Mode);
 
     public async Task ExecuteAsync(HttpContext http)
@@ -160,9 +200,10 @@ public sealed class Patch : IResult
         else fragments = await PageRenderer.FragmentsAsync(page, http, RenderKeys);
 
         var sse = SseWriter.Start(http);
+        sse.UseViewTransition = viewTransition;
         if (app is not null) await sse.PatchElements(app);
-        for (var i = 0; i < fragments.Count; i++)
-            await Send(sse, i, fragments[i]);
+        else await SendAll(sse, fragments);
+        sse.UseViewTransition = false;
         await Finish(sse);
     }
 
@@ -196,8 +237,7 @@ public sealed class Patch : IResult
             }
 
             var sse = SseWriter.Start(http);
-            for (var i = 0; i < fragments.Count; i++)
-                await Send(sse, i, fragments[i]);
+            await SendAll(sse, fragments);
             await Finish(sse);
             await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
             {
@@ -820,6 +860,8 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    public AssetFile? Script { get; init; }
+
     /// <summary>The text after the title, with <see cref="NonceMarker"/> where each script tag takes its nonce.</summary>
     private string AfterTitleText { get; init; } = "";
 
@@ -851,6 +893,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
             && ReferenceEquals(c.Stylesheet, css)
+            && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
             && ReferenceEquals(c.Modules, modules))
             return c;
@@ -870,7 +913,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             <meta name="color-scheme" content="{{scheme}}">
             <title>
             """;
-        var js = HyperOptions.ClientScriptAsset;
+        var js = options.ClientScriptAsset;
         var styleAndScript = prefix is not null
             ? $"""
               <link rel="stylesheet" href="{Html.Attr(prefix)}/styles.css?v={css.Hash}">
@@ -892,6 +935,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
+            Script = js,
             AfterTitleText = after,
         };
         options.Heads[(int)mode] = head;
@@ -950,6 +994,9 @@ internal sealed class Utf8Writer(PipeWriter writer)
 /// <summary>Writes Datastar's two SSE event types. This is the whole server side of the protocol.</summary>
 internal sealed class SseWriter(HttpResponse response)
 {
+    /// <summary>Whether Datastar applies each element patch inside a view transition.</summary>
+    public bool UseViewTransition { get; set; }
+
     public static SseWriter Start(HttpContext http)
     {
         http.Response.ContentType = "text/event-stream";
@@ -960,7 +1007,7 @@ internal sealed class SseWriter(HttpResponse response)
     public Task PatchElements(string html, string? selector = null, string? mode = null)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        WriteElements(w, html.AsSpan(), selector, mode, last: true);
+        WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition, last: true);
         return w.FlushAsync();
     }
 
@@ -974,6 +1021,7 @@ internal sealed class SseWriter(HttpResponse response)
         w.WriteBytes("event: datastar-patch-elements\n"u8);
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        if (UseViewTransition) w.WriteBytes("data: useViewTransition true\n"u8);
         if (svg) w.WriteBytes("data: namespace svg\n"u8);
         w.WriteBytes("data: elements "u8);
         int i;
@@ -990,11 +1038,12 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, bool last)
+    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, bool viewTransition, bool last)
     {
         w.Write("event: datastar-patch-elements\n");
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        if (viewTransition) w.Write("data: useViewTransition true\n");
         w.Write("data: elements ");
         WriteLines(w, html);
         if (last) w.Write("\n\n");
@@ -1019,7 +1068,7 @@ internal sealed class SseWriter(HttpResponse response)
         var w = new Utf8Writer(response.BodyWriter);
         w.Write("event: datastar-patch-elements\ndata: selector ");
         w.Write(selector);
-        w.Write("\ndata: mode remove\n\n");
+        w.Write(UseViewTransition ? "\ndata: mode remove\ndata: useViewTransition true\n\n" : "\ndata: mode remove\n\n");
         return w.FlushAsync();
     }
 

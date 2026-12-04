@@ -20,7 +20,36 @@ public readonly record struct Length
 
     public static Length Px(double value) => new(value);
 
+    /// <summary>A length relative to the root font size, so it scales with the browser's text size setting.</summary>
+    public static Length Rem(double value) => new(Num(value) + "rem");
+
+    /// <summary>A share of the viewport's inline size, from 0 to 100.</summary>
+    public static Length Vi(double value) => new(Num(value) + "vi");
+
+    /// <summary>A share of the nearest size container's inline size, from 0 to 100.</summary>
+    public static Length Cqi(double value) => new(Num(value) + "cqi");
+
+    public static Length Percent(double value) => new(Num(value) + "%");
+
+    /// <summary>
+    /// A fluid length that follows <paramref name="preferred"/> but stays between <paramref name="min"/> and
+    /// <paramref name="max"/>, with CSS <c>clamp()</c>. Mix rem with vi in the preferred value, such as
+    /// <c>Length.Rem(1.1) + Length.Vi(1.2)</c>, so that browser zoom still scales the result.
+    /// </summary>
+    public static Length Clamp(Length min, Length preferred, Length max) =>
+        new($"clamp({min.Css},{preferred.Css},{max.Css})");
+
+    /// <summary>The sum of two lengths, with CSS <c>calc()</c>.</summary>
+    public static Length operator +(Length a, Length b) => new($"calc({Inner(a)} + {Inner(b)})");
+
+    internal static Length FromCss(string css) => new(css);
+
     internal static Length Var(string css) => new(css);
+
+    private static string Num(double value) => value.ToString(CultureInfo.InvariantCulture);
+
+    // A calc() inside another calc() needs no second calc keyword.
+    private static string Inner(Length l) => l.Css.StartsWith("calc(", StringComparison.Ordinal) ? l.Css[4..] : l.Css;
 
     public bool IsZero => css is null && px == 0;
     public bool IsInfinity => css is null && double.IsInfinity(px);
@@ -54,6 +83,8 @@ public readonly record struct Space
 
     public static Space Px(double value) => new(value);
 
+    internal static Space FromCss(string css) => new(css);
+
     public bool IsZero => css is null && px == 0;
 
     public string Css => css ?? Hyper.Css.Px(px);
@@ -83,6 +114,8 @@ public readonly record struct Radius
     public static Radius Full { get; } = new("9999px");
 
     public static Radius Px(double value) => new(value);
+
+    internal static Radius FromCss(string css) => new(css);
 
     public string Css => css ?? Hyper.Css.Px(px);
 

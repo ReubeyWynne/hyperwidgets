@@ -1,0 +1,74 @@
+namespace Hyper.UI.Nodes;
+
+/// <summary>
+/// The rows and columns of <see cref="Kit.DataList{T}"/>. The list is a grid, and each row is a subgrid of it, so
+/// every cell lines up with its header. The wrapper is a size container, so the narrow form depends on the space
+/// that the list gets, not on the viewport.
+/// </summary>
+public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn<T>> Columns) : Widget
+{
+    public Func<T, string>? RowKey { get; init; }
+
+    /// <summary>What to show when there are no rows.</summary>
+    public Widget? Empty { get; init; }
+
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.BoundedWidth)
+            throw ctx.Error("DataList has an unbounded width. Inside a Row, wrap it in Expanded.");
+        if (Columns.Count == 0) throw ctx.Error("DataList needs at least one column.");
+
+        var fill = ctx.Layout.Fill(Expands(ctx));
+        var wrap = ctx.Element("div", Key, fill).Class("ui-dl-wrap").Class("hw-cq");
+        wrap.Open();
+
+        var inner = ctx.Child(ctx.Layout.SingleChild(fill));
+        if (Rows.Count == 0 && Empty is not null)
+        {
+            RenderChild(Empty, inner);
+            wrap.Close();
+            return;
+        }
+
+        var table = inner.Element("div", null, (true, false)).Class("ui-dl").Attr("role", "table")
+            .Style("--ui-dl-cols", string.Join(' ', Columns.Select(c => c.Width.Css)));
+        table.Open();
+
+        var rowContext = ctx.Child(new LayoutContext { Parent = ParentKind.Grid, BoundedWidth = true, TightWidth = true, BoundedHeight = false });
+        var cellContext = ctx.Child(new LayoutContext { Parent = ParentKind.Grid, BoundedWidth = true, BoundedHeight = false });
+        var contentContext = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
+
+        var head = rowContext.Element("div", null, (true, false)).Class("ui-dl-row").Class("ui-dl-head").Attr("role", "row");
+        head.Open();
+        foreach (var column in Columns)
+        {
+            var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell").Attr("role", "columnheader");
+            if (column.AlignEnd) cell.Class("ui-end");
+            cell.Open();
+            RenderChild(Kit.Label(column.Header), contentContext);
+            cell.Close();
+        }
+        head.Close();
+
+        foreach (var item in Rows)
+        {
+            var row = rowContext.Element("div", RowKey?.Invoke(item), (true, false)).Class("ui-dl-row").Attr("role", "row");
+            row.Open();
+            foreach (var column in Columns)
+            {
+                var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell")
+                    .Attr("role", "cell").Attr("data-label", column.Header);
+                if (column.AlignEnd) cell.Class("ui-end");
+                cell.Open();
+                RenderChild(column.Cell(item), contentContext);
+                cell.Close();
+            }
+            row.Close();
+        }
+
+        table.Close();
+        wrap.Close();
+    }
+}

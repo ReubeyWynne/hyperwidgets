@@ -27,6 +27,7 @@ static class Server
         builder.WebHost.UseUrls(url);
         builder.Services.AddHyper(options =>
         {
+            options.UseHyperUI();
             options.CompiledTemplates = Environment.GetEnvironmentVariable("HYPER_TEMPLATES") != "0";
             options.VerifyTemplates = Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
         });

@@ -8,37 +8,39 @@ namespace Skirmish.Ui;
 /// </summary>
 public static class Look
 {
-    public static readonly ColorRole Gold = new("gold");
-    public static readonly ColorRole Danger = new("danger");
-    public static readonly ColorRole Win = new("win");
+    /// <summary>Antique gold, the game's accent.</summary>
+    public static ColorToken Gold => Colors.Accent;
+    public static ColorToken Danger => Colors.Danger;
+    public static ColorToken Win => Colors.Success;
 
-    public static ThemeData Theme { get; } = new ThemeData(
-        ColorScheme.DefaultLight with
-        {
-            Primary = "#8a6a12", OnPrimary = "#fffaf0", PrimaryContainer = "#efe0b8", OnPrimaryContainer = "#3b2c06",
-            SecondaryContainer = "#e9dfc9", OnSecondaryContainer = "#3a3020",
-            Surface = "#f4ecd9", OnSurface = "#2a2116", OnSurfaceVariant = "#6b5d45", SurfaceContainer = "#ebe1c9",
-            Outline = "#9c8b6a", OutlineVariant = "#d6c8a8",
-        },
-        ColorScheme.DefaultDark with
-        {
-            Primary = "#f5c851", OnPrimary = "#241a02", PrimaryContainer = "#3a2f12", OnPrimaryContainer = "#f8e2a2",
-            SecondaryContainer = "#1d2333", OnSecondaryContainer = "#d9cfb8",
-            Surface = "#0b0e16", OnSurface = "#e9dfc6", OnSurfaceVariant = "#a49a84", SurfaceContainer = "#121726",
-            Outline = "#5c5848", OutlineVariant = "#262b3a",
-        })
-    {
-        FontFamily = "Alegreya, 'Iowan Old Style', Georgia, serif",
-        Radii = new Radii(2, 3, 4),
-        Text = new TextTheme { Headline = new(24, FontWeight.W700), Title = new(16, FontWeight.W700), Body = new(14, FontWeight.W400) },
-    }
-    .WithRole(Gold, light: "#8a6a12", dark: "#f5c851")
-    .WithRole(Danger, light: "#b3261e", dark: "#ff8a7a")
-    .WithRole(Win, light: "#2f6b2a", dark: "#aec878");
+    /// <summary>The kit's Drafting geometry with the game's colours and serif type.</summary>
+    public static ThemeData Theme { get; } = Drafting.Theme
+        .With(Colors.Canvas, "#f4ecd9", "#0b0e16")
+        .With(Colors.Surface, "#ebe1c9", "#121726")
+        .With(Colors.SurfaceSubtle, "#e3d7bb", "#1d2333")
+        .With(Colors.SurfaceRaised, "#f4ecd9", "#161b2b")
+        .With(Colors.Ink, "#2a2116", "#e9dfc6")
+        .With(Colors.InkMuted, "#6b5d45", "#a49a84")
+        .With(Colors.InkSubtle, "#8a7a5c", "#7d7563")
+        .With(Colors.Border, "#d6c8a8", "#262b3a")
+        .With(Colors.BorderStrong, "#9c8b6a", "#5c5848")
+        .With(Colors.Primary, "#8a6a12", "#f5c851")
+        .With(Colors.OnPrimary, "#fffaf0", "#241a02")
+        .With(Colors.Accent, "#8a6a12", "#f5c851")
+        .With(Colors.Success, "#2f6b2a", "#aec878")
+        .With(Colors.Danger, "#b3261e", "#ff8a7a")
+        .With(Tokens.Sans, "Alegreya, 'Iowan Old Style', Georgia, serif")
+        .With(Tokens.Heading, "Cinzel, 'Trajan Pro', Georgia, serif")
+        .With(Tokens.LabelStyle, "plain")
+        .With(Tokens.IndicatorStyle, "fill")
+        .With(CoreTokens.RadiusSm, 2).With(CoreTokens.RadiusMd, 3).With(CoreTokens.RadiusLg, 4)
+        .With(TextRoles.Headline, 24, FontWeight.W700)
+        .With(TextRoles.Title, 16, FontWeight.W700)
+        .With(TextRoles.Body, 14, FontWeight.W400);
 
     public const string Css = """
         body{margin:0;overflow:hidden}
-        .display{font-family:Cinzel,'Trajan Pro',Georgia,serif;letter-spacing:.06em;text-transform:uppercase}
+        .display,.ui-label{font-family:var(--ui-font-heading);letter-spacing:.06em;text-transform:uppercase}
         .map{position:relative;overflow:hidden;background:#070a11;cursor:grab;touch-action:none;user-select:none}
         .map:active{cursor:grabbing}
         .map-world{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -57,10 +59,10 @@ public static class Look
         .ring{fill:none;stroke:#f5c851;stroke-width:2;stroke-dasharray:6 4;animation:march 1s linear infinite}
         .route{fill:none;stroke:#f5c851;stroke-width:1.5;stroke-dasharray:3 5;opacity:.8}
         @keyframes march{to{stroke-dashoffset:-20}}
-        .hairline{border:1px solid var(--hw-outline-variant)}
+        .hairline{border:1px solid var(--ui-border)}
         .row-button{cursor:pointer;border-radius:3px}
-        .row-button:hover{background:var(--hw-secondary-container)}
-        .skeleton{background:linear-gradient(90deg,var(--hw-outline-variant),var(--hw-surface-container),var(--hw-outline-variant));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:2px}
+        .row-button:hover{background:var(--ui-surface-subtle)}
+        .skeleton{background:linear-gradient(90deg,var(--ui-border),var(--ui-surface),var(--ui-border));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:2px}
         @keyframes shimmer{to{background-position:-200% 0}}
         .live-dot{width:8px;height:8px;border-radius:50%;background:#aec878;box-shadow:0 0 6px #aec878}
         .tabular{font-variant-numeric:tabular-nums}
@@ -77,13 +79,6 @@ public static class Look
     };
 
     public static string Percent(double p) => $"{p * 100:0}%";
-
-    public static Widget Panel(string title, Widget child, string? key = null, Widget? trailing = null) =>
-        Container(key: key, padding: EdgeInsets.All(14), color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), child:
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-                Row(children: [Expanded(Class("display", Text(title, style: TextStyle.Muted with { Size = 12 }))), trailing]),
-                child,
-            ]));
 
     public static Widget Chip(Alliance alliance) =>
         Container(padding: EdgeInsets.Symmetric(horizontal: 6, vertical: 1), border: new BorderSide(Color.Hex(alliance.Colour)), child:

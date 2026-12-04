@@ -1,0 +1,233 @@
+using Hyper.Nodes;
+using Hyper.UI.Nodes;
+using static Hyper.Widgets;
+
+namespace Hyper.UI;
+
+/// <summary>How much a button stands out, from Primary (the main action) to Ghost (the least).</summary>
+public enum ButtonVariant { Primary, Accent, Outline, Ghost, Danger }
+
+/// <summary>The meaning of a status dot or a hint.</summary>
+public enum Status { Neutral, Success, Warning, Danger }
+
+/// <summary>The size of controls and the padding of cards in a part of the page.</summary>
+public enum Density { Compact, Default, Comfortable }
+
+/// <summary>
+/// Factory methods for the kit's widgets. With <c>using static Hyper.UI.Kit;</c> beside <c>using static Hyper.Widgets;</c>,
+/// they read like built-in widgets. Each one is built from Hyper's unstyled primitives and a class from the kit's
+/// stylesheet, so a template compiles it like any other widget.
+/// </summary>
+public static class Kit
+{
+    // Text
+
+    /// <summary>A page or section heading in the kit's heading font. Level 1 uses the headline role, and the others the title role.</summary>
+    public static Widget Headline(string text, HeadingLevel level = HeadingLevel.H1, string? key = null) =>
+        Heading(level, text, style: level == HeadingLevel.H1 ? TextStyle.Headline : TextStyle.Title, key: key).Class("ui-heading");
+
+    /// <summary>A micro-label: monospace capitals in Drafting, set by the <see cref="Tokens.LabelStyle"/> token.</summary>
+    public static Widget Label(string text, string? key = null) => Text(text, key: key).Class("ui-label");
+
+    /// <summary>Numbers and codes in the monospace font, with digits of equal width.</summary>
+    public static Widget Mono(string text, TextStyle? style = null, string? key = null) => Text(text, style: style, key: key).Class("ui-mono");
+
+    /// <summary>A hairline rule across the parent.</summary>
+    public static Widget Rule() => SizedBox().Class("ui-rule");
+
+    // Buttons
+
+    public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
+        Command? command = null, string? key = null) =>
+        Button(Text(label), onPressed, variant, command, key);
+
+    /// <summary>A button that runs a translated lambda.</summary>
+    public static Widget Button(string label, [ClientLambda] Action onPressed, ButtonVariant variant = ButtonVariant.Primary,
+        Command? command = null, string? key = null) =>
+        throw ClientCode.NotTranslated();
+
+    public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
+        Command? command = null, string? key = null) =>
+        RawButton(label, onPressed, command, key).Class(ButtonClass(variant));
+
+    private static string ButtonClass(ButtonVariant variant) => variant switch
+    {
+        ButtonVariant.Accent => "ui-btn ui-accent",
+        ButtonVariant.Outline => "ui-btn ui-outline",
+        ButtonVariant.Ghost => "ui-btn ui-ghost",
+        ButtonVariant.Danger => "ui-btn ui-danger",
+        _ => "ui-btn",
+    };
+
+    /// <summary>
+    /// A button that cycles the page between the system mode, light and dark. It works in the browser alone:
+    /// it changes an attribute on the html element and stores the choice in a cookie for the next page load.
+    /// The label comes from CSS, so the HTML is the same for every user and every mode.
+    /// </summary>
+    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Ghost, string? key = null) =>
+        Button(
+            Row(mainAxisSize: MainAxisSize.Min, children: [
+                Text("Theme: System").Class("hw-mode hw-mode-system"),
+                Text("Theme: Light").Class("hw-mode hw-mode-light"),
+                Text("Theme: Dark").Class("hw-mode hw-mode-dark"),
+            ]),
+            onPressed: Js("hyperTheme.cycle()"),
+            variant: variant,
+            key: key)
+        .Attr("title", "Switch between the system, light and dark themes");
+
+    // Fields
+
+    /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
+    public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null,
+        InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, string? key = null)
+    {
+        var input = RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key).Class("ui-field");
+        return invalid ? input.Attr("aria-invalid", "true") : input;
+    }
+
+    public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
+        RawCheckbox(bind, Text(label), key).Class("ui-check");
+
+    /// <summary>A labelled control with an optional hint or error below it. It stretches the control across its width.</summary>
+    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
+            Label(label),
+            control,
+            error is not null ? Text(error).Class("ui-hint ui-error")
+                : hint is not null ? Text(hint).Class("ui-hint")
+                : null,
+        ]);
+
+    // Surfaces
+
+    /// <summary>A bordered surface. With <see cref="Tokens.PanelStyle"/> set to <c>ruled</c>, only rules above and below remain.</summary>
+    public static Widget Card(Widget child, string? key = null) =>
+        Container(child: child, key: key).Class("ui-card");
+
+    /// <summary>A card with a micro-label title, an optional trailing widget and a hairline under the header.</summary>
+    public static Widget Panel(string title, Widget child, Widget? trailing = null, string? key = null) =>
+        Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Row(children: [Expanded(Label(title)), trailing]).Class("ui-panel-head"),
+            child,
+        ]), key);
+
+    /// <summary>A coloured dot with a text, such as "Synced". The text carries the meaning, so the dot is never the only cue.</summary>
+    public static Widget StatusDot(Status status, string text, string? key = null) =>
+        Row(mainAxisSize: MainAxisSize.Min, key: key, children: [
+            SizedBox().Class("ui-dot"),
+            Text(text),
+        ]).Class("ui-status " + status switch
+        {
+            Status.Success => "ui-success",
+            Status.Warning => "ui-warning",
+            Status.Danger => "ui-danger",
+            _ => "ui-neutral",
+        });
+
+    /// <summary>Sets the height of controls and the padding of cards for a part of the page.</summary>
+    public static Widget WithDensity(Density density, Widget child) => density switch
+    {
+        Density.Compact => child.Class("ui-compact"),
+        Density.Comfortable => child.Class("ui-comfortable"),
+        _ => child,
+    };
+
+    // Navigation
+
+    /// <summary>A navigation link. The current page gets <c>aria-current</c> and the accent rule.</summary>
+    public static Widget NavItem(string label, string href, bool active, string? key = null)
+    {
+        var link = Link(href, Text(label), key).Class("ui-nav-item");
+        return active ? link.Attr("aria-current", "page") : link;
+    }
+
+    /// <summary>
+    /// The page frame: a top bar, a navigation column and a scrolling body. On a container at least 900 px wide the
+    /// navigation sits beside the body. On a narrower one it becomes a drawer that the menu button opens, so the
+    /// same navigation element serves both and no key appears twice.
+    /// </summary>
+    public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, string key = "shell") =>
+        new AppShell(title, navigation, body) { Actions = actions, Key = key };
+
+    // Overlays
+
+    /// <summary>
+    /// A button that toggles a popover anchored below it. The browser positions the popover with CSS anchor
+    /// positioning and closes it on a click outside or on Escape.
+    /// </summary>
+    public static Widget Popover(string key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline) =>
+        Column(mainAxisSize: MainAxisSize.Min, children: [
+            new CustomProperty("anchor-name", AnchorName(key),
+                Button(trigger, variant: variant, command: Command.TogglePopover(key))),
+            new CustomProperty("position-anchor", AnchorName(key),
+                Container(key: key, child: content).Popover().Class("ui-popover")),
+        ]);
+
+    /// <summary>A popover of actions. Each item runs its action and then closes the menu.</summary>
+    public static Widget Menu(string key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
+        Popover(key, Text(label),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                .. items.Select(item =>
+                    RawButton(Text(item.Label), item.OnPressed, Command.HidePopover(key), item.Key)
+                        .Class(item.Danger ? "ui-menu-item ui-danger" : "ui-menu-item")),
+            ]),
+            variant);
+
+    /// <summary>
+    /// A modal dialog with a title, a body and optional actions. Open it with <c>Button(..., command: Command.ShowModal(key))</c>.
+    /// It closes on Escape, on a click on the backdrop and from its close button.
+    /// </summary>
+    public static Widget Dialog(string key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        RawDialog(key, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            OverlayHead(key, title),
+            Container(child: body).Class("ui-overlay-body"),
+            actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
+        ])).Class("ui-dialog");
+
+    /// <summary>
+    /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
+    /// scroll container with snap points, so a swipe moves it with the compositor's momentum and a swipe down
+    /// closes it. Open it with <c>Command.ShowModal(key)</c>.
+    /// </summary>
+    public static Widget Sheet(string key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        RawDialog(key,
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                // The scroller lays its children out bottom to top, so it starts scrolled to the panel.
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                    SizedBox().Class("ui-grabber"),
+                    OverlayHead(key, title),
+                    Container(child: body).Class("ui-overlay-body"),
+                    actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
+                ]).Class("ui-sheet-panel"),
+                SizedBox().Class("ui-sheet-spacer"),
+            ]).Class("ui-sheet-scroller"))
+        .Class("ui-sheet");
+
+    private static Widget OverlayHead(string key, string title) =>
+        Row(children: [
+            Expanded(Text(title, style: TextStyle.Title).Class("ui-heading")),
+            Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
+        ]).Class("ui-overlay-head");
+
+    private static string AnchorName(string key) => "--ui-a-" + Css.Ident(key);
+
+    // Data
+
+    /// <summary>
+    /// Rows of data in aligned columns. On a container narrower than 40 rem, each row reflows into a card that
+    /// labels each value with its column header. It keeps table semantics through ARIA roles in both forms.
+    /// </summary>
+    public static Widget DataList<T>(IReadOnlyList<T> rows, IReadOnlyList<DataColumn<T>> columns,
+        Func<T, string>? rowKey = null, Widget? empty = null, string? key = null) =>
+        new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, Key = key };
+}
+
+/// <summary>One action in a <see cref="Kit.Menu"/>.</summary>
+public sealed record MenuItem(string Label, Expr? OnPressed)
+{
+    /// <summary>Shows the item in the danger colour, for actions that delete or can't be undone.</summary>
+    public bool Danger { get; init; }
+
+    public string? Key { get; init; }
+}

@@ -1,0 +1,91 @@
+import { chromium, devices } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+
+// Checks the overlays, the app shell and the data list of Hyper.UI on the demo's /kit page, on a desktop and on a phone.
+const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const shots = process.env.SHOTS ?? '/tmp/pwtest';
+mkdirSync(shots, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const out = [];
+const check = (n, ok, d = '') => out.push(`${ok ? 'PASS' : 'FAIL'} ${n} ${d}`);
+const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
+
+// Desktop
+{
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !ignored(m)) errs.push(m.text()); });
+  await p.goto(base + '/kit'); await p.waitForTimeout(500);
+  const btn = await p.locator('button[commandfor=kit-info]').boundingBox();
+  await p.click('button[commandfor=kit-info]');
+  await p.waitForTimeout(200);
+  const pop = await p.locator('#kit-info').boundingBox();
+  check('popover opens below its button', pop && Math.abs(pop.y - (btn.y + btn.height + 4)) < 3 && Math.abs(pop.x - btn.x) < 3, JSON.stringify({btn, pop}));
+  await p.screenshot({ path: `${shots}/popover.png` });
+  await p.keyboard.press('Escape');
+  check('popover closes on Escape', !(await p.locator('#kit-info').isVisible()));
+  await p.click('button[commandfor=kit-menu]');
+  await p.click('#kit-menu button:has-text("Archive")');
+  await p.waitForTimeout(200);
+  check('menu item runs its action', (await p.locator('text=Last action: Archived').count()) === 1);
+  check('menu closes after an item', !(await p.locator('#kit-menu').isVisible()));
+  await p.click('button[command=show-modal][commandfor=kit-dialog]');
+  await p.waitForTimeout(200);
+  const dlg = await p.locator('#kit-dialog').boundingBox();
+  check('dialog opens centred', dlg && Math.abs(dlg.x + dlg.width/2 - 640) < 2, JSON.stringify(dlg));
+  check('dialog is modal', await p.evaluate(() => document.getElementById('kit-dialog').matches(':modal')));
+  await p.screenshot({ path: `${shots}/dialog.png` });
+  await p.click('#kit-dialog button:has-text("Send invite")');
+  await p.waitForTimeout(200);
+  check('dialog action runs and closes', !(await p.evaluate(() => document.getElementById('kit-dialog').open)) && (await p.locator('text=Last action: Invited').count()) === 1);
+  await p.click('button[command=show-modal][commandfor=kit-sheet]');
+  await p.waitForTimeout(300);
+  const sheet = await p.locator('#kit-sheet .ui-sheet-panel').boundingBox();
+  check('sheet is a centred dialog on desktop', sheet && Math.abs(sheet.x + sheet.width/2 - 640) < 2 && sheet.y > 100, JSON.stringify(sheet));
+  await p.screenshot({ path: `${shots}/sheet-desktop.png` });
+  await p.keyboard.press('Escape');
+  check('nav column beside body', await p.locator('nav.ui-shell-nav').isVisible() && !(await p.locator('.ui-shell-menu').isVisible()));
+  const head = await p.locator('.ui-dl-head').isVisible();
+  check('data list shows header on wide', head);
+  check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
+  await p.close();
+}
+
+// Phone
+{
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto(base + '/kit'); await p.waitForTimeout(500);
+  check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
+  check('data list reflows into cards', !(await p.locator('.ui-dl-head').isVisible()));
+  await p.screenshot({ path: `${shots}/kit-phone.png` });
+  const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
+  check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);
+  await p.click('.ui-shell-menu');
+  await p.waitForTimeout(400);
+  check('menu button opens drawer', await p.locator('nav.ui-shell-nav').isVisible());
+  await p.screenshot({ path: `${shots}/drawer-phone.png` });
+  await p.click('nav.ui-shell-nav a:has-text("Todos")');
+  await p.waitForTimeout(700);
+  check('drawer link navigates and closes drawer', p.url().endsWith('/todos') && !(await p.locator('nav.ui-shell-nav').isVisible()), p.url());
+  await p.goto(base + '/kit'); await p.waitForTimeout(400);
+  await p.click('button[command=show-modal][commandfor=kit-sheet]');
+  await p.waitForTimeout(500);
+  const panel = await p.locator('#kit-sheet .ui-sheet-panel').boundingBox();
+  const vh = p.viewportSize().height;
+  check('sheet docks at the bottom', panel && Math.abs(panel.y + panel.height - vh) < 2, JSON.stringify(panel) + ' vh=' + vh);
+  await p.screenshot({ path: `${shots}/sheet-phone.png` });
+  // A swipe down scrolls the scroller back to the spacer.
+  await p.evaluate(() => { const s = document.querySelector('#kit-sheet .ui-sheet-scroller'); s.scrollTo({ top: -s.scrollHeight }); });
+  await p.waitForTimeout(600);
+  check('swipe down closes sheet', !(await p.evaluate(() => document.getElementById('kit-sheet').open)));
+  await p.click('button[command=show-modal][commandfor=kit-sheet]');
+  await p.waitForTimeout(500);
+  const again = await p.locator('#kit-sheet .ui-sheet-panel').boundingBox();
+  check('reopened sheet starts open', await p.evaluate(() => document.getElementById('kit-sheet').open) && again && Math.abs(again.y + again.height - vh) < 2, JSON.stringify(again));
+  check('no page errors (phone)', errs.length === 0, errs.join(' | '));
+  await ctx.close();
+}
+await b.close();
+console.log(out.join('\n'));
+if (out.some(r => r.startsWith('FAIL'))) process.exit(1);

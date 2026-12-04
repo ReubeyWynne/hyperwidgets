@@ -11,8 +11,8 @@ builder.Services.AddSingleton<ImportJobs>();
 var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? "wwwroot", "datastar.js"));
 builder.Services.AddHyper(options =>
 {
-    // The app's theme, and a scoped theme that one section of the About page uses.
-    options.Theme = Ui.AppTheme;
+    // The kit with the app's theme, and a scoped theme that one section of the About page uses.
+    options.UseHyperUI(Ui.AppTheme);
     options.AddTheme(Ui.Promo);
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
@@ -34,7 +34,7 @@ app.MapHyperAssets();
 
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
 // so a patch re-renders the page inside the same layouts that the browser already shows.
-var site = app.MapGroup("").WithLayout((body, _) => new AppShell(body));
+var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 
 site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
 site.MapPost("/counter/inc", (CounterStore counter) => Patch.Keys(new HomePage(counter.Add(1)), "counter"));
@@ -59,18 +59,18 @@ site.MapPost("/todos", (Signals signals, TodoStore store) =>
 site.MapPost("/todos/{id:int}/toggle", (int id, TodoStore store) =>
 {
     store.Toggle(id);
-    return Patch.Keys(TodosPage.From(store), TodoItem.KeyFor(id), "todo-summary");
+    return Patch.Keys(TodosPage.From(store), TodoItem.KeyFor(id), "todo-summary").WithViewTransition();
 });
 
 site.MapPost("/todos/{id:int}/delete", (int id, TodoStore store) =>
 {
     store.Remove(id);
-    var page = TodosPage.From(store);
-    // Removing the last todo brings back the "Nothing to do" text. Otherwise only the row goes.
-    return page.Todos.Count == 0
-        ? Patch.Keys(page, "todo-list", "todo-summary")
-        : Patch.Keys(page, "todo-summary").Remove(TodoItem.KeyFor(id));
+    // The whole list goes, so that the rows below the removed one slide up inside the view transition.
+    // A separate removal event would apply before the transition captures the old state.
+    return Patch.Keys(TodosPage.From(store), "todo-list", "todo-summary").WithViewTransition();
 });
+
+site.MapGet("/kit", () => KitPage.Sample());
 
 site.MapGet("/import", (ImportJobs jobs) => ImportPage.From(jobs));
 

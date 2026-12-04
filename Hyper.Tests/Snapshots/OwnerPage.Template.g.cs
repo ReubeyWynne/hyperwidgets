@@ -9,7 +9,7 @@ partial record OwnerPage : global::Hyper.ITemplated
     void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
     {
         __v.Widget(0, Badges.Badge(Owner, style: Bold ? TextStyle.Title : null));
-        __v.Widget(1, Container(width: Width, height: 4, color: Colors.Primary));
+        __v.Widget(1, Container(width: Width, height: 4, color: Colors.Accent));
         __v.Str(2, Owner.Name);
     }
 

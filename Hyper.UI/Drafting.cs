@@ -1,0 +1,68 @@
+namespace Hyper.UI;
+
+/// <summary>
+/// The kit's look: architectural geometry with corners of 0 to 2 px, hairline rules, monospace capital micro-labels,
+/// ink-coloured primary actions and one deep teal accent. Derive an app's theme from <see cref="Theme"/> with the
+/// <c>With</c> methods, and a scoped theme with <c>Drafting.Theme with { Name = "promo" }</c>.
+/// </summary>
+public static class Drafting
+{
+    public static ThemeData Theme { get; } = ThemeData.Default
+        // Surfaces and ink.
+        .With(Colors.Canvas, "#f7f7f5", "#0e0f10")
+        .With(Colors.Surface, "#ffffff", "#141618")
+        .With(Colors.SurfaceSubtle, "#f0f0ec", "#1b1e21")
+        .With(Colors.SurfaceRaised, "#ffffff", "#1d2024")
+        .With(Colors.Ink, "#111213", "#f1f2f0")
+        .With(Colors.InkMuted, "#55585c", "#92979e")
+        .With(Colors.InkSubtle, "#7a7e84", "#6f747b")
+        .With(Colors.Border, "#dcdcd6", "#282b30")
+        .With(Colors.BorderStrong, "#111213", "#5c626b")
+        // Actions. The browser derives the text on the accent, the soft tint and the focus ring from the accent,
+        // so a scoped theme only needs to change the accent itself.
+        .With(Colors.Primary, "#111213", "#f1f2f0")
+        .With(Colors.OnPrimary, "#ffffff", "#0e0f10")
+        .With(Colors.Accent, "#0f766e", "#2dd4bf")
+        .With(Colors.OnAccent, "contrast-color(var(--ui-accent))")
+        .With(Colors.AccentSoft, "color-mix(in oklab,var(--ui-accent) 10%,var(--ui-surface))")
+        .With(Colors.Focus, "var(--ui-accent)")
+        // Status.
+        .With(Colors.Success, "#15803d", "#4ade80")
+        .With(Colors.Warning, "#a16207", "#facc15")
+        .With(Colors.Danger, "#dc2626", "#f87171")
+        // Type. Headings scale with the viewport between a phone and a desktop, and rem keeps browser zoom working.
+        .With(Tokens.Sans, "ui-sans-serif, system-ui, -apple-system, sans-serif")
+        .With(Tokens.Mono, "ui-monospace, 'SFMono-Regular', Menlo, monospace")
+        .With(Tokens.Heading, "var(--hw-font-family)")
+        .With(TextRoles.Display, Length.Clamp(Length.Rem(1.75), Length.Rem(1.3) + Length.Vi(2), Length.Rem(2.5)), FontWeight.W700)
+        .With(TextRoles.Headline, Length.Clamp(Length.Rem(1.375), Length.Rem(1.1) + Length.Vi(1.2), Length.Rem(1.875)), FontWeight.W700)
+        .With(TextRoles.Title, Length.Rem(1), FontWeight.W600)
+        .With(TextRoles.Body, Length.Rem(0.875), FontWeight.W400)
+        .With(TextRoles.Small, Length.Rem(0.8125), FontWeight.W400)
+        // Geometry.
+        .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 2).With(CoreTokens.RadiusLg, 2)
+        .With(Tokens.ControlHeight, 32)
+        .With(Tokens.TouchTarget, 44)
+        .With(Tokens.ControlPadding, 12)
+        .With(Tokens.CardPadding, 14)
+        // Structure.
+        .With(Tokens.LabelStyle, "mono")
+        .With(Tokens.IndicatorStyle, "rule")
+        .With(Tokens.PanelStyle, "boxed");
+}
+
+/// <summary>Registers the kit with a host.</summary>
+public static class HyperUIOptions
+{
+    /// <summary>
+    /// Adds the kit's component styles and script to every page, and makes <paramref name="theme"/> the root theme.
+    /// Without a theme, the page uses <see cref="Drafting.Theme"/>.
+    /// </summary>
+    public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
+    {
+        options.Theme = theme ?? Drafting.Theme;
+        options.AddComponentCss(KitCss.Components);
+        options.AddScript(KitScript.Source);
+        return options;
+    }
+}

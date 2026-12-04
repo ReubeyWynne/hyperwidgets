@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Hyper.UI;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -43,14 +44,14 @@ public sealed class CssLayerTests
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Md, children: [
             Row(mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
                 Expanded(Text("Left")),
-                Container(color: Colors.Primary, radius: Radius.Lg, border: new BorderSide(Colors.Outline), child: Text("Right")),
+                Container(color: Colors.Primary, radius: Radius.Lg, border: new BorderSide(Colors.Border), child: Text("Right")),
             ]),
         ]));
 
         Assert.Contains("hw-row hw-ai-c hw-jc-sb", html);
         Assert.Contains("hw-f1", html);
         Assert.Contains("hw-bg hw-fg hw-rad hw-bd", html);
-        Assert.Contains("--hw-bg:var(--hw-primary);--hw-fg:var(--hw-on-primary);--hw-rad:var(--hw-radius-lg);--hw-bd:1px solid var(--hw-outline)", html);
+        Assert.Contains("--hw-bg:var(--ui-primary);--hw-fg:var(--ui-on-primary);--hw-rad:var(--hw-radius-lg);--hw-bd:1px solid var(--ui-border)", html);
         Assert.Contains("gap:var(--hw-space-md)", html);
         Assert.DoesNotContain("flex-direction:", html);
         Assert.DoesNotContain("align-items:", html);
@@ -80,7 +81,7 @@ public sealed class CssLayerTests
         var doc = Encoding.UTF8.GetString(body.ToArray());
 
         Assert.Contains($"<link rel=\"stylesheet\" href=\"/_hyper/styles.css?v={services.Options().StylesheetAsset.Hash}\">", doc);
-        Assert.Contains($"<script src=\"/_hyper/hyper.js?v={HyperOptions.ClientScriptAsset.Hash}\"></script>", doc);
+        Assert.Contains($"<script src=\"/_hyper/hyper.js?v={services.Options().ClientScriptAsset.Hash}\"></script>", doc);
         Assert.DoesNotContain("<style>", doc);
         Assert.DoesNotContain("window.hyperTheme", doc);
     }
@@ -122,7 +123,7 @@ public sealed class CssLayerTests
     {
         var options = new HyperOptions();
         var hash1 = options.StylesheetAsset.Hash;
-        options.Theme = options.Theme with { Radii = new Radii(1, 2, 3) };
+        options.Theme = options.Theme.With(CoreTokens.RadiusMd, 3);
         var hash2 = options.StylesheetAsset.Hash;
         Assert.NotEqual(hash1, hash2);
     }

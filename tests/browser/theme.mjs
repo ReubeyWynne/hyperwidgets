@@ -14,8 +14,9 @@ const rgb = hex => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
 };
-const light = { surface: '#f8fafc', onSurface: '#1f2937', container: '#ffffff', primary: '#4f46e5' };
-const dark = { surface: '#0b1020', onSurface: '#e2e8f0', container: '#161b33', primary: '#a5b4fc' };
+// The Drafting theme of Hyper.UI.
+const light = { canvas: '#f7f7f5', ink: '#111213', surface: '#ffffff', primary: '#111213', accent: '#0f766e' };
+const dark = { canvas: '#0e0f10', ink: '#f1f2f0', surface: '#141618', primary: '#f1f2f0', accent: '#2dd4bf' };
 
 const style = (page, selector, property) =>
   page.locator(selector).first().evaluate((e, p) => getComputedStyle(e)[p], property);
@@ -44,29 +45,34 @@ for (const { system, forced, expect } of states) {
   await page.waitForTimeout(300);
 
   check(`${label}: data-theme`, (await page.evaluate(() => document.documentElement.dataset.theme ?? null)) === forced);
-  check(`${label}: page background`, (await style(page, 'body', 'backgroundColor')) === rgb(expect.surface), await style(page, 'body', 'backgroundColor'));
-  check(`${label}: page text`, (await style(page, '#app', 'color')) === rgb(expect.onSurface), await style(page, '#app', 'color'));
-  check(`${label}: card`, (await style(page, '#counter', 'backgroundColor')) === rgb(expect.container), await style(page, '#counter', 'backgroundColor'));
-  check(`${label}: filled button`, (await style(page, '#counter button:has-text("+")', 'backgroundColor')) === rgb(expect.primary));
+  check(`${label}: page background`, (await style(page, 'body', 'backgroundColor')) === rgb(expect.canvas), await style(page, 'body', 'backgroundColor'));
+  check(`${label}: page text`, (await style(page, '#app', 'color')) === rgb(expect.ink), await style(page, '#app', 'color'));
+  check(`${label}: card`, (await style(page, '#counter', 'backgroundColor')) === rgb(expect.surface), await style(page, '#counter', 'backgroundColor'));
+  check(`${label}: primary button`, (await style(page, '#counter button:has-text("+")', 'backgroundColor')) === rgb(expect.primary));
 
-  // The nav bar is dark in every state, and its text must use the dark text colour, not the one inherited from the body.
-  check(`${label}: nav background`, (await style(page, '#nav', 'backgroundColor')) === rgb(dark.container), await style(page, '#nav', 'backgroundColor'));
-  check(`${label}: nav text`, (await style(page, '#nav > div > span', 'color')) === rgb(dark.onSurface), await style(page, '#nav > div > span', 'color'));
-  const toggleLabel = (await page.locator('#nav button[title]').innerText()).trim();
+  // The active navigation item carries the accent rule, which a container style query switches on.
+  const rule = await style(page, '#nav a[aria-current=page]', 'borderInlineStartColor');
+  check(`${label}: active nav rule`, rule === rgb(expect.accent), rule);
+  const toggleLabel = (await page.locator('#shell button[title]').innerText()).trim();
   check(`${label}: toggle label`, toggleLabel.endsWith({ light: 'Light', dark: 'Dark' }[forced] ?? 'System'), toggleLabel);
   await page.screenshot({ path: `${shots}/home-${system}-system${forced ? `-forced-${forced}` : ''}.png` });
 
   await page.goto(base + '/settings/about');
   await page.waitForTimeout(300);
-  const card = title => `xpath=//span[text()="${title}"]/ancestor::div[contains(@class,"hw-bd")][1]`;
-  check(`${label}: always-light card`, (await style(page, card('Always light'), 'backgroundColor')) === rgb(light.container));
-  check(`${label}: always-light text`, (await style(page, card('Always light'), 'color')) === rgb(light.onSurface));
-  check(`${label}: always-dark card`, (await style(page, card('Always dark'), 'backgroundColor')) === rgb(dark.container));
-  check(`${label}: always-dark text`, (await style(page, card('Always dark'), 'color')) === rgb(dark.onSurface));
-  const promoButton = await style(page, `${card('Promo theme')} >> button:has-text("Filled")`, 'backgroundColor');
-  check(`${label}: promo primary`, promoButton === rgb(expect === light ? '#0f766e' : '#5eead4'), promoButton);
-  const success = await page.locator('span', { hasText: /^Saved$/ }).nth(1).evaluate(e => getComputedStyle(e).color);
-  check(`${label}: extra role`, success === rgb('#4ade80'), success);
+  const card = title => `xpath=//span[text()="${title}"]/ancestor::div[contains(@class,"ui-card")][1]`;
+  const lightCard = await style(page, card('Always light'), 'backgroundColor');
+  check(`${label}: always-light card`, lightCard === rgb(light.surface), lightCard);
+  check(`${label}: always-light text`, (await style(page, card('Always light'), 'color')) === rgb(light.ink));
+  const darkCard = await style(page, card('Always dark'), 'backgroundColor');
+  check(`${label}: always-dark card`, darkCard === rgb(dark.surface), darkCard);
+  check(`${label}: always-dark text`, (await style(page, card('Always dark'), 'color')) === rgb(dark.ink));
+  const promoButton = await style(page, `${card('Promo theme')} >> button:has-text("Accent")`, 'backgroundColor');
+  check(`${label}: promo accent`, promoButton === rgb(expect === light ? '#c2410c' : '#fb923c'), promoButton);
+  // The promo theme sets --ui-panel: ruled, so a style query drops the card's side borders.
+  const promoSides = await style(page, card('Promo theme'), 'borderLeftWidth');
+  check(`${label}: promo card is ruled`, promoSides === '0px', promoSides);
+  const success = await style(page, `${card('Always dark')} >> .ui-dot`, 'backgroundColor');
+  check(`${label}: status colour`, success === rgb('#4ade80'), success);
   await page.screenshot({ path: `${shots}/about-${system}-system${forced ? `-forced-${forced}` : ''}.png`, fullPage: true });
 
   check(`${label}: no console errors`, errors.length === 0, errors.join(' | '));
@@ -80,7 +86,7 @@ for (const { system, forced, expect } of states) {
   await page.waitForTimeout(300);
   let requests = 0;
   page.on('request', () => requests++);
-  const toggle = page.locator('#nav button[title]');
+  const toggle = page.locator('#shell button[title]');
   const mode = () => page.evaluate(() => document.documentElement.dataset.theme ?? 'system');
   const cookie = async () => (await context.cookies()).find(c => c.name === 'hw-theme')?.value ?? null;
 
@@ -88,7 +94,7 @@ for (const { system, forced, expect } of states) {
   check('toggle: light', (await mode()) === 'light' && (await cookie()) === 'light' && (await toggle.innerText()).trim().endsWith('Light'));
   await toggle.click();
   check('toggle: dark', (await mode()) === 'dark' && (await cookie()) === 'dark', `${await mode()} ${await cookie()}`);
-  check('toggle: page turns dark', (await style(page, 'body', 'backgroundColor')) === rgb(dark.surface));
+  check('toggle: page turns dark', (await style(page, 'body', 'backgroundColor')) === rgb(dark.canvas));
   check('toggle: no requests', requests === 0, requests);
 
   await page.click('#nav a[href="/todos"]');
@@ -96,10 +102,10 @@ for (const { system, forced, expect } of states) {
   check('toggle: navigation keeps the mode', page.url().endsWith('/todos') && (await mode()) === 'dark');
   await page.reload();
   await page.waitForTimeout(300);
-  check('toggle: reload keeps the mode', (await mode()) === 'dark' && (await style(page, 'body', 'backgroundColor')) === rgb(dark.surface));
+  check('toggle: reload keeps the mode', (await mode()) === 'dark' && (await style(page, 'body', 'backgroundColor')) === rgb(dark.canvas));
 
   await toggle.click();
-  check('toggle: back to system', (await mode()) === 'system' && (await cookie()) === null && (await style(page, 'body', 'backgroundColor')) === rgb(light.surface));
+  check('toggle: back to system', (await mode()) === 'system' && (await cookie()) === null && (await style(page, 'body', 'backgroundColor')) === rgb(light.canvas));
   check('toggle: no console errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

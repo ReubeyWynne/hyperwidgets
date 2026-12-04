@@ -27,12 +27,12 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     private TownView Own => S.Town(Player.TownId)!;
 
     protected override Widget Build(BuildContext context) =>
-        Container(color: Colors.Surface, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             TopBar(),
             Expanded(Split(
                 Breakpoint.Md,
                 primary: MapView.Viewport(S, Own, Player, Token),
-                secondary: Container(border: new BorderSide(Colors.OutlineVariant), color: Colors.Surface, child:
+                secondary: Container(border: new BorderSide(Colors.Border), color: Colors.Canvas, child:
                     Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         SidePanel(),
                         MarchesPanel(),
@@ -62,8 +62,8 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     private Widget TopBar()
     {
         var own = Own;
-        return Container(key: "topbar", padding: EdgeInsets.Symmetric(horizontal: 16, vertical: 8), color: Colors.SurfaceContainer,
-            border: new BorderSide(Colors.OutlineVariant), child:
+        return Container(key: "topbar", padding: EdgeInsets.Symmetric(horizontal: 16, vertical: 8), color: Colors.Surface,
+            border: new BorderSide(Colors.Border), child:
             Row(spacing: 18, children: [
                 Class("display", Text("Skirmish", style: TextStyle.Headline with { Color = Look.Gold })),
                 Muted($"Kingdom #{World.Kingdom}"),
@@ -91,7 +91,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         Selection.Report { Id: var id } when S.Reports.FirstOrDefault(r => r.Id == id) is { } report => ReportCard(report),
         _ => Panel("Your town", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Muted("Drag to pan and scroll to zoom. Select a town to see its army and to march on it."),
-            Button("Show my town", onPressed: Post($"/play/{Token}/select/{Own.Id}"), variant: ButtonVariant.Tonal),
+            Button("Show my town", onPressed: Post($"/play/{Token}/select/{Own.Id}"), variant: ButtonVariant.Outline),
         ])),
     });
 
@@ -111,7 +111,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             BonusTable(t),
             Row(spacing: 8, children: [
                 Expanded(Muted("Heroes: " + string.Join(", ", t.Heroes.Select(h => $"{h.Name} ({h.Stars}★)")) + ". Their skills are not modelled.")),
-                Button("Profile JSON", onPressed: () => Browser.Open($"/players/{t.Id}/profile", "_blank"), variant: ButtonVariant.Outlined),
+                Button("Profile JSON", onPressed: () => Browser.Open($"/players/{t.Id}/profile", "_blank"), variant: ButtonVariant.Outline),
             ]),
         ]));
     }
@@ -124,8 +124,8 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         var slots = World.MarchSlots - S.Marches.Count(m => m.OwnerId == own.Id);
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Row(spacing: 8, children: [
-                Button("Send 25%", onPressed: Send(25), variant: ButtonVariant.Tonal),
-                Button("Send 50%", onPressed: Send(50), variant: ButtonVariant.Tonal),
+                Button("Send 25%", onPressed: Send(25), variant: ButtonVariant.Outline),
+                Button("Send 50%", onPressed: Send(50), variant: ButtonVariant.Outline),
                 Button("Send all", onPressed: Send(100)),
             ]),
             Muted($"{slots} of {World.MarchSlots} march slots free. A march's troops are away until they return."),
@@ -137,14 +137,14 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     }
 
     private static Widget ForecastPlaceholder() =>
-        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.OutlineVariant), child:
+        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.Border), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Muted("Simulating battles…"),
                 Skeleton(300, 14), Skeleton(300, 14), Skeleton(300, 14), Skeleton(220, 14),
             ]));
 
     private static Widget ForecastView(ForecastResult f) =>
-        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.OutlineVariant), child:
+        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.Border), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Muted($"Forecast from {f.Draws * f.Rows.Length + f.SearchDraws:N0} seeded battles in {f.Elapsed.TotalMilliseconds:0} ms"),
                 .. f.Rows.Select(r => Row(spacing: 8, children: [
@@ -191,7 +191,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         var ownSide = r.AttackerId == Own.Id || r.DefenderId == Own.Id;
         // Green when the outcome is good for the player who reads it, or for the attacker when they weren't in it.
         var good = r.DefenderId == Own.Id ? !r.AttackerWon : r.AttackerWon;
-        return Panel("Battle report", trailing: Button("Close", onPressed: Post($"/play/{Token}/select/none"), variant: ButtonVariant.Text), child:
+        return Panel("Battle report", trailing: Button("Close", onPressed: Post($"/play/{Token}/select/none"), variant: ButtonVariant.Ghost), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Row(spacing: 8, children: [Chip(r.AttackerAlliance), Text(r.AttackerName, style: TextStyle.Title), Muted("attacked"),
                     Chip(r.DefenderAlliance), Text(r.DefenderName, style: TextStyle.Title)]),
@@ -221,10 +221,10 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         var max = Math.Max(1, Math.Max(r.AttackerCurve.FirstOrDefault(), r.DefenderCurve.FirstOrDefault()));
         string Line(long[] curve) => SvgNode.Points(curve.Select((v, i) => (i * w / Math.Max(1, curve.Length - 1), h - 4 - v * (h - 8) / max)));
         return Svg(w, h, [
-            SvgNode.Rect(0, 0, w, h, ("fill", "none"), ("stroke", "var(--hw-outline-variant)")),
+            SvgNode.Rect(0, 0, w, h, ("fill", "none"), ("stroke", "var(--ui-border)")),
             SvgNode.El("polyline", [("points", Line(r.AttackerCurve)), ("fill", "none"), ("stroke", r.AttackerAlliance.Colour), ("stroke-width", "2")]),
             SvgNode.El("polyline", [("points", Line(r.DefenderCurve)), ("fill", "none"), ("stroke", r.DefenderAlliance.Colour), ("stroke-width", "2"), ("stroke-dasharray", "5 3")]),
-            SvgNode.Text(6, 14, "Troops by round", ("fill", "var(--hw-on-surface-variant)"), ("font-size", "11")),
+            SvgNode.Text(6, 14, "Troops by round", ("fill", "var(--ui-ink-muted)"), ("font-size", "11")),
         ]);
     }
 

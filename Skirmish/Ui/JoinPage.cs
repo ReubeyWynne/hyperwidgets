@@ -12,15 +12,15 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
     public static readonly Signal<string> AllianceTag = new("alliance");
 
     protected override Widget Build(BuildContext context) =>
-        Container(color: Colors.Surface, child: Center(
-            Container(width: 460, padding: EdgeInsets.All(28), color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), child:
+        Container(color: Colors.Canvas, child: Center(
+            Container(width: 460, padding: EdgeInsets.All(28), color: Colors.Surface, border: new BorderSide(Colors.Border), child:
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16, children: [
                     Class("display", Text("Skirmish", style: TextStyle.Headline with { Color = Look.Gold, Size = 34 })),
                     Muted($"A kingdom of {Towns} towns. {Players} of them belong to players. Pick a name and an alliance, then march on everyone else."),
                     TextField(TownName, placeholder: "Your town's name", onSubmit: Post("/join")),
                     Row(spacing: 8, children: [
                         .. World.Alliances.Select(a =>
-                            Button(a.Tag, onPressed: () => AllianceTag.Value = a.Tag, variant: ButtonVariant.Outlined)
+                            Button(a.Tag, onPressed: () => AllianceTag.Value = a.Tag, variant: ButtonVariant.Outline)
                                 .Class($"alliance-pick pick-{a.Tag.ToLowerInvariant()}")
                                 .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
                     ]),

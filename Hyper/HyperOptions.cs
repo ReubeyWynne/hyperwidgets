@@ -230,7 +230,34 @@ public sealed class HyperOptions
         }
     }
 
-    internal static AssetFile ClientScriptAsset { get; } = AssetFile.Create(DocumentHead.ClientScript, "text/javascript; charset=utf-8");
+    private string extraScript = "";
+    private AssetFile? clientScriptAsset;
+
+    /// <summary>
+    /// Adds a classic script to <c>hyper.js</c>, the head script that every page runs before Datastar. A kit uses it
+    /// for small behaviours that HTML and CSS can't express, such as closing a sheet after a swipe. The script runs
+    /// under the page's nonce, so it works with <c>UseScriptNonces</c>.
+    /// </summary>
+    public HyperOptions AddScript(string js)
+    {
+        Change();
+        lock (gate)
+        {
+            extraScript += js.TrimEnd() + "\n";
+            clientScriptAsset = null;
+        }
+        return this;
+    }
+
+    internal AssetFile ClientScriptAsset
+    {
+        get
+        {
+            if (clientScriptAsset is { } asset) return asset;
+            lock (gate)
+                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + extraScript, "text/javascript; charset=utf-8");
+        }
+    }
 
     /// <summary>The encoded document heads, one for each theme mode, rebuilt when a setting that they show changes.</summary>
     internal readonly DocumentHead?[] Heads = new DocumentHead?[3];

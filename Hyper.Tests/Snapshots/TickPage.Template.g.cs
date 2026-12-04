@@ -8,10 +8,10 @@ partial record TickPage : global::Hyper.ITemplated
 {
     void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
     {
-        __v.Widget(0, Container(width: 3 * (Tick % 101), height: 10, color: Colors.Primary, radius: 5));
+        __v.Widget(0, Container(width: 3 * (Tick % 101), height: 10, color: Colors.Accent, radius: 5));
         __v.Str(1, $"Importing… {Tick % 101}%");
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:12, children:[Text("Progress", style: TextStyle.Headline), Container(key:"panel", padding:EdgeInsets.All(16), color:Colors.SurfaceContainer, radius:12, child:Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:8, children:[Container(width:300, height:10, color:Colors.OutlineVariant, radius:5, child:Row(children:[__m.Widget(0)])), Text(__m.Str(1)), Button("Cancel", onPressed: Post("/cancel"), variant: ButtonVariant.Tonal)]))]);
+        Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:12, children:[Text("Progress", style: TextStyle.Headline), Container(key:"panel", padding:EdgeInsets.All(16), color:Colors.Surface, radius:12, child:Column(crossAxisAlignment:CrossAxisAlignment.Start, spacing:8, children:[Container(width:300, height:10, color:Colors.Border, radius:5, child:Row(children:[__m.Widget(0)])), Text(__m.Str(1)), Button("Cancel", onPressed: Post("/cancel"), variant: ButtonVariant.Outline)]))]);
 }

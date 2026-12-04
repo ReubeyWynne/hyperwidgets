@@ -118,10 +118,11 @@ public sealed class GeneratorSnapshotTests
 
     private static CSharpCompilation Compile(string source)
     {
-        const string usings = "global using System; global using System.Linq; global using Hyper; global using static Hyper.Widgets;";
+        const string usings = "global using System; global using System.Linq; global using Hyper; global using static Hyper.Widgets; global using Hyper.UI; global using static Hyper.UI.Kit;";
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Append(typeof(Widget).Assembly.Location)
+            .Append(typeof(Hyper.UI.Kit).Assembly.Location)
             .Distinct()
             .Select(p => MetadataReference.CreateFromFile(p));
         return CSharpCompilation.Create(

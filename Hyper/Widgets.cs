@@ -184,10 +184,10 @@ public static class Widgets
     public static Nodes.TextSpan Code(string value, TextStyle? style = null) => new Nodes.TaggedSpan("code", [Span(value)], style);
     public static Nodes.TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
 
-    public static Widget RawButton(Widget child, Expr? onPressed = null, string? key = null) =>
-        new Nodes.RawButton(child) { OnPressed = onPressed, Key = key };
+    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key };
 
-    public static Widget RawButton(Widget child, [ClientLambda] Action onPressed, string? key = null) =>
+    public static Widget RawButton(Widget child, [ClientLambda] Action onPressed, Command? command = null, string? key = null) =>
         throw ClientCode.NotTranslated();
 
     public static Widget RawInput(
@@ -203,45 +203,14 @@ public static class Widgets
             Type = type, Placeholder = placeholder, FieldName = name, Autocomplete = autocomplete, OnSubmit = onSubmit, Key = key,
         };
 
+    /// <summary>
+    /// An unstyled native dialog. Give it a key, and open it from a button with <see cref="Command.ShowModal"/>.
+    /// </summary>
+    public static Widget RawDialog(string key, Widget child, DialogClosedBy closedBy = DialogClosedBy.Any) =>
+        new Nodes.RawDialog(child) { ClosedBy = closedBy, Key = key };
+
     public static Widget RawCheckbox(Signal<bool> bind, Widget label, string? key = null) =>
         new Nodes.RawCheckbox(bind, label) { Key = key };
-
-    /// <summary>A button that runs a translated lambda.</summary>
-    public static Widget Button(string label, [ClientLambda] Action onPressed, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
-        throw ClientCode.NotTranslated();
-
-    public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
-        new Nodes.Button(Text(label)) { OnPressed = onPressed, Variant = variant, Key = key };
-
-    public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Filled, string? key = null) =>
-        new Nodes.Button(label) { OnPressed = onPressed, Variant = variant, Key = key };
-
-    [Obsolete("Use variant: ButtonVariant.Tonal.")]
-    public static Widget Button(string label, Expr? onPressed, bool subtle, string? key = null) =>
-        Button(label, onPressed, subtle ? ButtonVariant.Tonal : ButtonVariant.Filled, key);
-
-    /// <summary>
-    /// A button that cycles the page between the system mode, light and dark. It works in the browser alone:
-    /// it changes an attribute on the html element and stores the choice in a cookie for the next page load.
-    /// The label comes from CSS, so the HTML is the same for every user and every mode.
-    /// </summary>
-    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Text, string? key = null) =>
-        Attribute("title", "Switch between the system, light and dark themes",
-            Button(
-                Row(mainAxisSize: MainAxisSize.Min, children: [
-                    Class("hw-mode hw-mode-system", Text("Theme: System")),
-                    Class("hw-mode hw-mode-light", Text("Theme: Light")),
-                    Class("hw-mode hw-mode-dark", Text("Theme: Dark")),
-                ]),
-                onPressed: Js("hyperTheme.cycle()"),
-                variant: variant,
-                key: key));
-
-    public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null, string? key = null) =>
-        new Nodes.TextField(bind) { Placeholder = placeholder, OnSubmit = onSubmit, Key = key };
-
-    public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
-        new Nodes.Checkbox(bind, label) { Key = key };
 
     public static Widget Link(string href, Widget child, string? key = null) =>
         new Nodes.Link(href, child) { Key = key };

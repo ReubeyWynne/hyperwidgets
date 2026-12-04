@@ -6,9 +6,9 @@ using System.Text.RegularExpressions;
 namespace Hyper;
 
 /// <summary>
-/// A colour as CSS text. Theme roles such as <see cref="Colors.Surface"/> render as <c>var(--hw-surface)</c>,
-/// so the browser picks the light or dark value. A fixed colour must go through <see cref="Hex"/>,
-/// which keeps fixed colours rare and easy to find.
+/// A colour as CSS text. A <see cref="ColorToken"/> converts to a colour that renders as <c>var(--name)</c>, so the
+/// browser picks the light or dark value. A fixed colour must go through <see cref="Hex"/>, which keeps fixed colours
+/// rare and easy to find.
 /// </summary>
 public readonly partial record struct Color
 {
@@ -20,21 +20,24 @@ public readonly partial record struct Color
         On = on;
     }
 
-    /// <summary>The CSS value, such as <c>var(--hw-primary)</c> or <c>#4f46e5</c>.</summary>
+    /// <summary>The CSS value, such as <c>var(--ui-accent)</c> or <c>#0f766e</c>.</summary>
     public string Css => css ?? "transparent";
 
-    /// <summary>The text colour that belongs on this colour, for roles that have one, such as OnPrimary for Primary.</summary>
+    /// <summary>The text colour that belongs on this colour, for tokens that declare one.</summary>
     internal string? On { get; }
 
     public static Color Transparent { get; } = new("transparent");
 
-    /// <summary>A fixed colour such as <c>#4f46e5</c>. It doesn't change between light and dark mode.</summary>
+    /// <summary>The text colour of the surrounding element, CSS <c>currentcolor</c>.</summary>
+    public static Color Current { get; } = new("currentcolor");
+
+    /// <summary>A fixed colour such as <c>#0f766e</c>. It doesn't change between light and dark mode.</summary>
     public static Color Hex(string hex) =>
-        HexPattern().IsMatch(hex) ? new(hex.ToLowerInvariant()) : throw new ArgumentException($"'{hex}' isn't a hex colour such as #4f46e5.", nameof(hex));
+        HexPattern().IsMatch(hex) ? new(hex.ToLowerInvariant()) : throw new ArgumentException($"'{hex}' isn't a hex colour such as #0f766e.", nameof(hex));
 
     /// <summary>
-    /// Mixes two colours in the browser with <c>color-mix()</c>. It works on theme roles, so a tint of
-    /// <see cref="Colors.Primary"/> follows the mode.
+    /// Mixes two colours in the browser with <c>color-mix()</c>. It works on tokens, so a tint of an accent token
+    /// follows the mode.
     /// </summary>
     public static Color Mix(Color a, Color b, int percentOfA)
     {
@@ -43,143 +46,95 @@ public readonly partial record struct Color
         return new($"color-mix(in oklab, {a.Css} {percentOfA.ToString(CultureInfo.InvariantCulture)}%, {b.Css})");
     }
 
+    /// <summary>
+    /// The browser picks black or white, whichever contrasts more with <paramref name="background"/>, with
+    /// CSS <c>contrast-color()</c>. It works on tokens, so it follows the mode and every scoped theme.
+    /// </summary>
+    public static Color ContrastWith(Color background) => new($"contrast-color({background.Css})");
+
+    /// <summary>
+    /// The same colour with a different opacity from 0 to 1, with CSS relative colour syntax. It works on tokens.
+    /// </summary>
+    public static Color WithAlpha(Color color, double alpha)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(alpha);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(alpha, 1);
+        return new($"oklch(from {color.Css} l c h / {alpha.ToString(CultureInfo.InvariantCulture)})");
+    }
+
     public override string ToString() => Css;
 
     [GeneratedRegex("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")]
     private static partial Regex HexPattern();
 }
 
-/// <summary>The colour roles of the current theme. Each one renders as a CSS custom property.</summary>
-public static class Colors
-{
-    public static Color Primary { get; } = Role("primary", "on-primary");
-    public static Color OnPrimary { get; } = Role("on-primary");
-    public static Color PrimaryContainer { get; } = Role("primary-container", "on-primary-container");
-    public static Color OnPrimaryContainer { get; } = Role("on-primary-container");
-    public static Color SecondaryContainer { get; } = Role("secondary-container", "on-secondary-container");
-    public static Color OnSecondaryContainer { get; } = Role("on-secondary-container");
-    public static Color Surface { get; } = Role("surface", "on-surface");
-    public static Color OnSurface { get; } = Role("on-surface");
-    public static Color OnSurfaceVariant { get; } = Role("on-surface-variant");
-    public static Color SurfaceContainer { get; } = Role("surface-container", "on-surface");
-    public static Color Outline { get; } = Role("outline");
-    public static Color OutlineVariant { get; } = Role("outline-variant");
-    public static Color InverseSurface { get; } = Role("inverse-surface", "on-inverse-surface");
-    public static Color OnInverseSurface { get; } = Role("on-inverse-surface");
-    public static Color Error { get; } = Role("error", "on-error");
-    public static Color OnError { get; } = Role("on-error");
-
-    private static Color Role(string name, string? on = null) =>
-        new($"var(--hw-{name})", on is null ? null : $"var(--hw-{on})");
-}
-
 /// <summary>
-/// A colour role that an app adds to the theme, such as success or warning. Declare it once as a static field,
-/// give it values with <see cref="ThemeData.WithRole"/>, and pass it wherever a <see cref="Color"/> goes.
+/// A named design token. A kit or an app declares each token once as a static field, a <see cref="ThemeData"/> gives
+/// it values, and the stylesheet writes it as the custom property <c>--name</c>. Hyper's own tokens start with
+/// <c>hw-</c>; a kit picks its own prefix, such as <c>ui-</c>.
 /// </summary>
-public sealed partial record ColorRole
+public abstract partial record Token
 {
-    public ColorRole(string name)
+    protected Token(string name)
     {
         if (!NamePattern().IsMatch(name))
-            throw new ArgumentException($"'{name}' isn't a valid role name. Use lower-case letters, digits and hyphens.", nameof(name));
+            throw new ArgumentException($"'{name}' isn't a valid token name. Use lower-case letters, digits and hyphens.", nameof(name));
         Name = name;
     }
 
     public string Name { get; }
 
-    internal string Property => $"--hw-x-{Name}";
+    /// <summary>The custom property, such as <c>--ui-accent</c>.</summary>
+    public string Property => "--" + Name;
 
-    public Color Color => new($"var({Property})");
-
-    public static implicit operator Color(ColorRole role) => role.Color;
+    /// <summary>The CSS that reads the token, such as <c>var(--ui-accent)</c>.</summary>
+    public string Var => $"var(--{Name})";
 
     [GeneratedRegex("^[a-z][a-z0-9-]*$")]
     private static partial Regex NamePattern();
 }
 
 /// <summary>
-/// The raw colour of every role in one mode. The values are CSS colours, and only the theme's stylesheet uses them.
-/// The roles follow Material 3.
+/// A colour token. It holds a light and a dark value, and the stylesheet joins them with <c>light-dark()</c>.
+/// Pass it wherever a <see cref="Color"/> goes.
 /// </summary>
-public sealed record ColorScheme
+public sealed record ColorToken : Token
 {
-    public required string Primary { get; init; }
-    public required string OnPrimary { get; init; }
-    public required string PrimaryContainer { get; init; }
-    public required string OnPrimaryContainer { get; init; }
-    public required string SecondaryContainer { get; init; }
-    public required string OnSecondaryContainer { get; init; }
-    public required string Surface { get; init; }
-    public required string OnSurface { get; init; }
-    public required string OnSurfaceVariant { get; init; }
-    public required string SurfaceContainer { get; init; }
-    public required string Outline { get; init; }
-    public required string OutlineVariant { get; init; }
-    public required string InverseSurface { get; init; }
-    public required string OnInverseSurface { get; init; }
-    public required string Error { get; init; }
-    public required string OnError { get; init; }
+    public ColorToken(string name, ColorToken? on = null) : base(name) => On = on;
 
-    internal IEnumerable<(string Name, string Value)> Roles()
-    {
-        yield return ("primary", Primary);
-        yield return ("on-primary", OnPrimary);
-        yield return ("primary-container", PrimaryContainer);
-        yield return ("on-primary-container", OnPrimaryContainer);
-        yield return ("secondary-container", SecondaryContainer);
-        yield return ("on-secondary-container", OnSecondaryContainer);
-        yield return ("surface", Surface);
-        yield return ("on-surface", OnSurface);
-        yield return ("on-surface-variant", OnSurfaceVariant);
-        yield return ("surface-container", SurfaceContainer);
-        yield return ("outline", Outline);
-        yield return ("outline-variant", OutlineVariant);
-        yield return ("inverse-surface", InverseSurface);
-        yield return ("on-inverse-surface", OnInverseSurface);
-        yield return ("error", Error);
-        yield return ("on-error", OnError);
-    }
+    /// <summary>The text colour that belongs on this colour, such as an on-primary token for a primary token.</summary>
+    public ColorToken? On { get; }
 
-    public static ColorScheme DefaultLight { get; } = new()
-    {
-        Primary = "#4f46e5",
-        OnPrimary = "#ffffff",
-        PrimaryContainer = "#e0e7ff",
-        OnPrimaryContainer = "#312e81",
-        SecondaryContainer = "#e2e8f0",
-        OnSecondaryContainer = "#334155",
-        Surface = "#f8fafc",
-        OnSurface = "#1f2937",
-        OnSurfaceVariant = "#64748b",
-        SurfaceContainer = "#ffffff",
-        Outline = "#cbd5e1",
-        OutlineVariant = "#e2e8f0",
-        InverseSurface = "#1e1b4b",
-        OnInverseSurface = "#ffffff",
-        Error = "#dc2626",
-        OnError = "#ffffff",
-    };
+    public Color Color => new(Var, On?.Var);
 
-    public static ColorScheme DefaultDark { get; } = new()
-    {
-        Primary = "#a5b4fc",
-        OnPrimary = "#1e1b4b",
-        PrimaryContainer = "#312e81",
-        OnPrimaryContainer = "#e0e7ff",
-        SecondaryContainer = "#1e293b",
-        OnSecondaryContainer = "#cbd5e1",
-        Surface = "#0b1020",
-        OnSurface = "#e2e8f0",
-        OnSurfaceVariant = "#94a3b8",
-        SurfaceContainer = "#161b33",
-        Outline = "#475569",
-        OutlineVariant = "#26304a",
-        InverseSurface = "#e2e8f0",
-        OnInverseSurface = "#0f172a",
-        Error = "#f87171",
-        OnError = "#450a0a",
-    };
+    public static implicit operator Color(ColorToken token) => token.Color;
+}
+
+/// <summary>A length token, such as a step of a spacing scale or a corner radius. Pass it as a length, a space or a radius.</summary>
+public sealed record LengthToken(string Name) : Token(Name)
+{
+    public static implicit operator Length(LengthToken token) => Length.FromCss(token.Var);
+    public static implicit operator Space(LengthToken token) => Space.FromCss(token.Var);
+    public static implicit operator Radius(LengthToken token) => Radius.FromCss(token.Var);
+}
+
+/// <summary>A font family token.</summary>
+public sealed record FontToken(string Name) : Token(Name);
+
+/// <summary>
+/// A token that holds a keyword or another CSS value, such as <c>mono</c>. Kits use keyword tokens for structural
+/// choices that CSS container style queries read, for example <c>@container style(--ui-label: mono)</c>.
+/// </summary>
+public sealed record KeywordToken(string Name) : Token(Name);
+
+/// <summary>
+/// A text role, such as a headline or a body text. Each one renders as a pair of custom properties,
+/// <c>--name-size</c> and <c>--name-weight</c>, so that a scoped theme can resize every text of that role.
+/// </summary>
+public sealed record TextRole(string Name) : Token(Name)
+{
+    internal string SizeVar => $"var(--{Name}-size)";
+    internal string WeightVar => $"var(--{Name}-weight)";
 }
 
 /// <summary>A font weight from 100 to 900.</summary>
@@ -207,37 +162,8 @@ public readonly record struct FontWeight
 
 public enum TextDecoration { None, Underline, LineThrough, Overline }
 
-/// <summary>The size and weight of one text role.</summary>
-public sealed record TextToken(double Size, FontWeight Weight);
-
-/// <summary>The text roles of a theme. Each one renders as a pair of custom properties, such as <c>--hw-title-size</c>.</summary>
-public sealed record TextTheme
-{
-    public TextToken Headline { get; init; } = new(28, FontWeight.W700);
-    public TextToken Title { get; init; } = new(18, FontWeight.W600);
-    public TextToken Body { get; init; } = new(15, FontWeight.W400);
-
-    public static TextTheme Default { get; } = new();
-
-    internal IEnumerable<(string Name, TextToken Token)> Roles()
-    {
-        yield return ("headline", Headline);
-        yield return ("title", Title);
-        yield return ("body", Body);
-    }
-}
-
-/// <summary>The corner radius scale that themes expose as <c>--hw-radius-*</c> tokens.</summary>
-public sealed record Radii(double Small = 4, double Medium = 8, double Large = 12)
-{
-    public static Radii Default { get; } = new();
-}
-
-/// <summary>The spacing scale that themes expose as <c>--hw-space-*</c> tokens.</summary>
-public sealed record SpacingScale(double Xs = 4, double Sm = 8, double Md = 16, double Lg = 24, double Xl = 32)
-{
-    public static SpacingScale Default { get; } = new();
-}
+/// <summary>The size and weight that a theme gives one <see cref="TextRole"/>.</summary>
+public sealed record TextValue(Length Size, FontWeight Weight);
 
 /// <summary>A border on every side of a box.</summary>
 public sealed record BorderSide(Color Color, Length Width)
@@ -247,20 +173,48 @@ public sealed record BorderSide(Color Color, Length Width)
     internal string Css => $"{Width.Css} solid {Color.Css}";
 }
 
-/// <summary>How much a button stands out, from Filled (the main action) to Text (the least).</summary>
-public enum ButtonVariant { Filled, Tonal, Outlined, Text }
-
 public enum Brightness { Light, Dark }
 
-/// <summary>The mode that the user picked with <see cref="Widgets.ThemeToggle"/>. System follows the operating system.</summary>
+/// <summary>The mode that the user picked with the <c>hyperTheme.cycle()</c> script. System follows the operating system.</summary>
 public enum ThemeMode { System, Light, Dark }
 
 /// <summary>
-/// The design tokens of an app: a light and a dark colour scheme, text roles, radius and spacing scales and a font.
-/// The stylesheet defines them once. Widgets refer to them by name, and the browser picks the light or dark value,
-/// so the server never needs to know the mode.
+/// Hyper's own tokens. The reset, the spacing and radius scales and the focus ring read them, so a page renders
+/// sensibly without a kit. A kit's theme gives them its own values.
 /// </summary>
-public sealed partial record ThemeData(ColorScheme Light, ColorScheme Dark)
+public static class CoreTokens
+{
+    /// <summary>The page background.</summary>
+    public static ColorToken Canvas { get; } = new("hw-canvas");
+
+    /// <summary>The page text.</summary>
+    public static ColorToken Ink { get; } = new("hw-ink");
+
+    /// <summary>The focus ring of buttons and links.</summary>
+    public static ColorToken Focus { get; } = new("hw-focus");
+
+    public static FontToken FontFamily { get; } = new("hw-font-family");
+
+    /// <summary>The text role of the page body.</summary>
+    public static TextRole Body { get; } = new("hw-body");
+
+    public static LengthToken SpaceXs { get; } = new("hw-space-xs");
+    public static LengthToken SpaceSm { get; } = new("hw-space-sm");
+    public static LengthToken SpaceMd { get; } = new("hw-space-md");
+    public static LengthToken SpaceLg { get; } = new("hw-space-lg");
+    public static LengthToken SpaceXl { get; } = new("hw-space-xl");
+
+    public static LengthToken RadiusSm { get; } = new("hw-radius-sm");
+    public static LengthToken RadiusMd { get; } = new("hw-radius-md");
+    public static LengthToken RadiusLg { get; } = new("hw-radius-lg");
+}
+
+/// <summary>
+/// A set of token values: a light and a dark value for each colour token, and one value for every other token.
+/// The stylesheet defines them once. Widgets refer to tokens by name, and the browser picks the light or dark value,
+/// so the server never needs to know the mode. Build one with the <c>With</c> methods, which each return a new theme.
+/// </summary>
+public sealed partial record ThemeData
 {
     /// <summary>The name of a scoped theme, which becomes its CSS class. The root theme needs none.</summary>
     public string? Name
@@ -271,19 +225,69 @@ public sealed partial record ThemeData(ColorScheme Light, ColorScheme Dark)
             : throw new ArgumentException($"'{value}' isn't a valid theme name. Use lower-case letters, digits and hyphens.");
     }
 
-    public TextTheme Text { get; init; } = TextTheme.Default;
-    public Radii Radii { get; init; } = Radii.Default;
-    public SpacingScale Spacing { get; init; } = SpacingScale.Default;
-    public string FontFamily { get; init; } = "system-ui, sans-serif";
+    /// <summary>The colour tokens, each with a light and a dark value, or one value for both modes.</summary>
+    public ImmutableDictionary<ColorToken, (string Light, string? Dark)> Colors { get; init; } =
+        ImmutableDictionary<ColorToken, (string Light, string? Dark)>.Empty;
 
-    /// <summary>Roles that the app adds, such as success and warning.</summary>
-    public ImmutableDictionary<ColorRole, (string Light, string Dark)> Extra { get; init; } =
-        ImmutableDictionary<ColorRole, (string Light, string Dark)>.Empty;
+    /// <summary>Every other token: lengths, fonts and keywords.</summary>
+    public ImmutableDictionary<Token, string> Values { get; init; } = ImmutableDictionary<Token, string>.Empty;
 
-    public ThemeData WithRole(ColorRole role, string light, string dark) =>
-        this with { Extra = Extra.SetItem(role, (light, dark)) };
+    /// <summary>The text roles.</summary>
+    public ImmutableDictionary<TextRole, TextValue> Text { get; init; } = ImmutableDictionary<TextRole, TextValue>.Empty;
 
-    public static ThemeData Default { get; } = new(ColorScheme.DefaultLight, ColorScheme.DefaultDark);
+    /// <summary>Gives a colour token a light and a dark value.</summary>
+    public ThemeData With(ColorToken token, string light, string dark) =>
+        this with { Colors = Colors.SetItem(token, (light, dark)) };
+
+    /// <summary>
+    /// Gives a colour token one value for both modes, such as an expression that derives it from other tokens:
+    /// <c>contrast-color(var(--ui-accent))</c>.
+    /// </summary>
+    public ThemeData With(ColorToken token, string both) =>
+        this with { Colors = Colors.SetItem(token, (both, null)) };
+
+    public ThemeData With(LengthToken token, Length value) => this with { Values = Values.SetItem(token, value.Css) };
+
+    public ThemeData With(FontToken token, string family) => this with { Values = Values.SetItem(token, family) };
+
+    public ThemeData With(KeywordToken token, string value) => this with { Values = Values.SetItem(token, value) };
+
+    public ThemeData With(TextRole role, Length size, FontWeight weight) =>
+        this with { Text = Text.SetItem(role, new TextValue(size, weight)) };
+
+    /// <summary>Adds every value of another theme, which wins where both set the same token.</summary>
+    public ThemeData With(ThemeData other) => this with
+    {
+        Colors = Colors.SetItems(other.Colors),
+        Values = Values.SetItems(other.Values),
+        Text = Text.SetItems(other.Text),
+    };
+
+    /// <summary>
+    /// Hyper's own default: the browser's system colours, a system font and plain spacing and radius scales.
+    /// A kit replaces it with its own theme.
+    /// </summary>
+    public static ThemeData Default { get; } = new ThemeData()
+        .With(CoreTokens.Canvas, "Canvas")
+        .With(CoreTokens.Ink, "CanvasText")
+        .With(CoreTokens.Focus, "#2563eb", "#93c5fd")
+        .With(CoreTokens.FontFamily, "system-ui, sans-serif")
+        .With(CoreTokens.Body, 15, FontWeight.W400)
+        .With(CoreTokens.SpaceXs, 4).With(CoreTokens.SpaceSm, 8).With(CoreTokens.SpaceMd, 16)
+        .With(CoreTokens.SpaceLg, 24).With(CoreTokens.SpaceXl, 32)
+        .With(CoreTokens.RadiusSm, 4).With(CoreTokens.RadiusMd, 8).With(CoreTokens.RadiusLg, 12);
+
+    // A theme is a value, so two themes with the same tokens are equal. The dictionaries compare by reference
+    // otherwise, which would make a rebuilt but identical theme count as a different one.
+    public bool Equals(ThemeData? other) =>
+        other is not null && Name == other.Name
+        && SameItems(Colors, other.Colors) && SameItems(Values, other.Values) && SameItems(Text, other.Text);
+
+    public override int GetHashCode() => HashCode.Combine(Name, Colors.Count, Values.Count, Text.Count);
+
+    private static bool SameItems<TKey, TValue>(ImmutableDictionary<TKey, TValue> a, ImmutableDictionary<TKey, TValue> b)
+        where TKey : notnull =>
+        a.Count == b.Count && a.All(e => b.TryGetValue(e.Key, out var v) && EqualityComparer<TValue>.Default.Equals(v, e.Value));
 
     [GeneratedRegex("^[a-z][a-z0-9-]*$")]
     private static partial Regex NamePattern();
@@ -301,6 +305,7 @@ internal static class ThemeCss
     {
         var sb = new StringBuilder();
         sb.Append(Css.LayerOrder);
+        sb.Append(Css.Properties);
 
         sb.Append("@layer hw.reset{\n");
         sb.Append(Css.Reset);
@@ -314,26 +319,24 @@ internal static class ThemeCss
 
         // A scope changes tokens or the colour scheme further down the tree, but `color` was already resolved
         // at the body and is inherited as a fixed colour. Each scope therefore sets it again.
-        sb.Append(".hw-light{color-scheme:light;color:var(--hw-on-surface)}\n");
-        sb.Append(".hw-dark{color-scheme:dark;color:var(--hw-on-surface)}\n");
+        sb.Append(".hw-light{color-scheme:light;color:var(--hw-ink)}\n");
+        sb.Append(".hw-dark{color-scheme:dark;color:var(--hw-ink)}\n");
         foreach (var theme in scoped)
         {
             sb.Append(".hw-t-").Append(theme.Name).Append('{');
             AppendTokens(sb, theme);
-            sb.Append("color:var(--hw-on-surface);font-family:var(--hw-font-family)}\n");
+            sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)}\n");
         }
 
         // Browsers before May 2024 don't know light-dark(). Every declaration that used a token would then be invalid,
         // so these browsers get the light values instead.
         // The block comes after the scoped themes, because their rules set the same properties.
         sb.Append("@supports not (color:light-dark(#000,#fff)){:root{");
-        foreach (var (name, value) in root.Light.Roles()) Token(sb, $"--hw-{name}", value);
-        foreach (var (role, values) in root.Extra.OrderBy(e => e.Key.Name, StringComparer.Ordinal)) Token(sb, role.Property, values.Light);
+        AppendLightColours(sb, root);
         foreach (var theme in scoped)
         {
             sb.Append("}.hw-t-").Append(theme.Name).Append('{');
-            foreach (var (name, value) in theme.Light.Roles()) Token(sb, $"--hw-{name}", value);
-            foreach (var (role, values) in theme.Extra.OrderBy(e => e.Key.Name, StringComparer.Ordinal)) Token(sb, role.Property, values.Light);
+            AppendLightColours(sb, theme);
         }
         sb.Append("}}\n");
         sb.Append("}\n");
@@ -366,34 +369,31 @@ internal static class ThemeCss
         return sb.ToString();
     }
 
+    // Tokens are written in name order, so the stylesheet, and therefore its hash, doesn't depend on the order of the With calls.
     private static void AppendTokens(StringBuilder sb, ThemeData theme)
     {
-        var dark = theme.Dark.Roles().ToDictionary(r => r.Name, r => r.Value);
-        foreach (var (name, light) in theme.Light.Roles())
-            Token(sb, $"--hw-{name}", $"light-dark({Checked(light)},{Checked(dark[name])})");
-        foreach (var (role, values) in theme.Extra.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
-            Token(sb, role.Property, $"light-dark({Checked(values.Light)},{Checked(values.Dark)})");
-        foreach (var (name, token) in theme.Text.Roles())
+        foreach (var (token, (light, dark)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            Token(sb, token.Property, dark is null ? Checked(light) : $"light-dark({Checked(light)},{Checked(dark)})");
+        foreach (var (token, value) in theme.Values.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            Token(sb, token.Property, value);
+        foreach (var (role, value) in theme.Text.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
         {
-            Token(sb, $"--hw-{name}-size", Css.Px(token.Size));
-            Token(sb, $"--hw-{name}-weight", token.Weight.Css);
+            Token(sb, $"--{role.Name}-size", value.Size.Css);
+            Token(sb, $"--{role.Name}-weight", value.Weight.Css);
         }
-        Token(sb, "--hw-radius-sm", Css.Px(theme.Radii.Small));
-        Token(sb, "--hw-radius-md", Css.Px(theme.Radii.Medium));
-        Token(sb, "--hw-radius-lg", Css.Px(theme.Radii.Large));
-        Token(sb, "--hw-space-xs", Css.Px(theme.Spacing.Xs));
-        Token(sb, "--hw-space-sm", Css.Px(theme.Spacing.Sm));
-        Token(sb, "--hw-space-md", Css.Px(theme.Spacing.Md));
-        Token(sb, "--hw-space-lg", Css.Px(theme.Spacing.Lg));
-        Token(sb, "--hw-space-xl", Css.Px(theme.Spacing.Xl));
-        Token(sb, "--hw-font-family", Checked(theme.FontFamily));
+    }
+
+    private static void AppendLightColours(StringBuilder sb, ThemeData theme)
+    {
+        foreach (var (token, (light, _)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            Token(sb, token.Property, light);
     }
 
     private static void Token(StringBuilder sb, string property, string value) =>
         sb.Append(property).Append(':').Append(Checked(value)).Append(';');
 
     /// <summary>Theme values go into a stylesheet, so they must not be able to end a rule or the style element.</summary>
-    private static string Checked(string value) =>
+    internal static string Checked(string value) =>
         value.AsSpan().IndexOfAny(";{}<>\\\n\r") < 0
             ? value
             : throw new ArgumentException($"The theme value '{value}' contains a character that isn't allowed in a CSS value.");

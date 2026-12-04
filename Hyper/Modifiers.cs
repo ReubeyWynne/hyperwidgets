@@ -50,6 +50,32 @@ public static class WidgetModifiers
     /// <summary>Adds one or more space-separated CSS classes, for an app's own stylesheet rules.</summary>
     public static Widget Class(this Widget child, string names) => Node(child).AddClass(names);
 
+    /// <summary>
+    /// Makes the element a popover: hidden until a button's <see cref="Command.ShowPopover"/> or
+    /// <see cref="Command.TogglePopover"/> opens it in the top layer. The element needs a key.
+    /// </summary>
+    public static Widget Popover(this Widget child, PopoverMode mode = PopoverMode.Auto) =>
+        Node(child).Add("popover", mode switch { PopoverMode.Manual => "manual", PopoverMode.Hint => "hint", _ => "auto" });
+
+    /// <summary>
+    /// Sets a CSS custom property, such as <c>--ui-cols</c>, on the element. Use it to pass a value to a kit's or an
+    /// app's stylesheet rules. Characters that could end the declaration become spaces, so data can't add declarations.
+    /// </summary>
+    public static Widget Var(this Widget child, string property, string value)
+    {
+        if (!property.StartsWith("--", StringComparison.Ordinal) || property.Length < 3 || Css.Ident(property) != property)
+            throw new ArgumentException($"'{property}' isn't a custom property such as --ui-cols.", nameof(property));
+        return new Nodes.CustomProperty(property, Css.Value(value), child);
+    }
+
+    /// <summary>
+    /// Gives the element a <c>view-transition-name</c>, so that a patch sent with
+    /// <see cref="Patch.WithViewTransition"/> animates it from its old box to its new one. Each name must be unique on
+    /// the page, so a widget's key is a good name. The name gets the prefix <c>hw-</c>, which keeps it a valid identifier.
+    /// </summary>
+    public static Widget ViewTransition(this Widget child, string name) =>
+        new Nodes.CustomProperty("view-transition-name", "hw-" + Css.Ident(name), child);
+
     /// <summary>Runs an action when an event fires on the element: <c>data-on:event</c>.</summary>
     public static Widget On(this Widget child, string @event, Expr action, EventModifiers modifiers = EventModifiers.None) =>
         Node(child).Add("data-on:" + @event + Suffix(modifiers), action.Code);
