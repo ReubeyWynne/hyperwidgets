@@ -54,12 +54,12 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 
 `app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
 
-## The demo and the game publish with Native AOT
+## The demo publishes with Native AOT
 
 This command publishes without trim or AOT warnings:
 
 ```sh
-cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
+cd Demo && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
 Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata. Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them:
@@ -67,11 +67,9 @@ Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON throu
 ```csharp
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
 [JsonSerializable(typeof(Camera))]
-[JsonSerializable(typeof(Clock))]
-[JsonSerializable(typeof(Meter))]
-public sealed partial class SkirmishJson : JsonSerializerContext;
+public sealed partial class AppJson : JsonSerializerContext;
 
-options.AddJsonTypes(SkirmishJson.Default);
+options.AddJsonTypes(AppJson.Default);
 ```
 
 Set `UseStringEnumConverter = true` on the context to write enums as strings, because Hyper's general enum converter needs code that it generates at run time. When reflection is on, as in a normal JIT build, Hyper falls back to it for types that no context lists.

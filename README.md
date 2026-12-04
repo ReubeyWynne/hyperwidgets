@@ -146,7 +146,11 @@ DataList(Releases, [
 ], rowKey: r => "release-" + r.Version.Replace('.', '-'))
 ```
 
-The kit adapts to the space and the pointer, not to a server-side guess about the device. On a phone, the shell's navigation becomes a drawer, the data list becomes one card per row, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. The server renders the same HTML for every width. [docs/kit.md](docs/kit.md) has the kit's rules and its full widget list.
+The kit adapts to the space and the pointer, not to a server-side guess about the device. The server renders the same HTML for every width, and CSS container queries do the rest. In the recording below, the same page narrows from 1100 px to 390 px:
+
+![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list becomes one card per row, and the sheet docks at the bottom](docs/images/responsive.gif)
+
+At phone width, the shell's navigation becomes a drawer, the data list becomes one card per row, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](docs/kit.md) has the kit's rules and its full widget list.
 
 An app registers the kit and its theme in `AddHyper`. A theme can change any token, and the browser derives the colours that sit on the accent:
 
@@ -157,17 +161,6 @@ builder.Services.AddHyper(options =>
 
 The browser picks the light or dark value of each token through `light-dark()`, so the server never branches on the mode. [docs/theming.md](docs/theming.md) explains tokens, scoped themes and the theme toggle.
 
-## Skirmish is a multiplayer game built on the same core
-
-`Skirmish` puts every browser tab on an isometric map as a player. Bots march between towns, battles resolve on the server, and one live stream per tab sends only the towns and panels that changed. The map pans and zooms through a Datastar plugin that a partial method declares in C#.
-
-![Skirmish: an isometric map of towns with marches between them, and a side panel with battle reports and a kill ranking](docs/images/skirmish.png)
-
-```sh
-cd Skirmish
-dotnet run --urls http://localhost:5090
-```
-
 ## Compiled templates make rendering about three times as fast
 
 A component whose record is `partial` compiles into a template. The generator renders the static parts once and stores them as UTF-8 text, and each request fills in only the holes that depend on data. Nothing changes in the code that you write. On the benchmark's todo page, templates render about 2.7 times as fast as normal rendering and cut allocations from 58 KB to 21 KB.
@@ -176,7 +169,7 @@ A component whose record is `partial` compiles into a template. The generator re
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. The demo and the game publish with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, the content security policy, cached assets and Native AOT.
 
 ## Projects
 
@@ -188,7 +181,6 @@ The solution has these projects:
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators for compiled templates and for translating lambdas into Datastar expressions |
 | `Demo` | The demo app described above |
-| `Skirmish` | The multiplayer game |
 | `Benchmarks` | BenchmarkDotNet render benchmarks and a server for load tests |
 | `Hyper.Tests` | xUnit tests for template output, generated code snapshots and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
@@ -198,7 +190,7 @@ These commands build and test everything:
 ```sh
 dotnet build HyperWidgets.slnx
 dotnet test
-cd tests/browser && npm install && npm test        # needs the demo running on port 5080
+cd tests/browser && npm install && npm test   # needs the demo running on port 5080
 ```
 
 ## Documentation
