@@ -9,8 +9,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Hyper;
 
@@ -285,6 +287,7 @@ public sealed class Patch : IResult
     {
         public async Task ExecuteAsync(HttpContext http)
         {
+            NoteHttp1(http);
             var stream = new PatchStream(http, SseWriter.Start(http));
             try
             {
@@ -294,6 +297,21 @@ public sealed class Patch : IResult
             {
                 // The browser went away. The work that the stream was watching carries on.
             }
+        }
+
+        /// <summary>
+        /// Logs once for each host when a stream runs over HTTP/1.1. A browser opens at most six HTTP/1.1 connections
+        /// to one site, and each open stream holds one of them, so a seventh tab with a stream can't load.
+        /// </summary>
+        private static void NoteHttp1(HttpContext http)
+        {
+            if (!HttpProtocol.IsHttp10(http.Request.Protocol) && !HttpProtocol.IsHttp11(http.Request.Protocol)) return;
+            var options = HyperOptions.For(http);
+            if (Interlocked.Exchange(ref options.NotedHttp1, 1) == 1) return;
+            http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Streams").LogInformation(
+                "A stream is running over {Protocol}. Browsers open at most six HTTP/1.1 connections to a site, and each " +
+                "open stream holds one, so a seventh tab with a stream can't load. Serve the app over HTTPS, where " +
+                "browsers use HTTP/2, or behind a proxy that speaks HTTP/2 to browsers.", http.Request.Protocol);
         }
     }
 }
@@ -1001,6 +1019,8 @@ internal sealed class SseWriter(HttpResponse response)
     {
         http.Response.ContentType = "text/event-stream";
         http.Response.Headers.CacheControl = "no-cache";
+        // Each event must reach the browser when it is flushed, even behind middleware that buffers responses.
+        http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
         return new SseWriter(http.Response);
     }
 

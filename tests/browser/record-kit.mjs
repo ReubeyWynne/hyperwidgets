@@ -7,13 +7,13 @@ import { mkdirSync } from 'node:fs';
 // This ffmpeg command turns the video into docs/images/kit.gif. Build the palette from a few key frames plus
 // a swatch of their saturated colours, or the small red and amber details fade to grey:
 //   ffmpeg -i kit.webm -i palette.png -lavfi "fps=10,scale=820:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" kit.gif
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const out = process.env.OUT ?? '/tmp/kit-video';
 mkdirSync(out, { recursive: true });
 const W = 1100, H = 700;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const context = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: 'light', recordVideo: { dir: out, size: { width: W, height: H } } });
+const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: W, height: H }, colorScheme: 'light', recordVideo: { dir: out, size: { width: W, height: H } } });
 
 // A video has no pointer, so the page draws one. It sits in the top layer, above modal dialogs.
 await context.addInitScript(() => addEventListener('DOMContentLoaded', () => {

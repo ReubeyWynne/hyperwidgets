@@ -10,6 +10,7 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |
+| `Hyper/Hosting.cs` | `UseHttp2`, which serves the app over HTTPS so that browsers use HTTP/2 |
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |

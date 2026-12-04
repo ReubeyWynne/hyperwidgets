@@ -5,6 +5,7 @@ Each host configures Hyper with `AddHyper`, and every request reads the settings
 ## The demo's `Program.cs` shows a complete setup
 
 ```csharp
+builder.UseHttp2(httpsPort: 5080);
 builder.Services.AddHyper(options =>
 {
     options.UseHyperUI(Ui.AppTheme);
@@ -38,6 +39,19 @@ site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
 
 `AddJsonTypes` is the one exception to per-host settings. It adds to process-wide JSON metadata, because generated code serialises captured values without a request.
 
+## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
+
+Each open stream holds one HTTP request. Over HTTP/1.1, a browser opens at most six connections to a site, so a seventh tab with a live stream waits for a free connection and doesn't load. Over HTTP/2, the browser carries every request and stream of the site over one connection. Kestrel allows 100 streams on each HTTP/2 connection by default.
+
+Browsers use HTTP/2 only over TLS. They don't support HTTP/2 over plain TCP, which is called h2c. `builder.UseHttp2(httpsPort)` does two things:
+
+1. It listens on `https://localhost:{httpsPort}` unless `--urls`, `ASPNETCORE_URLS` or the `urls` setting names other addresses. Kestrel offers HTTP/1.1 and HTTP/2 on an HTTPS address by default, and the browser picks HTTP/2.
+2. It sends an HTTP/2 ping every 30 seconds and closes a connection that doesn't answer within 30 seconds. A live stream that has nothing to send never writes, so without the ping, a browser that went away without closing its connection would keep the stream and its `While` resource open.
+
+Kestrel uses the .NET development certificate when no other certificate is configured. Run `dotnet dev-certs https --trust` once to create and trust it. A deployed app configures a real certificate in the `Kestrel` section of its settings, or runs behind a proxy that speaks HTTP/2 to browsers. h2c is useful only between such a proxy and Kestrel.
+
+Hyper logs one message for each host when a stream runs over HTTP/1.1, so that a missing HTTPS setup shows in the log. The browser tests in `tests/browser/streams.mjs` check that the demo serves HTTP/2, that a link click closes the old page's stream, and that eight tabs can each hold a stream.
+
 ## `UseScriptNonces` sends a strict script policy
 
 `app.UseScriptNonces()` gives each response a new 128-bit nonce and sends this `Content-Security-Policy` header:
@@ -61,6 +75,8 @@ This command publishes without trim or AOT warnings:
 ```sh
 cd samples/Demo && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
+
+The published app serves HTTPS and HTTP/2 as `dotnet run` does.
 
 Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata. Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them:
 

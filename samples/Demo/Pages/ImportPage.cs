@@ -17,7 +17,8 @@ public sealed partial record ImportPage(ImportJob? Job) : Page
 
 /// <summary>
 /// One representation per state. While the job runs, the panel carries a link to its own progress
-/// stream, so the browser connects whenever a running panel appears: after Start, and after a reload.
+/// stream, so the browser connects whenever a running panel appears: after Start, and after a reload. The browser
+/// closes the stream when the panel leaves the page, for example after a link click.
 /// </summary>
 public sealed partial record ImportPanel(ImportJob? Job) : Component
 {
@@ -33,7 +34,7 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
             ProgressBar(percent),
             Text($"Importing… {percent}%", key: "import-percent"),
             Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Outline))
-            .Init(Get($"/imports/{Job.Id}/progress")),
+            .Init(OpenStream($"/imports/{Job.Id}/progress")),
 
         ImportStatus.Completed(var rows) => Panel(
             Text($"Imported {rows:N0} rows."),

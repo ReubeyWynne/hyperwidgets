@@ -79,6 +79,14 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
+    public void ATranslatedStreamMatchesOpenStream()
+    {
+        var id = 3;
+        var widget = Text("x").Init(() => OpenStream($"/imports/{id}/progress"));
+        Assert.Equal(OpenStream("/imports/3/progress").Code, Attr(widget, "data-init"));
+    }
+
+    [Fact]
     public void LambdasInsideQueriesReadTheirOwnVariables()
     {
         var tags = new[] { "ASH", "TID" };

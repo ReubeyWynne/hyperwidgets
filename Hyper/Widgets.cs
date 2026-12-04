@@ -263,6 +263,16 @@ public static class Widgets
     public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
 
     /// <summary>
+    /// Opens a long-lived stream, such as a <see cref="Patch.Live"/> or <see cref="Patch.Stream"/> endpoint, usually
+    /// from <c>Init</c>. The browser closes the stream when the element that opened it leaves the page, for example
+    /// after a link click shows another page, so that a page holds only the streams that it shows.
+    /// </summary>
+    public static Expr OpenStream(string url) => new($"@get({ClientJson.String(url)}, {StreamOptions})");
+
+    /// <summary>Datastar's options for <see cref="OpenStream"/>. The translator writes the same text.</summary>
+    internal const string StreamOptions = "{requestCancellation: 'cleanup'}";
+
+    /// <summary>
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the
     /// browser's own behaviour, such as opening the link in a new tab.
     /// </summary>

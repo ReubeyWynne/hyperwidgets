@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 // Records the demo's /kit page in a frame that narrows from 1100 px to 390 px and widens again, for the README.
 // On the way it opens the navigation drawer and the bottom sheet. Start a fresh demo on port 5080 first.
 // The script writes responsive.webm to OUT (default /tmp/kit-video). record-kit.mjs has the ffmpeg step for the GIF.
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const out = process.env.OUT ?? '/tmp/kit-video';
 mkdirSync(out, { recursive: true });
 const W = 1100, H = 730;
@@ -27,7 +27,7 @@ window.cur=(x,y,s)=>{const c=document.getElementById('c');c.style.left=x+'px';c.
 `;
 
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const ctx = await b.newContext({ viewport: { width: W, height: H }, colorScheme: 'light', recordVideo: { dir: out, size: { width: W, height: H } } });
+const ctx = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: W, height: H }, colorScheme: 'light', recordVideo: { dir: out, size: { width: W, height: H } } });
 const p = await ctx.newPage();
 await p.setContent(stage);
 const f = p.frameLocator('iframe');

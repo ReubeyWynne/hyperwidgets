@@ -52,7 +52,7 @@ These rules decide how a section reaches the browser:
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
 
-The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(Get(...))`. The stream re-renders the panel on each change and ends with the final state:
+The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(OpenStream(...))`. The stream re-renders the panel on each change and ends with the final state:
 
 ```csharp
 site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(async (stream, ct) =>
@@ -64,6 +64,14 @@ site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Str
 ```
 
 Closing the tab ends the stream but not the import, because the job lives in a singleton that handlers look up by ID.
+
+## `OpenStream` closes a stream when its page goes
+
+Open a long-lived stream with `OpenStream(url)`, not `Get(url)`. The browser closes the stream when the element that opened it leaves the page. A link click shows the next page as a patch, so without this rule the old page's stream would stay open until the server ended it. Each page therefore holds only the streams of the elements that it shows.
+
+Datastar also closes a GET stream while its tab is hidden, and opens it again when the tab shows. A `Patch.Live` stream then sends the page's live parts again, because its first render covers everything.
+
+Each open stream holds one HTTP request. Over HTTP/1.1, a browser opens at most six connections to a site, so a seventh tab with a stream can't load. Over HTTP/2, every tab shares one connection. [Hosting](hosting.md#usehttp2-serves-the-app-over-https-so-that-browsers-use-http2) shows how to serve the app over HTTP/2.
 
 ## `Patch.Live` keeps a whole page live over one stream
 

@@ -359,7 +359,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         string Args() => string.Join(", ", args.Select(a => Unwrap(Expression(a.Expression))));
 
         if (IsHttpAction(method) && args.Count == 1)
-            return $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(args[0].Expression))})";
+            return method.Name == "OpenStream"
+                ? $"@get({Unwrap(Expression(args[0].Expression))}, {{requestCancellation: 'cleanup'}})"
+                : $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(args[0].Expression))})";
 
         if (ActionPluginName(method) is { } action)
             return $"@{action}({string.Join(", ", args.Select(PluginArgument))})";
@@ -563,7 +565,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     };
 
     private static bool IsHttpAction(IMethodSymbol method) =>
-        IsType(method.ContainingType, "Hyper.Widgets") && method.Name is "Get" or "Post" or "Put" or "Patch" or "Delete"
+        IsType(method.ContainingType, "Hyper.Widgets") && method.Name is "Get" or "Post" or "Put" or "Patch" or "Delete" or "OpenStream"
         && method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
 
     public static string? ActionPluginName(IMethodSymbol method) =>

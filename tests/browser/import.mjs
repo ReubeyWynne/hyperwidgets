@@ -1,8 +1,8 @@
 import { chromium } from 'playwright-core';
 
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1000, height: 700 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 // Chrome requests /favicon.ico, which the demo doesn't serve. The console message names the URL only in its location.
