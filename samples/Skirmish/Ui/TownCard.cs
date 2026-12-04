@@ -25,11 +25,10 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
     protected override Widget Build(BuildContext context)
     {
         var isOwn = Town.Id == Own.Id;
-        var status = isOwn ? "Your town" : Town.IsBot ? "Bot" : Town.Online ? "Player, online" : "Player, away";
-        var distance = Math.Sqrt(Math.Pow(Town.X - Own.X, 2) + Math.Pow(Town.Y - Own.Y, 2));
-        var where = isOwn ? $"X {Town.X} Y {Town.Y}" : $"X {Town.X} Y {Town.Y} · {distance:0.0} tiles, {World.MarchSeconds(Own, Town):0} s away";
+        var status = isOwn ? "Your seat" : Town.IsBot ? "Held by a computer lord" : Town.Online ? "Held by a player, online" : "Held by a player, away";
+        var where = isOwn ? "" : $" · a {World.MarchSeconds(Own, Town):0}-second march away";
         return Panel(Town.Name, trailing: new AllianceChip(Town.Alliance), child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-            Text($"{status} · {where}", style: TextStyle.Muted),
+            Text(status + where, style: TextStyle.Muted),
             Row(mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
                 new Stat("At home", Look.Short(Town.Home), Look.Icon("banner")),
                 new Stat("Power", Look.Short(Town.Power), Look.Icon("crown")),
@@ -60,7 +59,7 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url
                 Expanded(Text("Or plan a joint attack, and your alliance can pledge troops to it.", style: TextStyle.Muted)),
                 Button("Propose a war plan", onPressed: CanPropose ? Post(ProposeUrl) : null, variant: ButtonVariant.Accent),
             ]),
-            Text($"{FreeSlots} of {World.MarchSlots} march slots free. A march's troops are away until they return.", style: TextStyle.Muted),
+            Text($"{FreeSlots} of {World.MarchSlots} war bands ready. Troops on the march are away until they return.", style: TextStyle.Muted),
             Forecast,
         ]);
 
@@ -73,13 +72,13 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url
         $"/play/{token}/plans/propose/{target.Id}");
 }
 
-/// <summary>Grey bars where the forecast will appear, the same size as the forecast.</summary>
+/// <summary>Grey bars where the scouts' report will appear, the same size as the report.</summary>
 public sealed partial record ForecastPlaceholder : Component
 {
     protected override Widget Build(BuildContext context) =>
         Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-                Text("Simulating battles…", style: TextStyle.Muted),
+                Label("Scouts are riding out…"),
                 SizedBox(height: 14).Class("skeleton"),
                 SizedBox(height: 14).Class("skeleton"),
                 SizedBox(height: 14).Class("skeleton"),
@@ -87,31 +86,42 @@ public sealed partial record ForecastPlaceholder : Component
             ])).Class("forecast");
 }
 
-/// <summary>The forecast: the chance to win with each share of the army, and the smallest army that wins 9 times in 10.</summary>
+/// <summary>
+/// The scouts' report: the odds with each share of the army, in words and as a bar, and roughly how many troops
+/// would make victory near certain. The simulation behind it stays out of sight.
+/// </summary>
 public sealed partial record ForecastView(ForecastResult Result) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-                Text($"Forecast from {Result.Draws * Result.Rows.Length + Result.SearchDraws:N0} seeded battles in {Result.Elapsed.TotalMilliseconds:0} ms",
-                    style: TextStyle.Muted),
-                .. Result.Rows.Select(r => new ForecastLine(r.Percent, r.Forecast.Troops, r.Forecast.Win, r.Forecast.WinLow, r.Forecast.WinHigh)),
+                Label("Scouts' report"),
+                .. Result.Rows.Select(r => new ForecastLine(r.Percent, r.Forecast.Troops, r.Forecast.Win)),
                 Text(Result.Smallest is { } n
-                    ? $"About {Look.Number(n)} troops in your mix win 9 times in 10."
-                    : "Even twelve times their army doesn't win 9 times in 10.", style: TextStyle.Muted),
+                    ? $"Your scouts reckon {Look.Short(n)} of your troops would carry the day."
+                    : "Your scouts say no army of yours could take this town.", style: TextStyle.Muted),
             ])).Class("forecast");
 }
 
-/// <summary>One share of the army in the forecast.</summary>
-public sealed partial record ForecastLine(int Percent, long Troops, double Win, double WinLow, double WinHigh) : Component
+/// <summary>One share of the army in the scouts' report: the troops it sends, the odds in words, and a bar for the odds.</summary>
+public sealed partial record ForecastLine(int Percent, long Troops, double Win) : Component
 {
     protected override Widget Build(BuildContext context) =>
-        Row(spacing: 8, children: [
-            SizedBox(width: 46, child: Text($"{Percent}%", style: TextStyle.Muted)),
-            Expanded(Text($"{Look.Number(Troops)} troops").Class("tabular")),
-            Text($"win {Look.Percent(Win)}").Class(Win >= 0.5 ? "tabular good" : "tabular bad"),
-            Text($"({Look.Percent(WinLow)}–{Look.Percent(WinHigh)})", style: TextStyle.Muted with { Size = 12 }).Class("tabular"),
+        Row(spacing: 10, children: [
+            SizedBox(width: 64, child: Text(Look.Short(Troops)).Class("tabular")),
+            Expanded(SizedBox(height: 6).Class("odds").Var("--odds", Look.Percent(Win))),
+            SizedBox(width: 112, child: Align(Alignment.CenterRight, Text(Odds(Win)).Class(Win >= 0.5 ? "good" : "bad"))),
         ]);
+
+    /// <summary>The odds as a herald would put them.</summary>
+    public static string Odds(double win) => win switch
+    {
+        < 0.05 => "Certain defeat",
+        < 0.3 => "Long odds",
+        < 0.7 => "Even fight",
+        < 0.95 => "Likely victory",
+        _ => "Certain victory",
+    };
 }
 
 /// <summary>The troops at home by type, with each type's drill.</summary>

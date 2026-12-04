@@ -46,7 +46,7 @@ public sealed partial record FindTownRow(TownView Town, string Token) : Componen
                 Row(spacing: 8, children: [
                     new AllianceChip(Town.Alliance),
                     Expanded(Text(Town.Name)),
-                    Text($"X {Town.X} Y {Town.Y}", style: TextStyle.Muted).Class("tabular"),
+                    Text($"{Look.Short(Town.Home)} troops", style: TextStyle.Muted).Class("tabular"),
                 ]),
                 onPressed: TownActions.Select(Town, Token),
                 variant: ButtonVariant.Ghost,

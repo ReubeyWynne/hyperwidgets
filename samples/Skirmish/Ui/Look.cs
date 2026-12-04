@@ -207,11 +207,16 @@ public static class Look
         .town.bot{--flag:#cbbd9c}
         .town:hover .sprite{filter:drop-shadow(0 3px 2px rgb(0 0 0/.45)) brightness(1.15)}
         .town:focus-visible{--edge:#f3cf74;--edge-width:2;--edge-opacity:1}
-        #town-sprite .footprint{fill:var(--tint);fill-opacity:.3;stroke:var(--edge,var(--tint));stroke-width:var(--edge-width,1.2);stroke-opacity:var(--edge-opacity,.8)}
-        #town-sprite .keep{scale:var(--size)}
-        #town-sprite .wall-lit{fill:#d6c29a}
-        #town-sprite .wall-shade{fill:#9c8660}
-        #town-sprite .roof{fill:var(--tint);stroke:rgb(0 0 0/.35);stroke-width:.6}
+        #town-sprite .footprint{fill:var(--tint);fill-opacity:.22;stroke:var(--edge,var(--tint));stroke-width:var(--edge-width,1.2);stroke-opacity:var(--edge-opacity,.8)}
+        #town-sprite .castle{scale:var(--size)}
+        #town-sprite .stone-lit{fill:#ddd0b2}
+        #town-sprite .stone-shade{fill:#a3926f}
+        #town-sprite .stone-top{fill:#c9b993}
+        #town-sprite .courtyard{fill:#8c7d5e}
+        #town-sprite .merlons{fill:none;stroke:#ece2c9;stroke-width:3;stroke-dasharray:3 2.5}
+        #town-sprite .gate{fill:#3a2c1c}
+        #town-sprite .roof{fill:var(--tint)}
+        #town-sprite .roof-shade{fill:color-mix(in oklab,var(--tint) 62%,black)}
         #town-sprite .pole{stroke:#3a2c1c;stroke-width:1.4}
         #town-sprite .flag{fill:var(--flag,#f3cf74)}
         .plate{position:absolute;left:50%;top:72px;translate:-50% 0;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -251,6 +256,7 @@ public static class Look
         .chart-frame{fill:none;stroke:var(--ui-border)}
         .chart-line{fill:none;stroke-width:2}
         .chart-line.dashed{stroke-dasharray:5 3}
+        .odds{border-radius:3px;background:linear-gradient(90deg,var(--ui-success) var(--odds),color-mix(in oklab,var(--ui-danger) 35%,var(--ui-border)) var(--odds))}
         .forecast{border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);background:color-mix(in oklab,var(--ui-canvas) 35%,transparent);box-shadow:inset 0 2px 6px rgb(0 0 0/.18)}
         .skeleton{background:linear-gradient(90deg,var(--ui-border),var(--ui-surface),var(--ui-border));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:2px}
         .skeleton.short{width:70%}

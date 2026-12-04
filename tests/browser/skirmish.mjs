@@ -53,8 +53,8 @@ const aliceTown = await bob.evaluate(() => [...document.querySelectorAll('#map-t
 check('Alice is on Bob\'s map', Boolean(aliceTown), aliceTown);
 await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), aliceTown);
 await bob.waitForSelector('#side-panel :text("Alice Keep")');
-const placeholderSeen = await bob.locator('#side-panel :text("Simulating battles")').count();
-await bob.waitForSelector('#side-panel :text("seeded battles")', { timeout: 5000 });
+const placeholderSeen = await bob.locator('#side-panel :text("Scouts are riding out")').count();
+await bob.waitForSelector('#side-panel :text("Scouts\' report")', { timeout: 5000 });
 check('forecast streams in after the panel', true, placeholderSeen ? '(placeholder seen)' : '(already cached)');
 if (shots) await bob.screenshot({ path: `${shots}/skirmish-selected.png` });
 

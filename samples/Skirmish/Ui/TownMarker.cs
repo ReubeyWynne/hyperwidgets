@@ -14,19 +14,66 @@ public sealed partial record TownMarker(TownView Town, bool IsOwn, string Token)
     public override string? Key => Town.Key;
 
     /// <summary>
-    /// The town's drawing, centred on the middle of its footprint. The map defines it once, and every town shows it
-    /// with <c>&lt;use&gt;</c>. Its colours and size come from the town's custom properties, which the copy inherits.
+    /// The town's drawing, centred on the middle of its footprint: a walled stone platform with a crenellated keep,
+    /// three round towers with roofs and a banner in the alliance's colour. The map defines it once, and every town
+    /// shows it with <c>&lt;use&gt;</c>. Its colours and size come from the town's custom properties, which the copy inherits.
     /// </summary>
     public static SvgNode Definition { get; } = Group([
         Polygon([(0, -24), (48, 0), (0, 24), (-48, 0)], ("class", "footprint")),
         Group([
-            Polygon([(-14, -4), (0, 3), (0, -15), (-14, -22)], ("class", "wall-lit")),
-            Polygon([(14, -4), (0, 3), (0, -15), (14, -22)], ("class", "wall-shade")),
-            Polygon([(-14, -22), (0, -15), (14, -22), (0, -38)], ("class", "roof")),
-            Line(0, -38, 0, -50, ("class", "pole")),
-            Polygon([(0, -50), (9, -47), (0, -44)], ("class", "flag")),
-        ], ("class", "keep")),
+            Tower(0, -PlatformB - PlatformH, 14),
+            .. Platform(),
+            Tower(-PlatformA + 7, -PlatformH, 15),
+            Tower(PlatformA - 7, -PlatformH, 15),
+            .. Keep(),
+            Tower(0, PlatformB - PlatformH - 1, 11),
+        ], ("class", "castle")),
     ], ("id", "town-sprite"));
+
+    // The platform is a raised diamond: its half-width, half-height and height.
+    private const double PlatformA = 34, PlatformB = 17, PlatformH = 7;
+
+    private static IEnumerable<SvgNode> Platform()
+    {
+        const double a = PlatformA, b = PlatformB, h = PlatformH;
+        return
+        [
+            Polygon([(-a, -h), (0, b - h), (0, b), (-a, 0)], ("class", "stone-lit")),
+            Polygon([(0, b - h), (a, -h), (a, 0), (0, b)], ("class", "stone-shade")),
+            Polygon([(0, -b - h), (a, -h), (0, b - h), (-a, -h)], ("class", "courtyard")),
+            // Merlons along the front edges of the wall.
+            Path(Inv($"M{-a} {-h - 1.5}L0 {b - h - 1.5}L{a} {-h - 1.5}"), ("class", "merlons")),
+        ];
+    }
+
+    private static IEnumerable<SvgNode> Keep()
+    {
+        const double k = 13, top = PlatformH + 26;
+        return
+        [
+            Polygon([(-k, -PlatformH), (0, k / 2 - PlatformH), (0, k / 2 - top), (-k, -top)], ("class", "stone-lit")),
+            Polygon([(0, k / 2 - PlatformH), (k, -PlatformH), (k, -top), (0, k / 2 - top)], ("class", "stone-shade")),
+            Polygon([(0, -k / 2 - top), (k, -top), (0, k / 2 - top), (-k, -top)], ("class", "stone-top")),
+            Path(Inv($"M{-k} {-top - 1.5}L0 {k / 2 - top - 1.5}L{k} {-top - 1.5}"), ("class", "merlons")),
+            Path(Inv($"M-4 {-PlatformH + 1}v-7a4 4 0 0 1 8 0v7z"), ("class", "gate")),
+            Line(0, -top, 0, -top - 20, ("class", "pole")),
+            Path(Inv($"M0 {-top - 20}h13l-3 4 3 4H0z"), ("class", "flag")),
+        ];
+    }
+
+    /// <summary>A round tower whose base is centred at (x, y), with a conical roof.</summary>
+    private static SvgNode Tower(double x, double y, double height)
+    {
+        const double r = 5;
+        return Group([
+            Path(Inv($"M{x - r} {y}v{-height}h{r}v{height + r / 2}a{r} {r / 2} 0 0 1 {-r} {-r / 2}z"), ("class", "stone-lit")),
+            Path(Inv($"M{x} {y - height}h{r}v{height}a{r} {r / 2} 0 0 1 {-r} {r / 2}z"), ("class", "stone-shade")),
+            Path(Inv($"M{x - r - 1.5} {y - height}L{x} {y - height - 13}L{x} {y - height + 2.5}Q{x - r} {y - height + 2} {x - r - 1.5} {y - height}z"), ("class", "roof")),
+            Path(Inv($"M{x} {y - height - 13}L{x + r + 1.5} {y - height}Q{x + r} {y - height + 2} {x} {y - height + 2.5}z"), ("class", "roof-shade")),
+        ]);
+    }
+
+    private static string Inv(FormattableString f) => FormattableString.Invariant(f);
 
     private static readonly IReadOnlyList<SvgNode> Sprite = [El("use", [("href", "#town-sprite")])];
 
