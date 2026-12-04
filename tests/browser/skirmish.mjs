@@ -100,7 +100,9 @@ const ownTown = () => bob.evaluate(() => {
   const b = document.querySelector('#map-towns .town.own .plate').getBoundingClientRect();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 });
-// The town moves with the map, so a drag that starts on it also ends on it.
+// The town moves with the map, so a drag that starts on it also ends on it. Home brings the town into view first.
+await bob.click('.map-controls button:has-text("Home")');
+await bob.waitForTimeout(800);
 const from = await ownTown();
 await bob.mouse.move(from.x, from.y);
 await bob.mouse.down();
@@ -146,9 +148,9 @@ check('the report opens with a chart', (await alice.locator('#side-panel svg pol
 if (shots) await alice.screenshot({ path: `${shots}/skirmish-report.png` });
 
 // What the streams cost: patches, kilobytes and render time over ten seconds.
-const before = await alice.evaluate(() => document.querySelector('#topbar').innerText);
+const before = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
 await alice.waitForTimeout(10000);
-const after = await alice.evaluate(() => document.querySelector('#topbar').innerText);
+const after = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
 const meter = t => { const m = t.match(/(\d+) patches · ([\d.]+) KB · ([\d.]+) ms/); return m ? { patches: +m[1], kb: +m[2], ms: +m[3] } : null; };
 const [m1, m2] = [meter(before), meter(after)];
 check('the meter counts patches', m1 && m2 && m2.patches > m1.patches,
@@ -166,7 +168,8 @@ await alice.keyboard.type('bob h');
 const shown = await alice.evaluate(() => [...document.querySelectorAll('#find-town-list .find-row')].filter(r => r.checkVisibility()).map(r => r.textContent));
 check('typing filters the towns', shown.length === 1 && shown[0].includes('Bob Hold'), JSON.stringify(shown));
 await alice.click('#find-town-list .find-row:has-text("Bob Hold")');
-await alice.waitForSelector('#side-panel :text("Bob Hold")', { timeout: 3000 });
+// The side panel may already name Bob in a battle report, so wait for his town card's heading.
+await alice.waitForSelector('#side-panel .ui-panel-head:has-text("Bob Hold")', { timeout: 3000 });
 check('choosing a town closes the search and selects it', !(await alice.evaluate(() => document.getElementById('find-town').open)));
 const card = await alice.textContent('#side-panel');
 check('the town card shows walls and each troop type with its drill', ['Walls', 'Infantry', 'Cavalry', 'Archer', '% attack'].every(w => card.includes(w)));

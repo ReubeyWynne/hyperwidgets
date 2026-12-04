@@ -18,8 +18,6 @@ builder.Services.AddHyper(options =>
     options.AddJsonTypes(SkirmishJson.Default);
     options.AddCss(Look.Css);
     options.AddCss(Look.MapSize);
-    foreach (var a in World.Alliances)
-        options.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");
     options.VerifyTemplates = builder.Environment.IsDevelopment();
     if (File.Exists(datastar)) options.DatastarUrl = "/datastar.js";
     // The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.

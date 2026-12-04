@@ -12,7 +12,7 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
 | `samples/Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
-| `samples/Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
+| `samples/Skirmish` | A multiplayer game on an isometric map, with its own War Table theme in `Ui/Look.cs` that sets every kit token and restyles the kit in `@layer hw.app`: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |

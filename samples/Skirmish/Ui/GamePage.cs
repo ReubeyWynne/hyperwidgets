@@ -30,15 +30,15 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             Expanded(Split(
                 Breakpoint.Md,
                 primary: MapView.Viewport(S, Own, Player, Token),
-                secondary: Container(border: new BorderSide(Colors.Border), color: Colors.Canvas, child:
+                secondary: Container(child:
                     Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         Container(key: "side-panel", child: SidePanel()),
                         PlansPanel.For(S, Own, Token),
                         MarchesPanel.For(S, Own),
                         ReportsPanel.For(S, Own, Token),
                         Leaderboard.For(S, Own, Token),
-                    ])))),
-                secondaryWidth: 410)),
+                    ]))).Class("side-scroll")).Class("side"),
+                secondaryWidth: 420)),
             new FindTown(FindTownList.For(S, Token)),
             new PlanBoard(PlanBoardList.For(S, Own, Token)),
         ]))

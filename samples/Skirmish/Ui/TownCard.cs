@@ -31,11 +31,11 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
         return Panel(Town.Name, trailing: new AllianceChip(Town.Alliance), child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             Text($"{status} · {where}", style: TextStyle.Muted),
             Row(mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
-                new Stat("At home", Look.Number(Town.Home)),
-                new Stat("Power", Look.Short(Town.Power)),
-                new Stat("Kills", Look.Short(Town.Kills)),
-                new Stat("Walls", $"{Town.Walls} of 5"),
-                new Stat("Won · lost", $"{Town.Wins} · {Town.Losses}"),
+                new Stat("At home", Look.Short(Town.Home), Look.Icon("banner")),
+                new Stat("Power", Look.Short(Town.Power), Look.Icon("crown")),
+                new Stat("Kills", Look.Short(Town.Kills), Look.Icon("swords")),
+                new Stat("Walls", $"{Town.Walls} of 5", Look.Icon("tower")),
+                new Stat("Record", $"{Town.Wins}–{Town.Losses}", Look.Icon("shield")),
             ]),
             Attack,
             new TroopTable(Town.Troops, Town.Drill),
@@ -77,21 +77,21 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Url
 public sealed partial record ForecastPlaceholder : Component
 {
     protected override Widget Build(BuildContext context) =>
-        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.Border), child:
+        Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Text("Simulating battles…", style: TextStyle.Muted),
                 SizedBox(height: 14).Class("skeleton"),
                 SizedBox(height: 14).Class("skeleton"),
                 SizedBox(height: 14).Class("skeleton"),
                 SizedBox(height: 14).Class("skeleton short"),
-            ]));
+            ])).Class("forecast");
 }
 
 /// <summary>The forecast: the chance to win with each share of the army, and the smallest army that wins 9 times in 10.</summary>
 public sealed partial record ForecastView(ForecastResult Result) : Component
 {
     protected override Widget Build(BuildContext context) =>
-        Container(padding: EdgeInsets.All(10), border: new BorderSide(Colors.Border), child:
+        Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Text($"Forecast from {Result.Draws * Result.Rows.Length + Result.SearchDraws:N0} seeded battles in {Result.Elapsed.TotalMilliseconds:0} ms",
                     style: TextStyle.Muted),
@@ -99,7 +99,7 @@ public sealed partial record ForecastView(ForecastResult Result) : Component
                 Text(Result.Smallest is { } n
                     ? $"About {Look.Number(n)} troops in your mix win 9 times in 10."
                     : "Even twelve times their army doesn't win 9 times in 10.", style: TextStyle.Muted),
-            ]));
+            ])).Class("forecast");
 }
 
 /// <summary>One share of the army in the forecast.</summary>

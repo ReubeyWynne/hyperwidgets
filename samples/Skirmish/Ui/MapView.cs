@@ -42,6 +42,12 @@ public static partial class MapView
                 .Attr("aria-label", "Kingdom map")
                 .Signals(Cam, ifMissing: true)
                 .MapScroll(Cam, centreX: Math.Round(hx, 1), centreY: Math.Round(hy, 1)),
+            Container().Class("map-frame"),
+            // The live meter reads signals that the stream sets after each render, so it changes without a patch.
+            Positioned(left: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
+                SizedBox(width: 8, height: 8).Class("live-dot"),
+                Text(() => $"Live · {GamePage.Sent.Patches} patches · {GamePage.Sent.Kb:F1} KB · {GamePage.Sent.Ms:F2} ms render").Class("tabular"),
+            ]).Class("hud live-meter hide-narrow")),
             Positioned(right: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
                 Button("−", onPressed: Js(() => Cam.Zoom = Math.Max(MinZoom, Cam.Zoom / 1.25)), variant: ButtonVariant.Outline),
                 Button("+", onPressed: Js(() => Cam.Zoom = Math.Min(MaxZoom, Cam.Zoom * 1.25)), variant: ButtonVariant.Outline),
@@ -74,17 +80,37 @@ public static partial class MapView
                 x = end + 1;
             }
         }
-        string Fill(Ground g) => g switch
+        string Base(Ground g) => g switch
         {
-            Ground.Water => "#12304a",
-            Ground.Sand => "#8d7d55",
-            Ground.Grass => "#3d5a2f",
-            Ground.Forest => "#2a4226",
-            _ => "#5f5543",
+            Ground.Water => "#1a4262",
+            Ground.Sand => "#b49a62",
+            Ground.Grass => "#4e7434",
+            Ground.Forest => "#2f5a2b",
+            _ => "#6e6049",
         };
-        var shapes = new List<SvgNode>();
+        string Fill(Ground g) => g is Ground.Sand ? Base(g) : $"url(#ground-{g.ToString().ToLowerInvariant()})";
+
+        // The board's thickness under its two front edges, so the kingdom reads as a piece on a table.
+        var (lx, ly) = Iso.Corner(0, terrain.Size);
+        var (bx0, by0) = Iso.Corner(terrain.Size, terrain.Size);
+        var (rx, ry) = Iso.Corner(terrain.Size, 0);
+        const double Slab = 14;
+        var shapes = new List<SvgNode>
+        {
+            El("defs", [], [
+                Pattern("water", Base(Ground.Water),
+                    [Path("M3 5q2.5-2 5 0M15 13q2.5-2 5 0", ("fill", "none"), ("stroke", "#2d6189"), ("stroke-width", "1"), ("stroke-linecap", "round"))]),
+                Pattern("grass", Base(Ground.Grass),
+                    [Path("M5 6v-2M7 6l1-2M17 14v-2M19 14l1-2", ("stroke", "#5f8a3f"), ("stroke-width", "1"), ("stroke-linecap", "round"))]),
+                Pattern("forest", Base(Ground.Forest), [.. Tree(2, 14), .. Tree(14, 6), .. Tree(14, 22)]),
+                Pattern("hills", Base(Ground.Hills), [.. Peak(2, 18), .. Peak(18, 8), .. Peak(18, 28)], 32, 20),
+            ]),
+            Polygon([(lx, ly), (bx0, by0), (bx0, by0 + Slab), (lx, ly + Slab)], ("fill", "#4a3624")),
+            Polygon([(bx0, by0), (rx, ry), (rx, ry + Slab), (bx0, by0 + Slab)], ("fill", "#33251a")),
+            Path($"M{N(lx)} {N(ly + Slab)}L{N(bx0)} {N(by0 + Slab)}L{N(rx)} {N(ry + Slab)}", ("fill", "none"), ("stroke", "#1a120a"), ("stroke-width", "1.5")),
+        };
         foreach (var (kind, d) in paths.OrderBy(p => p.Key))
-            shapes.Add(Path(d.ToString(), ("fill", Fill(kind)), ("stroke", Fill(kind)), ("stroke-width", "0.6")));
+            shapes.Add(Path(d.ToString(), ("fill", Fill(kind)), ("stroke", Base(kind)), ("stroke-width", "0.6")));
         // A faint grid over the land, every four tiles, so distances read at a glance.
         var grid = new StringBuilder();
         for (var i = 0; i <= terrain.Size; i += 4)
@@ -96,6 +122,26 @@ public static partial class MapView
         shapes.Add(Path(grid.ToString(), ("stroke", "#ffffff"), ("stroke-opacity", "0.06"), ("fill", "none")));
         return shapes;
     }
+
+    /// <summary>A repeating texture for one kind of ground: its base colour with small drawings on top.</summary>
+    private static SvgNode Pattern(string name, string fill, IEnumerable<SvgNode> drawing, int width = 24, int height = 16) =>
+        El("pattern", [("id", $"ground-{name}"), ("width", $"{width}"), ("height", $"{height}"), ("patternUnits", "userSpaceOnUse")],
+            [Rect(0, 0, width, height, ("fill", fill)), .. drawing]);
+
+    /// <summary>A small conifer whose base sits at (x, y), lit from the left.</summary>
+    private static IEnumerable<SvgNode> Tree(double x, double y) =>
+    [
+        Path($"M{N(x)} {N(y)}l4-8 4 8z", ("fill", "#22482a")),
+        Path($"M{N(x + 4)} {N(y - 8)}l4 8h-4z", ("fill", "#173a1f")),
+    ];
+
+    /// <summary>A small peak whose base sits at (x, y), lit from the left, with snow on top.</summary>
+    private static IEnumerable<SvgNode> Peak(double x, double y) =>
+    [
+        Path($"M{N(x)} {N(y)}l6-10 6 10z", ("fill", "#93836a")),
+        Path($"M{N(x + 6)} {N(y - 10)}l6 10h-6z", ("fill", "#5a4e3d")),
+        Path($"M{N(x + 4.2)} {N(y - 7)}l1.8-3 1.8 3-1 .8-.8-.8-.8.8z", ("fill", "#ece5d6")),
+    ];
 
     // Towns
 

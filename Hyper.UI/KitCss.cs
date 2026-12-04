@@ -25,6 +25,7 @@ internal static class KitCss
           border:1px solid transparent;border-radius:var(--hw-radius-md);font-weight:500;
           --hw-bg:var(--ui-primary);background:var(--hw-bg);color:var(--ui-on-primary);
           transition:background-color 110ms ease,border-color 110ms ease,translate 70ms ease;touch-action:manipulation}
+        .ui-btn > *{align-self:center}
         .ui-btn:hover{background:color-mix(in oklab,var(--hw-bg) 86%,var(--hw-canvas))}
         .ui-btn:active:not(:disabled){translate:0 .5px}
         .ui-btn.ui-accent{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
