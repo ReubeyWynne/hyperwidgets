@@ -175,7 +175,8 @@ public static class Engine
             {
                 if (high >= top) return null;
                 low = high;
-                high = Math.Min(top, high * 3 / 2);
+                // At least one more troop each time: with a defender of 0 or 1 troops, high * 3 / 2 stays at 1 for ever.
+                high = Math.Min(top, Math.Max(high + 1, high * 3 / 2));
             }
         }
         while ((double)(high - low) / high > 0.03)
