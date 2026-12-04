@@ -284,6 +284,17 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             if (Types.IsWidgetCollection(type) || Types.IsWidgetCollection(info.ConvertedType))
                 return e is CollectionExpressionSyntax collection ? RewriteCollection(collection) : Hole("List", e);
 
+            // An Expr that the component got from elsewhere, such as a helper that builds a click action, is browser
+            // code as text. It goes in as a string hole, so the widget around it stays in the template.
+            if (type is INamedTypeSymbol { Name: "Expr", ContainingNamespace.Name: "Hyper", IsValueType: true } && type.ContainingNamespace.ContainingNamespace.IsGlobalNamespace
+                && !IsHyperCall(e))
+            {
+                var index = holes++;
+                if (index >= 255) Fail("the component has more than 255 holes.");
+                Add($"__v.Str({index}, ({HoleCode(e)}).Code);", e);
+                return $"new global::Hyper.Expr(__m.Str({index}))";
+            }
+
             switch (e)
             {
                 case InvocationExpressionSyntax inv when CanRewriteCall(inv):
@@ -308,6 +319,11 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                 : $"__v.Key({e});", e);
             return e.ToString();
         }
+
+        /// <summary>Whether the expression calls a method of Hyper itself, such as <c>Post(url)</c>, which keeps its own holes.</summary>
+        private bool IsHyperCall(ExpressionSyntax e) =>
+            e is InvocationExpressionSyntax && model.GetSymbolInfo(e, ct).Symbol is IMethodSymbol m
+            && m.ContainingNamespace?.ToDisplayString() is "Hyper" or "Hyper.UI";
 
         /// <summary>The first data value in the current widget that can't select a template, if any.</summary>
         private string? unbounded;

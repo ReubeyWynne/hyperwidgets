@@ -51,6 +51,17 @@ public sealed class TemplateHoleTests
     }
 
     [Fact]
+    public async Task AnExprFromAHelperIsAStringHole()
+    {
+        // An Expr built by the app's own helper used to turn its whole button into a hole, and the template was dropped.
+        var expected = await Render(new HelperExprPage(7, "Seven"), Hosts.NoTemplates);
+        await Render(new HelperExprPage(1, "One"));
+        Assert.Equal(expected, await Render(new HelperExprPage(7, "Seven")));
+        Assert.Contains("@post(&quot;/items/7&quot;)", expected);
+        Assert.Equal(1, TemplateEngine.For(typeof(HelperExprPage)).Usable);
+    }
+
+    [Fact]
     public void TheProbeCoversEveryAsciiCharacter()
     {
         for (var c = 0; c < 128; c++)
@@ -163,4 +174,16 @@ public sealed partial record ConditionalCommandPage(bool Closes) : Page
 
     protected override Widget Build(BuildContext context) =>
         RawButton(Text("Open"), onPressed: Post("/open"), command: Closes ? Command.Close("board") : null);
+}
+
+public sealed record ItemRef(int Id, string Name);
+
+public sealed partial record HelperExprPage(int Id, string Label) : Page
+{
+    public override string Title => "Expr";
+
+    protected override Widget Build(BuildContext context) =>
+        RawButton(Text(Label), onPressed: Open(new ItemRef(Id, Label)));
+
+    private static Expr Open(ItemRef item) => Post($"/items/{item.Id}");
 }

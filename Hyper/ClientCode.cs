@@ -195,7 +195,21 @@ public static class ClientJson
     /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
     /// string, so <c>@</c> is escaped. <c>$</c> and the backtick are escaped too, so that no rewrite can match.
     /// </summary>
-    public static string Value(object? value) => Guard(HyperJson.Serialize(value, HyperJson.Client));
+    public static string Value(object? value) => value switch
+    {
+        // The common values skip the serialiser. Each fast path writes exactly what the serialiser would.
+        null => "null",
+        bool b => b ? "true" : "false",
+        int i => i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        long l => l.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        double d when double.IsFinite(d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        string text when !text.AsSpan().ContainsAnyExcept(PlainText) => string.Concat("\"", text, "\""),
+        _ => Guard(HyperJson.Serialize(value, HyperJson.Client)),
+    };
+
+    /// <summary>Characters that need no escape in JSON or in a Datastar expression, such as those of most URLs.</summary>
+    private static readonly SearchValues<char> PlainText =
+        SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_.-:,;!?()[]{}=*#%~|^ ");
 
     /// <summary>
     /// A string as a JavaScript string literal. It escapes the same characters as the generator's translator:
