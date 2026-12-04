@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright-core';
 
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const engines = { chromium, firefox, webkit };
 const selected = process.env.PLAYWRIGHT_BROWSERS?.split(',') ?? Object.keys(engines);
 
@@ -12,7 +12,7 @@ for (const name of selected) {
     ? { executablePath: process.env.CHROME_PATH }
     : {});
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
     await page.goto(base + '/kit');
     await page.getByRole('columnheader', { name: 'Version', exact: true }).waitFor();
 

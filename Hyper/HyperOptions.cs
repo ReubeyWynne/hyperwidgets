@@ -261,6 +261,9 @@ public sealed class HyperOptions
 
     /// <summary>The encoded document heads, one for each theme mode, rebuilt when a setting that they show changes.</summary>
     internal readonly DocumentHead?[] Heads = new DocumentHead?[3];
+
+    /// <summary>1 once this host has logged that a stream runs over HTTP/1.1.</summary>
+    internal int NotedHttp1;
 }
 
 public static class HyperServiceExtensions

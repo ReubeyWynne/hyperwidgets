@@ -361,6 +361,14 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         if (IsHttpAction(method) && args.Count == 1)
             return $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(args[0].Expression))})";
 
+        // Get(url, closeWhenRemoved: true) adds Datastar's cleanup option. The flag must be a constant.
+        if (IsHttpAction(method) && args.Count == 2)
+            return model.GetConstantValue(args[1].Expression, ct) is { HasValue: true, Value: bool close }
+                ? close
+                    ? $"@get({Unwrap(Expression(args[0].Expression))}, {{requestCancellation: 'cleanup'}})"
+                    : $"@get({Unwrap(Expression(args[0].Expression))})"
+                : Fail(args[1].Expression, "must be true or false, written as a constant.");
+
         if (ActionPluginName(method) is { } action)
             return $"@{action}({string.Join(", ", args.Select(PluginArgument))})";
 
@@ -564,7 +572,8 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
     private static bool IsHttpAction(IMethodSymbol method) =>
         IsType(method.ContainingType, "Hyper.Widgets") && method.Name is "Get" or "Post" or "Put" or "Patch" or "Delete"
-        && method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String;
+        && method.Parameters.Length >= 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String
+        && (method.Parameters.Length == 1 || method is { Name: "Get", Parameters: [_, { Type.SpecialType: SpecialType.System_Boolean }] });
 
     public static string? ActionPluginName(IMethodSymbol method) =>
         (method.PartialDefinitionPart ?? method.OriginalDefinition).GetAttributes()

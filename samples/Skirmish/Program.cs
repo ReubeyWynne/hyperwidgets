@@ -2,6 +2,11 @@ using Skirmish.Game;
 using Skirmish.Ui;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// HTTPS lets browsers use HTTP/2, which carries every tab's live stream over one connection.
+// Without --urls, the app listens on https://localhost:5090 with the .NET development certificate.
+builder.UseHttp2(httpsPort: 5090);
+
 builder.Services.AddSingleton<World>();
 builder.Services.AddSingleton<Forecasts>();
 builder.Services.AddHostedService<Ticker>();

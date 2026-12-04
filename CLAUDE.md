@@ -32,6 +32,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. `docs/client-code.md` has the rules.
 - **The core is unstyled, and Hyper.UI is the look.** The core names only a few tokens (`CoreTokens`) and has no buttons or fields with a look. The kit declares its own tokens and registers its CSS and script through `UseHyperUI`. Its default theme, Drafting, uses 0 to 2 px corners, hairline rules, monospace capital labels and a teal accent. It replaced the earlier Material 3 roles.
 - **The kit depends only on Baseline web features**, including the newest ones: invoker commands, popover, anchor positioning, `contrast-color()`, container style queries and view transitions. Gestures are native scrolls, and there are no WebKit-only tricks.
+- **Live streams need HTTP/2.** The samples call `UseHttp2`, which serves HTTPS, because browsers use HTTP/2 only over TLS. A page opens its streams with `Get(url, closeWhenRemoved: true)`, which closes each stream when its element leaves the page. `docs/hosting.md` has the details.
 - **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--ui-accent)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. `docs/theming.md` has the details.
 
 ## Performance
@@ -63,7 +64,6 @@ Known gaps:
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
 - `HyperOptions.AddJsonTypes` adds to process-wide JSON metadata, because generated code serialises captured values without a request. Every other setting belongs to one host.
-- Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
 - `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
@@ -77,15 +77,16 @@ Known gaps:
 dotnet build HyperWidgets.slnx
 dotnet test                                                          # templated output must equal normal output; generated code must match the snapshots
 UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites Hyper.Tests/Snapshots after an intended generator change
-cd samples/Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verification compares templates with normal rendering
+dotnet dev-certs https --trust                                       # once: the samples listen on HTTPS, so that browsers use HTTP/2
+cd samples/Demo && HYPER_VERIFY=1 dotnet run                       # https://localhost:5080; verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
-cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit
+cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit and streams.mjs for HTTP/2
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step
 cd tests/browser && OUT=/some/folder node record-responsive.mjs      # records /kit narrowing to phone width, for docs/images/responsive.gif
-cd samples/Skirmish && dotnet run --urls http://localhost:5090                # the game; then, from the root, cd tests/browser && node skirmish.mjs
+cd samples/Skirmish && dotnet run                                   # the game on https://localhost:5090; then, from the root, cd tests/browser && node skirmish.mjs
 cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
 ```
 

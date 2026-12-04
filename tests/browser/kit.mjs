@@ -2,7 +2,7 @@ import { chromium, devices } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
 // Checks the overlays, the app shell and the data list of Hyper.UI on the demo's /kit page, on a desktop and on a phone.
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const shots = process.env.SHOTS ?? '/tmp/pwtest';
 mkdirSync(shots, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -12,7 +12,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
 
 // Desktop
 {
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const p = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !ignored(m)) errs.push(m.text()); });
   await p.goto(base + '/kit'); await p.waitForTimeout(500);
   const btn = await p.locator('button[commandfor=kit-info]').boundingBox();
@@ -54,7 +54,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
 
 // Phone
 {
-  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const ctx = await b.newContext({ ignoreHTTPSErrors: true, ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(base + '/kit'); await p.waitForTimeout(500);

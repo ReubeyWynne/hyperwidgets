@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 
 // Checks the theme tokens in four states: the system mode light or dark, each with and without a forced mode.
 // Set SHOTS to a folder to keep a screenshot of the home and About pages in each state.
-const base = process.env.BASE_URL ?? 'http://localhost:5080';
+const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const shots = process.env.SHOTS ?? '/tmp/pwtest';
 mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -22,7 +22,7 @@ const style = (page, selector, property) =>
   page.locator(selector).first().evaluate((e, p) => getComputedStyle(e)[p], property);
 
 async function open(system, forced) {
-  const context = await browser.newContext({ viewport: { width: 1100, height: 760 }, colorScheme: system });
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1100, height: 760 }, colorScheme: system });
   if (forced) await context.addCookies([{ name: 'hw-theme', value: forced, url: base }]);
   const page = await context.newPage();
   const errors = [];

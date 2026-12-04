@@ -79,6 +79,14 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
+    public void ATranslatedStreamMatchesGetWithCloseWhenRemoved()
+    {
+        var id = 3;
+        var widget = Text("x").Init(() => Get($"/imports/{id}/progress", closeWhenRemoved: true));
+        Assert.Equal(Get("/imports/3/progress", closeWhenRemoved: true).Code, Attr(widget, "data-init"));
+    }
+
+    [Fact]
     public void LambdasInsideQueriesReadTheirOwnVariables()
     {
         var tags = new[] { "ASH", "TID" };

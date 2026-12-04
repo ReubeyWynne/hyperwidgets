@@ -1,8 +1,8 @@
 // Drives the Skirmish game with two players in separate browser contexts, and measures what the live streams send.
-// Start the game first: cd samples/Skirmish && dotnet run --urls http://localhost:5090
+// Start the game first: cd samples/Skirmish && dotnet run (it listens on https://localhost:5090)
 import { chromium } from 'playwright-core';
 
-const base = process.env.BASE_URL ?? 'http://localhost:5090';
+const base = process.env.BASE_URL ?? 'https://localhost:5090';
 const shots = process.env.SHOTS;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const results = [];
@@ -10,7 +10,7 @@ const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} $
 const errors = [];
 
 async function join(name, alliance, colorScheme = 'dark') {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme });
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, colorScheme });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(`${name}: ${e}`));
   page.on('console', m => { if (m.type() === 'error' && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(`${name}: ${m.text()}`); });
@@ -120,7 +120,7 @@ const [m1, m2] = [meter(before), meter(after)];
 check('the meter counts patches', m1 && m2 && m2.patches > m1.patches,
   m1 && m2 ? `${m2.patches - m1.patches} patches and ${(m2.kb - m1.kb).toFixed(1)} KB in 10 s, last render ${m2.ms} ms` : before);
 
-const profile = await (await fetch(base + `/players/${aliceTown.replace('town-', '')}/profile`)).json();
+const profile = await (await alice.request.get(base + `/players/${aliceTown.replace('town-', '')}/profile`)).json();
 check('the profile has the Observatory shape', profile.version === 1 && Array.isArray(profile.player.troops) && profile.player.bonuses.effectiveInfantry.attack > 0
   && profile.player.evidence.troops.status === 'complete');
 

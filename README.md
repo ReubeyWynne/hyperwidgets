@@ -50,9 +50,12 @@ The browser receives the new `counter` element over server-sent events, and Data
 The demo needs the .NET 11 SDK, which `global.json` pins:
 
 ```sh
+dotnet dev-certs https --trust   # once, for the development certificate
 cd samples/Demo
-dotnet run --urls http://localhost:5080
+dotnet run                       # https://localhost:5080
 ```
+
+The demo listens on HTTPS, so that browsers use HTTP/2 and every tab's live stream shares one connection.
 
 The demo has a counter, a todo list, a streaming import with a cancel button, nested settings layouts, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a deliberate layout error on `/broken`. It loads Datastar 1.0.2 from jsDelivr, or a local copy if you put `datastar.js` in `samples/Demo/wwwroot`.
 
@@ -169,7 +172,7 @@ A component whose record is `partial` compiles into a template. The generator re
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
 
 ## Projects
 
@@ -203,5 +206,5 @@ The `docs` folder explains each part in depth:
 - [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
 - [The kit](docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
 - [Compiled templates](docs/templates.md) covers how components compile and what keeps the output identical.
-- [Hosting](docs/hosting.md) covers `AddHyper`, the content security policy, cached assets and Native AOT.
+- [Hosting](docs/hosting.md) covers `AddHyper`, HTTP/2, the content security policy, cached assets and Native AOT.
 - [Source files](docs/source-map.md) lists which file in `Hyper` and `Hyper.UI` holds which type.

@@ -17,6 +17,12 @@ public sealed class NavigationTests
     }
 
     [Fact]
+    public void AStreamClosesWhenItsElementLeavesThePage()
+    {
+        Assert.Equal("@get(\"/imports/3/progress\", {requestCancellation: 'cleanup'})", Get("/imports/3/progress", closeWhenRemoved: true).Code);
+    }
+
+    [Fact]
     public void ALinkClickWithAModifierKeyIsLeftToTheBrowser()
     {
         var code = Navigate().Code;

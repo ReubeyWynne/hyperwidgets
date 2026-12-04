@@ -257,10 +257,20 @@ public static class Widgets
     // Client actions. Each one becomes a Datastar expression in a data-on attribute.
 
     // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
-    public static Expr Get(string url) => new($"@get({ClientJson.String(url)})");
+    /// <summary>
+    /// Sends a GET request. Pass <paramref name="closeWhenRemoved"/> for a long-lived stream, such as a
+    /// <see cref="Patch.Live"/> or <see cref="Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
+    /// the stream when the element that opened it leaves the page, for example after a link click shows another page.
+    /// Leave it off for a one-off request, because a response that removes its own element would otherwise stop early.
+    /// </summary>
+    public static Expr Get(string url, bool closeWhenRemoved = false) =>
+        new(closeWhenRemoved ? $"@get({ClientJson.String(url)}, {CloseWhenRemoved})" : $"@get({ClientJson.String(url)})");
     public static Expr Post(string url) => new($"@post({ClientJson.String(url)})");
     public static Expr Put(string url) => new($"@put({ClientJson.String(url)})");
     public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
+
+    /// <summary>Datastar's options for <c>Get(url, closeWhenRemoved: true)</c>. The translator writes the same text.</summary>
+    internal const string CloseWhenRemoved = "{requestCancellation: 'cleanup'}";
 
     /// <summary>
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the
