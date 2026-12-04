@@ -12,7 +12,7 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
 | `samples/Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
-| `samples/Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
+| `samples/Skirmish` | A multiplayer game on an isometric map, with its own War Table theme in `Ui/Look.cs` that sets every kit token and restyles the kit in `@layer hw.app`: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
@@ -65,9 +65,9 @@ Known gaps:
 - `HyperOptions.AddJsonTypes` adds to process-wide JSON metadata, because generated code serialises captured values without a request. Every other setting belongs to one host.
 - `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
-- Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
-- Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. Each town on the map is a compiled `TownMarker` button that shows one shared SVG drawing through `<use>`.
+- Skirmish identifies a player by a token in the URL. Every panel, row and town marker is a compiled component, so `GamePage` holds only holes for them. Each town on the map is a `TownMarker` button that shows one shared SVG drawing through `<use>`.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
+- A component's positional parameter called `Name` is silently ignored, because C# binds it to the inherited `Widget.Name` property. The record then renders its type name. Call the parameter something else, such as `Town`.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things

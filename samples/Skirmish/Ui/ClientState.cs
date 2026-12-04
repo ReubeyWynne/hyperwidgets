@@ -61,4 +61,8 @@ public static partial class Plugins
     /// <summary>Scrolls the map smoothly until the point (<paramref name="x"/>, <paramref name="y"/>) of the world is in the middle.</summary>
     [DatastarAction("focusOn")]
     public static partial void FocusOn(Camera camera, double x, double y);
+
+    /// <summary>Opens the <c>&lt;dialog&gt;</c> with this ID as a modal, as an invoker command would.</summary>
+    [DatastarAction("showDialog")]
+    public static partial void ShowDialog(string id);
 }

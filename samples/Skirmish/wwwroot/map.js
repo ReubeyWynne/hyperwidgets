@@ -1,6 +1,7 @@
 // The map's Datastar plugins. Hyper declares them in C# in Ui/ClientState.cs:
 //   data-map-scroll='{"camera":"_camera","centreX":…,"centreY":…,"minZoom":…,"maxZoom":…}'
 //   @focusOn("_camera", x, y)
+//   @showDialog("find-town")
 // The map is a native scroll container, so scrolling, trackpads and touch screens pan it with the browser's own
 // momentum. This plugin adds what the browser doesn't: zoom, and dragging with a mouse.
 import { action, attribute, effect, root } from 'datastar'
@@ -122,5 +123,13 @@ action({
   name: 'focusOn',
   apply(_ctx, camera, x, y) {
     maps.get(camera)?.focus(x, y)
+  },
+})
+
+action({
+  name: 'showDialog',
+  apply(_ctx, id) {
+    const dialog = document.getElementById(id)
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal()
   },
 })

@@ -18,8 +18,6 @@ builder.Services.AddHyper(options =>
     options.AddJsonTypes(SkirmishJson.Default);
     options.AddCss(Look.Css);
     options.AddCss(Look.MapSize);
-    foreach (var a in World.Alliances)
-        options.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");
     options.VerifyTemplates = builder.Environment.IsDevelopment();
     if (File.Exists(datastar)) options.DatastarUrl = "/datastar.js";
     // The app's Datastar plugins. The page shell maps 'datastar' to the page's copy of Datastar, so map.js can import from it.
@@ -39,6 +37,18 @@ app.MapHyperAssets();
 
 var world = app.Services.GetRequiredService<World>();
 MapView.Prepare(world.Terrain);
+// The ground drawing never changes while the server runs, and its address carries a version, so browsers keep it.
+// It is compressed once at start-up, because the drawing is large and every browser asks for it.
+var terrainBrotli = Compress(MapView.TerrainSvg);
+app.MapGet("/terrain.svg", (HttpContext http) =>
+{
+    http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    http.Response.Headers.Vary = "Accept-Encoding";
+    if (!http.Request.Headers.AcceptEncoding.ToString().Contains("br"))
+        return Results.Text(MapView.TerrainSvg, "image/svg+xml");
+    http.Response.Headers.ContentEncoding = "br";
+    return Results.Bytes(terrainBrotli, "image/svg+xml");
+});
 
 app.MapGet("/", (World w) => new JoinPage(w.Players.Count(), w.Snapshot.Towns.Length));
 
@@ -92,10 +102,45 @@ play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, in
     return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "marches", "map-marches", "topbar", $"town-{player.TownId}");
 });
 
-// The town's profile in the Observatory's Castle profile format.
-app.MapGet("/players/{id:int}/profile", (int id, World w) =>
-    w.Snapshot.Town(id) is { } town
-        ? Results.Text(ProfileJson.Write(town, World.Kingdom, DateTimeOffset.UtcNow), "application/json")
-        : Results.NotFound());
+// War plans. Each handler checks the rule again, whatever the page showed, and answers with the panels that changed.
+
+IResult PlanPatch(World w, Player player, Forecasts f) =>
+    Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "plans", "plan-board-list", "marches", "map-marches", "topbar", $"town-{player.TownId}");
+
+play.MapPost("/plan/{id:int}", (string token, int id, World w, Forecasts f) =>
+{
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    player.Selection = new Selection.Plan(id);
+    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "map-selection");
+});
+
+play.MapPost("/plans/propose/{target:int}", (string token, int target, World w, Forecasts f) =>
+{
+    if (w.Find(token) is not { } player) return Results.NoContent();
+    if (w.Propose(player, target, out var id) == World.PlanResult.Done) player.Selection = new Selection.Plan(id);
+    return PlanPatch(w, player, f);
+});
+
+play.MapPost("/plans/{id:int}/pledge/{percent:int}", (string token, int id, int percent, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Pledge(player, id, percent), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/withdraw", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Withdraw(player, id), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/schedule/{seconds:int}", (string token, int id, int seconds, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Schedule(player, id, seconds), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/launch", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.LaunchPlan(player, id), w, f) : Results.NoContent());
+play.MapPost("/plans/{id:int}/cancel", (string token, int id, World w, Forecasts f) =>
+    w.Find(token) is { } player ? Act(player, w.Cancel(player, id), w, f) : Results.NoContent());
+
+// A refused action still answers with the current panels, so the page shows why the control is disabled now.
+IResult Act(Player player, World.PlanResult _, World w, Forecasts f) => PlanPatch(w, player, f);
 
 app.Run();
+
+static byte[] Compress(string text)
+{
+    using var output = new MemoryStream();
+    using (var brotli = new System.IO.Compression.BrotliStream(output, System.IO.Compression.CompressionLevel.SmallestSize))
+        brotli.Write(System.Text.Encoding.UTF8.GetBytes(text));
+    return output.ToArray();
+}

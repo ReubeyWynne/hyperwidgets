@@ -53,8 +53,8 @@ const aliceTown = await bob.evaluate(() => [...document.querySelectorAll('#map-t
 check('Alice is on Bob\'s map', Boolean(aliceTown), aliceTown);
 await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), aliceTown);
 await bob.waitForSelector('#side-panel :text("Alice Keep")');
-const placeholderSeen = await bob.locator('#side-panel :text("Simulating battles")').count();
-await bob.waitForSelector('#side-panel :text("seeded battles")', { timeout: 5000 });
+const placeholderSeen = await bob.locator('#side-panel :text("Scouts are riding out")').count();
+await bob.waitForSelector('#side-panel :text("Scouts\' report")', { timeout: 5000 });
 check('forecast streams in after the panel', true, placeholderSeen ? '(placeholder seen)' : '(already cached)');
 if (shots) await bob.screenshot({ path: `${shots}/skirmish-selected.png` });
 
@@ -100,7 +100,9 @@ const ownTown = () => bob.evaluate(() => {
   const b = document.querySelector('#map-towns .town.own .plate').getBoundingClientRect();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 });
-// The town moves with the map, so a drag that starts on it also ends on it.
+// The town moves with the map, so a drag that starts on it also ends on it. Home brings the town into view first.
+await bob.click('.map-controls button:has-text("Home")');
+await bob.waitForTimeout(800);
 const from = await ownTown();
 await bob.mouse.move(from.x, from.y);
 await bob.mouse.down();
@@ -146,20 +148,82 @@ check('the report opens with a chart', (await alice.locator('#side-panel svg pol
 if (shots) await alice.screenshot({ path: `${shots}/skirmish-report.png` });
 
 // What the streams cost: patches, kilobytes and render time over ten seconds.
-const before = await alice.evaluate(() => document.querySelector('#topbar').innerText);
+check('the developer overlay is hidden until F3', !(await alice.isVisible('.live-meter')));
+await alice.keyboard.press('F3');
+await alice.waitForSelector('.live-meter', { state: 'visible', timeout: 2000 });
+const before = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
 await alice.waitForTimeout(10000);
-const after = await alice.evaluate(() => document.querySelector('#topbar').innerText);
+const after = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
 const meter = t => { const m = t.match(/(\d+) patches · ([\d.]+) KB · ([\d.]+) ms/); return m ? { patches: +m[1], kb: +m[2], ms: +m[3] } : null; };
 const [m1, m2] = [meter(before), meter(after)];
 check('the meter counts patches', m1 && m2 && m2.patches > m1.patches,
   m1 && m2 ? `${m2.patches - m1.patches} patches and ${(m2.kb - m1.kb).toFixed(1)} KB in 10 s, last render ${m2.ms} ms` : before);
 
-const profile = await (await alice.request.get(base + `/players/${aliceTown.replace('town-', '')}/profile`)).json();
-check('the profile has the Observatory shape', profile.version === 1 && Array.isArray(profile.player.troops) && profile.player.bonuses.effectiveInfantry.attack > 0
-  && profile.player.evidence.troops.status === 'complete');
 
 // Clickable leaderboard and report rows are accessible native buttons.
 check('leaderboard rows are native buttons', (await alice.locator('#leaderboard button.row-button').count()) > 0);
+
+// Ctrl+K opens the town search. Typing filters the list in the browser, and choosing a town selects it.
+await alice.keyboard.press('Control+k');
+await alice.waitForSelector('#find-town[open]', { timeout: 2000 });
+check('Ctrl+K opens the town search', true);
+await alice.keyboard.type('bob h');
+const shown = await alice.evaluate(() => [...document.querySelectorAll('#find-town-list .find-row')].filter(r => r.checkVisibility()).map(r => r.textContent));
+check('typing filters the towns', shown.length === 1 && shown[0].includes('Bob Hold'), JSON.stringify(shown));
+await alice.click('#find-town-list .find-row:has-text("Bob Hold")');
+// The side panel may already name Bob in a battle report, so wait for his town card's heading.
+await alice.waitForSelector('#side-panel .ui-panel-head:has-text("Bob Hold")', { timeout: 3000 });
+check('choosing a town closes the search and selects it', !(await alice.evaluate(() => document.getElementById('find-town').open)));
+const card = await alice.textContent('#side-panel');
+check('the town card shows walls and each troop type with its drill', ['Walls', 'Infantry', 'Cavalry', 'Archer', '% attack'].every(w => card.includes(w)));
+
+// War plans. Bob proposes a plan against Alice's town and walks it through its states. Each control is enabled only
+// when its action is allowed, and Alice, in another alliance, never sees the plan.
+// Bots propose plans too, so Bob picks a town of Alice's alliance that his alliance has no open plan against.
+// Alice's alliance can't plan against its own town, so her board must never show that target.
+const planTarget = await bob.evaluate(() => {
+  const planned = document.querySelector('#plans').textContent;
+  const town = [...document.querySelectorAll('#map-towns .town')].find(t => {
+    const [name, tag] = t.getAttribute('aria-label').split(', ');
+    return tag === 'TID' && !planned.includes(name);
+  });
+  return { id: town.id, name: town.getAttribute('aria-label').split(', ')[0] };
+});
+await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), planTarget.id);
+await bob.waitForSelector(`#side-panel :text("${planTarget.name}")`, { timeout: 3000 });
+await bob.waitForSelector('#side-panel button:has-text("Propose a war plan"):not([disabled])', { timeout: 5000 });
+await bob.click('#side-panel button:has-text("Propose a war plan")');
+await bob.waitForSelector('#side-panel :text("Proposed by")', { timeout: 3000 });
+const planText = await bob.textContent('#side-panel');
+check('proposing opens the plan with Bob\'s pledge', planText.includes('Proposed by Bob Hold') && planText.includes('You pledged 50%'));
+await bob.waitForSelector(`#plans .plan-row:has-text("${planTarget.name}")`, { timeout: 3000 });
+check('the plan is in Bob\'s side column', true);
+const alicePlans = await alice.locator('#plan-board-list .plan-row').allTextContents();
+check('Alice doesn\'t see a rival alliance\'s plan', alicePlans.every(t => !t.includes(planTarget.name)), `${alicePlans.length} plans on her board`);
+await bob.click('#side-panel button:has-text("Launch in 30 s")');
+await bob.waitForSelector('#side-panel .launch-countdown', { timeout: 3000 });
+const countdown = await bob.textContent('#side-panel .launch-countdown');
+if (shots) await bob.screenshot({ path: `${shots}/skirmish-plan.png` });
+check('scheduling starts a countdown in the browser', /Launches in (2\d|3[0-2]) s/.test(countdown), countdown);
+check('a scheduled plan can\'t be scheduled again', await bob.locator('#side-panel button:has-text("Launch in 30 s")').isDisabled());
+await bob.click('#side-panel button:has-text("Launch now")');
+await bob.waitForSelector('#side-panel button:has-text("Cancel plan")', { state: 'detached', timeout: 3000 });
+const launched = await bob.textContent('#side-panel .ui-status');
+check('launching closes the plan and hides the author\'s controls', /Launched|Resolved/.test(launched), launched);
+// The board filters in the browser: no request is sent when a filter changes.
+await bob.click('#plans button:has-text("Board")');
+await bob.waitForSelector('#plan-board[open]');
+let requests = 0;
+const count = () => requests++;
+bob.on('request', count);
+await bob.click('#plan-board button:has-text("Mine")');
+const mine = await bob.evaluate(() => [...document.querySelectorAll('#plan-board-list .plan-row')].filter(r => r.checkVisibility()).length);
+await bob.click('#plan-board button:has-text("Cancelled")');
+const cancelled = await bob.evaluate((name) => [...document.querySelectorAll('#plan-board-list .plan-row')].filter(r => r.checkVisibility() && r.textContent.includes(name)).length, planTarget.name);
+bob.off('request', count);
+if (shots) await bob.screenshot({ path: `${shots}/skirmish-plan-board.png` });
+check('the plan board filters without a request', mine >= 1 && cancelled === 0 && requests === 0, `mine ${mine}, cancelled ${cancelled}, requests ${requests}`);
+await bob.keyboard.press('Escape');
 
 // Container-query Split: side-by-side at 1440px, stacked vertically below 720px.
 const wideMap = await alice.locator('#map').boundingBox();
@@ -171,6 +235,15 @@ const narrowMap = await alice.locator('#map').boundingBox();
 const narrowSide = await alice.locator('#side-panel').boundingBox();
 check('split stacks vertically when narrow', narrowSide.y >= narrowMap.y + narrowMap.height - 2 && Math.abs(narrowSide.x - narrowMap.x) < 20,
   `map=${JSON.stringify(narrowMap)} side=${JSON.stringify(narrowSide)}`);
+// On a phone the side column is a bottom sheet in view under the map, and its handle makes it taller.
+await alice.setViewportSize({ width: 390, height: 700 });
+await alice.waitForTimeout(300);
+const phone = await alice.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, sheet: document.querySelector('.side').getBoundingClientRect().top }));
+check('a phone has no sideways scroll and shows the sheet', phone.overflow <= 0 && phone.sheet < 700 - 150, JSON.stringify(phone));
+await alice.click('.sheet-handle');
+await alice.waitForTimeout(500);
+const opened = await alice.evaluate(() => document.querySelector('.side').getBoundingClientRect().top);
+check('the sheet handle makes the sheet taller', opened < phone.sheet - 100, `${phone.sheet} -> ${opened}`);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));

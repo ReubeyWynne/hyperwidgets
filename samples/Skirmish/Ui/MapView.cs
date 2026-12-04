@@ -7,16 +7,26 @@ using static Skirmish.Ui.Plugins;
 namespace Skirmish.Ui;
 
 /// <summary>
-/// The kingdom map: a native scroll container around stacked layers. The terrain never changes, so it is encoded once.
+/// The kingdom map: a native scroll container around stacked layers. The ground never changes, so it is one cached
+/// image that <see cref="TerrainArt"/> draws at start-up, and pages carry only its address.
 /// Towns, marches and the selection are separate keyed layers, so a patch sends only the layer that changed.
 /// Panning and zooming happen in the browser, on signals that patches never touch.
 /// </summary>
 public static partial class MapView
 {
-    private static SvgNode? terrain;
+    private static SvgNode? sprites;
 
-    /// <summary>Encodes the terrain once at start-up. Every page then copies the same bytes.</summary>
-    public static void Prepare(Terrain kingdom) => terrain = Freeze([.. TerrainShapes(kingdom), El("defs", [], [TownMarker.Definition])]);
+    /// <summary>The ground as an SVG file, and its address with a version that changes when the drawing does.</summary>
+    public static string TerrainSvg { get; private set; } = "";
+    private static string terrainUrl = "";
+
+    /// <summary>Draws the ground and encodes the town sprite once at start-up. Every page then copies the same bytes.</summary>
+    public static void Prepare(Terrain kingdom)
+    {
+        TerrainSvg = TerrainArt.Svg(kingdom);
+        terrainUrl = $"url(/terrain.svg?v={(uint)TerrainSvg.GetHashCode(StringComparison.Ordinal):x8})";
+        sprites = Freeze([El("defs", [], [TownMarker.Definition])]);
+    }
 
     private static string N(double v) => Math.Round(v, 1).ToString(CultureInfo.InvariantCulture);
 
@@ -32,16 +42,23 @@ public static partial class MapView
         var (hx, hy) = Iso.TownCentre(own.X, own.Y);
         return Stack(fit: StackFit.Expand, children: [
             Container(key: "map", child: Container(child: Column(children: [
-                        Class("layer", Svg(Iso.Width, Iso.Height, [terrain!])),
+                        Class("layer", Svg(Iso.Width, Iso.Height, [sprites!])),
                         Marches(s, own),
                         Towns(s, own, token),
                         SelectionLayer(s, own, player),
-                    ])).Class("map-world"))
+                    ])).Class("map-world").Var("--terrain", terrainUrl))
                 .Class("map")
                 .Attr("tabindex", "0")
                 .Attr("aria-label", "Kingdom map")
                 .Signals(Cam, ifMissing: true)
                 .MapScroll(Cam, centreX: Math.Round(hx, 1), centreY: Math.Round(hy, 1)),
+            Container().Class("map-frame"),
+            // The developer overlay, which F3 toggles. It reads signals that the stream sets after each render, so it
+            // changes without a patch.
+            Positioned(left: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
+                SizedBox(width: 8, height: 8).Class("live-dot"),
+                Text(() => $"Stream · {GamePage.Sent.Patches} patches · {GamePage.Sent.Kb:F1} KB · {GamePage.Sent.Ms:F2} ms render").Class("tabular"),
+            ]).Class("hud live-meter").Show(() => GamePage.Hud.Value)),
             Positioned(right: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
                 Button("−", onPressed: Js(() => Cam.Zoom = Math.Max(MinZoom, Cam.Zoom / 1.25)), variant: ButtonVariant.Outline),
                 Button("+", onPressed: Js(() => Cam.Zoom = Math.Min(MaxZoom, Cam.Zoom * 1.25)), variant: ButtonVariant.Outline),
@@ -51,51 +68,6 @@ public static partial class MapView
     }
 
     public const double MinZoom = 0.35, MaxZoom = 2.2;
-
-    // Terrain: each run of equal ground along a row of tiles is one parallelogram, and each ground kind is one path.
-
-    private static IReadOnlyList<SvgNode> TerrainShapes(Terrain terrain)
-    {
-        var paths = new Dictionary<Ground, StringBuilder>();
-        for (var y = 0; y < terrain.Size; y++)
-        {
-            var x = 0;
-            while (x < terrain.Size)
-            {
-                var kind = terrain[x, y];
-                var end = x;
-                while (end + 1 < terrain.Size && terrain[end + 1, y] == kind) end++;
-                var a = Iso.Corner(x, y);
-                var b = Iso.Corner(end + 1, y);
-                var c = Iso.Corner(end + 1, y + 1);
-                var d = Iso.Corner(x, y + 1);
-                var sb = paths.TryGetValue(kind, out var existing) ? existing : paths[kind] = new StringBuilder();
-                sb.Append($"M{N(a.X)} {N(a.Y)}L{N(b.X)} {N(b.Y)}L{N(c.X)} {N(c.Y)}L{N(d.X)} {N(d.Y)}Z");
-                x = end + 1;
-            }
-        }
-        string Fill(Ground g) => g switch
-        {
-            Ground.Water => "#12304a",
-            Ground.Sand => "#8d7d55",
-            Ground.Grass => "#3d5a2f",
-            Ground.Forest => "#2a4226",
-            _ => "#5f5543",
-        };
-        var shapes = new List<SvgNode>();
-        foreach (var (kind, d) in paths.OrderBy(p => p.Key))
-            shapes.Add(Path(d.ToString(), ("fill", Fill(kind)), ("stroke", Fill(kind)), ("stroke-width", "0.6")));
-        // A faint grid over the land, every four tiles, so distances read at a glance.
-        var grid = new StringBuilder();
-        for (var i = 0; i <= terrain.Size; i += 4)
-        {
-            var (ax, ay) = Iso.Corner(i, 0); var (bx, by) = Iso.Corner(i, terrain.Size);
-            var (cx, cy) = Iso.Corner(0, i); var (dx, dy) = Iso.Corner(terrain.Size, i);
-            grid.Append($"M{N(ax)} {N(ay)}L{N(bx)} {N(by)}M{N(cx)} {N(cy)}L{N(dx)} {N(dy)}");
-        }
-        shapes.Add(Path(grid.ToString(), ("stroke", "#ffffff"), ("stroke-opacity", "0.06"), ("fill", "none")));
-        return shapes;
-    }
 
     // Towns
 
@@ -116,6 +88,13 @@ public static partial class MapView
         {
             if (s.Town(id) is not { } t) continue;
             shapes.Add(Polygon([Iso.Corner(t.X, t.Y), Iso.Corner(t.X + 2, t.Y), Iso.Corner(t.X + 2, t.Y + 2), Iso.Corner(t.X, t.Y + 2)], ("class", "threat")));
+        }
+        // A flag ring marks each town that the player's alliance plans to attack.
+        foreach (var plan in s.Plans.Where(p => p.Alliance == own.Alliance && p.IsOpen))
+        {
+            if (s.Town(plan.TargetId) is not { } t) continue;
+            shapes.Add(Polygon([Iso.Corner(t.X - 0.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y + 2.5), Iso.Corner(t.X - 0.5, t.Y + 2.5)],
+                ("class", "plan-target"), ("stroke", own.Alliance.Colour)));
         }
         foreach (var m in s.Marches.OrderBy(m => m.Id))
         {
@@ -164,6 +143,18 @@ public static partial class MapView
             {
                 var (x1, y1) = Iso.TownCentre(own.X, own.Y);
                 var (x2, y2) = Iso.TownCentre(t.X, t.Y);
+                shapes.Add(Line(x1, y1 - 8, x2, y2 - 8, ("class", "route")));
+            }
+        }
+        if (player.Selection is Selection.Plan { Id: var planId } && s.Plan(planId) is { } plan && s.Town(plan.TargetId) is { } target)
+        {
+            shapes.Add(Polygon([Iso.Corner(target.X - 0.3, target.Y - 0.3), Iso.Corner(target.X + 2.3, target.Y - 0.3), Iso.Corner(target.X + 2.3, target.Y + 2.3), Iso.Corner(target.X - 0.3, target.Y + 2.3)],
+                ("class", "ring")));
+            var (x2, y2) = Iso.TownCentre(target.X, target.Y);
+            foreach (var pledge in plan.Pledges)
+            {
+                if (s.Town(pledge.TownId) is not { } from) continue;
+                var (x1, y1) = Iso.TownCentre(from.X, from.Y);
                 shapes.Add(Line(x1, y1 - 8, x2, y2 - 8, ("class", "route")));
             }
         }

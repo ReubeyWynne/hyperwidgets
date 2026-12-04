@@ -41,6 +41,7 @@ public class MouseEvent : DomEvent
     public bool ShiftKey => throw Browser();
     public bool CtrlKey => throw Browser();
     public bool AltKey => throw Browser();
+    public bool MetaKey => throw Browser();
 }
 
 public sealed class PointerEvent : MouseEvent
@@ -59,6 +60,7 @@ public sealed class KeyboardEvent : DomEvent
     public string Key => throw Browser();
     public bool ShiftKey => throw Browser();
     public bool CtrlKey => throw Browser();
+    public bool MetaKey => throw Browser();
 }
 
 /// <summary>An event name with the type of its event object, so that a handler gets typed members.</summary>

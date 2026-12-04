@@ -359,6 +359,9 @@ internal sealed class TypeTemplates
 
     public int Count => entries.Length;
 
+    /// <summary>How many of the recorded templates can render, as opposed to combinations that render normally.</summary>
+    public int Usable => entries.Count(e => e.Template is not null);
+
     public int ExpandsCount => expands.Length;
 }
 
