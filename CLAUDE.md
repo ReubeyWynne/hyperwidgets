@@ -53,12 +53,11 @@ Open work:
 1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
 3. Build the action generator described under "Decisions already made". The lambda translator would then turn `Send(new ToggleTodo(5))` into the matching request.
-4. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas. Skirmish's march dots still build their `data-style:transform` as a raw SVG attribute, because `SvgNode` has no lambda API.
+4. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
 
 Known gaps:
 
 - A keyword token, such as the kit's `PanelStyle`, reaches its rules through a container style query, which reads the parent element. A `Theme` on a card therefore doesn't change that card's panel style. Put the theme on an element around it.
-- Skirmish's map still pans with pointer events and a transform. A native scroll container would match the kit's rule that gestures are native scrolls.
 
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
@@ -67,7 +66,7 @@ Known gaps:
 - `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
-- Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. The map takes about 90% of the render time, and the shapes that it builds in C# cost more than writing them.
+- Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. Each town on the map is a compiled `TownMarker` button that shows one shared SVG drawing through `<use>`.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 

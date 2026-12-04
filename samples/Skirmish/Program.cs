@@ -12,6 +12,7 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Look.Theme);
     options.AddJsonTypes(SkirmishJson.Default);
     options.AddCss(Look.Css);
+    options.AddCss(Look.MapSize);
     foreach (var a in World.Alliances)
         options.AddCss($".pick-{a.Tag.ToLowerInvariant()}.selected{{background:color-mix(in srgb,{a.Colour} 25%,transparent);border-color:{a.Colour}}}");
     options.VerifyTemplates = builder.Environment.IsDevelopment();

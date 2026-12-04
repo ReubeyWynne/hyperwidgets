@@ -4,16 +4,14 @@ namespace Skirmish.Ui;
 
 // The signals that live in the browser. Their names start with an underscore, so Datastar keeps them out of requests.
 
-/// <summary>Where the map camera points. The pan-zoom plugin writes it, and the town click reads <see cref="Moved"/>.</summary>
+/// <summary>
+/// The map's zoom. The map plugin applies it and keeps the point under the pointer, or the middle of the view, in
+/// place. The map's scroll position is the browser's own, so it needs no signal.
+/// </summary>
 [SignalName("_camera")]
 public sealed class Camera : ClientSignals
 {
-    public double X { get; set; }
-    public double Y { get; set; }
     public double Zoom { get; set; } = 0.9;
-
-    /// <summary>Whether the last press became a drag, so that letting go doesn't also select a town.</summary>
-    public bool Moved { get; set; }
 }
 
 /// <summary>The browser's clock and its offset from the server's clock, for marches that move between patches.</summary>
@@ -51,9 +49,16 @@ public sealed partial class SkirmishJson : JsonSerializerContext;
 public static partial class Plugins
 {
     /// <summary>
-    /// Drag to pan and scroll to zoom. The plugin moves the element's first child and keeps the camera signals
-    /// up to date. It centres the camera on (<paramref name="centreX"/>, <paramref name="centreY"/>) when it starts.
+    /// Zoom for a native scroll container. The plugin applies <see cref="Camera.Zoom"/> to the element's first child
+    /// with CSS <c>zoom</c>, so the scroll area grows and shrinks with it. Ctrl and the wheel, a trackpad pinch and a
+    /// two-finger pinch zoom around the pointer, and a mouse drags the view. A drag doesn't also click a town.
+    /// The plugin scrolls (<paramref name="centreX"/>, <paramref name="centreY"/>) into the middle when it starts.
     /// </summary>
-    [DatastarAttribute("pan-zoom")]
-    public static partial Widget PanZoom(this Widget child, Camera camera, double centreX, double centreY, double minZoom = 0.3, double maxZoom = 2.2);
+    [DatastarAttribute("map-scroll")]
+    public static partial Widget MapScroll(this Widget child, Camera camera, double centreX, double centreY,
+        double minZoom = MapView.MinZoom, double maxZoom = MapView.MaxZoom);
+
+    /// <summary>Scrolls the map smoothly until the point (<paramref name="x"/>, <paramref name="y"/>) of the world is in the middle.</summary>
+    [DatastarAction("focusOn")]
+    public static partial void FocusOn(Camera camera, double x, double y);
 }

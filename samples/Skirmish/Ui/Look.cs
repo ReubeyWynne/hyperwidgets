@@ -41,24 +41,39 @@ public static class Look
     public const string Css = """
         body{margin:0;overflow:hidden}
         .display,.ui-label{font-family:var(--ui-font-heading);letter-spacing:.06em;text-transform:uppercase}
-        .map{position:relative;overflow:hidden;background:#070a11;cursor:grab;touch-action:none;user-select:none}
-        .map:active{cursor:grabbing}
-        .map-world{position:absolute;left:0;top:0;transform-origin:0 0}
+        .map{position:relative;overflow:auto;overscroll-behavior:contain;background:#070a11;cursor:grab;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#3a3f52 transparent;outline:none}
+        .map.dragging{cursor:grabbing;user-select:none}
+        .map:focus-visible{box-shadow:inset 0 0 0 2px var(--ui-accent)}
+        .map-world{position:relative;isolation:isolate}
+        .map-controls{z-index:2}
         .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-        .town{cursor:pointer;pointer-events:visiblePainted}
-        .town:hover .plate{stroke:#f5c851}
-        .plate{fill:#0b0e16;fill-opacity:.82;stroke:#3a3f52;stroke-width:1}
-        .plate-text{fill:#e9dfc6;font:600 11px Alegreya,Georgia,serif}
-        .plate-own .plate{stroke:#f5c851;stroke-width:1.5}
+        .towns,.marches{display:block;width:100%;height:100%}
+        .town{position:absolute;left:0;top:0;translate:calc(var(--x) * 1px) calc(var(--y) * 1px);z-index:var(--depth);display:block;padding:0;border:0;background:none;font:inherit;color:inherit;pointer-events:none;outline:none}
+        .town .sprite{overflow:visible}
+        .town use{pointer-events:visiblePainted;cursor:pointer}
+        .town.bot{--flag:#a49a84}
+        .town:focus-visible{--edge:#f5c851;--edge-width:2;--edge-opacity:1}
+        #town-sprite .footprint{fill:var(--tint);fill-opacity:.28;stroke:var(--edge,var(--tint));stroke-width:var(--edge-width,1);stroke-opacity:var(--edge-opacity,.7)}
+        #town-sprite .keep{scale:var(--size)}
+        #town-sprite .wall-lit{fill:#b9a47a}
+        #town-sprite .wall-shade{fill:#8f7c58}
+        #town-sprite .roof{fill:var(--tint)}
+        #town-sprite .pole{stroke:#e9dfc6;stroke-width:1.2}
+        #town-sprite .flag{fill:var(--flag,#f5c851)}
+        .plate{position:absolute;left:50%;top:72px;translate:-50% 0;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;border:1px solid #3a3f52;border-radius:2px;background:rgb(11 14 22 / .82);color:#e9dfc6;font:600 11px/15px Alegreya,Georgia,serif;pointer-events:auto;cursor:pointer}
+        .town.own .plate{border-color:#f5c851;border-width:1.5px}
+        .town:hover .plate,.town:focus-visible .plate{border-color:#f5c851}
         .threat{fill:none;stroke:#ff6b57;stroke-width:2;animation:pulse 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
         @keyframes pulse{from{opacity:1;transform:scale(.8)}to{opacity:0;transform:scale(1.5)}}
         .march-line{fill:none;stroke-width:2.5;stroke-linecap:round}
         .march-under{fill:none;stroke:#05070c;stroke-opacity:.7;stroke-width:5;stroke-linecap:round}
         .march-back{stroke-dasharray:7 6}
-        .march-dot{transition:transform .25s linear}
+        .march-dot{position:absolute;left:-4.5px;top:-4.5px;width:9px;height:9px;border-radius:50%;background:var(--tint);box-shadow:0 0 0 1.5px #05070c;transition:transform .25s linear;z-index:100000}
+        .march-dot.mine{left:-6px;top:-6px;width:12px;height:12px}
         .ring{fill:none;stroke:#f5c851;stroke-width:2;stroke-dasharray:6 4;animation:march 1s linear infinite}
         .route{fill:none;stroke:#f5c851;stroke-width:1.5;stroke-dasharray:3 5;opacity:.8}
         @keyframes march{to{stroke-dashoffset:-20}}
+        @media (prefers-reduced-motion:reduce){.threat,.ring{animation:none}.march-dot{transition:none}}
         .hairline{border:1px solid var(--ui-border)}
         .row-button{cursor:pointer;border-radius:3px}
         .row-button:hover{background:var(--ui-surface-subtle)}
@@ -67,6 +82,9 @@ public static class Look
         .live-dot{width:8px;height:8px;border-radius:50%;background:#aec878;box-shadow:0 0 6px #aec878}
         .tabular{font-variant-numeric:tabular-nums}
         """;
+
+    /// <summary>The size of the map's world before zoom. The map plugin scales it with CSS <c>zoom</c>.</summary>
+    public static string MapSize => $".map-world{{width:{Iso.Width}px;height:{Iso.Height}px}}";
 
     public static string Number(long n) => n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
 
