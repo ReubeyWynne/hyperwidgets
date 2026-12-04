@@ -1,0 +1,104 @@
+# Browser code in C#
+
+Code that runs in the browser is written as C# lambdas. The `ClientGenerator` translates each lambda into a Datastar expression at compile time, and the translated code goes into the matching attribute:
+
+```csharp
+[SignalName("_camera")]                       // an underscore keeps the signals out of requests
+public sealed class Camera : ClientSignals { public double Zoom { get; set; } = 0.9; public bool Moved { get; set; } }
+
+static readonly Camera Cam = new();           // names the group and holds its initial values
+
+Container(key: "map", child: world)
+    .Signals(Cam, ifMissing: true)                                    // data-signals:_camera__ifmissing='{"zoom":0.9,"moved":false}'
+    .On(Events.Wheel, e => Cam.Zoom *= e.DeltaY < 0 ? 1.15 : 0.87)    // $_camera.zoom *= (evt.deltaY < 0) ? 1.15 : 0.87
+    .Show(() => Cam.Zoom > 0.5);
+
+Button("Done", onPressed: () => Post($"/todos/{Todo.Id}/toggle"));   // @post("/todos/5/toggle")
+Text(() => $"Hello, {DisplayName.Value}");                           // "Hello, " + $displayName
+```
+
+## Signals carry state between the browser and the server
+
+A `Signal<T>` is one named value. The page binds it in the browser, and an endpoint reads it from the request:
+
+```csharp
+public static readonly Signal<string> NewTitle = new("newTitle");
+
+// In Build
+TextField(NewTitle, placeholder: "What needs doing?", onSubmit: Post("/todos"))
+
+// In the endpoint
+site.MapPost("/todos", (Signals signals, TodoStore store) =>
+{
+    var title = signals.Get(NewTitle)?.Trim();
+    // ...
+});
+```
+
+A `ClientSignals` class is a group of signals. Its name comes from `[SignalName]`, or from the class name in camel case. `signals.Get<Camera>()` reads the group from a request. A group whose name starts with an underscore stays in the browser and never reaches the server.
+
+## `InstanceKey` gives each repeated group its own name
+
+Set `InstanceKey` when the page renders several instances of one signal type. The key becomes a suffix of the group's name, so each instance gets its own group, such as `panel_left`:
+
+```csharp
+public sealed class Panel : ClientSignals { public int Count { get; set; } }
+
+var left = new Panel { InstanceKey = "left" };
+Text("Open").On(Events.Click, () => left.Count++);   // $panel_left.count++
+
+// In the endpoint
+var panel = signals.Get<Panel>("left");
+```
+
+A key must start with an ASCII letter or digit, and it may contain single underscores. The key isn't written into the group's JSON.
+
+## These rules decide what a lambda can contain
+
+1. A property of a `ClientSignals` class becomes a signal in that group, and `Signal<T>.Value` becomes the signal itself. Assignment, compound assignment, `++` and `--` work only on signals.
+2. The event object is typed by its `EventName`. `Events.Wheel` gives a `WheelEvent`, so `e.DeltaY` becomes `evt.deltaY`. Members of `DomEvent`, `DomElement` and their subclasses become the same members in camel case.
+3. Operators, `?:`, `??`, `?.`, `if` statements, blocks and string interpolation translate. So do `Math` methods, common `string` methods, `Css.Translate`, `Css.Scale`, `Browser.Now`, and the actions `Get`, `Post`, `Put`, `Patch` and `Delete`. Integer division becomes `Math.trunc`, and the `F0` to `F9` formats become `toFixed`.
+4. Any part that doesn't touch the browser is a server value. A constant becomes a literal, and anything else is evaluated on each render and written as a JSON literal. Hyper escapes `@`, `$` and the backtick in that JSON, because Datastar rewrites `@name(` even inside strings. A server value can therefore never end a string early or add code.
+5. Anything else is a compile error, `HW0002`, that names the construct.
+
+A lambda that uses server values reads them from its closure, so the type that declares it must be `partial`. The generator adds a method to that type that reads the values, which lets it read private members too. A lambda in a compiled component becomes part of the template, with its server values as string holes. A lambda inside a hole, such as a click handler on each row of a collection spread, is translated in place in the generated code.
+
+## The generator replaces each call with an interceptor
+
+Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter. `Js("...")` still takes raw code, but raw code must never contain interpolated data.
+
+`Directory.Build.props` enables the interceptors with this line, and an app outside this repository needs the same line:
+
+```xml
+<InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
+```
+
+## Chainable methods add Datastar attributes to a widget's element
+
+A whole chain becomes one wrapper widget, and the element gets the attributes in the order of the calls:
+
+| Method | Attribute |
+|---|---|
+| `On(event, action, modifiers)` | `data-on:event`, with a suffix such as `__window` for each `EventModifiers` flag |
+| `Every(interval, action)` | `data-on-interval__duration.250ms` |
+| `Init(action)` | `data-init` |
+| `Show(when)` | `data-show` |
+| `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
+| `ClassWhen(name, when)`, `Style(() => new() { ... })`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-attr:name` |
+| `Class(names)`, `Attr(name, value)` | A CSS class, or any other attribute |
+
+## Complex behaviour belongs in a Datastar plugin
+
+A plugin is written in JavaScript. A partial method declares it in C#, and the generator writes the method's body:
+
+```csharp
+[DatastarAttribute("pan-zoom")]
+public static partial Widget PanZoom(this Widget child, Camera camera, double centreX, double centreY, double minZoom = 0.3);
+
+[DatastarAction("zoomTo")]
+public static partial void ZoomTo(Camera camera, double zoom);
+```
+
+An attribute plugin method adds `data-pan-zoom` with a JSON object of its arguments. A `ClientSignals` argument becomes the group's name, so the plugin can find the signals in Datastar's `root`. Inside a translated lambda, `ZoomTo(Cam, 2)` becomes `@zoomTo("_camera", 2)`.
+
+`options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy. Skirmish's `wwwroot/map.js` is a complete example.

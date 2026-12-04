@@ -1,0 +1,66 @@
+# Theming
+
+Widgets refer to named design tokens instead of fixed colours, and the browser picks the light or dark value of each token. The server never works out which mode is active. A page or a patch therefore has the same HTML in both modes, and compiled templates keep every colour in their static parts.
+
+## Widgets write tokens, and the stylesheet writes each token once
+
+A `ColorToken` such as `Colors.Accent` renders as `var(--ui-accent)`, and it converts to a `Color`:
+
+```csharp
+Container(color: Colors.AccentSoft, border: new BorderSide(Colors.Accent), radius: Radius.Lg, child: Label("Inbox"))
+```
+
+`ThemeData` holds the values. `With` sets one token, with a light and a dark value for a colour, and the stylesheet writes each token as one custom property:
+
+```csharp
+var theme = Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c");
+```
+
+```css
+:root { color-scheme: light dark; --ui-accent: light-dark(#c2410c, #fb923c); /* one line per token */ }
+```
+
+A colour token can name the token for the text on top of it, so that a `Container` with that colour also sets the text colour. `LengthToken`, `FontToken`, `KeywordToken` and `TextRole` work in the same way for sizes, font stacks, keywords and text sizes.
+
+## The core names only a few tokens, and a kit or an app declares the rest
+
+`CoreTokens` holds the canvas and ink colours, the focus ring, the font family, the body text role, five spacing steps and three radii. `Hyper.UI` declares its own schema in `Colors`, `TextRoles` and `Tokens`. An app can declare more, such as `new ColorToken("app-success")`, which renders as `var(--app-success)`.
+
+## A colour value can be any CSS colour
+
+A token's value can use `contrast-color()`, `color-mix()` and relative colours, so a theme can derive colours in the browser instead of listing both modes. Drafting derives the colours that sit on the accent this way.
+
+A fixed colour in widget code goes through `Color.Hex("#4f46e5")`, which checks the value. `Color.Mix`, `Color.WithAlpha` and `Color.ContrastWith` derive a colour in the browser, so they work on tokens too:
+
+```csharp
+Text("3", style: new TextStyle(Weight: FontWeight.Bold, Color: Color.ContrastWith(Colors.Danger)))
+```
+
+## The `Theme` widget changes the tokens for one subtree
+
+CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promo, child)` applies a scoped theme, which the app registers with `options.AddTheme`, so that every page's stylesheet has its class:
+
+```csharp
+public static ThemeData Promo { get; } = (Drafting.Theme with { Name = "promo" })
+    .With(Colors.Accent, "#c2410c", "#fb923c")
+    .With(Tokens.LabelStyle, "plain")
+    .With(Tokens.PanelStyle, "ruled");
+
+builder.Services.AddHyper(options =>
+{
+    options.UseHyperUI(Drafting.Theme);
+    options.AddTheme(Promo);
+});
+```
+
+Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
+
+A keyword token, such as `PanelStyle`, reaches its rules through a container style query, which reads the parent element. A `Theme` on a card therefore doesn't change that card's own panel style. Put the theme on an element around the card instead.
+
+## The browser follows the system mode until the user picks one
+
+The kit's `ThemeToggle` cycles between system, light and dark in the browser alone. It sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first.
+
+A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
+
+Browsers from before May 2024 don't support `light-dark()`, so the stylesheet gives them the light values.

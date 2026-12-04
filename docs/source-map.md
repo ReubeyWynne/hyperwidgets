@@ -1,0 +1,31 @@
+# Source files
+
+This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds which types:
+
+| File | Contents |
+|---|---|
+| `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
+| `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
+| `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
+| `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
+| `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
+| `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |
+| `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
+| `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
+| `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
+| `Hyper/Nodes/*.cs` | The built-in layout, responsive, semantic and interactive widgets, as records |
+| `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
+| `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
+| `Hyper/Modifiers.cs` | The chainable methods that add Datastar attributes and classes to a widget's element |
+| `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |
+| `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas |
+| `Hyper/Http.cs` | Layout metadata, `MapHyperAssets`, page rendering, `Patch`, live streams and the SSE writer |
+| `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
+| `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
+| `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
+| `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
+| `Hyper.Generators/ClientTranslator.cs`, `ClientGenerator.cs` | The translation of lambdas into Datastar expressions, the interceptors and the plugin methods |
+| `Hyper.UI/Tokens.cs`, `Drafting.cs` | The kit's token schema and the Drafting theme, with `UseHyperUI` to register both |
+| `Hyper.UI/Kit.cs`, `KitCss.cs` | The kit's widgets, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and the column widths for `DataList` |
+| `Hyper.UI/Nodes/*.cs` | `AppShell` and `DataList`, which need their own render code |
