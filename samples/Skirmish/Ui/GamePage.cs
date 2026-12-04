@@ -44,7 +44,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
         ]))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
-        .Signals("{_findTown: '', _planFilter: 'open'}", ifMissing: true)
+        .Signals("{_findTown: '', _planFilter: 'open', _hud: false}", ifMissing: true)
         .Init(() =>
         {
             Time.Now = Browser.Now;
@@ -59,10 +59,18 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
                 e.PreventDefault();
                 Plugins.ShowDialog(FindTown.DialogKey);
             }
+            if (e.Key == "F3")
+            {
+                e.PreventDefault();
+                Hud.Value = !Hud.Value;
+            }
         }, EventModifiers.Window);
 
     /// <summary>The browser's clock. The instances only name the signal groups and hold their initial values.</summary>
     public static readonly Clock Time = new();
+
+    /// <summary>Whether the developer overlay with the stream's numbers shows. F3 toggles it.</summary>
+    public static readonly Signal<bool> Hud = new("_hud");
 
     /// <summary>What the live stream has sent.</summary>
     public static readonly Meter Sent = new();

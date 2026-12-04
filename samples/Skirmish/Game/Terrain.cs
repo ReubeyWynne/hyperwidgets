@@ -3,11 +3,14 @@ namespace Skirmish.Game;
 public enum Ground { Water, Sand, Grass, Forest, Hills }
 
 /// <summary>A procedurally generated kingdom: value noise in two octaves, thresholded into ground kinds.</summary>
-public sealed class Terrain(int size, Ground[,] tiles)
+public sealed class Terrain(int size, Ground[,] tiles, double[,] heights)
 {
     public int Size { get; } = size;
 
     public Ground this[int x, int y] => tiles[x, y];
+
+    /// <summary>The ground's height before it was thresholded into kinds. The map uses it for shading and water depth.</summary>
+    public double Height(int x, int y) => heights[Math.Clamp(x, 0, Size - 1), Math.Clamp(y, 0, Size - 1)];
 
     public bool IsLand(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size && tiles[x, y] is not Ground.Water;
 
@@ -36,6 +39,7 @@ public sealed class Terrain(int size, Ground[,] tiles)
         var coarse = Grid(5);
         var fine = Grid(12);
         var tiles = new Ground[size, size];
+        var heights = new double[size, size];
         for (var x = 0; x < size; x++)
         {
             for (var y = 0; y < size; y++)
@@ -43,7 +47,7 @@ public sealed class Terrain(int size, Ground[,] tiles)
                 // Lower ground towards the edges, so the kingdom reads as an island.
                 double dx = x / (size - 1.0) - 0.5, dy = y / (size - 1.0) - 0.5;
                 var edge = Math.Sqrt(dx * dx + dy * dy) * 0.9;
-                var h = 0.7 * Sample(coarse, 5, x, y) + 0.3 * Sample(fine, 12, x, y) - edge + 0.25;
+                var h = heights[x, y] = 0.7 * Sample(coarse, 5, x, y) + 0.3 * Sample(fine, 12, x, y) - edge + 0.25;
                 tiles[x, y] = h switch
                 {
                     < 0.28 => Ground.Water,
@@ -54,7 +58,7 @@ public sealed class Terrain(int size, Ground[,] tiles)
                 };
             }
         }
-        return new Terrain(size, tiles);
+        return new Terrain(size, tiles, heights);
     }
 }
 

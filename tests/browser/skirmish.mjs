@@ -148,6 +148,9 @@ check('the report opens with a chart', (await alice.locator('#side-panel svg pol
 if (shots) await alice.screenshot({ path: `${shots}/skirmish-report.png` });
 
 // What the streams cost: patches, kilobytes and render time over ten seconds.
+check('the developer overlay is hidden until F3', !(await alice.isVisible('.live-meter')));
+await alice.keyboard.press('F3');
+await alice.waitForSelector('.live-meter', { state: 'visible', timeout: 2000 });
 const before = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
 await alice.waitForTimeout(10000);
 const after = await alice.evaluate(() => document.querySelector('.live-meter').innerText);

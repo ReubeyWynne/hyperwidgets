@@ -3,7 +3,7 @@ using Skirmish.Game;
 namespace Skirmish.Ui;
 
 /// <summary>
-/// The game's look, called War Table. Dark mode is a campaign tent at night: ebony panels in brass frames, parchment
+/// The game's look, called War Table. Dark mode is a campaign tent by candlelight: walnut panels in brass frames, parchment
 /// ink and gilt headings. Light mode is the same table by day: parchment panels in walnut frames with sepia ink.
 /// The theme sets every kit token itself, so nothing comes from the kit's Drafting defaults, and the app CSS
 /// restyles the kit's classes in <c>@layer hw.app</c>. Each colour holds both modes through <c>light-dark()</c>.
@@ -27,15 +27,15 @@ public static class Look
     /// <summary>The game's own theme, built on the core defaults rather than the kit's Drafting theme.</summary>
     public static ThemeData Theme { get; } = ThemeData.Default
         // Surfaces and ink: parchment by day, ebony by night.
-        .With(Colors.Canvas, "#ddcba5", "#0c0a08")
-        .With(Colors.Surface, "#f3e8cf", "#18140f")
-        .With(Colors.SurfaceSubtle, "#e8d9b8", "#221c15")
-        .With(Colors.SurfaceRaised, "#f8f0dc", "#1f1912")
-        .With(Colors.Ink, "#2b1d10", "#efe3c8")
-        .With(Colors.InkMuted, "#6a5235", "#b5a483")
-        .With(Colors.InkSubtle, "#8d7552", "#867860")
-        .With(Colors.Border, "#c9b083", "#3a3024")
-        .With(Colors.BorderStrong, "#8a6a3c", "#6b5634")
+        .With(Colors.Canvas, "#ddcba5", "#17120d")
+        .With(Colors.Surface, "#f3e8cf", "#241c14")
+        .With(Colors.SurfaceSubtle, "#e8d9b8", "#2e2419")
+        .With(Colors.SurfaceRaised, "#f8f0dc", "#2a2117")
+        .With(Colors.Ink, "#2b1d10", "#f1e5ca")
+        .With(Colors.InkMuted, "#6a5235", "#c2b190")
+        .With(Colors.InkSubtle, "#8d7552", "#927f63")
+        .With(Colors.Border, "#c9b083", "#4a3b2b")
+        .With(Colors.BorderStrong, "#8a6a3c", "#80653e")
         // Actions: brass buttons, a gilt accent and a crimson banner.
         .With(Colors.Primary, "#c4932f", "#d6a13c")
         .With(Colors.OnPrimary, "#2a1a05", "#1d1205")
@@ -44,8 +44,8 @@ public static class Look
         .With(Colors.AccentSoft, "color-mix(in oklab,var(--ui-accent) 14%,var(--ui-surface))")
         .With(Colors.Focus, "var(--ui-accent)")
         .With(Crimson, "#8e2219", "#a8301f")
-        .With(Frame, "#7a5a32", "#7c6232")
-        .With(FrameLight, "#b08a52", "#c49b4d")
+        .With(Frame, "#7a5a32", "#8f7040")
+        .With(FrameLight, "#b08a52", "#c9a35a")
         // Status.
         .With(Colors.Success, "#3d6b22", "#a5cf6f")
         .With(Colors.Warning, "#9a5a06", "#f0a83a")
@@ -135,24 +135,26 @@ public static class Look
         #leaderboard{--head-icon:var(--icon-trophy)}
         #plans{--head-icon:var(--icon-banner)}
 
-        .ui-btn{position:relative;font-family:var(--ui-font-heading);font-weight:700;font-size:13px;letter-spacing:.06em;
-          border:1px solid color-mix(in oklab,var(--hw-bg) 55%,black);border-radius:var(--hw-radius-md);
-          background-image:linear-gradient(180deg,rgb(255 255 255/.28),rgb(255 255 255/.04) 48%,rgb(0 0 0/.12) 52%,rgb(0 0 0/.22));
-          box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 2px 0 color-mix(in oklab,var(--hw-bg) 45%,black),0 4px 8px rgb(0 0 0/.25);
-          text-shadow:0 1px 0 rgb(255 255 255/.25);transition:filter 110ms ease,translate 70ms ease,box-shadow 70ms ease}
-        .ui-btn:hover{background-color:var(--hw-bg);filter:brightness(1.08)}
-        .ui-btn:active:not(:disabled){translate:0 2px;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 0 0 color-mix(in oklab,var(--hw-bg) 45%,black),0 1px 3px rgb(0 0 0/.25)}
-        .ui-btn.ui-accent{--hw-bg:var(--sk-crimson);color:#fbefd9;text-shadow:0 1px 0 rgb(0 0 0/.35)}
-        .ui-btn.ui-outline{--hw-bg:var(--ui-surface-subtle);color:var(--ui-ink);border-color:var(--sk-frame);text-shadow:none;
-          background-image:linear-gradient(180deg,rgb(255 255 255/.07),rgb(0 0 0/.1));
-          box-shadow:inset 0 1px 0 rgb(255 255 255/.08),0 2px 0 color-mix(in oklab,var(--sk-frame) 70%,black),0 3px 6px rgb(0 0 0/.2)}
-        .ui-btn.ui-outline:hover{background-color:var(--ui-surface-subtle);border-color:var(--sk-frame-light)}
-        .ui-btn.ui-ghost{--hw-bg:transparent;color:var(--ui-accent);border-color:transparent;background-image:none;box-shadow:none;text-shadow:none}
-        .ui-btn.ui-ghost:hover{background-color:var(--ui-accent-soft);filter:none}
-        .ui-btn.ui-danger{background-image:none;box-shadow:none;text-shadow:none}
-        .ui-btn:disabled{opacity:.45;filter:saturate(.3);box-shadow:none;cursor:not-allowed}
-        .ui-btn:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
-        .selected.ui-btn{--hw-bg:var(--ui-accent);color:var(--ui-on-accent);border-color:var(--ui-accent)}
+        .ui-btn{--fill:var(--hw-bg);--edge:color-mix(in oklab,var(--hw-bg) 62%,black);--cut:9px;position:relative;isolation:isolate;
+          padding:0 calc(var(--ui-control-px) + 6px);border:0;border-radius:0;background:var(--edge);
+          clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);
+          font-family:var(--hw-font-family);font-weight:700;font-size:13.5px;letter-spacing:.09em;text-transform:uppercase;
+          transition:translate 70ms ease}
+        /* The core registers --hw-bg without inheritance, so the label's backing reads it through --fill. */
+        .ui-btn::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--fill);clip-path:inherit;transition:background-color .12s ease}
+        .ui-btn:hover{background:var(--edge)}
+        .ui-btn:hover::before{background:color-mix(in oklab,var(--fill) 86%,white)}
+        .ui-btn:active:not(:disabled){translate:0 1px}
+        .ui-btn.ui-accent{--hw-bg:var(--sk-crimson);color:#fbefd9}
+        .ui-btn.ui-outline{--hw-bg:var(--ui-surface-subtle);--edge:var(--sk-frame-light);color:var(--ui-ink)}
+        .ui-btn.ui-outline:hover::before{background:color-mix(in oklab,var(--ui-surface-subtle) 80%,var(--sk-frame-light))}
+        .ui-btn.ui-ghost{--hw-bg:transparent;--edge:transparent;color:var(--ui-accent)}
+        .ui-btn.ui-ghost:hover::before{background:var(--ui-accent-soft)}
+        .ui-btn.ui-danger{--hw-bg:var(--ui-surface);--edge:var(--ui-danger);color:var(--ui-danger)}
+        .ui-btn:disabled{opacity:.4;filter:saturate(.25);cursor:not-allowed}
+        .ui-btn:focus-visible{outline:0;--edge:var(--ui-accent)}
+        .ui-btn:focus-visible::before{inset:2px}
+        .selected.ui-btn{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
 
         .ui-field{border-color:var(--sk-frame);background:var(--ui-surface-subtle);box-shadow:inset 0 2px 4px rgb(0 0 0/.2)}
         .ui-dialog{border:1px solid var(--sk-frame);background:var(--grain),var(--ui-surface-raised);
@@ -194,7 +196,7 @@ public static class Look
         .map-frame{pointer-events:none;box-shadow:inset 0 0 60px 10px rgb(0 0 0/.55),inset 0 0 0 1px var(--sk-frame)}
         .map-controls{z-index:2;padding:6px;border:1px solid var(--sk-frame);border-radius:999px;background:color-mix(in oklab,var(--ui-surface) 85%,transparent);
           box-shadow:0 6px 16px rgb(0 0 0/.4);backdrop-filter:blur(4px)}
-        .map-controls .ui-btn{min-width:36px;border-radius:999px;padding:0 12px;font-size:15px}
+        .map-controls .ui-btn{--cut:7px;min-width:40px;padding:0 14px;font-size:15px}
         .hud{z-index:2;pointer-events:none;padding:6px 12px;border:1px solid var(--sk-frame);border-radius:999px;color:var(--ui-ink-muted);font-size:12px;
           background:color-mix(in oklab,var(--ui-surface) 85%,transparent);box-shadow:0 6px 16px rgb(0 0 0/.4);backdrop-filter:blur(4px)}
         .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
@@ -254,7 +256,7 @@ public static class Look
         .skeleton.short{width:70%}
         @keyframes shimmer{to{background-position:-200% 0}}
         .find-list{max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain}
-        .find-row{justify-content:stretch;text-align:start;font-family:var(--hw-font-family);font-weight:500;letter-spacing:0}
+        .find-row{justify-content:stretch;text-align:start;text-transform:none;clip-path:none;padding:0 10px;font-family:var(--hw-font-family);font-weight:500;letter-spacing:0}
         .find-row > *{flex:1}
         @media (width < 900px){.hide-narrow{display:none}}
         .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ui-success);box-shadow:0 0 6px var(--ui-success);animation:breathe 2.4s ease-in-out infinite}
@@ -268,12 +270,13 @@ public static class Look
         .tagline{text-align:center}
         .alliance-pick{flex:1;gap:8px}
         .alliance-pick::before{content:"";width:14px;height:16px;background:var(--tint);mask:var(--icon-heraldry) center/contain no-repeat}
-        .alliance-pick.selected{--hw-bg:color-mix(in oklab,var(--tint) 30%,var(--ui-surface-subtle));color:var(--ui-ink);border-color:var(--tint);
-          box-shadow:0 0 0 1px var(--tint),0 0 12px color-mix(in oklab,var(--tint) 50%,transparent)}
+        .alliance-pick.selected{--hw-bg:color-mix(in oklab,var(--tint) 30%,var(--ui-surface-subtle));--edge:var(--tint);color:var(--ui-ink)}
+        .alliance-pick.selected::before{inset:2px}
         """;
 
     /// <summary>The size of the map's world before zoom. The map plugin scales it with CSS <c>zoom</c>.</summary>
-    public static string MapSize => $".map-world{{width:{Iso.Width}px;height:{Iso.Height}px}}";
+    public static string MapSize =>
+        $".map-world{{flex:none;width:{Iso.Width}px;height:{Iso.Height}px;background:var(--terrain) 0 0/{Iso.Width}px {Iso.Height}px no-repeat}}";
 
     public static string Number(long n) => n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
 

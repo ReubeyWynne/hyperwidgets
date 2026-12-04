@@ -37,6 +37,18 @@ app.MapHyperAssets();
 
 var world = app.Services.GetRequiredService<World>();
 MapView.Prepare(world.Terrain);
+// The ground drawing never changes while the server runs, and its address carries a version, so browsers keep it.
+// It is compressed once at start-up, because the drawing is large and every browser asks for it.
+var terrainBrotli = Compress(MapView.TerrainSvg);
+app.MapGet("/terrain.svg", (HttpContext http) =>
+{
+    http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    http.Response.Headers.Vary = "Accept-Encoding";
+    if (!http.Request.Headers.AcceptEncoding.ToString().Contains("br"))
+        return Results.Text(MapView.TerrainSvg, "image/svg+xml");
+    http.Response.Headers.ContentEncoding = "br";
+    return Results.Bytes(terrainBrotli, "image/svg+xml");
+});
 
 app.MapGet("/", (World w) => new JoinPage(w.Players.Count(), w.Snapshot.Towns.Length));
 
@@ -124,3 +136,11 @@ play.MapPost("/plans/{id:int}/cancel", (string token, int id, World w, Forecasts
 IResult Act(Player player, World.PlanResult _, World w, Forecasts f) => PlanPatch(w, player, f);
 
 app.Run();
+
+static byte[] Compress(string text)
+{
+    using var output = new MemoryStream();
+    using (var brotli = new System.IO.Compression.BrotliStream(output, System.IO.Compression.CompressionLevel.SmallestSize))
+        brotli.Write(System.Text.Encoding.UTF8.GetBytes(text));
+    return output.ToArray();
+}
