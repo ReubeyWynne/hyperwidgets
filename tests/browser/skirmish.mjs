@@ -161,6 +161,17 @@ check('the profile has the Observatory shape', profile.version === 1 && Array.is
 // Clickable leaderboard and report rows are accessible native buttons.
 check('leaderboard rows are native buttons', (await alice.locator('#leaderboard button.row-button').count()) > 0);
 
+// Ctrl+K opens the town search. Typing filters the list in the browser, and choosing a town selects it.
+await alice.keyboard.press('Control+k');
+await alice.waitForSelector('#find-town[open]', { timeout: 2000 });
+check('Ctrl+K opens the town search', true);
+await alice.keyboard.type('bob h');
+const shown = await alice.evaluate(() => [...document.querySelectorAll('#find-town-list .find-row')].filter(r => r.checkVisibility()).map(r => r.textContent));
+check('typing filters the towns', shown.length === 1 && shown[0].includes('Bob Hold'), JSON.stringify(shown));
+await alice.click('#find-town-list .find-row:has-text("Bob Hold")');
+await alice.waitForSelector('#side-panel :text("Bob Hold")', { timeout: 3000 });
+check('choosing a town closes the search and selects it', !(await alice.evaluate(() => document.getElementById('find-town').open)));
+
 // Container-query Split: side-by-side at 1440px, stacked vertically below 720px.
 const wideMap = await alice.locator('#map').boundingBox();
 const wideSide = await alice.locator('#side-panel').boundingBox();

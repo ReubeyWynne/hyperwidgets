@@ -74,7 +74,24 @@ public static class Look
         .route{fill:none;stroke:#f5c851;stroke-width:1.5;stroke-dasharray:3 5;opacity:.8}
         @keyframes march{to{stroke-dashoffset:-20}}
         @media (prefers-reduced-motion:reduce){.threat,.ring{animation:none}.march-dot{transition:none}}
-        .hairline{border:1px solid var(--ui-border)}
+        .brand{color:var(--ui-accent)}
+        .chip{padding:1px 6px;border:1px solid var(--tint);color:color-mix(in oklab,var(--tint) 65%,var(--ui-ink));font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+        .good{color:var(--ui-success);font-weight:700}
+        .bad{color:var(--ui-danger)}
+        .tabular.good,.tabular.bad{font-weight:700}
+        .incoming{color:var(--ui-danger);font-weight:700}
+        .won{color:var(--ui-success)}
+        .held{color:var(--ui-danger)}
+        .row-button.own{background:color-mix(in srgb,var(--ui-accent) 10%,transparent)}
+        .chart{width:100%;height:auto}
+        .chart-frame{fill:none;stroke:var(--ui-border)}
+        .chart-line{fill:none;stroke-width:2}
+        .chart-line.dashed{stroke-dasharray:5 3}
+        .skeleton.short{width:70%}
+        .find-list{max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain}
+        .find-row{justify-content:stretch;text-align:start}
+        .find-row > *{flex:1}
+        @media (width < 900px){.hide-narrow{display:none}}
         .row-button{cursor:pointer;border-radius:3px}
         .row-button:hover{background:var(--ui-surface-subtle)}
         .skeleton{background:linear-gradient(90deg,var(--ui-border),var(--ui-surface),var(--ui-border));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:2px}
@@ -97,18 +114,4 @@ public static class Look
     };
 
     public static string Percent(double p) => $"{p * 100:0}%";
-
-    public static Widget Chip(Alliance alliance) =>
-        Container(padding: EdgeInsets.Symmetric(horizontal: 6, vertical: 1), border: new BorderSide(Color.Hex(alliance.Colour)), child:
-            Text(alliance.Tag, style: new TextStyle { Size = 11, Weight = FontWeight.Bold, Color = Color.Hex(alliance.Colour) }));
-
-    public static Widget Muted(string text) => Text(text, style: TextStyle.Muted);
-
-    public static Widget Stat(string label, string value, string? key = null) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
-            Text(label, style: TextStyle.Muted with { Size = 11 }),
-            Class("tabular", Text(value, style: TextStyle.Title, key: key)),
-        ]);
-
-    public static Widget Skeleton(double width, double height) => Class("skeleton", SizedBox(width: width, height: height));
 }

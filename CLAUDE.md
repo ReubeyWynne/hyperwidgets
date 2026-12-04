@@ -66,7 +66,7 @@ Known gaps:
 - `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
-- Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. Each town on the map is a compiled `TownMarker` button that shows one shared SVG drawing through `<use>`.
+- Skirmish identifies a player by a token in the URL. Every panel, row and town marker is a compiled component, so `GamePage` holds only holes for them. Each town on the map is a `TownMarker` button that shows one shared SVG drawing through `<use>`.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 

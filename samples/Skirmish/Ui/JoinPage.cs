@@ -15,8 +15,8 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
         Container(color: Colors.Canvas, child: Center(
             Container(width: 460, padding: EdgeInsets.All(28), color: Colors.Surface, border: new BorderSide(Colors.Border), child:
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16, children: [
-                    Class("display", Text("Skirmish", style: TextStyle.Headline with { Color = Look.Gold, Size = 34 })),
-                    Muted($"A kingdom of {Towns} towns. {Players} of them belong to players. Pick a name and an alliance, then march on everyone else."),
+                    Text("Skirmish", style: TextStyle.Headline with { Size = 34 }).Class("display brand"),
+                    Text($"A kingdom of {Towns} towns. {Players} of them belong to players. Pick a name and an alliance, then march on everyone else.", style: TextStyle.Muted),
                     TextField(TownName, placeholder: "Your town's name", onSubmit: Post("/join")),
                     Row(spacing: 8, children: [
                         .. World.Alliances.Select(a =>
@@ -25,7 +25,7 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                                 .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
                     ]),
                     Button("Enter the kingdom", onPressed: Post("/join")),
-                    Muted("Open another tab and join again to play against yourself."),
+                    Text("Open another tab and join again to play against yourself.", style: TextStyle.Muted),
                     Align(Alignment.CenterRight, ThemeToggle()),
                 ]))))
         .Signals("{name: '', alliance: 'ASH'}");

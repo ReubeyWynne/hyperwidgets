@@ -15,6 +15,7 @@ public sealed record TownView(
 {
     public long Home => Troops.Sum(r => r.Count);
     public long Power => Troops.Concat(Marching).Sum(r => (long)(r.Count * Math.Pow(r.Tier, 1.5) * 0.4));
+    public long MarchingTroops => Marching.Sum(r => r.Count);
     public long HomeOf(TroopType type) => Troops.Where(r => r.Type == type).Sum(r => r.Count);
 
     /// <summary>The key of the town's element on the map. The live stream sends a town again when its view changes.</summary>
@@ -192,6 +193,10 @@ public sealed class World
             return result;
         }
     }
+
+    /// <summary>How long a march from one town to another takes, in seconds.</summary>
+    public static double MarchSeconds(TownView from, TownView to) =>
+        Math.Max(3, Math.Sqrt(Math.Pow(to.X - from.X, 2) + Math.Pow(to.Y - from.Y, 2)) / TilesPerSecond);
 
     public static bool CanAttack(TownView own, TownView target, Snapshot s) =>
         own.Id != target.Id && own.Home > 0 && s.Marches.Count(m => m.OwnerId == own.Id) < MarchSlots;
