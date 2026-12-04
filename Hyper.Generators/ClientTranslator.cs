@@ -166,7 +166,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             case PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } bang:
                 return Expression(bang.Operand);
             case CastExpressionSyntax cast:
-                return SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(cast, ct).Type, model.GetTypeInfo(cast.Expression, ct).Type)
+                return PreservesValue(cast)
                     ? Expression(cast.Expression)
                     : Fail(cast, "uses a cast whose conversion can't be preserved in JavaScript.");
             case IdentifierNameSyntax id when IsLambdaParameter(id):
@@ -575,6 +575,21 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
         or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
         or SpecialType.System_Char;
+
+    /// <summary>
+    /// A cast keeps the value unchanged in JavaScript when the conversion is implicit, such as int to double or a
+    /// type to its base. A narrowing cast, such as double to int, truncates in C# and does nothing in JavaScript.
+    /// A char is a one-character string in JavaScript, so a cast from char to a number would give the wrong value.
+    /// </summary>
+    private bool PreservesValue(CastExpressionSyntax cast)
+    {
+        var from = model.GetTypeInfo(cast.Expression, ct).Type;
+        var to = model.GetTypeInfo(cast, ct).Type;
+        if (from is null || to is null) return false;
+        if (SymbolEqualityComparer.Default.Equals(from, to)) return true;
+        if (from.SpecialType == SpecialType.System_Char) return false;
+        return model.Compilation.ClassifyConversion(from, to) is { IsImplicit: true, IsUserDefined: false };
+    }
 
     private static bool IsSignal(INamedTypeSymbol? type) =>
         type is { Name: "Signal", Arity: 1 } && type.ContainingNamespace.ToDisplayString() == "Hyper";

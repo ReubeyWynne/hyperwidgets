@@ -124,6 +124,24 @@ public sealed class GeneratorSnapshotTests
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "HW0002");
     }
 
+    [Fact]
+    public void ClientGeneratorAcceptsAWideningCast()
+    {
+        var compilation = Compile("""
+            public partial class Example
+            {
+                private static readonly Signal<int> Count = new("count");
+                public Widget Build() => Text("example").Show(() => (double)Count.Value / 2 > 1);
+            }
+            """);
+        var result = CSharpGeneratorDriver
+            .Create([new ClientGenerator().AsSourceGenerator()], parseOptions: Parse)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken)
+            .GetRunResult();
+
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Id == "HW0002");
+    }
+
     private static GeneratorRunResult RunGenerator() =>
         RunGenerator(File.ReadAllText(Path.Combine(Repo.Root, "Benchmarks", "Scenarios.cs")));
 

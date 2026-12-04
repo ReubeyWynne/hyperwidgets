@@ -89,7 +89,11 @@ public static class Kit
     public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
 
-    /// <summary>A labelled control with an optional hint or error below it. It stretches the control across its width.</summary>
+    /// <summary>
+    /// A labelled control with an optional hint or error below it. It stretches the control across its width.
+    /// The label points at the control's key or id. A control without either gets an id from the field's key, or from
+    /// the label when there is no key, so pass a key when one page has two fields with the same label.
+    /// </summary>
     public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null)
     {
         var existingId = control.Key;
