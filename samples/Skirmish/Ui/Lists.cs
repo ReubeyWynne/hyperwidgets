@@ -86,7 +86,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
         $"report-{list}-{r.Id}",
         $"{r.AttackerName} → {r.DefenderName}",
         r.AttackerWon,
-        $"−{Look.Short(r.AttackerStart.Sum() - r.AttackerLeft.Sum())} / −{Look.Short(r.DefenderStart.Sum() - r.DefenderLeft.Sum())}",
+        $"−{Look.Short(r.AttackerStart.Total - r.AttackerLeft.Total)} / −{Look.Short(r.DefenderStart.Total - r.DefenderLeft.Total)}",
         $"/play/{token}/report/{r.Id}");
 }
 

@@ -92,10 +92,4 @@ play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, in
     return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "marches", "map-marches", "topbar", $"town-{player.TownId}");
 });
 
-// The town's profile in the Observatory's Castle profile format.
-app.MapGet("/players/{id:int}/profile", (int id, World w) =>
-    w.Snapshot.Town(id) is { } town
-        ? Results.Text(ProfileJson.Write(town, World.Kingdom, DateTimeOffset.UtcNow), "application/json")
-        : Results.NotFound());
-
 app.Run();

@@ -10,21 +10,28 @@ public enum MarchPhase { Outbound, Returning }
 /// <summary>A town as pages see it. Every view is immutable, so a page renders one consistent moment.</summary>
 public sealed record TownView(
     int Id, string Name, int X, int Y, Alliance Alliance, bool IsBot,
-    ImmutableArray<TroopRow> Troops, ImmutableArray<TroopRow> Marching, Bonuses Bonuses, ImmutableArray<Hero> Heroes,
+    Army Troops, Army Marching, int Walls, Drill Drill,
     long Kills, long Lost, int Wins, int Losses, bool Online)
 {
-    public long Home => Troops.Sum(r => r.Count);
-    public long Power => Troops.Concat(Marching).Sum(r => (long)(r.Count * Math.Pow(r.Tier, 1.5) * 0.4));
-    public long MarchingTroops => Marching.Sum(r => r.Count);
-    public long HomeOf(TroopType type) => Troops.Where(r => r.Type == type).Sum(r => r.Count);
+    public long Home => Troops.Total;
+    public long MarchingTroops => Marching.Total;
+
+    /// <summary>A rough measure of strength: troops weighted by type and drill, plus the walls' worth at home.</summary>
+    public long Power
+    {
+        get
+        {
+            var all = Troops + Marching;
+            return (long)(all.Infantry * (1 + 0.08 * Drill.Infantry) * 1.0 + all.Cavalry * (1 + 0.08 * Drill.Cavalry) * 1.3
+                + all.Archer * (1 + 0.08 * Drill.Archer) * 1.1 + Troops.Total * 0.06 * Walls);
+        }
+    }
 
     /// <summary>The key of the town's element on the map. The live stream sends a town again when its view changes.</summary>
     public string Key => $"town-{Id}";
 
-    /// <summary>Whether the two views hold the same data. Record equality compares the arrays by reference only.</summary>
-    public bool SameAs(TownView other) =>
-        this with { Troops = other.Troops, Marching = other.Marching, Heroes = other.Heroes } == other
-        && Troops.SequenceEqual(other.Troops) && Marching.SequenceEqual(other.Marching) && Heroes.SequenceEqual(other.Heroes);
+    /// <summary>Whether the two views hold the same data. Every field is a value, so record equality is enough.</summary>
+    public bool SameAs(TownView other) => this == other;
 }
 
 public sealed record MarchView(int Id, int OwnerId, int FromId, int ToId, Alliance Alliance, MarchPhase Phase,
@@ -32,7 +39,7 @@ public sealed record MarchView(int Id, int OwnerId, int FromId, int ToId, Allian
 
 public sealed record ReportView(int Id, long AtMs, int AttackerId, string AttackerName, Alliance AttackerAlliance,
     int DefenderId, string DefenderName, Alliance DefenderAlliance, bool AttackerWon, int Rounds,
-    long[] AttackerStart, long[] AttackerLeft, long[] DefenderStart, long[] DefenderLeft, long[] AttackerCurve, long[] DefenderCurve);
+    Army AttackerStart, Army AttackerLeft, Army DefenderStart, Army DefenderLeft, long[] AttackerCurve, long[] DefenderCurve);
 
 public sealed record Snapshot(long Revision, long NowMs, ImmutableArray<TownView> Towns, ImmutableArray<MarchView> Marches,
     ImmutableArray<ReportView> Reports)
@@ -75,12 +82,6 @@ public sealed class World
         new(104, "SUN", "Sunforged", "#e8c55a"),
     ];
 
-    private static readonly (int Id, string Name)[] HeroPool =
-    [
-        (50004, "Howard"), (50005, "Gordon"), (50006, "Quinn"), (50007, "Chenko"), (50009, "Helga"), (50010, "Eric"),
-        (50011, "Amadeus"), (50012, "Jabel"), (50013, "Hilde"), (50014, "Margot"), (50015, "Ava"), (50016, "Petra"),
-    ];
-
     private sealed class Town
     {
         public required int Id;
@@ -88,10 +89,10 @@ public sealed class World
         public required int X, Y;
         public required Alliance Alliance;
         public required bool IsBot;
-        public required List<TroopRow> Troops;
-        public required ImmutableArray<TroopRow> Garrison; // what training restores
-        public required Bonuses Bonuses;
-        public required ImmutableArray<Hero> Heroes;
+        public required Army Troops;
+        public required Army Garrison; // what training restores
+        public required int Walls;
+        public required Drill Drill;
         public long Kills, Lost;
         public int Wins, Losses;
     }
@@ -101,7 +102,7 @@ public sealed class World
         public required int Id;
         public required Town Owner;
         public required Town Target;
-        public required List<TroopRow> Troops;
+        public required Army Troops;
         public required MarchPhase Phase;
         public required long DepartMs, ArriveMs;
     }
@@ -206,17 +207,9 @@ public sealed class World
         if (towns.FirstOrDefault(t => t.Id == targetId) is not { } target) return SendResult.Unknown;
         if (target == owner) return SendResult.OwnTown;
         if (marches.Count(m => m.Owner == owner) >= MarchSlots) return SendResult.NoSlots;
-        var share = Math.Clamp(percent, 1, 100) / 100.0;
-        var sent = new List<TroopRow>();
-        for (var i = 0; i < owner.Troops.Count; i++)
-        {
-            var row = owner.Troops[i];
-            var count = (long)Math.Floor(row.Count * share);
-            if (count <= 0) continue;
-            sent.Add(row with { Count = count });
-            owner.Troops[i] = row with { Count = row.Count - count };
-        }
-        if (sent.Count == 0) return SendResult.NoTroops;
+        var sent = owner.Troops.Times(Math.Clamp(percent, 1, 100) / 100.0);
+        if (sent.Total == 0) return SendResult.NoTroops;
+        owner.Troops -= sent;
         var now = NowMs;
         marches.Add(new March
         {
@@ -245,7 +238,7 @@ public sealed class World
                 else
                 {
                     marches.Remove(march);
-                    foreach (var row in march.Troops) AddTroops(march.Owner, row);
+                    march.Owner.Troops += march.Troops;
                 }
             }
             if (bots) changed |= MoveBots();
@@ -256,88 +249,47 @@ public sealed class World
 
     private void Arrive(March march, long now)
     {
-        var attacker = Side.Prepare(march.Troops, march.Owner.Bonuses.ForEngine());
-        var defender = Side.Prepare(march.Target.Troops, march.Target.Bonuses.ForEngine());
+        var attacker = new Side(march.Troops, march.Owner.Drill);
+        var defender = new Side(march.Target.Troops, march.Target.Drill, march.Target.Walls);
         var result = Engine.Battle(attacker, defender, new Rng((uint)march.Id * 2654435761u), curve: true);
 
-        var attackerLost = attacker.Total - result.AttackerLeft.Sum();
-        var defenderLost = defender.Total - result.DefenderLeft.Sum();
+        var attackerLost = attacker.Troops.Total - result.AttackerLeft.Total;
+        var defenderLost = defender.Troops.Total - result.DefenderLeft.Total;
         march.Owner.Kills += defenderLost;
         march.Owner.Lost += attackerLost;
         march.Target.Kills += attackerLost;
         march.Target.Lost += defenderLost;
         if (result.AttackerWon) { march.Owner.Wins++; march.Target.Losses++; }
         else { march.Owner.Losses++; march.Target.Wins++; }
-
-        var standing = Survivors(defender.N, result.DefenderLeft, march.Target.Troops);
-        march.Target.Troops.Clear();
-        march.Target.Troops.AddRange(standing);
-        var survivors = Survivors(attacker.N, result.AttackerLeft, march.Troops);
+        march.Target.Troops = result.DefenderLeft;
 
         reports.Insert(0, new ReportView(nextId++, now, march.Owner.Id, march.Owner.Name, march.Owner.Alliance,
             march.Target.Id, march.Target.Name, march.Target.Alliance, result.AttackerWon, result.Rounds,
-            attacker.N, result.AttackerLeft, defender.N, result.DefenderLeft, Sample(result.AttackerCurve), Sample(result.DefenderCurve)));
+            attacker.Troops, result.AttackerLeft, defender.Troops, result.DefenderLeft, result.AttackerCurve, result.DefenderCurve));
         if (reports.Count > 60) reports.RemoveAt(reports.Count - 1);
 
-        if (survivors.Count == 0) marches.Remove(march);
+        if (result.AttackerLeft.Total == 0) marches.Remove(march);
         else
         {
-            march.Troops = survivors;
+            march.Troops = result.AttackerLeft;
             march.Phase = MarchPhase.Returning;
             march.DepartMs = now;
             march.ArriveMs = now + TravelMs(march.Owner, march.Target);
         }
     }
 
-    /// <summary>Takes each type's losses from its tiers in proportion to their counts.</summary>
-    private static List<TroopRow> Survivors(long[] start, long[] left, List<TroopRow> rows)
-    {
-        var output = new List<TroopRow>();
-        foreach (var group in rows.GroupBy(r => r.Type))
-        {
-            var t = (int)group.Key;
-            if (start[t] == 0) continue;
-            var keep = (double)left[t] / start[t];
-            var remaining = left[t];
-            var list = group.ToList();
-            for (var i = 0; i < list.Count; i++)
-            {
-                var count = i == list.Count - 1 ? remaining : Math.Min(remaining, (long)Math.Round(list[i].Count * keep));
-                remaining -= count;
-                if (count > 0) output.Add(list[i] with { Count = count });
-            }
-        }
-        return output;
-    }
-
-    private static long[] Sample(long[] curve)
-    {
-        if (curve.Length <= 120) return curve;
-        return [.. Enumerable.Range(0, 120).Select(i => curve[(int)Math.Round(i * (curve.Length - 1) / 119.0)])];
-    }
-
-    private static void AddTroops(Town town, TroopRow row)
-    {
-        var i = town.Troops.FindIndex(r => r.Type == row.Type && r.Tier == row.Tier && r.Truegold == row.Truegold);
-        if (i < 0) town.Troops.Add(row);
-        else town.Troops[i] = town.Troops[i] with { Count = town.Troops[i].Count + row.Count };
-    }
-
-    /// <summary>Restores each garrison row by 3% of its full size, so a beaten town recovers in about half a minute.</summary>
+    /// <summary>Restores each type by 3% of the garrison's size, so a beaten town recovers in about half a minute.</summary>
     private bool Train()
     {
         var changed = false;
         foreach (var town in towns)
         {
-            foreach (var full in town.Garrison)
+            var away = marches.Where(m => m.Owner == town).Aggregate(Army.None, (sum, m) => sum + m.Troops);
+            foreach (var type in Enum.GetValues<TroopType>())
             {
-                var i = town.Troops.FindIndex(r => r.Type == full.Type && r.Tier == full.Tier && r.Truegold == full.Truegold);
-                var have = i < 0 ? 0 : town.Troops[i].Count;
-                var marching = marches.Where(m => m.Owner == town).SelectMany(m => m.Troops)
-                    .Where(r => r.Type == full.Type && r.Tier == full.Tier).Sum(r => r.Count);
-                if (have + marching >= full.Count) continue;
-                var add = Math.Min(full.Count - have - marching, Math.Max(1, full.Count * 3 / 100));
-                AddTroops(town, full with { Count = add });
+                var missing = town.Garrison[type] - town.Troops[type] - away[type];
+                if (missing <= 0) continue;
+                town.Troops = town.Troops.With(type, town.Troops[type] + Math.Min(missing, Math.Max(1, town.Garrison[type] * 3 / 100)));
                 changed = true;
             }
         }
@@ -348,7 +300,7 @@ public sealed class World
     private bool MoveBots()
     {
         var ready = towns.Where(t => t.IsBot && !marches.Any(m => m.Owner == t)
-            && t.Troops.Sum(r => r.Count) > t.Garrison.Sum(r => r.Count) * 0.7).ToList();
+            && t.Troops.Total > t.Garrison.Total * 0.7).ToList();
         if (ready.Count == 0 || random.NextDouble() > 0.8) return false;
         var bot = ready[random.Next(ready.Count)];
         var targets = towns.Where(t => t.Alliance != bot.Alliance && Math.Abs(t.X - bot.X) + Math.Abs(t.Y - bot.Y) <= 20).ToList();
@@ -362,27 +314,16 @@ public sealed class World
     private Town AddTown(string name, Alliance alliance, bool isBot)
     {
         var (x, y) = FreeSpot();
-        var rows = new List<TroopRow>();
         var size = isBot ? 30_000 + random.Next(40_000) : 60_000;
-        var top = isBot ? 6 + random.Next(4) : 9;
-        var mix = new[] { 0.4 + random.NextDouble() * 0.2, 0.2 + random.NextDouble() * 0.15, 0.0 };
-        mix[2] = 1 - mix[0] - mix[1];
-        foreach (var type in Enum.GetValues<TroopType>())
-        {
-            var count = (long)(size * mix[(int)type]);
-            rows.Add(new TroopRow(type, top, top >= 9 ? random.Next(4) : 0, count * 7 / 10));
-            rows.Add(new TroopRow(type, top - 2, 0, count * 3 / 10));
-        }
-        double Pct(int low, int high) => Math.Round(low + random.NextDouble() * (high - low), 1);
-        Stats Block(int low, int high) => new(Pct(low, high), Pct(low, high), Pct(low, high), Pct(low, high));
-        var bonuses = new Bonuses(Block(60, 180), Block(60, 180), Block(60, 180), Block(15, 45), Block(0, 15));
-        var heroes = HeroPool.OrderBy(_ => random.Next()).Take(3)
-            .Select(h => new Hero(h.Id, h.Name, 40 + random.Next(40), 1 + random.Next(5))).ToImmutableArray();
-
+        var infantry = 0.3 + random.NextDouble() * 0.2;
+        var cavalry = 0.2 + random.NextDouble() * 0.2;
+        var army = new Army((long)(size * infantry), (long)(size * cavalry), (long)(size * (1 - infantry - cavalry)));
         var town = new Town
         {
             Id = nextId++, Name = name, X = x, Y = y, Alliance = alliance, IsBot = isBot,
-            Troops = rows, Garrison = [.. rows], Bonuses = bonuses, Heroes = heroes,
+            Troops = army, Garrison = army,
+            Walls = isBot ? random.Next(4) : 2,
+            Drill = isBot ? new Drill(random.Next(4), random.Next(4), random.Next(4)) : new Drill(1, 1, 1),
         };
         towns.Add(town);
         return town;
@@ -431,13 +372,12 @@ public sealed class World
     {
         var online = players.Values.Where(p => p.Streams > 0).Select(p => p.TownId).ToHashSet();
         var views = towns.Select(t => new TownView(t.Id, t.Name, t.X, t.Y, t.Alliance, t.IsBot,
-            [.. t.Troops.Where(r => r.Count > 0).OrderBy(r => r.Type).ThenByDescending(r => r.Tier)],
-            [.. marches.Where(m => m.Owner == t).SelectMany(m => m.Troops)],
-            t.Bonuses, t.Heroes, t.Kills, t.Lost, t.Wins, t.Losses, online.Contains(t.Id))).ToImmutableArray();
+            t.Troops, marches.Where(m => m.Owner == t).Aggregate(Army.None, (sum, m) => sum + m.Troops),
+            t.Walls, t.Drill, t.Kills, t.Lost, t.Wins, t.Losses, online.Contains(t.Id))).ToImmutableArray();
         var marchViews = marches.Select(m => new MarchView(m.Id, m.Owner.Id,
             m.Phase == MarchPhase.Outbound ? m.Owner.Id : m.Target.Id,
             m.Phase == MarchPhase.Outbound ? m.Target.Id : m.Owner.Id,
-            m.Owner.Alliance, m.Phase, m.DepartMs, m.ArriveMs, m.Troops.Sum(r => r.Count))).ToImmutableArray();
+            m.Owner.Alliance, m.Phase, m.DepartMs, m.ArriveMs, m.Troops.Total)).ToImmutableArray();
         return new Snapshot((snapshot?.Revision ?? 0) + 1, NowMs, views, marchViews, [.. reports]);
     }
 }

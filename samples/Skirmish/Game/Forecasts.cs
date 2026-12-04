@@ -23,25 +23,23 @@ public sealed class Forecasts
         return cache.GetOrAdd(key, _ => Task.Run(() => Compute(attacker, defender), CancellationToken.None)).WaitAsync(ct);
     }
 
-    private static string Key(TownView a, TownView d) =>
-        $"{a.Id}:{string.Join(',', a.Troops.Select(r => r.Count))}|{d.Id}:{string.Join(',', d.Troops.Select(r => r.Count))}";
+    private static string Key(TownView a, TownView d) => $"{a.Id}:{a.Troops}:{a.Drill}|{d.Id}:{d.Troops}:{d.Drill}:{d.Walls}";
 
     private static ForecastResult Compute(TownView attacker, TownView defender)
     {
         var started = Stopwatch.GetTimestamp();
-        var bonuses = attacker.Bonuses.ForEngine();
-        var foe = Side.Prepare(defender.Troops, defender.Bonuses.ForEngine());
-        Side Share(double share) => Side.Prepare(attacker.Troops.Select(r => r with { Count = (long)Math.Floor(r.Count * share) }), bonuses);
+        var foe = new Side(defender.Troops, defender.Drill, defender.Walls);
+        Side Share(double share) => new(attacker.Troops.Times(share), attacker.Drill);
 
         var rows = new[] { 25, 50, 100 }.Select(p => new ForecastRow(p, Engine.Fight(Share(p / 100.0), foe, Draws))).ToArray();
 
-        // Scale the whole home mix, so every tier keeps its share.
+        // Scale the whole home mix, so every type keeps its share.
         var home = Math.Max(1, attacker.Home);
         var searchDraws = 0;
         Side Build(long troops)
         {
             searchDraws += 48;
-            return Side.Prepare(attacker.Troops.Select(r => r with { Count = (long)Math.Round(r.Count * (double)troops / home) }), bonuses);
+            return Share((double)troops / home);
         }
         var smallest = attacker.Home == 0 ? null : Engine.SmallestClearing(Build, foe);
         return new ForecastResult(rows, smallest, Draws, searchDraws, Stopwatch.GetElapsedTime(started));

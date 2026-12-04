@@ -44,13 +44,13 @@ public sealed partial record ReportCard(ReportView Report, int OwnId, string Tok
 }
 
 /// <summary>One side's troops before and after the battle, by type.</summary>
-public sealed partial record LossTable(string Side, long[] Start, long[] Left) : Component
+public sealed partial record LossTable(string Side, Army Start, Army Left) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 3, children: [
             Label(Side),
             .. Enum.GetValues<TroopType>().Select(t => new LossLine(
-                t.ToString(), $"{Look.Number(Start[(int)t])} → {Look.Number(Left[(int)t])}", $"−{Look.Number(Start[(int)t] - Left[(int)t])}")),
+                t.ToString(), $"{Look.Number(Start[t])} → {Look.Number(Left[t])}", $"−{Look.Number(Start[t] - Left[t])}")),
         ]);
 }
 

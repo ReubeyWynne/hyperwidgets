@@ -154,9 +154,6 @@ const [m1, m2] = [meter(before), meter(after)];
 check('the meter counts patches', m1 && m2 && m2.patches > m1.patches,
   m1 && m2 ? `${m2.patches - m1.patches} patches and ${(m2.kb - m1.kb).toFixed(1)} KB in 10 s, last render ${m2.ms} ms` : before);
 
-const profile = await (await alice.request.get(base + `/players/${aliceTown.replace('town-', '')}/profile`)).json();
-check('the profile has the Observatory shape', profile.version === 1 && Array.isArray(profile.player.troops) && profile.player.bonuses.effectiveInfantry.attack > 0
-  && profile.player.evidence.troops.status === 'complete');
 
 // Clickable leaderboard and report rows are accessible native buttons.
 check('leaderboard rows are native buttons', (await alice.locator('#leaderboard button.row-button').count()) > 0);
@@ -171,6 +168,8 @@ check('typing filters the towns', shown.length === 1 && shown[0].includes('Bob H
 await alice.click('#find-town-list .find-row:has-text("Bob Hold")');
 await alice.waitForSelector('#side-panel :text("Bob Hold")', { timeout: 3000 });
 check('choosing a town closes the search and selects it', !(await alice.evaluate(() => document.getElementById('find-town').open)));
+const card = await alice.textContent('#side-panel');
+check('the town card shows walls and each troop type with its drill', ['Walls', 'Infantry', 'Cavalry', 'Archer', '% attack'].every(w => card.includes(w)));
 
 // Container-query Split: side-by-side at 1440px, stacked vertically below 720px.
 const wideMap = await alice.locator('#map').boundingBox();

@@ -3,7 +3,7 @@ using Skirmish.Game;
 namespace Skirmish.Ui;
 
 /// <summary>
-/// The game's look, after Kingslop's: a navy-black ground, parchment ink, hairline panels and antique gold.
+/// The game's look: a navy-black ground, parchment ink, hairline panels and antique gold.
 /// The light theme turns it into parchment with dark ink. The map keeps its own colours in both.
 /// </summary>
 public static class Look

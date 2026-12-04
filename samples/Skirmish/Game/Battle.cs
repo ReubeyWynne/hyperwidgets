@@ -2,153 +2,131 @@ namespace Skirmish.Game;
 
 public enum TroopType { Infantry = 0, Cavalry = 1, Archer = 2 }
 
-/// <summary>Troops of one type and tier, as the Observatory records a troop stack.</summary>
-public sealed record TroopRow(TroopType Type, int Tier, int Truegold, long Count);
-
-/// <summary>Bonus totals in percent for each troop type, in the order infantry, cavalry, archer.</summary>
-public sealed record EngineBonuses(double[] Atk, double[] Let, double[] Def, double[] Hea)
+/// <summary>Troop counts by type. Every army in the game, at home, on the march or in a report, is one of these.</summary>
+public readonly record struct Army(long Infantry, long Cavalry, long Archer)
 {
-    public static EngineBonuses None { get; } = new([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]);
-}
+    public static Army None => default;
 
-/// <summary>
-/// Base stats per troop type and tier. The real values live in Kingslop's <c>_data/combat.json</c>, which this demo
-/// can't read, so these are placeholders with the same shape: defence and health favour infantry, attack and lethality
-/// favour archers, and each tier is a fixed step stronger than the one below.
-/// </summary>
-public static class TroopTable
-{
-    private static readonly (double Atk, double Let, double Def, double Hea)[] Types =
-    [
-        (1.00, 1.00, 1.30, 1.30), // infantry
-        (1.15, 1.10, 1.10, 1.00), // cavalry
-        (1.30, 1.25, 0.85, 0.90), // archer
-    ];
+    public long Total => Infantry + Cavalry + Archer;
 
-    /// <summary>The tier from which a type has its second troop skill (ambush, bands or volley). An assumption of the demo.</summary>
-    public const int SecondSkillTier = 7;
-
-    public static (double Atk, double Let, double Def, double Hea) Stats(TroopType type, int tier)
+    public long this[TroopType type] => type switch
     {
-        var step = 1 + 0.18 * (Math.Clamp(tier, 1, 11) - 1);
-        var t = Types[(int)type];
-        return (t.Atk * step, t.Let * step, t.Def * step, t.Hea * step);
-    }
-}
+        TroopType.Infantry => Infantry,
+        TroopType.Cavalry => Cavalry,
+        _ => Archer,
+    };
 
-/// <summary>One army, ready to fight: troop counts per type and blended attack and defence per type.</summary>
-public sealed record Side(long[] N, double[] A, double[] D, bool[] SecondSkill)
-{
-    public long Total => N[0] + N[1] + N[2];
-
-    public Side WithCounts(long[] n) => this with { N = n };
-
-    /// <summary>
-    /// Blends the tiers inside each type by their share of the troops, as the engine's prepare does.
-    /// Attack is attack times lethality and defence is defence times health, each with its bonus.
-    /// </summary>
-    public static Side Prepare(IEnumerable<TroopRow> rows, EngineBonuses bonuses)
+    public Army With(TroopType type, long count) => type switch
     {
-        var n = new long[3];
-        var a = new double[3];
-        var d = new double[3];
-        var s2 = new bool[3];
-        foreach (var group in rows.Where(r => r.Count > 0).GroupBy(r => r.Type))
-        {
-            var t = (int)group.Key;
-            var total = group.Sum(r => r.Count);
-            double atk = 0, def = 0;
-            foreach (var row in group)
-            {
-                var s = TroopTable.Stats(row.Type, row.Tier);
-                var share = (double)row.Count / total;
-                atk += share * s.Atk * s.Let;
-                def += share * s.Def * s.Hea;
-                if (row.Tier >= TroopTable.SecondSkillTier) s2[t] = true;
-            }
-            n[t] = total;
-            a[t] = atk * (1 + bonuses.Atk[t] / 100) * (1 + bonuses.Let[t] / 100);
-            d[t] = def * (1 + bonuses.Def[t] / 100) * (1 + bonuses.Hea[t] / 100);
-        }
-        return new Side(n, a, d, s2);
-    }
+        TroopType.Infantry => this with { Infantry = count },
+        TroopType.Cavalry => this with { Cavalry = count },
+        _ => this with { Archer = count },
+    };
+
+    /// <summary>Each type scaled by <paramref name="share"/> and rounded down.</summary>
+    public Army Times(double share) =>
+        new((long)Math.Floor(Infantry * share), (long)Math.Floor(Cavalry * share), (long)Math.Floor(Archer * share));
+
+    public static Army operator +(Army a, Army b) => new(a.Infantry + b.Infantry, a.Cavalry + b.Cavalry, a.Archer + b.Archer);
+
+    public static Army operator -(Army a, Army b) => new(a.Infantry - b.Infantry, a.Cavalry - b.Cavalry, a.Archer - b.Archer);
 }
+
+/// <summary>A town's training: each level of drill adds to one type's attack.</summary>
+public readonly record struct Drill(int Infantry, int Cavalry, int Archer)
+{
+    public int this[TroopType type] => type switch
+    {
+        TroopType.Infantry => Infantry,
+        TroopType.Cavalry => Cavalry,
+        _ => Archer,
+    };
+}
+
+/// <summary>One army ready to fight, with the town's drill and, for a defender, its walls.</summary>
+public sealed record Side(Army Troops, Drill Drill, int Walls = 0);
 
 /// <summary>The outcome of one battle. Totals are sampled per round for the report's chart.</summary>
-public sealed record BattleResult(bool AttackerWon, int Rounds, long[] AttackerLeft, long[] DefenderLeft, long[] AttackerCurve, long[] DefenderCurve);
+public sealed record BattleResult(bool AttackerWon, int Rounds, Army AttackerLeft, Army DefenderLeft, long[] AttackerCurve, long[] DefenderCurve);
 
 /// <summary>
-/// The rally-fight loop that the Observatory's planner runs on Kingslop's battle engine (the Frakinator model), without
-/// hero skills or Truegold rolls. Both armies strike every round. Every type that still has troops attacks the front-most
-/// enemy type that still stands (infantry, then cavalry, then archers). Losses apply before the next round, and the fight
-/// ends when one side has no troops. Damage per attack is ceil(sqrt(N_type × N0) × A / D / 100 × mod × (1 − 0.0001 × round)),
-/// with N0 the smaller army at the start.
+/// Skirmish's battle rules. Both armies strike in every round, and losses apply at the end of the round.
+/// <list type="bullet">
+/// <item>Each type has an attack and a health. Infantry is sturdy, cavalry hits hard, and archers are fragile.</item>
+/// <item>Infantry beats cavalry, cavalry beats archers, and archers beat infantry. A type deals half again as much
+/// damage to the type that it beats, and a quarter less to the type that beats it.</item>
+/// <item>Each type spreads its damage over the enemy's types by their numbers, and it aims twice as hard at the type
+/// that it beats.</item>
+/// <item>Each level of drill adds 8% to one type's attack. Each level of walls takes 6% off the damage that a
+/// defender receives.</item>
+/// <item>Each side's form for the battle rolls between 80% and 120%, and every strike rolls between 90% and 110%.
+/// The defender holds if neither side breaks within 40 rounds.</item>
+/// </list>
 /// </summary>
 public static class Engine
 {
-    private const double Counter = 1.1, Bands = 1.1, Ambush = 0.2, Volley = 0.1, Fatigue = 0.0001;
-    private const int MaxRounds = 3000;
+    public const int MaxRounds = 40;
+    private const double Intensity = 0.08, Strong = 1.5, Weak = 0.75, Focus = 2, DrillStep = 0.08, WallStep = 0.06;
 
-    /// <summary>Infantry beats cavalry, cavalry beats archers, archers beat infantry.</summary>
+    private static readonly double[] Attack = [10, 15, 13];
+    private static readonly double[] Health = [30, 22, 14];
+
+    /// <summary>The type that each type beats: infantry beats cavalry, cavalry beats archers, archers beat infantry.</summary>
     private static readonly int[] Beats = [1, 2, 0];
 
-    public static BattleResult Battle(Side a, Side b, Rng rand, bool curve = false)
+    public static BattleResult Battle(Side attacker, Side defender, Rng rand, bool curve = false)
     {
-        var na = (long[])a.N.Clone();
-        var nb = (long[])b.N.Clone();
-        long totA = a.Total, totB = b.Total;
-        var armyMin = Math.Min(totA, totB);
+        double[] a = [attacker.Troops.Infantry, attacker.Troops.Cavalry, attacker.Troops.Archer];
+        double[] d = [defender.Troops.Infantry, defender.Troops.Cavalry, defender.Troops.Archer];
+        var curveA = curve ? new List<long> { attacker.Troops.Total } : null;
+        var curveB = curve ? new List<long> { defender.Troops.Total } : null;
         var round = 0;
-        var curveA = curve ? new List<long> { totA } : null;
-        var curveB = curve ? new List<long> { totB } : null;
-        if (totA > 0 && totB > 0)
+        var lossA = new double[3];
+        var lossD = new double[3];
+        // Each side's form on the day, between 80% and 120%, so that close battles can go either way.
+        var formA = 0.8 + 0.4 * rand.Next();
+        var formD = 0.8 + 0.4 * rand.Next();
+        while (round < MaxRounds && a.Sum() >= 1 && d.Sum() >= 1)
         {
-            var ka = new long[3];
-            var kb = new long[3];
-            while (round < MaxRounds)
+            round++;
+            Array.Clear(lossA);
+            Array.Clear(lossD);
+            Strike(a, attacker.Drill, d, formA * (1 - WallStep * defender.Walls), rand, lossD);
+            Strike(d, defender.Drill, a, formD, rand, lossA);
+            for (var t = 0; t < 3; t++)
             {
-                round++;
-                Array.Clear(ka);
-                Array.Clear(kb);
-                Strike(a, b, na, nb, armyMin, round, rand, kb);
-                Strike(b, a, nb, na, armyMin, round, rand, ka);
-                totA = totB = 0;
-                for (var t = 0; t < 3; t++)
-                {
-                    na[t] = Math.Max(0, na[t] - ka[t]);
-                    nb[t] = Math.Max(0, nb[t] - kb[t]);
-                    totA += na[t];
-                    totB += nb[t];
-                }
-                curveA?.Add(totA);
-                curveB?.Add(totB);
-                if (totA == 0 || totB == 0) break;
+                a[t] = Math.Max(0, a[t] - lossA[t]);
+                d[t] = Math.Max(0, d[t] - lossD[t]);
             }
+            curveA?.Add(Whole(a).Total);
+            curveB?.Add(Whole(d).Total);
         }
-        return new BattleResult(totB == 0 && totA > 0, round, na, nb, curveA?.ToArray() ?? [], curveB?.ToArray() ?? []);
+        var left = Whole(a);
+        var held = Whole(d);
+        return new BattleResult(held.Total == 0 && left.Total > 0, round, left, held, curveA?.ToArray() ?? [], curveB?.ToArray() ?? []);
     }
 
-    private static void Strike(Side att, Side def, long[] nAtt, long[] nDef, long armyMin, int round, Rng rand, long[] kills)
+    private static void Strike(double[] own, Drill drill, double[] foe, double taken, Rng rand, double[] losses)
     {
         for (var t = 0; t < 3; t++)
         {
-            var n = nAtt[t];
-            if (n <= 0) continue;
-            var target = nDef[0] > 0 ? 0 : nDef[1] > 0 ? 1 : nDef[2] > 0 ? 2 : -1;
-            if (target < 0) return;
-            if (t == 1 && att.SecondSkill[1] && target == 0 && nDef[2] > 0 && rand.Next() < Ambush) target = 2;
-            var a = att.A[t] * (Beats[t] == target ? Counter : 1);
-            var d = def.D[target] * (t == 1 && target == 0 && def.SecondSkill[0] ? Bands : 1);
-            if (d <= 0) continue;
-            var lost = Dead(n, armyMin, a, d, 1, round);
-            if (t == 2 && att.SecondSkill[2] && rand.Next() < Volley) lost *= 2;
-            kills[target] += lost;
+            if (own[t] < 1) continue;
+            // Weigh each enemy type by its numbers, and the type that this one beats twice as much.
+            double weights = 0;
+            for (var u = 0; u < 3; u++) weights += foe[u] * (Beats[t] == u ? Focus : 1);
+            if (weights <= 0) return;
+            var damage = own[t] * Attack[t] * (1 + DrillStep * drill[(TroopType)t]) * Intensity * (0.9 + 0.2 * rand.Next()) * taken;
+            for (var u = 0; u < 3; u++)
+            {
+                if (foe[u] <= 0) continue;
+                var share = foe[u] * (Beats[t] == u ? Focus : 1) / weights;
+                var counter = Beats[t] == u ? Strong : Beats[u] == t ? Weak : 1;
+                losses[u] += damage * share * counter / Health[u];
+            }
         }
     }
 
-    /// <summary>The kill law. Doubling both armies doubles every death, so a fight depends on the size ratio and not the scale.</summary>
-    public static long Dead(long n, long armyMin, double a, double d, double mod, int round) =>
-        (long)Math.Ceiling(Math.Sqrt((double)n * armyMin) * a / d / 100 * mod * (1 - Fatigue * round));
+    private static Army Whole(double[] n) => new((long)Math.Ceiling(n[0] - 1e-9), (long)Math.Ceiling(n[1] - 1e-9), (long)Math.Ceiling(n[2] - 1e-9));
 
     /// <summary>Many seeded battles. Draw i always uses the same seed, so two army sizes face the same dice.</summary>
     public static Forecast Fight(Side attacker, Side defender, int draws = 200, uint seed = 1)
@@ -161,12 +139,12 @@ public static class Engine
         {
             var r = Battle(attacker, defender, new Rng(seed + (uint)(i + 1) * 7919));
             if (r.AttackerWon) wins++;
-            left.Add(r.AttackerLeft.Sum());
-            foeLeft.Add(r.DefenderLeft.Sum());
+            left.Add(r.AttackerLeft.Total);
+            foeLeft.Add(r.DefenderLeft.Total);
             rounds.Add(r.Rounds);
         }
         var (low, high) = Wilson(wins, draws);
-        return new Forecast(attacker.Total, (double)wins / draws, low, high, Band.Of(left), Band.Of(foeLeft), Band.Of(rounds));
+        return new Forecast(attacker.Troops.Total, (double)wins / draws, low, high, Band.Of(left), Band.Of(foeLeft), Band.Of(rounds));
     }
 
     /// <summary>
@@ -175,7 +153,7 @@ public static class Engine
     /// </summary>
     public static long? SmallestClearing(Func<long, Side> build, Side defender, double target = 0.9, int draws = 48)
     {
-        var foe = Math.Max(1, defender.Total);
+        var foe = Math.Max(1, defender.Troops.Total);
         var top = Math.Max(1000, foe * 12);
         var seen = new Dictionary<long, bool>();
         bool Clears(long troops)
@@ -219,18 +197,9 @@ public static class Engine
         var half = z * Math.Sqrt(p * (1 - p) / n + z * z / (4.0 * n * n)) / d;
         return (Math.Max(0, centre - half), Math.Min(1, centre + half));
     }
-
-    /// <summary>Counts for a total in the given type shares, with the remainder on the largest share.</summary>
-    public static long[] Split(long total, double[] ratio)
-    {
-        var counts = ratio.Select(r => (long)Math.Floor(total * r)).ToArray();
-        var left = total - counts.Sum();
-        var largest = Array.IndexOf(ratio, ratio.Max());
-        counts[largest] += left;
-        return counts;
-    }
 }
 
+/// <summary>The 10th, 50th and 90th percentiles of a set of values.</summary>
 public sealed record Band(long P10, long P50, long P90)
 {
     public static Band Of(List<long> values)
@@ -243,7 +212,7 @@ public sealed record Band(long P10, long P50, long P90)
 
 public sealed record Forecast(long Troops, double Win, double WinLow, double WinHigh, Band AttackerLeft, Band DefenderLeft, Band Rounds);
 
-/// <summary>Mulberry32, the same small seeded generator that the engine uses, so a seed always gives the same battle.</summary>
+/// <summary>Mulberry32, a small seeded generator, so a seed always gives the same battle.</summary>
 public sealed class Rng(uint seed)
 {
     private uint state = seed;

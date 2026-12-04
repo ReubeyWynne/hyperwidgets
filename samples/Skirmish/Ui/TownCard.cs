@@ -34,16 +34,11 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
                 new Stat("At home", Look.Number(Town.Home)),
                 new Stat("Power", Look.Short(Town.Power)),
                 new Stat("Kills", Look.Short(Town.Kills)),
+                new Stat("Walls", $"{Town.Walls} of 5"),
                 new Stat("Won · lost", $"{Town.Wins} · {Town.Losses}"),
             ]),
             Attack,
-            new TroopTable(Town.Troops),
-            new BonusTable(Town.Bonuses),
-            Row(spacing: 8, children: [
-                Expanded(Text("Heroes: " + string.Join(", ", Town.Heroes.Select(h => $"{h.Name} ({h.Stars}★)")) + ". Their skills are not modelled.",
-                    style: TextStyle.Muted)),
-                Link($"/players/{Town.Id}/profile", Text("Profile JSON")).Class("ui-btn ui-outline").Attr("target", "_blank"),
-            ]),
+            new TroopTable(Town.Troops, Town.Drill),
         ]));
     }
 }
@@ -113,51 +108,23 @@ public sealed partial record ForecastLine(int Percent, long Troops, double Win, 
         ]);
 }
 
-/// <summary>The troops at home, by type and tier.</summary>
-public sealed partial record TroopTable(IReadOnlyList<TroopRow> Rows) : Component
+/// <summary>The troops at home by type, with each type's drill.</summary>
+public sealed partial record TroopTable(Army Troops, Drill Drill) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
-            Label("Troops at home"),
-            .. Rows.Select(r => new TroopLine(r.Type.ToString(), $"T{r.Tier}" + (r.Truegold > 0 ? $" · TG{r.Truegold}" : ""), Look.Number(r.Count))),
-            Rows.Count == 0 ? Text("Nobody is home.", style: TextStyle.Muted) : null,
+            new TroopLine("Troops at home", "Drill", "Count", true),
+            .. Enum.GetValues<TroopType>().Select(t => new TroopLine(t.ToString(), $"+{8 * Drill[t]}% attack", Look.Number(Troops[t]), false)),
         ]);
 }
 
-/// <summary>One line of a troop table.</summary>
-public sealed partial record TroopLine(string Type, string Tier, string Count) : Component
+/// <summary>One line of the troop table. The head line uses micro-labels.</summary>
+public sealed partial record TroopLine(string Type, string Drill, string Count, bool Head) : Component
 {
     protected override Widget Build(BuildContext context) =>
         Row(spacing: 8, children: [
-            SizedBox(width: 90, child: Text(Type)),
-            SizedBox(width: 70, child: Text(Tier, style: TextStyle.Muted)),
-            Expanded(Align(Alignment.CenterRight, Text(Count).Class("tabular"))),
-        ]);
-}
-
-/// <summary>The town's bonuses per troop type, as a small grid.</summary>
-public sealed partial record BonusTable(Bonuses Bonuses) : Component
-{
-    protected override Widget Build(BuildContext context) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
-            new BonusLine("Bonuses", "Atk", "Def", "Leth", "HP", true),
-            .. Enum.GetValues<TroopType>().Select(type =>
-            {
-                var e = Bonuses.Effective(type);
-                return new BonusLine(type.ToString(), $"{e.Attack:0}%", $"{e.Defense:0}%", $"{e.Lethality:0}%", $"{e.Health:0}%", false);
-            }),
-        ]);
-}
-
-/// <summary>One line of the bonus grid. The head line uses micro-labels.</summary>
-public sealed partial record BonusLine(string Type, string Attack, string Defence, string Lethality, string Health, bool Head) : Component
-{
-    protected override Widget Build(BuildContext context) =>
-        Row(children: [
-            SizedBox(width: 90, child: Head ? Label(Type) : Text(Type)),
-            Expanded(Align(Alignment.CenterRight, Text(Attack).Class(Head ? "ui-label" : "tabular"))),
-            Expanded(Align(Alignment.CenterRight, Text(Defence).Class(Head ? "ui-label" : "tabular"))),
-            Expanded(Align(Alignment.CenterRight, Text(Lethality).Class(Head ? "ui-label" : "tabular"))),
-            Expanded(Align(Alignment.CenterRight, Text(Health).Class(Head ? "ui-label" : "tabular"))),
+            Expanded(Head ? Label(Type) : Text(Type)),
+            SizedBox(width: 100, child: Head ? Label(Drill) : Text(Drill, style: TextStyle.Muted)),
+            SizedBox(width: 80, child: Align(Alignment.CenterRight, Head ? Label(Count) : Text(Count).Class("tabular"))),
         ]);
 }
