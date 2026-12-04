@@ -22,24 +22,25 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build(BuildContext context) =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Post("/counter/dec"), variant: ButtonVariant.Tonal),
-            SizedBox(width: 56, child: Center(Text($"{Count}", style: TextStyle.Title))),
+            Button("−", onPressed: Post("/counter/dec"), variant: ButtonVariant.Outline),
+            SizedBox(width: 56, child: Center(Mono($"{Count}", style: TextStyle.Title))),
             Button("+", onPressed: Post("/counter/inc")),
         ]));
 }
 
-/// <summary>Stack and Positioned: a badge that overlaps the corner of a tile.</summary>
+/// <summary>Stack and Positioned: a badge that overlaps the corner of a tile. The badge text contrasts with its colour in the browser.</summary>
 public sealed partial record BadgeDemo : Component
 {
     protected override Widget Build(BuildContext context) =>
         Stack(children: [
             Container(
-                width: 180, height: 96, color: Colors.PrimaryContainer, radius: 12,
-                child: Center(Text("Inbox", style: TextStyle.Title))),
+                width: 180, height: 96, color: Colors.AccentSoft, radius: Radius.Lg,
+                border: new BorderSide(Colors.Accent),
+                child: Center(Label("Inbox"))),
             Positioned(top: -8, right: -8, child:
                 Container(
                     padding: EdgeInsets.Symmetric(horizontal: 8, vertical: 2),
-                    color: Colors.Error, radius: 999,
-                    child: Text("3", style: new TextStyle(Weight: FontWeight.Bold)))),
+                    color: Colors.Danger, radius: Radius.Full,
+                    child: Text("3", style: new TextStyle(Weight: FontWeight.Bold, Color: Color.ContrastWith(Colors.Danger))))),
         ]);
 }

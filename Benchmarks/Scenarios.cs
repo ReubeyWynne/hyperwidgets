@@ -12,7 +12,7 @@ public sealed partial record AppShell(Widget Body) : Component
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Theme(Brightness.Dark, key: "nav", child: Container(
-                color: Colors.SurfaceContainer,
+                color: Colors.Surface,
                 padding: EdgeInsets.Symmetric(horizontal: 24, vertical: 12),
                 child: Row(spacing: 20, children: [
                     Text("hyperwidgets", style: TextStyle.Title with { Weight = FontWeight.Bold }),
@@ -50,11 +50,11 @@ public sealed partial record TodoRow(int Number) : Component
 
     protected override Widget Build(BuildContext context) =>
         Container(
-            padding: EdgeInsets.All(16), color: Colors.SurfaceContainer, radius: 12, border: new BorderSide(Colors.OutlineVariant),
+            padding: EdgeInsets.All(16), color: Colors.Surface, radius: 12, border: new BorderSide(Colors.Border),
             child: Row(spacing: 12, children: [
                 Button("Done", onPressed: Post($"/todos/{Number}/toggle")),
                 Expanded(Text($"Todo item number {Number}")),
-                Button("Delete", onPressed: Post($"/todos/{Number}/delete"), variant: ButtonVariant.Tonal),
+                Button("Delete", onPressed: Post($"/todos/{Number}/delete"), variant: ButtonVariant.Outline),
             ]));
 }
 
@@ -79,7 +79,7 @@ public sealed partial record TableRow(int Number) : Component
             Expanded(Text($"Customer {Number}")),
             Expanded(Text($"customer{Number}@example.com", style: TextStyle.Muted)),
             SizedBox(width: 90, child: Text(Number % 3 == 0 ? "Overdue" : "Paid")),
-            Button("Edit", onPressed: Post($"/rows/{Number}/edit"), variant: ButtonVariant.Tonal),
+            Button("Edit", onPressed: Post($"/rows/{Number}/edit"), variant: ButtonVariant.Outline),
         ]);
 }
 
@@ -105,12 +105,12 @@ public sealed partial record TickPage(int Tick) : Page
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
             Text("Progress", style: TextStyle.Headline),
-            Container(key: "panel", padding: EdgeInsets.All(16), color: Colors.SurfaceContainer, radius: 12, child:
+            Container(key: "panel", padding: EdgeInsets.All(16), color: Colors.Surface, radius: 12, child:
                 Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
-                    Container(width: 300, height: 10, color: Colors.OutlineVariant, radius: 5, child:
-                        Row(children: [Container(width: 3 * (Tick % 101), height: 10, color: Colors.Primary, radius: 5)])),
+                    Container(width: 300, height: 10, color: Colors.Border, radius: 5, child:
+                        Row(children: [Container(width: 3 * (Tick % 101), height: 10, color: Colors.Accent, radius: 5)])),
                     Text($"Importing… {Tick % 101}%"),
-                    Button("Cancel", onPressed: Post("/cancel"), variant: ButtonVariant.Tonal),
+                    Button("Cancel", onPressed: Post("/cancel"), variant: ButtonVariant.Outline),
                 ])),
         ]);
 }
@@ -249,7 +249,7 @@ public sealed partial record OwnerPage(Owner Owner, int Width, bool Bold) : Page
     protected override Widget Build(BuildContext context) =>
         Column(key: "owner", spacing: 4, children: [
             Badges.Badge(Owner, style: Bold ? TextStyle.Title : null),
-            Container(width: Width, height: 4, color: Colors.Primary),
+            Container(width: Width, height: 4, color: Colors.Accent),
             Text(Owner.Name),
         ]);
 }

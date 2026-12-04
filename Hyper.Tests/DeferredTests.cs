@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
+using Hyper.UI;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -141,7 +142,7 @@ public sealed partial class DeferredTests
     [Fact]
     public async Task ContentThatFillsDifferentAxesFromItsPlaceholderIsALayoutError()
     {
-        var page = new TestPage(() => Row(children: [Expanded(Deferred("grow", _ => Task.FromResult(TextField(new Signal<string>("q"))), Text("…")))]));
+        var page = new TestPage(() => Row(children: [Expanded(Deferred("grow", _ => Task.FromResult(Kit.TextField(new Signal<string>("q"))), Text("…")))]));
         var html = App(await Load(page));
         Assert.Contains("fills the width, but its placeholder fills neither axis", html);
     }

@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Hyper.UI;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -59,7 +60,7 @@ public sealed partial record UrlHolePage(string Url) : Page
 {
     public override string Title => "Url";
 
-    protected override Widget Build(BuildContext context) => Button("Go", onPressed: Post(Url));
+    protected override Widget Build(BuildContext context) => Kit.Button("Go", onPressed: Post(Url));
 }
 
 /// <summary>Seventy widget holes, more than one 64-bit word of flags can hold.</summary>

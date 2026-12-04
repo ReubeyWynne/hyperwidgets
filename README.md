@@ -13,14 +13,15 @@ The page loads Datastar 1.0.2 from jsDelivr. To serve a local copy instead, put 
 
 ## Layout
 
-The `Hyper` project contains the library, `Hyper.Generators` contains the template compiler, `Demo` contains an app that uses them, `Benchmarks` measures them, and `Hyper.Tests` tests them.
+The `Hyper` project contains the unstyled core, `Hyper.UI` contains the styled widget kit, `Hyper.Generators` contains the template compiler, `Demo` contains an app that uses them, `Benchmarks` measures them, and `Hyper.Tests` tests them.
 
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext` (the constraint model), alignment types, `TextStyle` and the layered CSS rules |
-| `Hyper/Theme.cs` | `Color`, `Colors`, `ColorScheme`, `ThemeData` and the layered stylesheet builder |
+| `Hyper/Theme.cs` | `Color`, tokens (`ColorToken`, `LengthToken`, `FontToken`, `KeywordToken`, `TextRole`), `CoreTokens`, `ThemeData` and the layered stylesheet builder |
+| `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
 | `Hyper/Nodes/*.cs` | Built-in layout, responsive, semantic and interactive widgets, as records |
@@ -34,13 +35,16 @@ The `Hyper` project contains the library, `Hyper.Generators` contains the templa
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
 | `Hyper.Generators/ClientTranslator.cs`, `ClientGenerator.cs` | The translation of lambdas into Datastar expressions, the interceptors and the plugin methods |
+| `Hyper.UI/Tokens.cs`, `Drafting.cs` | The kit's token schema and its default theme, Drafting, with `UseHyperUI` to register both |
+| `Hyper.UI/Kit.cs`, `KitCss.cs` | The kit's widgets, its CSS in `@layer hw.components` and its small client script |
+| `Hyper.UI/Nodes/*.cs` | `AppShell` and `DataList`, which need their own render code |
 
 ## Design rules
 
 1. Every widget element gets the class `w`, which makes the element a flex column that does not shrink or stretch by default. Structural layout properties (`flex`, `flex-direction`, `align-items`, `justify-content`, `align-self`, `display: grid`, `place-items`, `overflow`) live as short utility classes in `@layer hw.layout`.
 2. Each parent passes a `LayoutContext` to its children. The context says whether each axis is bounded and whether the child must fill it, which is a simplified version of Flutter's box constraints.
 3. Wrapper widgets such as `Expanded`, `Flexible`, `Positioned`, `Show` and `On` render no element. They add classes, styles or attributes to the element that their child renders, so they do not break the chain of flex containers.
-4. The renderer throws a `LayoutException` for trees that Flutter also rejects, such as an `Expanded` inside a scrolling `Column` or `Wrap`, or a `TextField` in a `Row` without `Expanded` or `Flexible`.
+4. The renderer throws a `LayoutException` for trees that Flutter also rejects, such as an `Expanded` inside a scrolling `Column` or `Wrap`, or a text input in a `Row` without `Expanded` or `Flexible`.
 5. A patch re-renders the whole page inside its layouts and sends only the keyed elements. A partial therefore always gets the same CSS that it had in the full page.
 6. Layouts come from route-group metadata. Nested groups nest their layouts.
 
@@ -77,33 +81,49 @@ Hyper declares five CSS layers in order:
 
 Widgets refer to named design tokens instead of fixed colours, and the browser picks the light or dark value of each token. The server never works out which mode is active, so a page or a patch has the same HTML in both modes, and compiled templates keep every colour in their static parts.
 
-The stylesheet writes each token once as a CSS custom property that holds both values through `light-dark()`:
+The core knows how to store and write tokens, but it names only a few: `CoreTokens` holds the canvas and ink colours, the focus ring, the font family, the body text role, five spacing steps and three radii. A kit or an app declares the rest. A `ColorToken` such as `new ColorToken("app-success")` renders as `var(--app-success)`, and it converts to a `Color`. A colour token can name the token for the text on top of it, so that a `Container` with that colour also sets the text colour. `LengthToken`, `FontToken`, `KeywordToken` and `TextRole` work in the same way for sizes, font stacks, keywords and text sizes.
+
+`ThemeData` holds the values. `With` sets one token, with a light and a dark value for a colour, and the stylesheet writes each token once as a custom property:
 
 ```css
-:root { color-scheme: light dark; --hw-primary: light-dark(#4f46e5, #a5b4fc); /* one line per token */ }
+:root { color-scheme: light dark; --app-success: light-dark(#15803d, #4ade80); /* one line per token */ }
 ```
 
-Widgets take a typed `Color` instead of a string. A role such as `Colors.Surface` renders as `var(--hw-surface)`. A fixed colour must go through `Color.Hex("#4f46e5")`, which checks the value and is easy to find in a search. `Color.Mix` mixes two colours in the browser with `color-mix()`, so it works on roles too.
-
-```csharp
-Container(color: Colors.SurfaceContainer, border: new BorderSide(Colors.OutlineVariant), radius: Radius.Lg, child: ...)
-Text("Saved", style: TextStyle.Muted)
-Button("Clear", onPressed: Post("/todos/clear"), variant: ButtonVariant.Tonal)
-```
-
-These rules decide what the tokens look like:
-
-1. `HyperOptions.Theme` holds the app's `ThemeData`: a light and a dark `ColorScheme`, a `TextTheme`, radius and spacing scales and a font family. The library's default theme has both modes, so an app without its own theme still follows the operating system.
-2. A `Container` whose colour is a role with a matching text role, such as `Primary` and `OnPrimary`, also sets the text colour.
-3. `TextStyle.Headline`, `Title` and `Body` refer to the theme's text roles, so `TextStyle.Title` renders as `font-size: var(--hw-title-size)`. Use `with` to change one property.
-4. Buttons, text fields and checkboxes get their look from stylesheet classes in `@layer hw.components` that use the tokens. Hover, focus and disabled states live in those classes, because inline styles can't target them. A button without `onPressed` is disabled.
-5. An app adds roles that Material 3 lacks by declaring a `ColorRole`, such as `new ColorRole("success")`, and giving it values with `ThemeData.WithRole`. A `ColorRole` converts to a `Color`.
+A colour value can be any CSS colour, including `contrast-color()`, `color-mix()` and relative colours, so a theme can derive colours in the browser instead of listing both modes. A fixed colour in widget code goes through `Color.Hex("#4f46e5")`, which checks the value. `Color.Mix`, `Color.WithAlpha` and `Color.ContrastWith` derive a colour in the browser, so they work on tokens too.
 
 The `Theme` widget changes the tokens for one subtree, and CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promoTheme, child)` applies a scoped theme, which the app registers with `options.AddTheme` in `AddHyper`, so that every page's stylesheet has its class. Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
 
-The page follows the operating system's mode by default. The `ThemeToggle` widget cycles between system, light and dark in the browser alone: it sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests.
+The page follows the operating system's mode by default. The kit's `ThemeToggle` cycles between system, light and dark in the browser alone: it sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests.
 
 Browsers from before May 2024 don't support `light-dark()`. The stylesheet gives them the light values.
+
+## Hyper.UI, the widget kit
+
+`Hyper.UI` is an optional kit on top of the core. It adds a token schema, a default theme called Drafting, and widgets such as buttons, fields, cards, panels, navigation, overlays, an app shell and a data list. An app registers it in `AddHyper`:
+
+```csharp
+builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c")));
+```
+
+```csharp
+Card(Column(spacing: 10, children: [
+    Text("Saved", style: TextStyle.Muted),
+    Button("Clear", onPressed: Post("/todos/clear"), variant: ButtonVariant.Outline),
+]))
+```
+
+The kit follows these rules:
+
+1. Every widget is a core primitive with a class, such as `RawButton(...).Class("ui-btn")`. The look lives in `@layer hw.components`, so an app can override any of it in `@layer hw.app` without `!important`.
+2. **Controls follow the pointer, not the screen width.** Under `pointer: coarse`, every control grows to a 44 px target and text fields use at least 16 px text, so that a phone doesn't zoom into them. `WithDensity` makes a subtree compact or comfortable.
+3. **Text sizes are fluid.** The Drafting roles use `clamp()` with container units, so headings scale with the space that they have.
+4. **Keyword tokens switch styles through container style queries.** `Tokens.LabelStyle`, `IndicatorStyle` and `PanelStyle` hold words such as `mono` or `ruled`, and rules such as `@container style(--ui-panel: ruled)` read them. A style query reads the parent element, so a keyword token set by `Theme` changes the elements inside the themed element, not that element itself.
+5. **Overlays use the platform.** `Popover`, `Menu`, `Dialog` and `Sheet` open and close through invoker commands (`commandfor` and `command`) on `popover` and `<dialog>` elements, so they need no script and no round trip. A popover sits next to its trigger through CSS anchor positioning. `Escape`, the back gesture and light dismiss work as the browser defines them.
+6. **Gestures are native scrolls.** On a narrow screen a `Sheet` docks at the bottom inside a scroll-snap container, so a swipe down scrolls it away and closes it, with the browser's own momentum. On a wide screen the same HTML is a centred dialog. The kit's script only watches the scroll position and the on-screen keyboard.
+7. **The shell and the list adapt to their container.** `AppShell` shows the navigation as a column beside the body when it has 900 px, and as a drawer behind a menu button otherwise. `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. Both render the same HTML for every width.
+8. **The kit respects user preferences.** `prefers-contrast`, `forced-colors` and `prefers-reduced-motion` each have rules.
+
+`Patch.WithViewTransition()` asks Datastar to apply the keyed elements inside one view transition, and `.ViewTransition(name)` gives an element a name, so that it slides from its old box to its new one. Inserts and removals in the same patch are separate events, which apply without animation. To animate a new or removed item, patch its whole list by key.
 
 ## Browser code in C#
 

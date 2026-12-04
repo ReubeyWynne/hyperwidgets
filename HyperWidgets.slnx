@@ -4,5 +4,6 @@
   <Project Path="Hyper.Generators/Hyper.Generators.csproj" />
   <Project Path="Hyper/Hyper.csproj" />
   <Project Path="Hyper.Tests/Hyper.Tests.csproj" />
+  <Project Path="Hyper.UI/Hyper.UI.csproj" />
   <Project Path="Skirmish/Skirmish.csproj" />
 </Solution>

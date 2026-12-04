@@ -8,9 +8,10 @@ Read `README.md` first. It explains the layout model, the design rules and compi
 
 | Project | Purpose |
 |---|---|
-| `Hyper` | The library: widgets, layout constraints, rendering, templates, HTTP integration and the SSE writer |
+| `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, HTTP integration and the SSE writer |
+| `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
-| `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, and a page with a layout error |
+| `Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
 | `Skirmish` | A multiplayer game on an isometric map: every tab is a player, bots march, battles use the Observatory's battle model, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
@@ -29,7 +30,9 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **Patches re-render the whole page inside its layouts** and send only the keyed elements, so every element gets the same layout context and CSS as in the full page.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
 - **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. The README's "Browser code in C#" section has the rules.
-- **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--hw-primary)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. The README's "Theming" section has the details.
+- **The core is unstyled, and Hyper.UI is the look.** The core names only a few tokens (`CoreTokens`) and has no buttons or fields with a look. The kit declares its own tokens and registers its CSS and script through `UseHyperUI`. Its default theme, Drafting, uses 0 to 2 px corners, hairline rules, monospace capital labels and a teal accent. It replaced the earlier Material 3 roles.
+- **The kit depends only on Baseline web features**, including the newest ones: invoker commands, popover, anchor positioning, `contrast-color()`, container style queries and view transitions. Gestures are native scrolls, and there are no WebKit-only tricks.
+- **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--ui-accent)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. The README's "Theming" section has the details.
 
 ## Performance
 
@@ -54,12 +57,15 @@ Open work:
 
 Known gaps:
 
+- A keyword token, such as the kit's `PanelStyle`, reaches its rules through a container style query, which reads the parent element. A `Theme` on a card therefore doesn't change that card's panel style. Put the theme on an element around it.
+- Skirmish's map still pans with pointer events and a transform. A native scroll container would match the kit's rule that gestures are native scrolls.
+
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
 - `HyperOptions.AddJsonTypes` adds to process-wide JSON metadata, because generated code serialises captured values without a request. Every other setting belongs to one host.
 - Browsers allow six HTTP/1.1 connections per host, so a seventh tab with a live stream can't load. Serve over HTTP/2 and share one stream per page.
-- `ThemeData` has no `FromSeed`. Deriving Material 3 schemes from one colour needs Material's HCT colour maths, so the library ships a hand-picked default theme instead.
-- `Container.radius` and spacing take raw numbers. Only the built-in widget classes use the theme's radius scale.
+- `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
+- `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish's tier stats are placeholders. The real ones are in Kingslop's `_data/combat.json`, and the battle loop leaves out hero skills and Truegold rolls. The Observatory's `Lenses/Castle/Plan/engine-rules.mjs` has the full rules.
 - Skirmish identifies a player by a token in the URL. Its pages compile, but each panel of `GamePage` is an instance method, so each panel is a hole that renders normally. The map takes about 90% of the render time, and the shapes that it builds in C# cost more than writing them.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The README's "Native AOT" section has the details.
@@ -74,7 +80,7 @@ UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites 
 cd Demo && HYPER_VERIFY=1 dotnet run --urls http://localhost:5080   # verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
-cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome
+cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd Skirmish && dotnet run --urls http://localhost:5090                # the game; then cd tests/browser && node skirmish.mjs
 cd Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings

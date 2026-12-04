@@ -7,8 +7,13 @@ namespace Hyper.Nodes;
 /// </summary>
 public sealed record RawButton(Widget Child) : Widget
 {
-    /// <summary>The action to run on click. Without one, the button is disabled, as in Flutter.</summary>
+    /// <summary>
+    /// The action to run on click. Without one, and without a <see cref="Command"/>, the button is disabled, as in Flutter.
+    /// </summary>
     public Expr? OnPressed { get; init; }
+
+    /// <summary>An invoker command that the browser runs on click, such as opening a dialog. It runs after <see cref="OnPressed"/>.</summary>
+    public Command? Command { get; init; }
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
@@ -16,8 +21,9 @@ public sealed record RawButton(Widget Child) : Widget
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.Element("button", Key, fill).Attr("type", "button");
+        if (Command is { } command) el.Attr("commandfor", command.Target).Attr("command", command.Name);
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
-        else el.Attr("disabled");
+        else if (Command is null) el.Attr("disabled");
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();
@@ -80,10 +86,10 @@ public sealed record RichText(IReadOnlyList<TextSpan> Spans) : Widget
         var el = ctx.Element("p", Key, ctx.Layout.Fill((false, false))).Class("hw-t").Class("hw-prose");
         if (Style is { } s)
         {
-            if (s.Size is { } size) el.Style("font-size", Css.Px(size));
-            else if (s.Role is { } role) el.Style("font-size", $"var(--hw-{role}-size)");
+            if (s.Size is { } size) el.Style("font-size", size.Css);
+            else if (s.Role is { } role) el.Style("font-size", role.SizeVar);
             if (s.Weight is { } weight) el.Style("font-weight", weight.Css);
-            else if (s.Role is { } role) el.Style("font-weight", $"var(--hw-{role}-weight)");
+            else if (s.Role is { } role) el.Style("font-weight", role.WeightVar);
             if (s.Color is { } color) el.Class("hw-fg").Style("--hw-fg", color.Css);
         }
         el.Open();
@@ -107,10 +113,10 @@ public abstract record TextSpan
             Html.AppendAttr(o.Append(name).Append(':'), value);
             has = true;
         }
-        if (s.Size is { } size) Add("font-size", Css.Px(size));
-        else if (s.Role is { } role) Add("font-size", $"var(--hw-{role}-size)");
+        if (s.Size is { } size) Add("font-size", size.Css);
+        else if (s.Role is { } role) Add("font-size", role.SizeVar);
         if (s.Weight is { } weight) Add("font-weight", weight.Css);
-        else if (s.Role is { } role) Add("font-weight", $"var(--hw-{role}-weight)");
+        else if (s.Role is { } role) Add("font-weight", role.WeightVar);
         if (s.Color is { } color) Add("color", color.Css);
         if (s.Decoration is { } decoration) Add("text-decoration", decoration switch
         {

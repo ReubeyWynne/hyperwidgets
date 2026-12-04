@@ -60,12 +60,13 @@ public sealed partial record TodoItem(Todo Todo) : Component
 
     protected override Widget Build(BuildContext context)
     {
+        // The view transition name lets a patch animate the row from its old box to its new one.
         var card = Card(Row(spacing: 12, children: [
             Button(Todo.Done ? "Undo" : "Done", onPressed: Post($"/todos/{Todo.Id}/toggle"),
-                variant: Todo.Done ? ButtonVariant.Tonal : ButtonVariant.Filled),
-            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.OnSurfaceVariant, Decoration: TextDecoration.LineThrough) : null)),
-            Button("Delete", onPressed: Post($"/todos/{Todo.Id}/delete"), variant: ButtonVariant.Tonal),
-        ]));
+                variant: Todo.Done ? ButtonVariant.Outline : ButtonVariant.Primary),
+            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.InkMuted, Decoration: TextDecoration.LineThrough) : null)),
+            Button("Delete", onPressed: Post($"/todos/{Todo.Id}/delete"), variant: ButtonVariant.Danger),
+        ])).ViewTransition(KeyFor(Todo.Id));
 
         // Server state decides whether the condition applies. Client state decides the result.
         return Todo.Done ? Show(TodosPage.ShowDone, card) : card;

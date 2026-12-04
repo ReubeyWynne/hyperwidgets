@@ -1,0 +1,181 @@
+using System.Text;
+using Hyper.UI;
+using Microsoft.AspNetCore.Http;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+/// <summary>Invoker commands, dialogs, popovers and view transitions in the core, and the widgets of Hyper.UI.</summary>
+public sealed class OverlayAndKitTests
+{
+    private sealed record WidgetPage(Widget Body) : Page
+    {
+        public override string Title => "Widget";
+        protected override Widget Build(BuildContext context) => Body;
+    }
+
+    private static string Html(Widget tree, IServiceProvider? services = null)
+    {
+        var shared = PageRenderer.Render(tree, Hosts.Context(services ?? Hosts.Templates));
+        try
+        {
+            return Encoding.UTF8.GetString(shared.Out.Written);
+        }
+        finally
+        {
+            shared.Out.Dispose();
+        }
+    }
+
+    private static async Task<string> Run(IResult result, IServiceProvider services, bool datastar = true)
+    {
+        var http = Hosts.Context(services);
+        http.Request.Method = datastar ? "POST" : "GET";
+        if (datastar) http.Request.Headers["Datastar-Request"] = "true";
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        await result.ExecuteAsync(http);
+        return Encoding.UTF8.GetString(body.ToArray());
+    }
+
+    [Fact]
+    public void AButtonWithACommandNamesItsTargetAndIsEnabled()
+    {
+        var html = Html(RawButton(Text("Open"), command: Command.ShowModal("confirm")));
+        Assert.Contains("commandfor=\"confirm\" command=\"show-modal\"", html);
+        Assert.DoesNotContain("disabled", html);
+    }
+
+    [Fact]
+    public void AButtonWithoutActionOrCommandIsDisabled() =>
+        Assert.Contains(" disabled>", Html(RawButton(Text("x"))));
+
+    [Fact]
+    public void ADialogRendersItsCloseRuleAndKey()
+    {
+        var html = Html(RawDialog("confirm", Text("Sure?"), DialogClosedBy.CloseRequest));
+        Assert.Contains("<dialog id=\"confirm\"", html);
+        Assert.Contains("closedby=\"closerequest\"", html);
+    }
+
+    [Fact]
+    public void ADialogWithoutAKeyIsALayoutError() =>
+        Assert.Contains("RawDialog needs a key", Assert.Throws<LayoutException>(() => Html(new Nodes.RawDialog(Text("x")))).Message);
+
+    [Fact]
+    public void PopoverAddsThePopoverAttribute() =>
+        Assert.Contains("popover=\"manual\"", Html(Container(key: "p", child: Text("x")).Popover(PopoverMode.Manual)));
+
+    [Theory]
+    [InlineData("todo-5", "view-transition-name:hw-todo-5")]
+    [InlineData("a b;c}", "view-transition-name:hw-a-b-c-")]
+    public void ViewTransitionNamesAreCssIdentifiers(string name, string expected) =>
+        Assert.Contains(expected, Html(Container(key: "k", child: Text("x")).ViewTransition(name)));
+
+    [Theory]
+    [InlineData("color")]
+    [InlineData("--a;b")]
+    public void VarRejectsNamesThatArentCustomProperties(string name) =>
+        Assert.Throws<ArgumentException>(() => Text("x").Var(name, "1"));
+
+    [Fact]
+    public void VarKeepsItsValueInsideTheDeclaration() =>
+        Assert.Contains("--x:1  color:red", Html(Container(key: "k", child: Text("x")).Var("--x", "1; color:red")));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATemplateHoleInAViewTransitionNameMatchesNormalRendering(bool datastar)
+    {
+        var page = new TransitionPage("row 7; x");
+        var expected = await Run(page, Hosts.NoTemplates, datastar);
+        Assert.Equal(expected, await Run(page, Hosts.Templates, datastar));
+        Assert.Equal(expected, await Run(page, Hosts.Templates, datastar));
+        Assert.Contains("view-transition-name:hw-row-7--x", expected);
+    }
+
+    [Fact]
+    public async Task APatchWithAViewTransitionAsksDatastarForOne()
+    {
+        var page = new WidgetPage(Container(key: "a", child: Text("x")));
+        Assert.Contains("data: useViewTransition true\n", await Run(Patch.Keys(page, "a").WithViewTransition(), Hosts.Templates));
+        Assert.DoesNotContain("useViewTransition", await Run(Patch.Keys(page, "a"), Hosts.Templates));
+    }
+
+    [Fact]
+    public async Task AViewTransitionSendsTheKeyedElementsAsOneEvent()
+    {
+        var page = new WidgetPage(Column(children: [Text("a", key: "a"), Text("b", key: "b"), Text("c", key: "c")]));
+        var sse = await Run(Patch.Keys(page, "a", "b").Remove("c").WithViewTransition(), Hosts.Templates);
+        var events = sse.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(2, events.Length);
+        Assert.Contains("useViewTransition true", events[0]);
+        Assert.Contains("id=\"a\"", events[0]);
+        Assert.Contains("id=\"b\"", events[0]);
+        Assert.Equal("event: datastar-patch-elements\ndata: selector #c\ndata: mode remove", events[1]);
+    }
+
+    [Fact]
+    public void KitButtonsRenderTheirVariant()
+    {
+        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn ui-danger\"", Html(Kit.Button("x", onPressed: Js("1"), variant: ButtonVariant.Danger)));
+        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn\"", Html(Kit.Button("x", onPressed: Js("1"))));
+    }
+
+    [Fact]
+    public void APopoverAnchorsItsContentToItsTrigger()
+    {
+        var html = Html(Kit.Popover("info", Text("Info"), Text("Body")));
+        Assert.Contains("anchor-name:--ui-a-info", html);
+        Assert.Contains("position-anchor:--ui-a-info", html);
+        Assert.Contains("commandfor=\"info\" command=\"toggle-popover\"", html);
+        Assert.Contains("popover=\"auto\"", html);
+    }
+
+    [Fact]
+    public void MenuItemsRunTheirActionAndCloseTheMenu()
+    {
+        var html = Html(Kit.Menu("more", "More", [new MenuItem("Rename", Js("rename()")), new MenuItem("Delete", null) { Danger = true }]));
+        Assert.Contains("commandfor=\"more\" command=\"hide-popover\" data-on:click=\"rename()\"", html);
+        Assert.Contains("ui-menu-item ui-danger", html);
+    }
+
+    [Fact]
+    public void ASheetIsADialogWithANativeScroller()
+    {
+        var html = Html(Kit.Sheet("filters", "Filters", Text("Body")));
+        Assert.Contains("<dialog id=\"filters\"", html);
+        Assert.Contains("ui-sheet-scroller", html);
+        Assert.Contains("ui-sheet-spacer", html);
+        Assert.Contains("commandfor=\"filters\" command=\"close\"", html);
+    }
+
+    private sealed record Row(string Name, int Size);
+
+    [Fact]
+    public void ADataListIsATableForAssistiveTechnology()
+    {
+        var html = Html(Kit.DataList<Row>(
+            [new("a", 1), new("b", 2)],
+            [new("Name", r => Text(r.Name)) { Width = ColumnWidth.Flex(1) }, new("Size", r => Text($"{r.Size}")) { AlignEnd = true }],
+            rowKey: r => "row-" + r.Name));
+
+        Assert.Contains("role=\"table\"", html);
+        Assert.Contains("--ui-dl-cols:minmax(0,1fr) minmax(max-content,auto)", html);
+        Assert.Contains("id=\"row-a\"", html);
+        Assert.Contains("role=\"cell\" data-label=\"Size\"", html);
+    }
+
+    [Fact]
+    public void AnAppShellNeedsBoundedSpace() =>
+        Assert.Throws<LayoutException>(() => Html(Column(children: [Kit.AppShell(Text("T"), Text("Nav"), Text("Body"))])));
+}
+
+public sealed partial record TransitionPage(string Label) : Page
+{
+    public override string Title => "Transition";
+
+    protected override Widget Build(BuildContext context) =>
+        Container(key: "row", child: Text(Label)).ViewTransition(Label);
+}

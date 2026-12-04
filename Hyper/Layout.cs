@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 
 namespace Hyper;
@@ -114,22 +115,17 @@ public readonly record struct Alignment(double X, double Y)
 }
 
 /// <summary>
-/// How a piece of text looks. The presets such as <see cref="Title"/> refer to the theme's text roles, so they
-/// render as <c>var(--hw-title-size)</c>. Use <c>with</c> to change one property of a preset.
+/// How a piece of text looks. A style with a <see cref="Role"/> takes its size and weight from the theme's text role,
+/// so it renders as <c>var(--role-size)</c>. A kit offers presets of its roles; use <c>with</c> to change one property.
 /// </summary>
 public sealed record TextStyle(
-    double? Size = null,
+    Length? Size = null,
     FontWeight? Weight = null,
     Color? Color = null,
     TextDecoration? Decoration = null)
 {
     /// <summary>The text role of the theme that supplies the size and weight, unless Size or Weight is set.</summary>
-    internal string? Role { get; init; }
-
-    public static TextStyle Headline { get; } = new() { Role = "headline" };
-    public static TextStyle Title { get; } = new() { Role = "title" };
-    public static TextStyle Body { get; } = new() { Role = "body" };
-    public static TextStyle Muted { get; } = new(Color: Colors.OnSurfaceVariant);
+    public TextRole? Role { get; init; }
 }
 
 /// <summary>CSS helpers and the layered stylesheets that built-in widgets depend on.</summary>
@@ -147,6 +143,39 @@ public static class Css
         value >= 0 && value <= 1024 && value == Math.Floor(value)
             ? PxCache[(int)value]
             : value.ToString(CultureInfo.InvariantCulture) + "px";
+
+    /// <summary>
+    /// Turns any text into a valid part of a CSS identifier, such as a view transition name or an anchor name.
+    /// ASCII letters, digits, hyphens and underscores stay, every other ASCII character becomes a hyphen, and
+    /// other characters stay, because CSS allows them in identifiers. The change is character by character, so it
+    /// also works on the data in a compiled template.
+    /// </summary>
+    public static string Ident(string value)
+    {
+        if (!value.AsSpan().ContainsAnyExcept(IdentChars)) return value;
+        return string.Create(value.Length, value, static (span, v) =>
+        {
+            for (var i = 0; i < v.Length; i++)
+                span[i] = v[i] > 0x7F || IdentChars.Contains(v[i]) ? v[i] : '-';
+        });
+    }
+
+    /// <summary>
+    /// Makes text safe as the value of one CSS declaration in a style attribute: the characters that could end the
+    /// declaration or the rule become spaces. The change is character by character, so it works in compiled templates.
+    /// </summary>
+    public static string Value(string value)
+    {
+        if (value.AsSpan().IndexOfAny(UnsafeValueChars) < 0) return value;
+        return string.Create(value.Length, value, static (span, v) =>
+        {
+            for (var i = 0; i < v.Length; i++) span[i] = UnsafeValueChars.Contains(v[i]) ? ' ' : v[i];
+        });
+    }
+
+    private static readonly SearchValues<char> IdentChars =
+        SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_");
+    private static readonly SearchValues<char> UnsafeValueChars = SearchValues.Create(";{}<>\\\n\r");
 
     internal static string? JustifyClass(MainAxisAlignment a) => a switch
     {
@@ -170,18 +199,36 @@ public static class Css
     internal const string LayerOrder = "@layer hw.reset, hw.tokens, hw.layout, hw.components, hw.app;\n";
 
     /// <summary>
+    /// The bridge properties that widget arguments set inline. They don't inherit, so a child never picks up its
+    /// parent's colour, and an invalid colour falls back to transparent instead of making the background invalid.
+    /// <c>@property</c> rules are global, so they sit outside the layers.
+    /// </summary>
+    internal const string Properties = """
+        @property --hw-bg{syntax:"<color>";inherits:false;initial-value:transparent}
+        @property --hw-fg{syntax:"*";inherits:false}
+        @property --hw-bd{syntax:"*";inherits:false}
+        @property --hw-rad{syntax:"*";inherits:false}
+        @property --hw-side{syntax:"*";inherits:false}
+
+        """;
+
+    /// <summary>
     /// Every widget element gets the class <c>w</c>. The rule makes every element a flex column that does
     /// not shrink, does not stretch unless told to, and can become smaller than its content.
+    /// A closed dialog or popover stays hidden, because <c>.w</c> would otherwise override the browser's own rule.
     /// </summary>
     internal const string Reset = """
         *,*::before,*::after{box-sizing:border-box}
         html,body{margin:0;height:100%}
         body{font-family:var(--hw-font-family);font-size:var(--hw-body-size);font-weight:var(--hw-body-weight);
-             line-height:1.45;color:var(--hw-on-surface);background:var(--hw-surface)}
+             line-height:1.45;color:var(--hw-ink);background:var(--hw-canvas)}
         .w{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;min-width:0;min-height:0;
            position:relative;margin:0;padding:0;border:0 solid;font:inherit;color:inherit;
            text-decoration:none;background:none;text-align:inherit}
+        dialog.w:not([open]),.w[popover]:not(:popover-open){display:none}
+        dialog.w,.w[popover]{position:fixed;inset:0;margin:auto;color:var(--hw-ink);background:var(--hw-canvas)}
         #app{height:100%}
+        @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}}
 
         """;
 
@@ -234,36 +281,21 @@ public static class Css
         """;
 
     /// <summary>
-    /// The default look of the built-in widgets. Every colour is a theme token. Hover, focus and disabled states
-    /// live here in <c>@layer hw.components</c>, above <c>hw.layout</c>.
+    /// The few states that the unstyled primitives need: a pointer cursor, a focus ring and a disabled look.
+    /// A kit adds its own look in the same layer.
     /// </summary>
     internal const string Components = """
-        .btn{flex-direction:row;align-items:center;padding:6px 14px;border-radius:var(--hw-radius-md);
-             background:var(--hw-primary);color:var(--hw-on-primary);cursor:pointer}
-        .btn:hover{background:color-mix(in oklab,var(--hw-primary) 88%,var(--hw-on-surface))}
-        .btn.tonal{background:var(--hw-secondary-container);color:var(--hw-on-secondary-container)}
-        .btn.tonal:hover{background:color-mix(in oklab,var(--hw-secondary-container) 88%,var(--hw-on-surface))}
-        .btn.outlined{background:none;color:var(--hw-primary);border:1px solid var(--hw-outline)}
-        .btn.text{background:none;color:var(--hw-primary);padding:6px 8px}
-        .btn.outlined:hover,.btn.text:hover{background:color-mix(in oklab,var(--hw-primary) 12%,transparent)}
-        .btn:focus-visible{outline:2px solid var(--hw-primary);outline-offset:2px}
-        .btn:disabled{opacity:.45;cursor:default;pointer-events:none}
-        .field{padding:8px 10px;border:1px solid var(--hw-outline);border-radius:var(--hw-radius-md);
-               background:var(--hw-surface-container);color:var(--hw-on-surface)}
-        .field::placeholder{color:var(--hw-on-surface-variant)}
-        .field:focus-visible{outline:2px solid var(--hw-primary);outline-offset:-1px}
-        .check{flex-direction:row;align-items:center;gap:6px;cursor:pointer;accent-color:var(--hw-primary)}
         button.w{cursor:pointer}
-        button.w:focus-visible{outline:2px solid var(--hw-primary);outline-offset:2px}
+        button.w:focus-visible,a.w:focus-visible{outline:2px solid var(--hw-focus);outline-offset:2px}
         button.w:disabled{opacity:.45;cursor:default;pointer-events:none}
         a.w{cursor:pointer}
-        .hw-prose a{color:var(--hw-primary);text-decoration:underline;cursor:pointer}
+        .hw-prose a{color:inherit;text-decoration:underline;cursor:pointer}
         .hw-prose code{font-family:ui-monospace,monospace;font-size:.9em}
         .w.hw-mode{display:none}
         :root:not([data-theme]) .w.hw-mode-system,html[data-theme=light] .w.hw-mode-light,
         html[data-theme=dark] .w.hw-mode-dark{display:block}
-        .layout-error{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:var(--hw-on-error);
-                      background:var(--hw-error);padding:16px;border-radius:var(--hw-radius-md)}
+        .layout-error{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:light-dark(#7f1d1d,#fecaca);
+                      background:light-dark(#fee2e2,#450a0a);padding:16px;border:1px solid currentcolor}
 
         """;
 }

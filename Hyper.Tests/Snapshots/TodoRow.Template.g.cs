@@ -14,5 +14,5 @@ partial record TodoRow : global::Hyper.ITemplated
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
-        Container(padding:EdgeInsets.All(16), color:Colors.SurfaceContainer, radius:12, border:new BorderSide(Colors.OutlineVariant), child:Row(spacing:12, children:[Button("Done", onPressed:Post(__m.Str(0))), Expanded(Text(__m.Str(1))), Button("Delete", onPressed:Post(__m.Str(2)), variant:ButtonVariant.Tonal)]));
+        Container(padding:EdgeInsets.All(16), color:Colors.Surface, radius:12, border:new BorderSide(Colors.Border), child:Row(spacing:12, children:[Button("Done", onPressed:Post(__m.Str(0))), Expanded(Text(__m.Str(1))), Button("Delete", onPressed:Post(__m.Str(2)), variant:ButtonVariant.Outline)]));
 }

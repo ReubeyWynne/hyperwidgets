@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Hyper.UI;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -23,22 +24,22 @@ public sealed class ThemeTests
     }
 
     [Fact]
-    public void RolesRenderAsCustomProperties()
+    public void ColourTokensRenderAsCustomProperties()
     {
-        var html = Html(Container(color: Colors.Surface, border: new BorderSide(Colors.Outline, 2), child: Text("x", style: TextStyle.Muted)));
+        var html = Html(Container(color: Colors.Surface, border: new BorderSide(Colors.Border, 2), child: Text("x", style: TextStyle.Muted)));
 
-        Assert.Contains("--hw-bg:var(--hw-surface);--hw-fg:var(--hw-on-surface)", html);
-        Assert.Contains("--hw-bd:2px solid var(--hw-outline)", html);
-        Assert.Contains("--hw-fg:var(--hw-on-surface-variant)", html);
+        Assert.Contains("--hw-bg:var(--ui-surface);--hw-fg:var(--hw-ink)", html);
+        Assert.Contains("--hw-bd:2px solid var(--ui-border)", html);
+        Assert.Contains("--hw-fg:var(--ui-ink-muted)", html);
         Assert.Contains("hw-bg hw-fg hw-bd", html);
         Assert.DoesNotContain("#", html);
     }
 
     [Fact]
-    public void ARoleWithoutATextRoleLeavesTheTextColourAlone()
+    public void ATokenWithoutAnOnTokenLeavesTheTextColourAlone()
     {
-        var html = Html(Container(color: Colors.OutlineVariant));
-        Assert.Contains("--hw-bg:var(--hw-outline-variant)", html);
+        var html = Html(Container(color: Colors.Border));
+        Assert.Contains("--hw-bg:var(--ui-border)", html);
         Assert.DoesNotContain("--hw-fg:", html);
         Assert.DoesNotContain("hw-fg", html);
     }
@@ -46,9 +47,9 @@ public sealed class ThemeTests
     [Fact]
     public void TextPresetsUseTheThemesTextRoles()
     {
-        Assert.Contains("font-size:var(--hw-title-size);font-weight:var(--hw-title-weight)", Html(Text("x", style: TextStyle.Title)));
-        Assert.Contains("font-size:var(--hw-title-size);font-weight:700", Html(Text("x", style: TextStyle.Title with { Weight = FontWeight.Bold })));
-        Assert.Contains("font-size:20px;font-weight:var(--hw-title-weight)", Html(Text("x", style: TextStyle.Title with { Size = 20 })));
+        Assert.Contains("font-size:var(--ui-title-size);font-weight:var(--ui-title-weight)", Html(Text("x", style: TextStyle.Title)));
+        Assert.Contains("font-size:var(--ui-title-size);font-weight:700", Html(Text("x", style: TextStyle.Title with { Weight = FontWeight.Bold })));
+        Assert.Contains("font-size:20px;font-weight:var(--ui-title-weight)", Html(Text("x", style: TextStyle.Title with { Size = 20 })));
     }
 
     [Theory]
@@ -65,7 +66,7 @@ public sealed class ThemeTests
 
     [Fact]
     public void MixWorksOnRoles() =>
-        Assert.Equal("color-mix(in oklab, var(--hw-primary) 20%, transparent)", Color.Mix(Colors.Primary, Color.Transparent, 20).Css);
+        Assert.Equal("color-mix(in oklab, var(--ui-primary) 20%, transparent)", Color.Mix(Colors.Primary, Color.Transparent, 20).Css);
 
     [Fact]
     public void BrightnessAddsAClassToTheChildsElement()
@@ -84,50 +85,82 @@ public sealed class ThemeTests
     [Fact]
     public void ARegisteredThemeAddsItsClassAndItsRules()
     {
-        var theme = ThemeData.Default with { Name = "tests-teal", Light = ColorScheme.DefaultLight with { Primary = "#0f766e" } };
+        var theme = (ThemeData.Default with { Name = "tests-teal" }).With(CoreTokens.Focus, "#0f766e", "#2dd4bf");
         var services = Hosts.Services(o => o.AddTheme(theme));
 
         Assert.Contains("class=\"w hw-f1 hw-as-s hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x")), services: services));
-        Assert.Contains(".hw-t-tests-teal{--hw-primary:light-dark(#0f766e,#a5b4fc);", services.Options().Stylesheet);
+        Assert.Contains("--hw-focus:light-dark(#0f766e,#2dd4bf);", services.Options().Stylesheet);
+        Assert.Contains(".hw-t-tests-teal{", services.Options().Stylesheet);
         Assert.DoesNotContain(".hw-t-tests-teal{", HyperOptions.Default.Stylesheet);
     }
 
     [Fact]
-    public void TheStylesheetHoldsBothModesOfEveryRole()
+    public void TheStylesheetHoldsBothModesOfEveryToken()
     {
-        var success = new ColorRole("success");
-        var css = ThemeCss.Build(ThemeData.Default.WithRole(success, "#15803d", "#4ade80"), []);
+        var success = new ColorToken("app-success");
+        var css = ThemeCss.Build(ThemeData.Default.With(success, "#15803d", "#4ade80"), []);
 
-        Assert.Contains(":root{color-scheme:light dark;--hw-primary:light-dark(#4f46e5,#a5b4fc);", css);
-        Assert.Contains("--hw-x-success:light-dark(#15803d,#4ade80);", css);
-        Assert.Contains("--hw-title-size:18px;--hw-title-weight:600;", css);
+        Assert.Contains(":root{color-scheme:light dark;--app-success:light-dark(#15803d,#4ade80);", css);
+        // A token with one value needs no light-dark().
+        Assert.Contains("--hw-canvas:Canvas;", css);
+        Assert.Contains("--hw-body-size:15px;--hw-body-weight:400;", css);
         Assert.Contains("--hw-space-md:16px;", css);
         // Browsers without light-dark() get the light values.
-        Assert.Contains("@supports not (color:light-dark(#000,#fff)){:root{--hw-primary:#4f46e5;", css);
+        Assert.Contains("@supports not (color:light-dark(#000,#fff)){:root{--app-success:#15803d;", css);
         // Each scope sets the text colour again, because the inherited colour was resolved further up.
-        Assert.Contains(".hw-dark{color-scheme:dark;color:var(--hw-on-surface)}", css);
-        // The rules of the built-in widgets use tokens only.
-        Assert.DoesNotContain("#", Css.Components);
+        Assert.Contains(".hw-dark{color-scheme:dark;color:var(--hw-ink)}", css);
+        // The rules of the core use tokens only. The layout error box keeps fixed colours, so that it shows under any theme.
+        Assert.DoesNotContain("#", Css.Components[..Css.Components.IndexOf(".layout-error", StringComparison.Ordinal)]);
     }
+
+    [Fact]
+    public void TheCoreStylesheetNamesNoKitToken()
+    {
+        var css = HyperOptions.Default.Stylesheet;
+        Assert.DoesNotContain("--ui-", css);
+        Assert.DoesNotContain(".ui-", css);
+    }
+
+    [Fact]
+    public void TheKitRegistersItsTokensAndRules()
+    {
+        var services = Hosts.Services(o => o.UseHyperUI());
+        var css = services.Options().Stylesheet;
+        Assert.Contains("--ui-accent:light-dark(#0f766e,#2dd4bf);", css);
+        Assert.Contains("@layer hw.components{", css);
+        Assert.Contains(".ui-btn{", css);
+    }
+
+    [Theory]
+    [InlineData("app-x")]
+    [InlineData("a1-b")]
+    public void TokenNamesAcceptLowercaseIdentifiers(string name) => Assert.Equal("--" + name, new ColorToken(name).Property);
+
+    [Theory]
+    [InlineData("App")]
+    [InlineData("-x")]
+    [InlineData("x;y")]
+    [InlineData("")]
+    public void TokenNamesRejectAnythingElse(string name) => Assert.ThrowsAny<ArgumentException>(() => new ColorToken(name));
 
     [Theory]
     [InlineData("#fff}body{display:none")]
     [InlineData("#fff</style><script>")]
     public void TheStylesheetRejectsValuesThatEscapeTheirRule(string value)
     {
-        var theme = ThemeData.Default with { Light = ColorScheme.DefaultLight with { Surface = value } };
+        var theme = ThemeData.Default.With(CoreTokens.Canvas, value, "#000");
         Assert.Throws<ArgumentException>(() => ThemeCss.Build(theme, []));
     }
 
     [Fact]
     public void ButtonsRenderTheirVariantAndAreDisabledWithoutAnAction()
     {
-        var tonal = Html(Button("x", onPressed: Js("1"), variant: ButtonVariant.Tonal));
-        Assert.Contains("class=\"w hw-f1 hw-as-s btn tonal\"", tonal);
+        var tonal = Html(Kit.Button("x", onPressed: Js("1"), variant: ButtonVariant.Accent));
+        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn ui-accent\"", tonal);
         Assert.Contains("type=\"button\"", tonal);
         Assert.DoesNotContain("disabled", tonal);
         Assert.Contains("data-on:click=\"1\">", tonal);
-        Assert.Contains(" disabled>", Html(Button("x")));
+        Assert.Contains(" disabled>", Html(Kit.Button("x")));
     }
 
     [Theory]
@@ -142,7 +175,7 @@ public sealed class ThemeTests
 
     [Fact]
     public void ThemeToggleRendersTheSameHtmlForEveryMode() =>
-        Assert.Equal(Html(ThemeToggle()), Html(ThemeToggle(), cookie: "hw-theme=dark"));
+        Assert.Equal(Html(Kit.ThemeToggle()), Html(Kit.ThemeToggle(), cookie: "hw-theme=dark"));
 
     [Theory]
     [InlineData(null, "<html lang=\"en\">", "light dark")]

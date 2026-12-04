@@ -37,6 +37,9 @@ public abstract record Widget
     /// </summary>
     protected internal (bool Width, bool Height) ExpandsCached(RenderContext ctx) => ctx.Shared.Expands(this, ctx);
 
+    /// <summary>Renders a child widget. Widgets in other assemblies, such as a kit's, render their children with it.</summary>
+    protected static void RenderChild(Widget child, RenderContext ctx) => child.Render(ctx);
+
     /// <summary>Passes this widget's key down to the element that a child renders.</summary>
     protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key);
 }

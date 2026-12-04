@@ -9,7 +9,7 @@ builder.Services.AddHostedService<Ticker>();
 var datastar = Path.Combine(builder.Environment.ContentRootPath, "..", "Demo", "wwwroot", "datastar.js");
 builder.Services.AddHyper(options =>
 {
-    options.Theme = Look.Theme;
+    options.UseHyperUI(Look.Theme);
     options.AddJsonTypes(SkirmishJson.Default);
     options.AddCss(Look.Css);
     foreach (var a in World.Alliances)

@@ -32,7 +32,7 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
         ImportStatus.Running(var percent) => Panel(
             ProgressBar(percent),
             Text($"Importing… {percent}%", key: "import-percent"),
-            Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Tonal))
+            Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Outline))
             .Init(Get($"/imports/{Job.Id}/progress")),
 
         ImportStatus.Completed(var rows) => Panel(
@@ -50,8 +50,8 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: children));
 
     private static Widget ProgressBar(int percent) =>
-        Container(width: 300, height: 10, color: Colors.OutlineVariant, radius: 5, child:
+        Container(width: 300, height: 6, color: Colors.Border, child:
             Row(children: [
-                Container(width: 3 * percent, height: 10, color: Colors.Primary, radius: 5),
+                Container(width: 3 * percent, height: 6, color: Colors.Accent),
             ]));
 }
