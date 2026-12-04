@@ -10,10 +10,13 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
 {
     public override string Title => "Skirmish";
 
-    /// <summary>The parts that the live stream keeps up to date: the panels, and the towns as a keyed list.</summary>
-    public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
+    /// <summary>
+    /// The parts that the live stream keeps up to date: the panels, and two keyed lists of towns, on the map and in the
+    /// search dialog. A change to one town sends that town's marker and search row alone.
+    /// </summary>
+    public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)), new LiveList("find-town-list", FindTownList.Keys(S)));
 
-    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", "find-town-list", "plans", "plan-board-list"];
+    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", "plans", "plan-board-list"];
 
     /// <summary>
     /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed

@@ -30,14 +30,18 @@ public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Com
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [.. Rows]).Class("find-list");
 
-    public static FindTownList For(Snapshot s, string token) =>
-        new([.. s.Towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Select(t => new FindTownRow(t, token))]);
+    public static FindTownList For(Snapshot s, string token) => new([.. Sorted(s).Select(t => new FindTownRow(t, token))]);
+
+    /// <summary>The keys of the rows in the order that the list shows them, for the live stream.</summary>
+    public static IEnumerable<string> Keys(Snapshot s) => Sorted(s).Select(t => t.SearchKey);
+
+    private static IEnumerable<TownView> Sorted(Snapshot s) => s.Towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>One town in the search list. It hides itself when the query matches neither its name nor its alliance.</summary>
 public sealed partial record FindTownRow(TownView Town, string Token) : Component
 {
-    public override string? Key => $"find-{Town.Id}";
+    public override string? Key => Town.SearchKey;
 
     protected override Widget Build(BuildContext context)
     {

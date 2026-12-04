@@ -16,6 +16,7 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
+| `tests/load` | A load generator for Skirmish: players on their own HTTP/2 connections, a live stream per tab, actions at a fixed rate, and probes that time how long one change takes to reach every stream |
 
 ## Decisions already made
 
@@ -68,6 +69,8 @@ Known gaps:
 - Skirmish identifies a player by a token in the URL. Every panel, row and town marker is a compiled component, so `GamePage` holds only holes for them. Each town on the map is a `TownMarker` button that shows one shared SVG drawing through `<use>`.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
 - A component's positional parameter called `Name` is silently ignored, because C# binds it to the inherited `Widget.Name` property. The record then renders its type name. Call the parameter something else, such as `Town`.
+- Skirmish's 48 × 48 map holds 50 towns, so after the 34 bots only 16 players can join. The next join fails with a 500 ("The kingdom is full").
+- Every live stream renders its own copy of the page after each change, so the cost grows with streams times changes. Two cores of the test VM peak at about 1,100 renders a second, which is about 300 Skirmish tabs. Tabs of one player render the same HTML separately.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
@@ -87,6 +90,7 @@ cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /
 cd tests/browser && OUT=/some/folder node record-responsive.mjs      # records /kit narrowing to phone width, for docs/images/responsive.gif
 cd samples/Skirmish && dotnet run                                   # the game on https://localhost:5090; then, from the root, cd tests/browser && node skirmish.mjs
 cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
+tests/load/load.sh tabs16 jit --players 14 --tabs 16 --duration 30                   # a fresh Skirmish on cores 0-1 and the load on cores 2-3; use aot for the published build
 ```
 
 The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `samples/Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
