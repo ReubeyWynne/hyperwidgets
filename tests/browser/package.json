@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node layout-and-actions.mjs && node import.mjs && node theme.mjs && node kit.mjs"
+    "test": "node layout-and-actions.mjs && node import.mjs && node theme.mjs && node kit.mjs",
+    "test:semantics": "node semantics.mjs"
   },
   "dependencies": {
     "playwright-core": "^1"

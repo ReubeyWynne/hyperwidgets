@@ -90,14 +90,35 @@ public static class Kit
         RawCheckbox(bind, Text(label), key).Class("ui-check");
 
     /// <summary>A labelled control with an optional hint or error below it. It stretches the control across its width.</summary>
-    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
-            Label(label),
+    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null)
+    {
+        var existingId = control.Key;
+        if (control is Attributes attributes)
+            existingId ??= attributes.Child.Key ?? attributes.Attrs.FirstOrDefault(a => a.Name == "id").Value;
+        var controlId = existingId ?? (key is null ? "ui-field-" + Css.Ident(label) : key + "-control");
+        var description = error ?? hint;
+        var descriptionId = description is null ? null : controlId + "-description";
+        if (existingId is null) control = control.Attr("id", controlId);
+        if (descriptionId is not null) control = control.Attr("aria-describedby", descriptionId);
+        if (error is not null) control = control.Attr("aria-invalid", "true");
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
+            new FieldLabel(label, controlId),
             control,
-            error is not null ? Text(error).Class("ui-hint ui-error")
-                : hint is not null ? Text(hint).Class("ui-hint")
-                : null,
+            description is not null ? Text(description, key: descriptionId).Class(error is not null ? "ui-hint ui-error" : "ui-hint") : null,
         ]);
+    }
+
+    private sealed record FieldLabel(string Value, string For) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For);
+            label.Open();
+            RenderChild(Text(Value), ctx.Child(ctx.Layout.SingleChild((false, false))));
+            label.Close();
+        }
+    }
 
     // Surfaces
 
@@ -183,7 +204,7 @@ public static class Kit
             OverlayHead(key, title),
             Container(child: body).Class("ui-overlay-body"),
             actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
-        ])).Class("ui-dialog");
+        ])).Attr("aria-labelledby", key + "-title").Class("ui-dialog");
 
     /// <summary>
     /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
@@ -202,11 +223,12 @@ public static class Kit
                 ]).Class("ui-sheet-panel"),
                 SizedBox().Class("ui-sheet-spacer"),
             ]).Class("ui-sheet-scroller"))
+        .Attr("aria-labelledby", key + "-title")
         .Class("ui-sheet");
 
     private static Widget OverlayHead(string key, string title) =>
         Row(children: [
-            Expanded(Text(title, style: TextStyle.Title).Class("ui-heading")),
+            Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading")),
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
         ]).Class("ui-overlay-head");
 
