@@ -108,8 +108,14 @@ async Task Stream(HttpClient client, string token, int tab)
                 start += end + 2;
                 if (!measuring) continue;
                 Interlocked.Increment(ref stats.StreamEvents);
-                if (ev.StartsWith(signalsEvent)) Interlocked.Increment(ref stats.StreamUpdates);
-                else if (ev.IndexOf("id=\"map-marches\""u8) is >= 0 and < 80)
+                // The meter's signals patch ends each render that sent something, so it counts the updates.
+                if (ev.StartsWith(signalsEvent))
+                {
+                    if (ev.IndexOf("\"_meter\""u8) >= 0) Interlocked.Increment(ref stats.StreamUpdates);
+                    else stats.AddPart(ev, "(signals)");
+                }
+                else stats.AddPart(ev);
+                if (ev.IndexOf("march-dot-"u8) >= 0)
                 {
                     // Note when each march first reaches this stream, to match against the probes' marches later.
                     var rest = ev;
@@ -261,6 +267,26 @@ sealed class Stats
         }
     }
 
+    private readonly Dictionary<string, (long Count, long Bytes)> parts = [];
+
+    /// <summary>Counts an element patch under its first id, with digits taken out, so that "town-12" counts as "town-".</summary>
+    public void AddPart(ReadOnlySpan<byte> ev, string? fixedName = null)
+    {
+        var at = fixedName is null ? ev.IndexOf("id=\""u8) : -1;
+        var name = fixedName ?? "(removal)";
+        if (at >= 0)
+        {
+            var rest = ev[(at + 4)..];
+            var end = rest.IndexOf((byte)'"');
+            name = Regex.Replace(Encoding.UTF8.GetString(rest[..Math.Max(0, end)]), @"\d+", "");
+        }
+        lock (parts)
+        {
+            var (c, b) = parts.GetValueOrDefault(name);
+            parts[name] = (c + 1, b + ev.Length);
+        }
+    }
+
     public void AddBytes(string kind, long n)
     {
         lock (samples) bytes[kind] = bytes.GetValueOrDefault(kind) + n;
@@ -281,6 +307,9 @@ sealed class Stats
                 Console.WriteLine($"  {kind,-14} n={list.Count,-6} {list.Count / seconds,7:F1}/s  p50={P(list, .5),7:F1}  p95={P(list, .95),7:F1}  p99={P(list, .99),7:F1}  max={list[^1],7:F1} ms{kb}");
             }
         Console.WriteLine($"  action errors {ActionErrors}");
+        lock (parts)
+            Console.WriteLine("  stream bytes by element: " + string.Join(", ", parts.OrderByDescending(p => p.Value.Bytes).Take(12)
+                .Select(p => $"{p.Key} {p.Value.Bytes / seconds / 1024:F0} KB/s ({p.Value.Count / seconds:F0}/s)")));
         if (server is not null) Console.WriteLine($"server: CPU {server.CpuPercent:F0}% (of one core), RSS avg {server.AvgRssMb:F0} MB, peak {server.PeakRssMb:F0} MB");
         Console.WriteLine($"loadgen: CPU {self.CpuPercent:F0}%");
     }

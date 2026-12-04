@@ -101,4 +101,30 @@ The builder methods control the stream:
 - `While` holds a resource, such as a user's online status, for as long as the stream is open.
 - `OnSent` runs after each render that sent something.
 
-`PatchStream.List` keeps a keyed list in step inside a handler that needs more control. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When the items that stayed change their order, it sends the whole list again. `PatchStream.Update` does the same work for keyed elements.
+`PatchStream.List` keeps a keyed list in step inside a handler that needs more control. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When at most half of the items that stayed change their order, it moves those items with a removal and an insert. When more of them move, it sends the whole list again. `PatchStream.Update` does the same work for keyed elements.
+
+## A live page with builders renders only the parts that changed
+
+A live part that names only a key makes the stream render the whole page after each change. A page with many live parts and many streams then spends most of its time rendering HTML that it throws away. A part can instead carry a builder, which returns the widget that the page renders with that key:
+
+```csharp
+public override LiveParts Live => new(
+    [ LiveParts.Region("topbar", () => new TopBar(Own.Alliance, Own.Name)),
+      LiveParts.Region("side-panel", SidePanelBox) ],
+    [ MarchesPanel.Live(S, Own) ])
+{ Signals = [Troops.For(S), OwnStats.For(Own)] };
+
+// In MarchesPanel: the rows are records, so each row is its own source value
+var rows = RowsFor(s, own);
+return LiveList.Of("march-rows", () => List(rows), rows, r => r.Key!, r => r);
+```
+
+The stream renders the whole page once, on the first update. During that render it records the layout context of each live key, such as the inherited theme, text style and constraints. Each later update renders each part alone inside its recorded context, so the HTML equals the HTML of the same element in a full page. A test in `Hyper.Tests/SkirmishLiveTests.cs` checks that equality after every step of a game.
+
+The stream skips work in these ways:
+
+- A region whose builder returns a component equal to the last one sends nothing and renders nothing. Components are records, so equality compares their parameters.
+- `LiveList.Of` takes the source value of each item. The stream builds and renders only the items whose source value no longer equals the last one, plus new and moved items. The source should therefore be a record or a tuple of plain values.
+- `LiveSignals` holds values that change often, such as troop counts. The stream sends a signals patch with only the entries that changed, and `null` for entries that left. The page writes the starting values with `.Signals(group)`, and widgets show them through signal lambdas, so a count that ticks every second sends a few bytes and no HTML.
+
+A builder must return the widget that the page renders with the same key, or the stream throws. A part without a builder still works, but then every update renders the whole page again.

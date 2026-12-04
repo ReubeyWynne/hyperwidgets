@@ -136,6 +136,7 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
             TightWidth = expand,
             TightHeight = expand,
         };
+        ctx.Shared.RecordItems(Key ?? ctx.Root.Id, ctx.Child(childLayout).WithRootClass("hw-g11"));
         foreach (var child in Children)
         {
             if (child is null) continue;

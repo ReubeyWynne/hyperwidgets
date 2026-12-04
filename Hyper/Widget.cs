@@ -20,8 +20,18 @@ public abstract record Widget
 
     internal string DisplayName => Name;
 
-    internal void Render(RenderContext ctx) =>
+    internal void Render(RenderContext ctx)
+    {
+        if (ctx.Shared.Contexts is { } contexts && RegionKey is { } key && ctx.Shared.Capture!.Contains(key))
+            contexts.TryAdd(key, ctx with { Node = null }); // The path holds the old page and its data, and only errors read it.
         RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
+    }
+
+    /// <summary>
+    /// The key of the element that this widget renders, including a key that a wrapper passes through from its child,
+    /// such as the attributes that <c>.Class</c> adds. A live part renders from the outermost widget with its key.
+    /// </summary>
+    internal virtual string? RegionKey => Key;
 
     protected internal abstract void RenderCore(RenderContext ctx);
 

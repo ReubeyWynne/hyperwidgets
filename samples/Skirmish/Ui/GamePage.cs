@@ -11,25 +11,37 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     public override string Title => "Skirmish";
 
     /// <summary>
-    /// The parts that the live stream keeps up to date: the panels, and two keyed lists of towns, on the map and in the
-    /// search dialog. A change to one town sends that town's marker and search row alone.
+    /// The parts that the live stream keeps up to date. Each one builds its own widget, so a change renders the parts
+    /// and rows that it touches instead of the whole page. The panels are regions, and every list sends its rows one
+    /// at a time: towns, marches and search rows, and the rows of the side column's lists.
     /// </summary>
-    public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)), new LiveList("find-town-list", FindTownList.Keys(S)));
-
-    private static readonly string[] LiveKeys = ["topbar", "map-marches", "map-selection", "side-panel", "marches", "reports", "leaderboard", "plans", "plan-board-list"];
-
-    /// <summary>
-    /// The keys of the towns on the map, in the order that the map draws them. The live stream keeps them as a keyed
-    /// list, so a battle sends the two towns that fought and a new player's town is inserted in its place.
-    /// </summary>
-    private static IEnumerable<string> TownKeys(Snapshot s) => MapView.TownOrder(s).Select(t => t.Key);
+    public override LiveParts Live => new(
+        [
+            LiveParts.Region("topbar", () => new TopBar(Own.Alliance, Own.Name)),
+            LiveParts.Region("map-selection", () => MapView.SelectionLayer(S, Own, Player)),
+            LiveParts.Region("side-panel", SidePanelBox),
+        ],
+        [
+            MapView.TownList(S, Own, Token),
+            MapView.MarkList(S, Own),
+            MapView.MarchList(S, Own),
+            FindTownList.Live(S, Token),
+            MarchesPanel.Live(S, Own),
+            .. ReportsPanel.Live(S, Own, Token),
+            Leaderboard.Live(S, Own, Token),
+            PlansPanel.Live(S, Own, Token),
+            PlanBoardList.Live(S, Own, Token),
+        ])
+    {
+        Signals = [Troops.For(S), OwnStats.For(Own)],
+    };
 
     private string Token => Player.Token;
     private TownView Own => S.Town(Player.TownId)!;
 
     protected override Widget Build(BuildContext context) =>
         Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            new TopBar(Own),
+            new TopBar(Own.Alliance, Own.Name),
             Expanded(Split(
                 Breakpoint.Md,
                 primary: MapView.Viewport(S, Own, Player, Token),
@@ -38,7 +50,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
                     RawButton(SizedBox(width: 44, height: 5).Class("grip"), onPressed: Js(() => Sheet.Value = !Sheet.Value))
                         .Class("sheet-handle").Attr("aria-label", "Show more or less of the panel"),
                     Expanded(Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-                        Container(key: "side-panel", child: SidePanel()),
+                        SidePanelBox(),
                         PlansPanel.For(S, Own, Token),
                         MarchesPanel.For(S, Own),
                         ReportsPanel.For(S, Own, Token),
@@ -49,6 +61,8 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             new FindTown(FindTownList.For(S, Token)),
             new PlanBoard(PlanBoardList.For(S, Own, Token)),
         ]))
+        .Signals(Troops.For(S))
+        .Signals(OwnStats.For(Own))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
         .Signals("{_findTown: '', _planFilter: 'open', _hud: false, _sheet: false}", ifMissing: true)
@@ -84,6 +98,8 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
 
     /// <summary>What the live stream has sent.</summary>
     public static readonly Meter Sent = new();
+
+    private Widget SidePanelBox() => Container(key: "side-panel", child: SidePanel());
 
     /// <summary>The panel for whatever the player selected.</summary>
     private Widget SidePanel() => Player.Selection switch

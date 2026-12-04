@@ -5,7 +5,8 @@
 label=$1; kind=$2; shift 2
 root=$(cd "$(dirname "$0")/../.." && pwd)
 pkill -f 'Skirmish.dll|publish/Skirmish'; sleep 1
-cd "$root/samples/Skirmish"
+# SERVER_ROOT runs the server from another checkout, such as a worktree of an older commit, with this load generator.
+cd "${SERVER_ROOT:-$root}/samples/Skirmish"
 if [ "$kind" = aot ]; then bin=./bin/Release/net11.0/linux-x64/publish/Skirmish; else bin="dotnet bin/Release/net11.0/Skirmish.dll"; fi
 # Information logging writes two lines for every request, so the runs log warnings only.
 Logging__LogLevel__Default=${LOGLEVEL:-Warning} nohup taskset -c 0,1 $bin > "/tmp/skirmish-$label.log" 2>&1 &

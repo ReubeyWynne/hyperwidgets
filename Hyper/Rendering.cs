@@ -141,6 +141,25 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         classPool.Push(classes);
     }
 
+    /// <summary>
+    /// When set, records the context in which each captured key's outermost widget rendered, so that a live stream can
+    /// later render that widget alone in the same layout.
+    /// </summary>
+    public Dictionary<string, RenderContext>? Contexts { get; init; }
+
+    /// <summary>
+    /// Records the context that a keyed container gives its children, so that a live list can render a new item alone
+    /// even when the list was empty in the last full render.
+    /// </summary>
+    public void RecordItems(string? id, RenderContext childContext)
+    {
+        if (Contexts is { } contexts && id is not null && Capture!.Contains(id))
+            contexts.TryAdd(ItemsKey(id), childContext with { Node = null });
+    }
+
+    /// <summary>The key under which <see cref="RecordItems"/> stores a container's child context. No element id holds a NUL.</summary>
+    public static string ItemsKey(string id) => id + "\0items";
+
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
     public Dictionary<string, byte[]> Captured { get; } = [];

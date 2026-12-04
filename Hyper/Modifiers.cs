@@ -113,6 +113,10 @@ public static class WidgetModifiers
     // Expr overload with it. Server values in a lambda go in as JSON literals. These bodies only run when the
     // generator couldn't translate the lambda, and then they throw.
 
+    /// <summary>Declares a live stream's signals group with its current values, so the page has them before the stream opens.</summary>
+    public static Widget Signals(this Widget child, LiveSignals group, bool ifMissing = false) =>
+        Node(child).Add($"data-signals:{ClientNames.Kebab(group.Name)}{(ifMissing ? "__ifmissing" : "")}", group.Json);
+
     /// <summary>Declares a signals group with its initial values: <c>data-signals</c>.</summary>
     /// <remarks>
     /// Each group gets its own keyed attribute, such as <c>data-signals:_camera</c>, so one element can declare several.

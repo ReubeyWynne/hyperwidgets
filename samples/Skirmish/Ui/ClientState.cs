@@ -66,3 +66,46 @@ public static partial class Plugins
     [DatastarAction("showDialog")]
     public static partial void ShowDialog(string id);
 }
+
+/// <summary>
+/// The troops at home in every town, as short numbers such as "38k", in one signals group that the live stream keeps
+/// in step. Training changes them every few seconds, so the map's labels and the search rows read them from signals,
+/// and a change sends a few bytes of JSON instead of the rows.
+/// </summary>
+public static class Troops
+{
+    public const string Group = "_home";
+
+    public static Signal<string> Of(int townId) => new($"{Group}.t{townId}");
+
+    private sealed record Cached(Skirmish.Game.Snapshot Snapshot, LiveSignals Values);
+    private static Cached? last;
+
+    /// <summary>The group for one snapshot. Every stream asks for the same snapshot after a change, so the last one is kept.</summary>
+    public static LiveSignals For(Skirmish.Game.Snapshot s)
+    {
+        if (Volatile.Read(ref last) is { } cached && ReferenceEquals(cached.Snapshot, s)) return cached.Values;
+        var values = new LiveSignals(Group, s.Towns.ToDictionary(t => $"t{t.Id}", t => Look.Short(t.Home)));
+        Volatile.Write(ref last, new Cached(s, values));
+        return values;
+    }
+}
+
+/// <summary>The player's own numbers in the top bar, in one signals group that the live stream keeps in step.</summary>
+public static class OwnStats
+{
+    public const string Group = "_own";
+
+    public static readonly Signal<string> Home = new($"{Group}.home");
+    public static readonly Signal<string> Marching = new($"{Group}.marching");
+    public static readonly Signal<string> Power = new($"{Group}.power");
+    public static readonly Signal<string> Kills = new($"{Group}.kills");
+
+    public static LiveSignals For(Skirmish.Game.TownView own) => new(Group, new Dictionary<string, string>
+    {
+        ["home"] = Look.Number(own.Home),
+        ["marching"] = Look.Number(own.MarchingTroops),
+        ["power"] = Look.Short(own.Power),
+        ["kills"] = Look.Short(own.Kills),
+    });
+}

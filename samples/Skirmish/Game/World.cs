@@ -30,9 +30,6 @@ public sealed record TownView(
     /// <summary>The key of the town's element on the map. The live stream sends a town again when its view changes.</summary>
     public string Key => $"town-{Id}";
 
-    /// <summary>The key of the town's row in the search dialog, which the live stream also sends again when the view changes.</summary>
-    public string SearchKey => $"find-{Id}";
-
     /// <summary>Whether the two views hold the same data. Every field is a value, so record equality is enough.</summary>
     public bool SameAs(TownView other) => this == other;
 }
@@ -374,9 +371,7 @@ public sealed partial class World
         var before = snapshot.Towns.ToDictionary(t => t.Id);
         var next = Build();
         Volatile.Write(ref snapshot, next);
-        // Each changed town appears twice on a page: as a marker on the map and as a row in the search dialog.
-        Changes.Publish(next.Towns.Where(t => !before.TryGetValue(t.Id, out var old) || !old.SameAs(t))
-            .SelectMany(t => new[] { t.Key, t.SearchKey }));
+        Changes.Publish(next.Towns.Where(t => !before.TryGetValue(t.Id, out var old) || !old.SameAs(t)).Select(t => t.Key));
     }
 
     private Snapshot Build()

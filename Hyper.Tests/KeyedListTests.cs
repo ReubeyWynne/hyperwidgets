@@ -124,8 +124,8 @@ public sealed class KeyedListTests
         }));
         var events = Events(sse);
 
-        Assert.Equal([1, 0, 2, 2, 1], counts);
-        Assert.Equal(6, events.Count);
+        Assert.Equal([1, 0, 2, 2, 3], counts);
+        Assert.Equal(8, events.Count);
         // The first call sends the whole list.
         Assert.StartsWith("elements <div id=\"list\"", events[0]);
         // New items go in after the item before them, or at the start.
@@ -135,8 +135,10 @@ public sealed class KeyedListTests
         Assert.Equal("selector #a\nmode remove", events[3]);
         Assert.StartsWith("elements <span id=\"c\"", events[4]);
         Assert.Contains("Item c, changed", events[4]);
-        // A new order sends the whole list again.
-        Assert.StartsWith("elements <div id=\"list\"", events[5]);
+        // A new order moves only the items that changed place: b goes to the start, and z and c stay.
+        Assert.Equal("selector #b\nmode remove", events[5]);
+        Assert.StartsWith("selector #list\nmode prepend\nelements <span id=\"b\"", events[6]);
+        Assert.StartsWith("elements <span id=\"c\"", events[7]);
     }
 
     [Fact]
