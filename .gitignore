@@ -4,7 +4,7 @@ obj/
 .vs/
 .vscode/
 .idea/
-Demo/wwwroot/datastar.js
+samples/Demo/wwwroot/datastar.js
 BenchmarkDotNet.Artifacts/
 .bdn/
 node_modules/
