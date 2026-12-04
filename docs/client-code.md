@@ -101,4 +101,4 @@ public static partial void ZoomTo(Camera camera, double zoom);
 
 An attribute plugin method adds `data-pan-zoom` with a JSON object of its arguments. A `ClientSignals` argument becomes the group's name, so the plugin can find the signals in Datastar's `root`. Inside a translated lambda, `ZoomTo(Cam, 2)` becomes `@zoomTo("_camera", 2)`.
 
-`options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy. Skirmish's `wwwroot/map.js` is a complete example.
+`options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy.

@@ -94,4 +94,4 @@ Stack(children: [
 
 ## The `Svg` widget draws typed shapes
 
-Every attribute of an SVG shape is escaped. `SvgNode.Freeze` encodes shapes that never change, such as Skirmish's terrain, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
+Every attribute of an SVG shape is escaped. `SvgNode.Freeze` encodes shapes that never change, such as a background map, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.

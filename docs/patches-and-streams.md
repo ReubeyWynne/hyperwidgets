@@ -38,7 +38,7 @@ Patch.Keys(page, "todo-summary").Remove(TodoItem.KeyFor(id))
 A `Deferred` section renders a placeholder at once and loads its content afterwards:
 
 ```csharp
-Deferred("forecast", ct => forecasts.For(own, target, ct), ForecastView, placeholder: ForecastSkeleton())
+Deferred("report", ct => reports.LoadAsync(account, ct), ReportView, placeholder: ReportSkeleton())
 ```
 
 These rules decide how a section reaches the browser:
@@ -70,26 +70,25 @@ Closing the tab ends the stream but not the import, because the job lives in a s
 The app publishes to a `ChangeFeed` after it changes its state, with the keys of the rows that the change touched. The page names its live parts by overriding `Page.Live`. A live part is either a keyed element, which the stream sends when its HTML changes, or a keyed list:
 
 ```csharp
-// In GamePage
-public override LiveParts Live => new(LiveKeys, new LiveList("map-towns", TownKeys(S)));
+// In the page
+public override LiveParts Live => new(["board-summary"], new LiveList("board-rows", Rows.Select(r => r.Key)));
 
 // In Program.cs
-play.MapGet("/live", (string token, World w, Forecasts f) =>
-{
-    if (w.Find(token) is not { } player) return Results.NoContent();
-    return Patch.Live(w.Changes, () => new GamePage(w.Snapshot, player, f))
+site.MapGet("/board/live", (Board board, Presence presence, string user) =>
+    Patch.Live(board.Changes, () => new BoardPage(board.Snapshot))
         .AtMostEvery(TimeSpan.FromMilliseconds(100))
-        .While(() => w.Connect(player))
-        .OnSent(stream => stream.Signals(Meter.Of(stream.Stats)));
-});
+        .While(() => presence.Connect(user)));
+
+// In the handler that changes a row
+board.Changes.Publish(["row-42"]);
 ```
 
-After each change, the stream renders the page once with the latest state. Of the rows that stayed in a list, it sends only the rows that the change names, so a battle in Skirmish sends the two towns that fought. A burst of changes costs one render, because a busy stream merges the changes that it missed. A plain `Publish()` names no rows, so every row renders and the stream compares its HTML.
+After each change, the stream renders the page once with the latest state. Of the rows that stayed in a list, it sends only the rows that the change names, so a change to one row sends that row. A burst of changes costs one render, because a busy stream merges the changes that it missed. A plain `Publish()` names no rows, so every row renders and the stream compares its HTML.
 
 The builder methods control the stream:
 
 - `AtMostEvery` caps the number of renders for each browser.
-- `While` holds a resource, such as the player's online status, for as long as the stream is open.
+- `While` holds a resource, such as a user's online status, for as long as the stream is open.
 - `OnSent` runs after each render that sent something.
 
 `PatchStream.List` keeps a keyed list in step inside a handler that needs more control. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When the items that stayed change their order, it sends the whole list again. `PatchStream.Update` does the same work for keyed elements.

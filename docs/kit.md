@@ -58,6 +58,8 @@ AppShell(
 
 `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden. Both widgets render the same HTML for every width.
 
+![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list becomes cards, and the sheet docks at the bottom](images/responsive.gif)
+
 ## These rules shape every widget in the kit
 
 1. Every widget is a core primitive with a class, such as `RawButton(...).Class("ui-btn")`. The look lives in `@layer hw.components`, so an app can override any of it in `@layer hw.app` without `!important`.
@@ -70,4 +72,4 @@ AppShell(
 
 ## The browser tests check the kit on a desktop and a phone
 
-`tests/browser/kit.mjs` opens each overlay, checks its position and accessible name, and checks the drawer, the data list cards and the sheet's swipe on an emulated iPhone 13. `tests/browser/record-kit.mjs` recorded the GIF above. It drives the same page and writes a WebM video, and its header has the `ffmpeg` command that turns the video into a GIF.
+`tests/browser/kit.mjs` opens each overlay, checks its position and accessible name, and checks the drawer, the data list cards and the sheet's swipe on an emulated iPhone 13. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.
