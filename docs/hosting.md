@@ -81,6 +81,27 @@ from the request.
 Datastar navigation updates the title without replacing the rest of the head. Use
 `LinkNavigation.Document` for links that should load the destination's complete head.
 
+## GitHub Actions deploys the live demo to Fly.io
+
+The [Demo workflow](../.github/workflows/demo.yml) builds and checks the Docker image on pull
+requests. After provisioning, it deploys from `main` and checks the public service. Fly terminates
+HTTPS and sends HTTP to ASP.NET Core on port 8080. The demo runs on one 512 MB Machine that stops
+when idle. Its in-memory state resets when the Machine restarts or a new version replaces it.
+
+Create a Fly app, then configure the GitHub repository from the checkout:
+
+```sh
+flyctl auth login
+app=your-fly-app-name
+flyctl apps create "$app"
+flyctl tokens create deploy --app "$app" --expiry 2160h | gh secret set FLY_API_TOKEN
+gh variable set FLY_APP_NAME --body "$app"
+```
+
+Use a globally unique app name. Its `https://<app>.fly.dev` address becomes the portfolio's
+canonical origin. The deploy job stays disabled until `FLY_APP_NAME` is set. After the workflow
+reaches `main`, use **Actions → Demo → Run workflow** to deploy without pushing another commit.
+
 ## The demo publishes with Native AOT
 
 This command publishes without trim or AOT warnings:

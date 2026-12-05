@@ -1,0 +1,17 @@
+*
+!global.json
+!Directory.Build.props
+!Hyper/
+!Hyper/**
+!Hyper.Generators/
+!Hyper.Generators/**
+!Hyper.UI/
+!Hyper.UI/**
+!samples/
+!samples/Demo/
+!samples/Demo/**
+**/bin
+**/obj
+**/*.user
+**/.env*
+samples/Demo/wwwroot/datastar.js

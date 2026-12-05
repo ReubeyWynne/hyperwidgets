@@ -1,0 +1,64 @@
+name: Demo
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/demo.yml'
+      - '.dockerignore'
+      - 'Dockerfile'
+      - 'fly.toml'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - 'Hyper/**'
+      - 'Hyper.Generators/**'
+      - 'Hyper.UI/**'
+      - 'samples/Demo/**'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the demo image
+        run: |
+          docker build --tag hyperwidgets-demo .
+          docker run --detach --name hyperwidgets-demo --publish 127.0.0.1:5198:8080 \
+            --env Portfolio__PublicOrigin=http://127.0.0.1:5198 hyperwidgets-demo
+          trap 'docker logs hyperwidgets-demo; docker rm -f hyperwidgets-demo' EXIT
+          bash samples/Demo/smoke.sh http://127.0.0.1:5198
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FLY_APP_NAME != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: demo-fly
+      cancel-in-progress: false
+    environment:
+      name: demo
+      url: https://${{ vars.FLY_APP_NAME }}.fly.dev/portfolio
+    env:
+      FLY_APP_NAME: ${{ vars.FLY_APP_NAME }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200
+      - name: Deploy one demo machine
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --app "$FLY_APP_NAME" --remote-only --ha=false \
+            --env "Portfolio__PublicOrigin=https://$FLY_APP_NAME.fly.dev"
+      - name: Smoke-test the public demo
+        run: bash samples/Demo/smoke.sh "https://$FLY_APP_NAME.fly.dev"

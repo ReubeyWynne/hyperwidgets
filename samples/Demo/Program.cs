@@ -40,6 +40,7 @@ app.UseStaticFiles();
 
 // Serve versioned, cacheable styles.css and hyper.js instead of inlining them in every page head.
 app.MapHyperAssets();
+app.MapGet("/healthz", () => Results.NoContent());
 
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
 // so a patch re-renders the page inside the same layouts that the browser already shows.
