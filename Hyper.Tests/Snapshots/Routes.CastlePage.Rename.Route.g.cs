@@ -27,16 +27,5 @@ public partial class CastlePage
                 return url.ToString();
             }
         }
-
-        public static global::System.Threading.Tasks.ValueTask<global::Routes.CastlePage.Rename?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-        {
-            var route = context.Request.RouteValues;
-            var query = context.Request.Query;
-            var t0 = global::System.Convert.ToString(route["Id"], global::System.Globalization.CultureInfo.InvariantCulture);
-            if (!global::System.Int32.TryParse(t0, global::System.Globalization.CultureInfo.InvariantCulture, out var v0)) return default;
-            string? t1 = query.TryGetValue("Name", out var q1) && q1.Count > 0 ? q1[0] : null;
-            string? v1 = t1;
-            return new global::System.Threading.Tasks.ValueTask<global::Routes.CastlePage.Rename?>(new global::Routes.CastlePage.Rename(v0, v1));
-        }
     }
 }

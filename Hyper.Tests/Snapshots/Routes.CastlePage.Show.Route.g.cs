@@ -11,13 +11,5 @@ public partial class CastlePage
         public string Method => "GET";
 
         public string Url => string.Concat("/castle/", global::System.Uri.EscapeDataString(this.Id.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture)));
-
-        public static global::System.Threading.Tasks.ValueTask<global::Routes.CastlePage.Show?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-        {
-            var route = context.Request.RouteValues;
-            var t0 = global::System.Convert.ToString(route["Id"], global::System.Globalization.CultureInfo.InvariantCulture);
-            if (!global::System.Int32.TryParse(t0, global::System.Globalization.CultureInfo.InvariantCulture, out var v0)) return default;
-            return new global::System.Threading.Tasks.ValueTask<global::Routes.CastlePage.Show?>(new global::Routes.CastlePage.Show(v0));
-        }
     }
 }

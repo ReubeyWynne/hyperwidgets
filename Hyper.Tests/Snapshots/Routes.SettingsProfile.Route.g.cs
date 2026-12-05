@@ -9,9 +9,4 @@ public partial record SettingsProfile : global::Hyper.IRoute
     public string Method => "GET";
 
     public string Url => "/settings/profile";
-
-    public static global::System.Threading.Tasks.ValueTask<global::Routes.SettingsProfile?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-    {
-        return new global::System.Threading.Tasks.ValueTask<global::Routes.SettingsProfile?>(new global::Routes.SettingsProfile());
-    }
 }

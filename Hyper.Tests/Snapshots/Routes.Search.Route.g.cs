@@ -37,40 +37,4 @@ public partial record Search : global::Hyper.IRoute
             return url.ToString();
         }
     }
-
-    public static global::System.Threading.Tasks.ValueTask<global::Routes.Search?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-    {
-        var query = context.Request.Query;
-        string? t0 = query.TryGetValue("Q", out var q0) && q0.Count > 0 ? q0[0] : null;
-        string? v0 = t0;
-        string? t1 = query.TryGetValue("By", out var q1) && q1.Count > 0 ? q1[0] : null;
-        global::Routes.Sort? v1 = null;
-        if (!string.IsNullOrEmpty(t1))
-        {
-            if (!global::System.Enum.TryParse<global::Routes.Sort>(t1, true, out var p1)) return default;
-            v1 = p1;
-        }
-        string? t2 = query.TryGetValue("Page", out var q2) && q2.Count > 0 ? q2[0] : null;
-        int v2 = 1;
-        if (!string.IsNullOrEmpty(t2))
-        {
-            if (!global::System.Int32.TryParse(t2, global::System.Globalization.CultureInfo.InvariantCulture, out var p2)) return default;
-            v2 = p2;
-        }
-        string? t3 = query.TryGetValue("Order", out var q3) && q3.Count > 0 ? q3[0] : null;
-        global::Routes.Sort v3 = (global::Routes.Sort)(1);
-        if (!string.IsNullOrEmpty(t3))
-        {
-            if (!global::System.Enum.TryParse<global::Routes.Sort>(t3, true, out var p3)) return default;
-            v3 = p3;
-        }
-        string? t4 = query.TryGetValue("Since", out var q4) && q4.Count > 0 ? q4[0] : null;
-        global::System.DateTime? v4 = null;
-        if (!string.IsNullOrEmpty(t4))
-        {
-            if (!global::System.DateTime.TryParse(t4, global::System.Globalization.CultureInfo.InvariantCulture, global::System.Globalization.DateTimeStyles.RoundtripKind, out var p4)) return default;
-            v4 = p4;
-        }
-        return new global::System.Threading.Tasks.ValueTask<global::Routes.Search?>(new global::Routes.Search(v0, v1, v2, v3, v4));
-    }
 }

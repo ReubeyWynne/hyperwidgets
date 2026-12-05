@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using System.Globalization;
+using System.Net;
 using System.Reflection;
 using Hyper.Generators;
 using Microsoft.AspNetCore.Builder;
@@ -8,14 +8,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Hyper.Tests;
 
 /// <summary>
 /// Runs the route generator over small sources. Each diagnostic has its own test, the generated code of representative
-/// routes is compared with stored snapshots, and the generated code is compiled and run: once by reflection and once
-/// behind a real Kestrel host.
+/// routes is compared with stored snapshots, and the generated routes are compiled and exercised behind Kestrel.
 /// </summary>
 public sealed class RouteGeneratorTests
 {
@@ -48,9 +48,10 @@ public sealed class RouteGeneratorTests
             References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-    private static (GeneratorDriverRunResult Result, Compilation Output) Run(string source)
+    private static (GeneratorDriverRunResult Result, Compilation Output) Run(string source, bool emitEndpoints = false)
     {
-        var driver = CSharpGeneratorDriver.Create([new RouteGenerator().AsSourceGenerator()], parseOptions: Parse)
+        var generator = emitEndpoints ? new RouteGenerator(emitEndpoints: true) : new RouteGenerator();
+        var driver = CSharpGeneratorDriver.Create([generator.AsSourceGenerator()], parseOptions: Parse)
             .RunGeneratorsAndUpdateCompilation(Compile(source), out var output, out _, TestContext.Current.CancellationToken);
         return (driver.GetRunResult(), output);
     }
@@ -234,14 +235,16 @@ public sealed class RouteGeneratorTests
         [Route("POST /todos/{Id}/toggle")]
         public partial record ToggleTodo(int Id)
         {
-            public static Patch Handle(ToggleTodo a, World world) => null!;
+            [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+            public static Patch Handle(ToggleTodo a, [Microsoft.AspNetCore.Mvc.FromServices] World p0) => null!;
         }
 
         [Route("GET /castle/live")]
         public partial record CastleLive
         {
             public static async IAsyncEnumerable<Patch> Handle(
-                CastleLive r, BoardFeed feed, [Microsoft.AspNetCore.Mvc.FromHeader(Name = "Last-Event-ID")] string? lastEventId = null, CancellationToken ct = default)
+                CastleLive r, BoardFeed feed, [Microsoft.AspNetCore.Mvc.FromHeader(Name = "Last-Event-ID")] string? lastEventId = null,
+                [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
             {
                 await Task.CompletedTask;
                 yield break;
@@ -275,7 +278,7 @@ public sealed class RouteGeneratorTests
         [Route("DELETE /note")]
         internal partial record DeleteNote
         {
-            internal static IResult Handle(DeleteNote r) => Results.NoContent();
+            internal static Task<IResult> Handle(DeleteNote r, HttpContext group) => Task.FromResult(Results.NoContent());
         }
 
         [Route("GET /settings/profile", Group = "settings")]
@@ -285,7 +288,7 @@ public sealed class RouteGeneratorTests
         }
         """;
 
-    private static readonly Lazy<GeneratorDriverRunResult> SampleRun = new(() => Run(Sample).Result);
+    private static readonly Lazy<GeneratorDriverRunResult> SampleRun = new(() => Run(Sample, emitEndpoints: true).Result);
 
     public static TheoryData<string> SampleFiles() => new(SampleRun.Value.Results.Single().GeneratedSources.Select(s => s.HintName).Order());
 
@@ -329,7 +332,17 @@ public sealed class RouteGeneratorTests
 
     [Fact]
     public void SampleCompiles() =>
-        Assert.Empty(Errors(Run(Sample).Output));
+        Assert.Empty(Errors(Run(Sample, emitEndpoints: true).Output));
+
+    [Fact]
+    public void DefaultGeneratorEmitsOnlyUrlRecords() =>
+        Assert.Equal(
+            SampleRun.Value.Results.Single().GeneratedSources.Select(s => s.HintName).Where(name => name != "Hyper.GeneratedRoutes.g.cs").Order(),
+            Run(Sample).Result.Results.Single().GeneratedSources.Select(s => s.HintName).Order());
+
+    [Fact]
+    public void EndpointModeOmitsTheMapWhenThereAreNoRoutes() =>
+        Assert.Empty(Run("", emitEndpoints: true).Result.Results.Single().GeneratedSources);
 
     [Fact]
     public void PageRouteWithAParameterEscapesItsValue()
@@ -338,7 +351,7 @@ public sealed class RouteGeneratorTests
         Assert.Contains("public partial record PlayPage : global::Hyper.IRoute", code);
         Assert.Contains("public string Method => \"GET\";", code);
         Assert.Contains("string.Concat(\"/play/\", global::System.Uri.EscapeDataString(this.Token))", code);
-        Assert.Contains("BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)", code);
+        Assert.DoesNotContain("BindAsync", code);
     }
 
     [Fact]
@@ -347,7 +360,6 @@ public sealed class RouteGeneratorTests
         var code = Generated("Routes.ToggleTodo.Route.g.cs");
         Assert.Contains("public string Method => \"POST\";", code);
         Assert.Contains("this.Id.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture)", code);
-        Assert.Contains("global::System.Int32.TryParse(t0, global::System.Globalization.CultureInfo.InvariantCulture, out var v0)", code);
     }
 
     [Fact]
@@ -355,21 +367,27 @@ public sealed class RouteGeneratorTests
     {
         var map = Generated("Hyper.GeneratedRoutes.g.cs");
         Assert.Contains(
-            "MapGet(endpoints, \"/castle/live\", static (global::Routes.CastleLive r, global::Routes.BoardFeed feed, " +
+            "endpoints.MapGet(\"/castle/live\", (global::System.Delegate)(static (global::Routes.BoardFeed feed, " +
             "[global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute(Name = \"Last-Event-ID\")] string? lastEventId = null, " +
             "global::System.Threading.CancellationToken ct = default) => " +
-            "global::Hyper.Patch.Stream(global::Routes.CastleLive.Handle(r, feed, lastEventId, ct)));",
+            "global::Hyper.Patch.Stream(global::Routes.CastleLive.Handle(new global::Routes.CastleLive(), feed, lastEventId, ct))));",
             map);
     }
 
     [Fact]
-    public void OtherRoutesPassTheMethodGroup()
+    public void RegularRoutesBindTheRecordAlongsideOtherHandlerParameters()
     {
         var map = Generated("Hyper.GeneratedRoutes.g.cs");
-        Assert.Contains("MapPost(endpoints, \"/todos/{Id}/toggle\", global::Routes.ToggleTodo.Handle);", map);
-        Assert.Contains("MapGet(endpoints, \"/play/{Token}\", global::Routes.PlayPage.Handle);", map);
-        Assert.Contains("MapPut(endpoints, \"/castle/{Id}/rename\", global::Routes.CastlePage.Rename.Handle);", map);
-        Assert.Contains("MapDelete(endpoints, \"/note\", global::Routes.DeleteNote.Handle);", map);
+        Assert.Contains(
+            "endpoints.MapPost(\"/todos/{Id}/toggle\", (global::System.Delegate)([global::Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute] static (" +
+            "[global::Microsoft.AspNetCore.Mvc.FromRouteAttribute(Name = \"Id\")] int _p0, " +
+            "[global::Microsoft.AspNetCore.Mvc.FromServicesAttribute] global::Routes.World p0) => " +
+            "global::Routes.ToggleTodo.Handle(new global::Routes.ToggleTodo(_p0), p0)));",
+            map);
+        Assert.Contains(
+            "[global::Microsoft.AspNetCore.Mvc.FromRouteAttribute(Name = \"Id\")] int p0, " +
+            "[global::Microsoft.AspNetCore.Mvc.FromQueryAttribute(Name = \"name\")] string? p1 = null",
+            map);
     }
 
     [Fact]
@@ -396,7 +414,7 @@ public sealed class RouteGeneratorTests
         Assert.Contains("if (this.Q is { } value0)", code);
         Assert.Contains("url.Append(separator).Append(\"q=\")", code);
         Assert.Contains("this.Order.ToString()", code);
-        Assert.Contains("global::System.Enum.TryParse<global::Routes.Sort>(t1, true, out var p1)", code);
+        Assert.Contains("[global::Microsoft.AspNetCore.Mvc.FromQueryAttribute(Name = \"order\")] global::Routes.Sort p3 = (global::Routes.Sort)(1)", Generated("Hyper.GeneratedRoutes.g.cs"));
     }
 
     // ---- Running the generated code ----
@@ -406,7 +424,8 @@ public sealed class RouteGeneratorTests
 
         public enum Color { Red, Green, Blue }
 
-        public static class Sink { public static object? Last; }
+        public sealed class Probe { }
+        public static class Sink { public static object? Last; public static string? Tag; }
 
         [Route("GET /all/{S}/{B}/{C}/{I8}/{U8}/{I16}/{U16}/{I32}/{U32}/{I64}/{U64}/{I128}/{U128}/{N}/{UN}/{G}/{D}/{T}/{Dt}/{Dto}/{F64}/{F32}/{M}/{E}")]
         public partial record AllPath(
@@ -430,7 +449,14 @@ public sealed class RouteGeneratorTests
         [Route("POST /d/{Id}")]
         public partial record Defaulted(int Id, int Page = 3, Color E = Color.Blue, string Q = "x y", decimal M = 1.5m, Guid G = default)
         {
-            public static IResult Handle(Defaulted r) { Sink.Last = r; return Results.Ok(); }
+            public static IResult Handle(Defaulted r, [Microsoft.AspNetCore.Mvc.FromServices] Probe p0,
+                [Microsoft.AspNetCore.Mvc.FromHeader(Name = "X-Tag")] string tag = "untagged")
+            {
+                ArgumentNullException.ThrowIfNull(p0);
+                Sink.Last = r;
+                Sink.Tag = tag;
+                return Results.Ok();
+            }
         }
 
         [Route("GET /camel")]
@@ -462,7 +488,7 @@ public sealed class RouteGeneratorTests
 
     private static Assembly Load(string source)
     {
-        var (_, output) = Run(source);
+        var (_, output) = Run(source, emitEndpoints: true);
         var errors = Errors(output);
         Assert.True(errors.Length == 0, string.Join("\n", errors));
         using var stream = new MemoryStream();
@@ -553,16 +579,8 @@ public sealed class RouteGeneratorTests
 
     private static string UrlOf(object route) => (string)route.GetType().GetProperty("Url")!.GetValue(route)!;
 
-    private static async Task<object?> Bind(Type type, HttpContext context)
-    {
-        var value = type.GetMethod("BindAsync", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [context])!;
-        var task = (Task)value.GetType().GetMethod("AsTask")!.Invoke(value, null)!;
-        await task;
-        return task.GetType().GetProperty("Result")!.GetValue(task);
-    }
-
     private static object AllPathSample() => Make("AllPath",
-        "a/b c?&#%é+\\:;@", true, 'é', (sbyte)-8, (byte)200, (short)-1600, (ushort)60000, -123456, 4000000000u, -9000000000000L,
+        "a b?&#%é+\\:;@", true, 'é', (sbyte)-8, (byte)200, (short)-1600, (ushort)60000, -123456, 4000000000u, -9000000000000L,
         18000000000000000000UL, new Int128(1, 2), new UInt128(3, 4), (nint)(-42), (nuint)42,
         Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"), new DateOnly(2024, 3, 5), new TimeOnly(6, 7, 8, 9),
         new DateTime(2024, 3, 5, 6, 7, 8, 9, DateTimeKind.Utc), new DateTimeOffset(2024, 3, 5, 6, 7, 8, 9, TimeSpan.FromHours(-5)),
@@ -597,85 +615,23 @@ public sealed class RouteGeneratorTests
         Assert.Equal("/d/7?page=3&e=Blue&q=x%20y&m=1.5&g=00000000-0000-0000-0000-000000000000", UrlOf(Make("Defaulted", 7, 3, Enum.Parse(Route("Color"), "Blue"), "x y", 1.5m, Guid.Empty)));
 
     [Fact]
-    public async Task BindAsyncReadsRouteValuesAndTheQueryString()
-    {
-        var context = new DefaultHttpContext();
-        context.Request.RouteValues["Id"] = "7";
-        context.Request.QueryString = new QueryString("?e=Green&Q=hello%20there&page=9");
-        var bound = await Bind(Route("Defaulted"), context);
-        Assert.Equal(Make("Defaulted", 7, 9, Enum.Parse(Route("Color"), "Green"), "hello there", 1.5m, Guid.Empty), bound);
-
-        context.Request.QueryString = new QueryString("?E=Green&q=hello%20there&Page=9");
-        bound = await Bind(Route("Defaulted"), context);
-        Assert.Equal(Make("Defaulted", 7, 9, Enum.Parse(Route("Color"), "Green"), "hello there", 1.5m, Guid.Empty), bound);
-    }
-
-    [Fact]
     public void UrlWritesQueryKeysInCamelCase() =>
         Assert.Equal("/camel?since=17&userID=5", UrlOf(Make("Camel", 17L, 5)));
-
-    [Theory]
-    [InlineData("?since=17&userID=5")]
-    [InlineData("?Since=17&UserID=5")]
-    [InlineData("?SINCE=17&userid=5")]
-    public async Task BindAsyncReadsQueryKeysInAnyCase(string query)
-    {
-        var context = new DefaultHttpContext();
-        context.Request.QueryString = new QueryString(query);
-        Assert.Equal(Make("Camel", 17L, 5), await Bind(Route("Camel"), context));
-    }
-
-    [Fact]
-    public async Task BindAsyncUsesDefaultsForMissingQueryValues()
-    {
-        var context = new DefaultHttpContext();
-        context.Request.RouteValues["id"] = "7";
-        var bound = await Bind(Route("Defaulted"), context);
-        Assert.Equal(Make("Defaulted", 7, 3, Enum.Parse(Route("Color"), "Blue"), "x y", 1.5m, Guid.Empty), bound);
-    }
-
-    [Theory]
-    [InlineData(null, "")]
-    [InlineData("abc", "")]
-    [InlineData("7", "?Page=x")]
-    [InlineData("7", "?E=Purple")]
-    [InlineData("7", "?M=1,5x")]
-    public async Task BindAsyncReturnsNullWhenAValueIsMissingOrDoesNotParse(string? id, string query)
-    {
-        var context = new DefaultHttpContext();
-        if (id is not null) context.Request.RouteValues["Id"] = id;
-        context.Request.QueryString = new QueryString(query);
-        Assert.Null(await Bind(Route("Defaulted"), context));
-    }
-
-    [Fact]
-    public async Task BindAsyncParsesWithTheInvariantCulture()
-    {
-        var previous = CultureInfo.CurrentCulture;
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            var context = new DefaultHttpContext();
-            context.Request.RouteValues["Id"] = "7";
-            context.Request.QueryString = new QueryString("?M=2.25");
-            var bound = await Bind(Route("Defaulted"), context);
-            Assert.Equal(2.25m, (decimal)bound!.GetType().GetProperty("M")!.GetValue(bound)!);
-            Assert.Contains("m=2.25", UrlOf(bound));
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = previous;
-        }
-    }
 
     [Fact]
     public async Task RoutesRoundTripThroughARealHost()
     {
         var ct = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddSingleton(RoundTripAssembly.Value.GetType("RoundTrip.Probe", throwOnError: true)!);
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         await using var app = builder.Build();
+        app.Use(async (context, next) =>
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            await next(context);
+        });
         RoundTripAssembly.Value.GetType("Hyper.Generated.GeneratedRoutes", throwOnError: true)!
             .GetMethod("MapRoutes")!.Invoke(null, [(IEndpointRouteBuilder)app, null]);
         await app.StartAsync(ct);
@@ -684,18 +640,20 @@ public sealed class RouteGeneratorTests
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
             var sink = RoundTripAssembly.Value.GetType("RoundTrip.Sink", throwOnError: true)!.GetField("Last")!;
 
-            async Task<HttpResponseMessage> Send(HttpMethod method, string url)
+            async Task<HttpStatusCode> Send(HttpMethod method, string url, string? tag = null)
             {
                 sink.SetValue(null, null);
                 using var request = new HttpRequestMessage(method, url);
-                return await client.SendAsync(request, ct);
+                if (tag is not null) request.Headers.Add("X-Tag", tag);
+                using var response = await client.SendAsync(request, ct);
+                return response.StatusCode;
             }
 
             async Task RoundTripOf(object expected, string verb)
             {
                 var url = UrlOf(expected);
-                var response = await Send(new HttpMethod(verb), url);
-                Assert.True(response.StatusCode == System.Net.HttpStatusCode.OK, $"{verb} {url} gave {(int)response.StatusCode}");
+                var status = await Send(new HttpMethod(verb), url);
+                Assert.True(status == HttpStatusCode.OK, $"{verb} {url} gave {(int)status}");
                 var bound = sink.GetValue(null);
                 Assert.NotNull(bound);
                 Assert.Equal(expected, bound);
@@ -707,17 +665,51 @@ public sealed class RouteGeneratorTests
             await RoundTripOf(Activator.CreateInstance(Route("AllQuery"), Enumerable.Repeat<object?>(null, 24).ToArray())!, "GET");
             await RoundTripOf(Make("Defaulted", 7, 3, Enum.Parse(Route("Color"), "Blue"), "x y", 1.5m, Guid.Empty), "POST");
             await RoundTripOf(Make("Defaulted", 7, 8, Enum.Parse(Route("Color"), "Red"), "a/b&c", 0.25m, Guid.NewGuid()), "POST");
-            await RoundTripOf(Make("Pages+Show", "a/b c"), "GET");
-            await RoundTripOf(Make("Pages+Live", "a/b c"), "GET");
+            await RoundTripOf(Make("Pages+Show", "plain slug"), "GET");
+            await RoundTripOf(Make("Pages+Live", "plain slug"), "GET");
             await RoundTripOf(Make("Camel", 17L, 5), "GET");
             await RoundTripOf(Make("Camel", null, 5), "GET");
 
-            var bad = await Send(HttpMethod.Post, "/d/abc");
-            Assert.Equal(System.Net.HttpStatusCode.BadRequest, bad.StatusCode);
-            Assert.Null(sink.GetValue(null));
+            var blue = Enum.Parse(Route("Color"), "Blue");
+            var green = Enum.Parse(Route("Color"), "Green");
+            var tag = sink.DeclaringType!.GetField("Tag")!;
+            Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Post, "/d/7"));
+            Assert.Equal(Make("Defaulted", 7, 3, blue, "x y", 1.5m, Guid.Empty), sink.GetValue(null));
+            Assert.Equal("untagged", tag.GetValue(null));
 
-            var wrongVerb = await Send(HttpMethod.Get, "/d/7");
-            Assert.Equal(System.Net.HttpStatusCode.MethodNotAllowed, wrongVerb.StatusCode);
+            foreach (var query in new[] { "?e=Green&Q=hello%20there&page=9", "?E=Green&q=hello%20there&Page=9" })
+            {
+                Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Post, "/d/7" + query, "present"));
+                Assert.Equal(Make("Defaulted", 7, 9, green, "hello there", 1.5m, Guid.Empty), sink.GetValue(null));
+                Assert.Equal("present", tag.GetValue(null));
+            }
+
+            foreach (var query in new[] { "?Since=17&UserID=5", "?SINCE=17&userid=5" })
+            {
+                Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Get, "/camel" + query));
+                Assert.Equal(Make("Camel", 17L, 5), sink.GetValue(null));
+            }
+
+            Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Post, "/d/7?M=2.25"));
+            var bound = sink.GetValue(null);
+            Assert.Equal(Make("Defaulted", 7, 3, blue, "x y", 2.25m, Guid.Empty), bound);
+            Assert.Contains("m=2.25", UrlOf(bound!));
+
+            // Kestrel keeps an encoded slash in a route value. The generator must not decode it again.
+            Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Get, UrlOf(Make("Pages+Show", "a/b c"))));
+            Assert.Equal(Make("Pages+Show", "a%2Fb c"), sink.GetValue(null));
+            Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Get, UrlOf(Make("Pages+Live", "a/b c"))));
+            Assert.Equal(Make("Pages+Live", "a%2Fb c"), sink.GetValue(null));
+
+            foreach (var url in new[] { "/d/abc", "/d/7?Page=x", "/d/7?E=Purple", "/d/7?M=1,5x" })
+            {
+                Assert.Equal(HttpStatusCode.BadRequest, await Send(HttpMethod.Post, url));
+                Assert.Null(sink.GetValue(null));
+            }
+
+            Assert.Equal(HttpStatusCode.NotFound, await Send(HttpMethod.Post, "/d"));
+            Assert.Null(sink.GetValue(null));
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, await Send(HttpMethod.Get, "/d/7"));
         }
         finally
         {

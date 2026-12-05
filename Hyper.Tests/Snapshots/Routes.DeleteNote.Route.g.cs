@@ -9,9 +9,4 @@ internal partial record DeleteNote : global::Hyper.IRoute
     public string Method => "DELETE";
 
     public string Url => "/note";
-
-    public static global::System.Threading.Tasks.ValueTask<global::Routes.DeleteNote?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-    {
-        return new global::System.Threading.Tasks.ValueTask<global::Routes.DeleteNote?>(new global::Routes.DeleteNote());
-    }
 }

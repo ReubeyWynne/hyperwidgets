@@ -3,12 +3,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
-    <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />
     <Using Include="Hyper" />
     <Using Include="Hyper.Widgets" Static="true" />
     <Using Include="Hyper.UI" />
     <Using Include="Hyper.UI.Kit" Static="true" />
     <Using Include="Demo.Ui" Static="true" />
   </ItemGroup>
+
+  <Import Project="..\..\Hyper.Generators\buildTransitive\Hyper.Generators.targets" />
 
 </Project>

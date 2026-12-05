@@ -1,6 +1,6 @@
 # Routes
 
-A route is a `partial record` that describes one request. The record's properties are the route values and the query string, a static `Handle` method answers the request, and a generator writes the endpoint, the URL builder and the request binding. The same record builds the URL on the client side, so no string URL needs to repeat the template.
+A route is a `partial record` that describes one request. The record's properties are the route and query parameters. Hyper generates the URL and endpoint, ASP.NET Core binds those parameters, and the static `Handle` method answers the request.
 
 ```csharp
 [Route("POST /todos/{Id}/toggle")]
@@ -36,11 +36,13 @@ public partial record Search(string? Q = null, int Page = 1, Sort Order = Sort.O
 
 A property is a string, `bool`, `char`, any integer type, `Guid`, `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset`, `float`, `double`, `decimal` or an enum, or the nullable form of any of them. Any other type is error HWR107.
 
-Values parse and format with the invariant culture. `Url` escapes path values and query keys and values with `Uri.EscapeDataString`. A date and time formats as round-trip text. An enum parses without regard to case.
+`Url` formats values with the invariant culture and writes dates and times in round-trip format. It escapes path values, query keys and query values with `Uri.EscapeDataString`. Incoming values follow the same binding rules as handwritten minimal APIs.
+
+ASP.NET Core may leave an encoded slash as `%2F` in a path parameter. Hyper passes that value through. Use a query parameter for text that can contain `/` or literal `%2F` if it must round-trip.
 
 ## `Handle` answers the request
 
-The record declares one static method called `Handle`. Its first parameter is the record, and the other parameters bind as in any minimal API: services, `Signals`, `CancellationToken`, `HttpContext`, headers and so on. The generated endpoint passes the method group straight to `MapGet`, `MapPost` and the other `Map` methods, so attributes on `Handle` carry over.
+The record declares one static method called `Handle`. Its first parameter is the record. The generated endpoint constructs that record from values bound by ASP.NET Core. Attributes on `Handle` carry over to the endpoint, and the remaining parameters bind as usual, including services, `Signals`, `CancellationToken`, `HttpContext` and headers.
 
 `Handle` returns one of these types:
 
@@ -52,7 +54,7 @@ The record declares one static method called `Handle`. Its first parameter is th
 | `Task<T>` or `ValueTask<T>` of the types above | The same, awaited |
 | `IAsyncEnumerable<Patch>` | A live stream |
 
-A stream needs a different endpoint, so the generator writes a lambda with the parameters of `Handle` (same types, names and attributes) that returns `Patch.Stream(Handle(...))`:
+A stream endpoint wraps the result of `Handle` in `Patch.Stream`:
 
 ```csharp
 [Route("GET /castle/live")]
@@ -62,7 +64,7 @@ public partial record CastleLive
 }
 ```
 
-A route whose handler lives on another server sets `External = true`. It has no `Handle`, gets no endpoint and no `BindAsync`, and still builds URLs:
+A route whose handler lives on another server sets `External = true`. It has no `Handle`, gets no endpoint and still builds URLs:
 
 ```csharp
 [Route("GET /fonts/{Name}.woff2", External = true)]
@@ -90,7 +92,7 @@ public partial class CastlePage
 }
 ```
 
-The record and its `Handle` must be at least `internal`, because the generated endpoint refers to them. A `private` or `protected` record is error HWR110. The record must be declared `partial`, because the generator adds `Method`, `Url` and `BindAsync` to it.
+The record and its `Handle` must be at least `internal`, because the generated endpoint refers to them. A `private` or `protected` record is error HWR110. The record must be declared `partial`, because the generator adds `Method` and `Url` to it.
 
 ## `MapRoutes()` maps the routes of one group
 
@@ -106,6 +108,10 @@ site.MapRoutes();                                                  // the routes
 ```
 
 Call it on a route group to give its routes the group's layout, filters and authorisation. A route that needs other metadata takes it from an attribute on its `Handle`, such as `[Authorize]`. The generator maps `External` routes nowhere.
+
+MSBuild writes the endpoint registrations into `obj/` before compiling the app, so ASP.NET Core's Request Delegate Generator can compile them for Native AOT. The pre-build helper does not start the app or ship with it.
+
+The `Hyper.Generators` NuGet package imports the build target automatically. For a source checkout, reference `Hyper.Generators.csproj` as an analyser and import `Hyper.Generators/buildTransitive/Hyper.Generators.targets` in the app project, as the [Skirmish project](../samples/Skirmish/Skirmish.csproj) does.
 
 ## A route group maps some routes inside another layout
 

@@ -10,9 +10,8 @@ namespace Hyper.Generators;
 
 /// <summary>
 /// Turns <c>partial record</c> types that carry <c>[Route("VERB /template")]</c> into typed routes. For each record it
-/// generates an implementation of <c>Hyper.IRoute</c> (the verb and the escaped URL) and, unless the route is
-/// external, a static <c>BindAsync</c> that builds the record from the route values and the query string. It also
-/// generates one <c>GeneratedRoutes.MapRoutes</c> method per assembly that maps every route to its <c>Handle</c> method.
+/// generates an implementation of <c>Hyper.IRoute</c> with the verb and escaped URL. The prebuild tool also
+/// opts into <c>GeneratedRoutes.MapRoutes</c>, which lets ASP.NET bind parameters before calling each <c>Handle</c>.
 /// </summary>
 [Generator]
 public sealed class RouteGenerator : IIncrementalGenerator
@@ -83,12 +82,18 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     private const string Invariant = "global::System.Globalization.CultureInfo.InvariantCulture";
 
+    private readonly bool emitEndpoints;
+
+    public RouteGenerator() : this(false) { }
+
+    internal RouteGenerator(bool emitEndpoints) => this.emitEndpoints = emitEndpoints;
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var routes = context.SyntaxProvider.ForAttributeWithMetadataName(
             AttributeName,
             static (node, _) => node is RecordDeclarationSyntax,
-            static (ctx, ct) => Analyze(ctx, ct));
+            (ctx, ct) => Analyze(ctx, emitEndpoints, ct));
 
         context.RegisterSourceOutput(routes, static (spc, route) =>
         {
@@ -98,7 +103,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
                 spc.AddSource(route.HintName, SourceText.From(route.Source, Encoding.UTF8));
         });
 
-        context.RegisterSourceOutput(routes.Collect(), static (spc, all) => EmitMap(spc, all));
+        context.RegisterSourceOutput(routes.Collect(), (spc, all) => EmitMap(spc, all, emitEndpoints));
     }
 
     // ---- Models. Only plain values, so that incremental caching works. ----
@@ -162,11 +167,9 @@ public sealed class RouteGenerator : IIncrementalGenerator
         public bool IsNullable { get; } = nullable;
         /// <summary>True when the property can be null, so that the URL skips it when it is null.</summary>
         public bool CanBeNull { get; } = nullable || !symbol.Type.IsValueType;
-        public bool HasDefault { get; } = symbol.HasExplicitDefaultValue;
         public LocationInfo? Location { get; } = LocationInfo.From(symbol.Locations.FirstOrDefault());
         public string TypeText { get; } = symbol.Type.ToDisplayString(Annotated);
-        public ITypeSymbol Underlying { get; } = Unwrap(symbol.Type);
-        public string Default { get; } = symbol.HasExplicitDefaultValue ? FormatDefault(symbol) : "null";
+        public string? Default { get; } = symbol.HasExplicitDefaultValue ? FormatDefault(symbol) : null;
         public string? Placeholder { get; set; }
     }
 
@@ -174,7 +177,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     // ---- Analysis ----
 
-    private static RouteModel Analyze(GeneratorAttributeSyntaxContext ctx, CancellationToken ct)
+    private static RouteModel Analyze(GeneratorAttributeSyntaxContext ctx, bool emitEndpoints, CancellationToken ct)
     {
         var type = (INamedTypeSymbol)ctx.TargetSymbol;
         var attribute = ctx.Attributes[0];
@@ -256,7 +259,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         {
             if (prop.Placeholder is not null && prop.IsNullable)
                 Report("HWR107", prop.Location, name, prop.Name, "is a template placeholder, so it can't be nullable");
-            else if (prop.Placeholder is null && !prop.IsNullable && !prop.HasDefault)
+            else if (prop.Placeholder is null && !prop.IsNullable && prop.Default is null)
                 Report("HWR107", prop.Location, name, prop.Name, "is a query parameter, so it must be nullable or have a default value");
         }
 
@@ -287,8 +290,8 @@ public sealed class RouteGenerator : IIncrementalGenerator
         string? source = null, map = null;
         if (diagnostics.Count == 0)
         {
-            source = EmitRecord(type, chain, verb, segments, props, !external);
-            if (!external) map = EmitMapping(type, verb, template, handle!, stream);
+            source = EmitRecord(type, chain, verb, segments, props);
+            if (emitEndpoints && !external) map = EmitMapping(type, verb, template, props, handle!, stream);
         }
 
         return new RouteModel(hintName, name, key, group, source, map, typeLocation, new EquatableArray<DiagnosticInfo>([.. diagnostics]));
@@ -374,7 +377,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
     private static ITypeSymbol Unwrap(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
 
-    /// <summary>Returns how the type is formatted and parsed, or null when route properties can't have the type.</summary>
+    /// <summary>Returns how the type is formatted, or null when route properties can't have the type.</summary>
     private static Kind? Classify(ITypeSymbol type, out bool nullable)
     {
         var underlying = Unwrap(type);
@@ -414,7 +417,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
     // ---- Code for one record ----
 
     private static string EmitRecord(
-        INamedTypeSymbol type, List<INamedTypeSymbol> chain, string verb, List<Segment> segments, List<Prop> props, bool bind)
+        INamedTypeSymbol type, List<INamedTypeSymbol> chain, string verb, List<Segment> segments, List<Prop> props)
     {
         var body = new List<string>
         {
@@ -422,11 +425,6 @@ public sealed class RouteGenerator : IIncrementalGenerator
             "",
         };
         body.AddRange(UrlMembers(segments, props));
-        if (bind)
-        {
-            body.Add("");
-            body.AddRange(BindMethod(type, props));
-        }
 
         var sb = new StringBuilder();
         sb.AppendLine("// <auto-generated/>");
@@ -548,69 +546,9 @@ public sealed class RouteGenerator : IIncrementalGenerator
         yield return "}";
     }
 
-    private static IEnumerable<string> BindMethod(INamedTypeSymbol type, List<Prop> props)
-    {
-        var typeName = type.ToDisplayString(Plain);
-        var task = $"global::System.Threading.Tasks.ValueTask<{typeName}?>";
-        yield return $"public static {task} BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)";
-        yield return "{";
-        if (props.Any(p => p.Placeholder is not null)) yield return "    var route = context.Request.RouteValues;";
-        if (props.Any(p => p.Placeholder is null)) yield return "    var query = context.Request.Query;";
-
-        for (var i = 0; i < props.Count; i++)
-        {
-            var prop = props[i];
-            var text = "t" + i;
-            var value = "v" + i;
-            if (prop.Placeholder is { } placeholder)
-            {
-                // Kestrel decodes every escape in a path except %2F, so a slash inside a value arrives as the text %2F.
-                var slash = prop.Kind is Kind.Text or Kind.Char ? "?.Replace(\"%2F\", \"/\", global::System.StringComparison.OrdinalIgnoreCase)" : "";
-                yield return $"    var {text} = global::System.Convert.ToString(route[{Literal(placeholder)}], {Invariant}){slash};";
-                if (prop.Kind == Kind.Text) yield return $"    if ({text} is not {{ }} {value}) return default;";
-                else yield return $"    if (!{TryParse(prop, text, "out var " + value)}) return default;";
-                continue;
-            }
-
-            yield return $"    string? {text} = query.TryGetValue({Literal(prop.Name)}, out var q{i}) && q{i}.Count > 0 ? q{i}[0] : null;";
-            if (prop.Kind == Kind.Text)
-            {
-                yield return prop.Default == "null"
-                    ? $"    {prop.TypeText} {value} = {text};"
-                    : $"    {prop.TypeText} {value} = {text} ?? {prop.Default};";
-                continue;
-            }
-
-            yield return $"    {prop.TypeText} {value} = {prop.Default};";
-            yield return $"    if (!string.IsNullOrEmpty({text}))";
-            yield return "    {";
-            yield return $"        if (!{TryParse(prop, text, "out var p" + i)}) return default;";
-            yield return $"        {value} = p{i};";
-            yield return "    }";
-        }
-
-        var arguments = string.Join(", ", props.Select((_, i) => "v" + i));
-        yield return $"    return new {task}(new {typeName}({arguments}));";
-        yield return "}";
-    }
-
-    private static string TryParse(Prop prop, string text, string output)
-    {
-        var target = prop.Underlying;
-        var name = "global::" + target.ContainingNamespace.ToDisplayString() + "." + target.Name;
-        return prop.Kind switch
-        {
-            Kind.Bool => $"global::System.Boolean.TryParse({text}, {output})",
-            Kind.Char => $"global::System.Char.TryParse({text}, {output})",
-            Kind.Enum => $"global::System.Enum.TryParse<{target.ToDisplayString(Plain)}>({text}, true, {output})",
-            Kind.DateTime => $"global::System.DateTime.TryParse({text}, {Invariant}, global::System.Globalization.DateTimeStyles.RoundtripKind, {output})",
-            _ => $"{name}.TryParse({text}, {Invariant}, {output})",
-        };
-    }
-
     // ---- Code for the mapping ----
 
-    private static string EmitMapping(INamedTypeSymbol type, string verb, string template, IMethodSymbol handle, bool stream)
+    private static string EmitMapping(INamedTypeSymbol type, string verb, string template, List<Prop> props, IMethodSymbol handle, bool stream)
     {
         var method = verb switch
         {
@@ -620,25 +558,56 @@ public sealed class RouteGenerator : IIncrementalGenerator
             "PATCH" => "MapPatch",
             _ => "MapDelete",
         };
-        var call = type.ToDisplayString(Plain) + ".Handle";
-        string handler;
-        if (!stream) handler = call;
-        else
+        var typeName = type.ToDisplayString(Plain);
+        var names = new HashSet<string>(handle.Parameters.Skip(1).Select(p => p.Name), StringComparer.Ordinal);
+        var required = new List<string>();
+        var optional = new List<string>();
+        var handlerArguments = new List<string>(handle.Parameters.Length);
+
+        var recordArguments = new string[props.Count];
+        for (var i = 0; i < props.Count; i++)
         {
-            var attributes = string.Concat(handle.GetAttributes().Where(a => a.AttributeClass is not null).Select(a => FormatAttribute(a) + " "));
-            var parameters = string.Join(", ", handle.Parameters.Select(FormatParameter));
-            var arguments = string.Join(", ", handle.Parameters.Select(p => Escape(p.Name)));
-            handler = $"{attributes}static ({parameters}) => global::Hyper.Patch.Stream({call}({arguments}))";
+            var prop = props[i];
+            var name = "p" + i.ToString(CultureInfo.InvariantCulture);
+            while (!names.Add(name)) name = "_" + name;
+            recordArguments[i] = name;
+
+            var source = prop.Placeholder is null ? "FromQuery" : "FromRoute";
+            var key = Literal(prop.Placeholder ?? QueryKey(prop.Name));
+            var declaration = $"[global::Microsoft.AspNetCore.Mvc.{source}Attribute(Name = {key})] {prop.TypeText} {name}";
+            if (prop.Default is { } value) optional.Add($"{declaration} = {value}");
+            else required.Add(declaration);
         }
 
-        return $"global::Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.{method}(endpoints, {Literal(template)}, {handler});";
+        foreach (var parameter in handle.Parameters.Skip(1))
+        {
+            handlerArguments.Add(Escape(parameter.Name));
+            (parameter.HasExplicitDefaultValue ? optional : required).Add(FormatParameter(parameter));
+        }
+
+        // The lambda must put optional parameters last. The two calls still use declaration order.
+        var parameters = string.Join(", ", required.Concat(optional));
+        handlerArguments.Insert(0, $"new {typeName}({string.Join(", ", recordArguments)})");
+        var call = $"{typeName}.Handle({string.Join(", ", handlerArguments)})";
+        var body = stream ? $"global::Hyper.Patch.Stream({call})" : call;
+        var attributes = string.Concat(
+            handle.GetAttributes().Where(a => a.AttributeClass is not null).Select(a => FormatAttribute(a) + " ")
+                .Concat(handle.GetReturnTypeAttributes().Where(a => a.AttributeClass is not null).Select(a => FormatAttribute(a, "return: ") + " ")));
+
+        // RDG recognises the extension call. Casting keeps the Delegate overload when the lambda would fit RequestDelegate.
+        return $"endpoints.{method}({Literal(template)}, (global::System.Delegate)({attributes}static ({parameters}) => {body}));";
     }
 
     private static string FormatParameter(IParameterSymbol parameter)
     {
         var sb = new StringBuilder();
-        foreach (var attribute in parameter.GetAttributes().Where(a => a.AttributeClass is not null))
-            sb.Append(FormatAttribute(attribute)).Append(' ');
+        foreach (var attribute in parameter.GetAttributes())
+        {
+            // CancellationToken binding still applies, but the wrapper is not itself an async iterator.
+            if (attribute.AttributeClass is { } type
+                && !IsNamed(type, "System.Runtime.CompilerServices", "EnumeratorCancellationAttribute"))
+                sb.Append(FormatAttribute(attribute)).Append(' ');
+        }
         sb.Append(parameter.Type.ToDisplayString(Annotated)).Append(' ').Append(Escape(parameter.Name));
         if (parameter.HasExplicitDefaultValue) sb.Append(" = ").Append(FormatDefault(parameter));
         return sb.ToString();
@@ -647,7 +616,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
     private static string FormatDefault(IParameterSymbol parameter)
     {
         var value = parameter.ExplicitDefaultValue;
-        if (value is null) return parameter.Type.IsValueType && !parameter.Type.OriginalDefinition.SpecialType.Equals(SpecialType.System_Nullable_T) ? "default" : "null";
+        if (value is null) return parameter.Type.IsValueType && parameter.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T ? "default" : "null";
         var underlying = Unwrap(parameter.Type);
         var text = Primitive(value);
         return underlying.TypeKind == TypeKind.Enum ? $"({underlying.ToDisplayString(Plain)})({text})" : text;
@@ -677,12 +646,12 @@ public sealed class RouteGenerator : IIncrementalGenerator
         };
     }
 
-    private static string FormatAttribute(AttributeData attribute)
+    private static string FormatAttribute(AttributeData attribute, string target = "")
     {
         var arguments = attribute.ConstructorArguments.Select(FormatConstant)
             .Concat(attribute.NamedArguments.Select(n => $"{n.Key} = {FormatConstant(n.Value)}"));
         var list = string.Join(", ", arguments);
-        return $"[{attribute.AttributeClass!.ToDisplayString(Plain)}{(list.Length > 0 ? $"({list})" : "")}]";
+        return $"[{target}{attribute.AttributeClass!.ToDisplayString(Plain)}{(list.Length > 0 ? $"({list})" : "")}]";
     }
 
     private static string FormatConstant(TypedConstant constant)
@@ -705,7 +674,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     // ---- Code for the assembly ----
 
-    private static void EmitMap(SourceProductionContext spc, ImmutableArray<RouteModel> all)
+    private static void EmitMap(SourceProductionContext spc, ImmutableArray<RouteModel> all, bool emitEndpoints)
     {
         if (all.IsDefaultOrEmpty) return;
         var ordered = all.OrderBy(r => r.HintName, StringComparer.Ordinal).ToArray();
@@ -717,10 +686,12 @@ public sealed class RouteGenerator : IIncrementalGenerator
                 spc.ReportDiagnostic(Diagnostic.Create(DuplicateRoute, other.Location?.ToLocation(), other.TypeName, first.TypeName));
         }
 
+        if (!emitEndpoints) return;
+
         var sb = new StringBuilder();
         sb.AppendLine("// <auto-generated/>");
         sb.AppendLine("#nullable enable");
-        sb.AppendLine("#pragma warning disable");
+        sb.AppendLine("using global::Microsoft.AspNetCore.Builder;");
         sb.AppendLine();
         sb.AppendLine("namespace Hyper.Generated;");
         sb.AppendLine();

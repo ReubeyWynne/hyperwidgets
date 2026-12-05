@@ -9,9 +9,4 @@ public partial record CastleLive : global::Hyper.IRoute
     public string Method => "GET";
 
     public string Url => "/castle/live";
-
-    public static global::System.Threading.Tasks.ValueTask<global::Routes.CastleLive?> BindAsync(global::Microsoft.AspNetCore.Http.HttpContext context)
-    {
-        return new global::System.Threading.Tasks.ValueTask<global::Routes.CastleLive?>(new global::Routes.CastleLive());
-    }
 }

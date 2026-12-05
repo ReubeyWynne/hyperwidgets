@@ -2,7 +2,7 @@ namespace Hyper;
 
 /// <summary>
 /// Marks a <c>partial record</c> as a route. The pattern is a verb, one space and a template, such as
-/// <c>"POST /todos/{Id}/toggle"</c>. The route generator writes the endpoint, the URL builder and the request binding.
+/// <c>"POST /todos/{Id}/toggle"</c>. Hyper generates the URL builder and endpoint. ASP.NET Core binds the request.
 /// </summary>
 /// <param name="pattern">The verb (GET, POST, PUT, PATCH or DELETE), one space and a template that starts with <c>/</c>.</param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

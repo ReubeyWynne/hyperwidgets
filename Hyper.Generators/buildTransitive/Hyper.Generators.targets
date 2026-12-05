@@ -1,0 +1,80 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <!-- Set these before the SDK resolves the ASP.NET Core analyzer and its interceptor namespace. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <InterceptorsNamespaces Condition="!$([System.String]::Copy(';$(InterceptorsNamespaces);').Contains(';Hyper.Generated;'))">$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
+    <!-- Source consumers can import this file with an analyzer ProjectReference, or set HyperRouteToolPath to a built DLL. -->
+    <HyperRouteToolPath Condition="'$(HyperRouteToolPath)' == '' and Exists('$(MSBuildThisFileDirectory)../tools/net11.0/Hyper.Generators.dll')">$(MSBuildThisFileDirectory)../tools/net11.0/Hyper.Generators.dll</HyperRouteToolPath>
+  </PropertyGroup>
+
+  <Target Name="_HyperRoutePaths">
+    <PropertyGroup>
+      <_HyperRouteDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'Hyper.Routes'))</_HyperRouteDirectory>
+      <_HyperRouteManifest>$(_HyperRouteDirectory)/inputs.txt</_HyperRouteManifest>
+      <_HyperRouteMap>$(_HyperRouteDirectory)/Hyper.GeneratedRoutes.g.cs</_HyperRouteMap>
+    </PropertyGroup>
+    <ItemGroup>
+      <_HyperRouteMapFile Include="$(_HyperRouteMap)" />
+      <Compile Remove="@(_HyperRouteMapFile)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_HyperPrepareRouteGeneration"
+          DependsOnTargets="_HyperRoutePaths;PrepareForBuild;FindReferenceAssembliesForReferences;GenerateTargetFrameworkMonikerAttribute;GenerateAssemblyInfo;GenerateGlobalUsings;AddImplicitDefineConstants;_DisableDiagnosticTracing">
+    <ItemGroup Condition="'$(HyperRouteToolPath)' == ''">
+      <_HyperRouteAnalyzer Include="@(Analyzer)" Condition="'%(Analyzer.Filename)%(Analyzer.Extension)' == 'Hyper.Generators.dll'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_HyperRouteToolPath Condition="'$(HyperRouteToolPath)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(HyperRouteToolPath)'))</_HyperRouteToolPath>
+      <_HyperRouteToolPath Condition="'$(HyperRouteToolPath)' == '' and '@(_HyperRouteAnalyzer->Count())' == '1'">@(_HyperRouteAnalyzer->'%(FullPath)')</_HyperRouteToolPath>
+      <_HyperDotNetHost Condition="'$(DOTNET_HOST_PATH)' != ''">$(DOTNET_HOST_PATH)</_HyperDotNetHost>
+      <_HyperDotNetHost Condition="'$(_HyperDotNetHost)' == ''">dotnet</_HyperDotNetHost>
+    </PropertyGroup>
+    <Error Condition="'$(_HyperRouteToolPath)' == '' or !Exists('$(_HyperRouteToolPath)')"
+           Text="Cannot locate the Hyper route tool. Reference Hyper.Generators as an analyzer or set HyperRouteToolPath to its built DLL." />
+    <PropertyGroup>
+      <_HyperRouteToolDirectory>$([System.IO.Path]::GetDirectoryName('$(_HyperRouteToolPath)'))</_HyperRouteToolDirectory>
+      <_HyperRouteToolRuntimeConfig>$([System.IO.Path]::ChangeExtension('$(_HyperRouteToolPath)', '.runtimeconfig.json'))</_HyperRouteToolRuntimeConfig>
+      <_HyperRouteToolDeps>$([System.IO.Path]::ChangeExtension('$(_HyperRouteToolPath)', '.deps.json'))</_HyperRouteToolDeps>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_HyperRouteToolRuntimeConfig)') or !Exists('$(_HyperRouteToolDeps)')"
+           Text="The Hyper route tool runtime files are missing next to '$(_HyperRouteToolPath)'. Build Hyper.Generators or use the tool from its NuGet package." />
+    <ItemGroup>
+      <_HyperRouteToolInputs Include="$(_HyperRouteToolRuntimeConfig);$(_HyperRouteToolDeps);$(_HyperRouteToolDirectory)/*.dll" />
+      <_HyperRouteCompilerOption Include="A|/nostdlib;A|/target:$(OutputType);A|/out:&quot;$(AssemblyName).dll&quot;" />
+      <_HyperRouteCompilerOption Include="A|/langversion:$(LangVersion)" Condition="'$(LangVersion)' != ''" />
+      <_HyperRouteCompilerOption Include="A|/nullable:$(Nullable)" Condition="'$(Nullable)' != ''" />
+      <_HyperRouteCompilerOption Include="A|/define:$([System.String]::Copy('$(DefineConstants)').Replace(';', ','))" Condition="'$(DefineConstants)' != ''" />
+      <_HyperRouteCompilerOption Include="A|/features:$([MSBuild]::Escape('$(Features)'))" Condition="'$(Features)' != ''" />
+      <_HyperRouteCompilerOption Include="A|/codepage:$(CodePage)" Condition="'$(CodePage)' != ''" />
+      <_HyperRouteCompilerOption Include="A|/unsafe+" Condition="'$(AllowUnsafeBlocks)' == 'true'" />
+    </ItemGroup>
+    <MakeDir Directories="$(_HyperRouteDirectory)" />
+    <!-- The manifest changes when files are removed or compiler options change, even if no source has a newer timestamp. -->
+    <WriteLinesToFile File="$(_HyperRouteManifest)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_HyperRouteCompilerOption);@(_HyperRouteToolInputs->'T|%(FullPath)');@(Compile->'S|%(FullPath)');@(ReferencePathWithRefAssemblies->'R|%(EmbedInteropTypes)|%(Aliases)|%(FullPath)');@(AddModules->'M|%(FullPath)')" />
+    <ItemGroup>
+      <FileWrites Include="$(_HyperRouteManifest)" />
+      <CustomAdditionalCompileInputs Include="$(_HyperRouteManifest)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_HyperGenerateRoutes" DependsOnTargets="_HyperPrepareRouteGeneration"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'"
+          Inputs="$(_HyperRouteManifest);@(Compile);@(ReferencePathWithRefAssemblies);@(AddModules);@(_HyperRouteToolInputs)"
+          Outputs="$(_HyperRouteMap)">
+    <Delete Files="$(_HyperRouteMap)" />
+    <Exec Command="&quot;$(_HyperDotNetHost)&quot; &quot;$(_HyperRouteToolPath)&quot; &quot;$(_HyperRouteManifest)&quot; &quot;$(_HyperRouteMap)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="_HyperAddGeneratedRoutes" BeforeTargets="CoreCompile"
+          DependsOnTargets="_HyperRoutePaths;_HyperGenerateRoutes"
+          Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(IsCrossTargetingBuild)' != 'true'">
+    <!-- IDE builds may lack the tool or built references. Use the last successful build's file if it exists. -->
+    <ItemGroup Condition="Exists('$(_HyperRouteMap)')">
+      <Compile Include="$(_HyperRouteMap)" AutoGen="true" Visible="false" />
+      <FileWrites Include="$(_HyperRouteMap)" />
+    </ItemGroup>
+  </Target>
+</Project>
