@@ -59,6 +59,10 @@ The demo listens on HTTPS, so that browsers use HTTP/2 and every tab's live stre
 
 The demo has a counter, a todo list, a streaming import with a cancel button, nested settings layouts, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a deliberate layout error on `/broken`. It loads Datastar 1.0.2 from jsDelivr, or a local copy if you put `datastar.js` in `samples/Demo/wwwroot`.
 
+The [Fieldwork Studio portfolio](https://localhost:5080/portfolio) shows the public-site kit outside `AppShell`.
+It uses a different hero crop on phones, a gallery, and project pages with their own share previews.
+Set `Portfolio:PublicOrigin` to the deployed site's origin to change the sample's canonical and share URLs.
+
 ## Widgets follow Flutter's layout rules
 
 Each parent passes a `LayoutContext` to its children, which says whether each axis is bounded and whether the child must fill it. The renderer turns that context into CSS classes, so a `Row`, `Expanded` or `Stack` behaves the way that it does in Flutter:

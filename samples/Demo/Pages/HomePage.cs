@@ -12,6 +12,7 @@ public sealed partial record HomePage(int Count) : Page
                  style: TextStyle.Muted),
             new CounterCard(Count),
             new BadgeDemo(),
+            Link(new Portfolio.Show(), Text("Fieldwork Studio portfolio"), navigation: LinkNavigation.Document),
         ]);
 
     /// <summary>The home page, with the counter's current value.</summary>

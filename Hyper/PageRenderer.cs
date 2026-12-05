@@ -283,7 +283,10 @@ internal static class PageRenderer
             var w = new Utf8Writer(http.Response.BodyWriter);
             var head = DocumentHead.For(HyperOptions.For(http), BuildContext.ReadThemeMode(http));
             w.WriteBytes(head.BeforeTitle);
-            w.Write(Html.Text(page.Title));
+            var title = page.Title;
+            w.WriteEscaped(title, attribute: false);
+            w.Write("</title>\n");
+            if (page.Metadata is { } metadata) WriteMetadata(w, title, metadata);
             var nonce = http.GetScriptNonce();
             w.WriteBytes(head.AfterTitleFor(nonce));
             if (error is not null) w.WriteBytes(error);
@@ -325,11 +328,35 @@ internal static class PageRenderer
             shared?.Out.Dispose();
         }
     }
+
+    private static void WriteMetadata(Utf8Writer w, string title, PageMetadata metadata)
+    {
+        var (description, canonicalUrl, socialImage) = metadata;
+        if (description is not null)
+            WriteTag("<meta name=\"description\" content=\""u8, description);
+        if (canonicalUrl is not null)
+            WriteTag("<link rel=\"canonical\" href=\""u8, canonicalUrl);
+        WriteTag("<meta property=\"og:title\" content=\""u8, title);
+        if (description is not null)
+            WriteTag("<meta property=\"og:description\" content=\""u8, description);
+        if (canonicalUrl is not null)
+            WriteTag("<meta property=\"og:url\" content=\""u8, canonicalUrl);
+        if (socialImage is not null)
+            WriteTag("<meta property=\"og:image\" content=\""u8, socialImage);
+
+        void WriteTag(ReadOnlySpan<byte> prefix, string value)
+        {
+            w.WriteBytes(prefix);
+            w.WriteEscaped(value, attribute: true);
+            w.Write("\">\n");
+        }
+    }
 }
 
 /// <summary>
 /// The document head as UTF-8 bytes. It only changes when <see cref="HyperOptions.DatastarUrl"/>, the asset prefix
-/// or the themes change, so it is encoded once for each theme mode instead of on every request. Only the title varies.
+/// or the themes change, so it is encoded once for each theme mode instead of on every request.
+/// The renderer writes the title and optional page metadata between the cached parts.
 /// </summary>
 internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, string? AssetPrefix, byte[] BeforeTitle, byte[] AfterTitle)
 {
@@ -404,7 +431,6 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               """;
         var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
         var after = $$"""
-            </title>
             {{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
@@ -462,6 +488,24 @@ internal sealed class Utf8Writer(PipeWriter writer)
     public void Write(ReadOnlySpan<char> text) => encoder.Convert(text, writer, flush: false, out _, out _);
 
     public void Write(string text) => Write(text.AsSpan());
+
+    public void WriteEscaped(string text, bool attribute)
+    {
+        var span = text.AsSpan();
+        var special = attribute ? "&<>\"" : "&<>";
+        while (true)
+        {
+            var i = span.IndexOfAny(special);
+            if (i < 0)
+            {
+                Write(span);
+                return;
+            }
+            Write(span[..i]);
+            Write(span[i] switch { '&' => "&amp;", '<' => "&lt;", '>' => "&gt;", _ => "&quot;" });
+            span = span[(i + 1)..];
+        }
+    }
 
     public void WriteBytes(ReadOnlySpan<byte> bytes) => writer.Write(bytes);
 

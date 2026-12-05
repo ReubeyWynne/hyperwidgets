@@ -49,19 +49,19 @@ public sealed record Text : Widget
 }
 
 /// <summary>
-/// A link that works without JavaScript. With Datastar, a click fetches the page as a patch
-/// instead of loading a new document.
+/// A link that works without JavaScript. By default, Datastar fetches eligible clicks as patches.
 /// </summary>
 public sealed record Link(string Href, Widget Child) : Widget
 {
+    public LinkNavigation Navigation { get; init; }
+
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("a", Key, fill)
-            .Attr("href", Href)
-            .Attr("data-on:click", Widgets.Navigate().Code);
+        var el = ctx.Element("a", Key, fill).Attr("href", Href);
+        if (Navigation == LinkNavigation.Datastar) el.Attr("data-on:click", Widgets.Navigate().Code);
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();

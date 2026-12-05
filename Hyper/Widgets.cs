@@ -213,11 +213,26 @@ public static class Widgets
     public static Widget RawCheckbox(Signal<bool> bind, Widget label, string? key = null) =>
         new Nodes.RawCheckbox(bind, label) { Key = key };
 
-    public static Widget Link(string href, Widget child, string? key = null) =>
-        new Nodes.Link(href, child) { Key = key };
+    /// <summary>A link that fetches a patch by default or loads a document with <see cref="LinkNavigation.Document"/>.</summary>
+    public static Widget Link(string href, Widget child, string? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+        new Nodes.Link(href, child) { Key = key, Navigation = navigation };
 
     /// <summary>A link to a route's URL.</summary>
-    public static Widget Link(IRoute route, Widget child, string? key = null) => Link(route.Url, child, key);
+    public static Widget Link(IRoute route, Widget child, string? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+        Link(route.Url, child, key, navigation);
+
+    /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
+    public static Widget Image(ImageSource source, string alt, ImageLoading loading = ImageLoading.Auto, string? key = null) =>
+        new Nodes.Image(source, alt) { Key = key, Loading = loading };
+
+    /// <summary>A native picture that tries <paramref name="sources"/> in order before using the fallback image.</summary>
+    public static Widget Picture(
+        ImageSource fallback,
+        string alt,
+        IReadOnlyList<PictureSource> sources,
+        ImageLoading loading = ImageLoading.Auto,
+        string? key = null) =>
+        new Nodes.Picture(fallback, alt, sources) { Key = key, Loading = loading };
 
     /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
     public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>

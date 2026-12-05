@@ -131,6 +131,58 @@ internal static class KitCss
             background:transparent;overflow-y:auto}
         }
 
+        #app > :is(.ui-site-header,.ui-site-section,.ui-site-footer,.ui-hero,.ui-media-gallery){flex:none}
+        :is(.ui-site-header,.ui-site-section,.ui-site-footer,.ui-hero,.ui-media-gallery){inline-size:100%}
+        .ui-site-measure{inline-size:100%;max-inline-size:var(--ui-site-measure);margin-inline:auto;padding-inline:var(--ui-site-gutter)}
+        .ui-site-header{border-block-end:1px solid var(--ui-border);background:var(--ui-surface)}
+        .ui-site-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
+          column-gap:var(--hw-space-md);padding-block:var(--hw-space-sm)}
+        .ui-site-brand{justify-content:center;min-block-size:max(var(--ui-control-h),var(--ui-hit));overflow-wrap:anywhere}
+        .ui-site-nav-wide{display:none}
+        .ui-site-nav-disclosure{display:block;justify-self:end;max-inline-size:50vi;overflow-wrap:anywhere}
+        .ui-site-nav-disclosure > summary{display:list-item;cursor:pointer;align-content:center;
+          min-block-size:max(var(--ui-control-h),var(--ui-hit));padding-inline:var(--hw-space-sm)}
+        .ui-site-nav-disclosure > summary > .hw-t{display:inline}
+        .ui-site-nav-disclosure > summary:focus-visible{outline:2px solid var(--hw-focus);outline-offset:2px}
+        .ui-site-nav-narrow{align-items:stretch;margin-block-start:var(--hw-space-sm)}
+        .ui-site-links{list-style:none;gap:var(--hw-space-xs);align-items:stretch}
+        .ui-site-link{justify-content:center;align-self:stretch;min-block-size:max(var(--ui-control-h),var(--ui-hit));
+          padding-inline:var(--hw-space-sm);color:var(--ui-ink-muted)}
+        .ui-site-link:hover,.ui-site-link[aria-current=page]{color:var(--hw-ink)}
+        :is(.ui-site-link:hover,.ui-site-link[aria-current=page]) > .hw-t{text-decoration:underline;text-underline-offset:.25em}
+        .ui-site-link[aria-current=page]{font-weight:600}
+        .ui-site-section:not(.ui-site-full-bleed),.ui-site-footer{padding-block:var(--ui-site-section-pad)}
+        .ui-site-footer{border-block-start:1px solid var(--ui-border);background:var(--ui-surface)}
+
+        .ui-hero{display:grid;grid-template-columns:minmax(0,1fr)}
+        .ui-hero-split{gap:var(--ui-site-gap);align-items:center}
+        .ui-hero-content,.ui-hero-media{min-inline-size:0}
+        :is(.ui-hero-media,.ui-media-gallery) :where(img,picture){display:block;inline-size:100%}
+        :is(.ui-hero-media,.ui-media-gallery) img{block-size:auto;object-fit:cover}
+        .ui-hero-split .ui-hero-media img{aspect-ratio:var(--ui-site-hero-ratio)}
+        .ui-hero-overlay{isolation:isolate;background:#17191a}
+        .ui-hero-overlay::before,.ui-hero-overlay > .ui-hero-content{grid-area:1/1}
+        .ui-hero-overlay::before{content:"";inline-size:100%;aspect-ratio:var(--ui-site-overlay-ratio)}
+        .ui-hero-overlay::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.68);pointer-events:none}
+        .ui-hero-overlay > .ui-hero-media{position:absolute;inset:0}
+        .ui-hero-overlay .ui-hero-media :where(a,picture,img){block-size:100%}
+        .ui-hero-overlay > .ui-hero-content{z-index:1;align-self:end;inline-size:100%;max-inline-size:var(--ui-site-measure);
+          margin-inline:auto;padding:var(--ui-site-section-pad) var(--ui-site-gutter);color:var(--hw-ink);
+          --hw-ink:#fff;--ui-ink-muted:#e8eaec;--ui-ink-subtle:#d0d4d8;--ui-accent:#a9f3e8;--hw-focus:#fff}
+
+        .ui-media-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--ui-site-gallery-min)),1fr));
+          align-items:start;gap:var(--ui-site-gap);list-style:none}
+        .ui-media-gallery figure{margin:0}
+        .ui-media-gallery img{aspect-ratio:var(--ui-site-gallery-ratio)}
+
+        @media (min-width:48rem){
+          .ui-site-bar{align-items:center}
+          .ui-site-nav-disclosure{display:none}
+          .ui-site-nav-wide{display:flex}
+          .ui-site-nav-wide > .ui-site-links{flex-flow:row wrap;justify-content:flex-end}
+          .ui-hero-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+        }
+
         .ui-dl-wrap{align-self:stretch}
         .ui-dl{display:grid;grid-template-columns:var(--ui-dl-cols);align-self:stretch}
         .ui-dl-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;

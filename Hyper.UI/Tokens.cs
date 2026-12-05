@@ -80,6 +80,30 @@ public static class Tokens
     /// <summary>The padding of cards and panels.</summary>
     public static LengthToken CardPadding { get; } = new("ui-card-pad");
 
+    /// <summary>The maximum width of centred site content, including the gutters.</summary>
+    public static LengthToken SiteMeasure { get; } = new("ui-site-measure");
+
+    /// <summary>The spacing at the inline edges of centred site content.</summary>
+    public static LengthToken SiteGutter { get; } = new("ui-site-gutter");
+
+    /// <summary>The block spacing of site sections and the footer.</summary>
+    public static LengthToken SiteSectionPadding { get; } = new("ui-site-section-pad");
+
+    /// <summary>The gap between split hero columns and between gallery items.</summary>
+    public static LengthToken SiteGap { get; } = new("ui-site-gap");
+
+    /// <summary>The smallest gallery column before the gallery uses fewer columns.</summary>
+    public static LengthToken SiteGalleryMinimum { get; } = new("ui-site-gallery-min");
+
+    /// <summary>The aspect ratio of images in a split hero.</summary>
+    public static KeywordToken SiteHeroRatio { get; } = new("ui-site-hero-ratio");
+
+    /// <summary>The preferred aspect ratio of an overlay hero. Longer content can make it taller.</summary>
+    public static KeywordToken SiteOverlayRatio { get; } = new("ui-site-overlay-ratio");
+
+    /// <summary>The aspect ratio of gallery images.</summary>
+    public static KeywordToken SiteGalleryRatio { get; } = new("ui-site-gallery-ratio");
+
     /// <summary>
     /// How micro-labels look: <c>mono</c> for monospace capitals, or <c>plain</c>. The kit's CSS reads it with a
     /// container style query, so a scoped theme can change it.

@@ -87,6 +87,9 @@ public abstract record Page : Component, IResult
 {
     public abstract string Title { get; }
 
+    /// <summary>Metadata to include in the head of a full document response.</summary>
+    public virtual PageMetadata? Metadata => null;
+
     /// <summary>
     /// Whether a full page load sends the page before its <see cref="Nodes.Deferred"/> sections have loaded, and then
     /// each section as it finishes. When false, the response waits for every section and sends the finished page.

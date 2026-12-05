@@ -276,7 +276,9 @@ public sealed class El
     public El Attr(string name, string? value = null) { attrs.Add((name, value)); return this; }
 
     /// <summary>Writes the start tag.</summary>
-    public void Open()
+    public void Open() => Open([]);
+
+    private void Open(ReadOnlySpan<(string Name, int Value)> numericAttrs)
     {
         var o = ctx.Out;
         if (id is not null && ctx.Shared.Capture?.Contains(id) == true)
@@ -307,16 +309,27 @@ public sealed class El
             o.Append(' ').Append(name);
             if (value is not null) Html.AppendAttr(o.Append("=\""), value).Append('"');
         }
+        foreach (var (name, value) in numericAttrs)
+            AppendIntAttr(o, name, value);
         o.Append('>');
 
         ctx.Shared.Return(styles, attrs, classes);
     }
 
     /// <summary>Writes a void element such as <c>input</c>, which has no end tag.</summary>
-    public void OpenVoid()
+    public void OpenVoid() => OpenVoid([]);
+
+    internal void OpenVoid(ReadOnlySpan<(string Name, int Value)> numericAttrs)
     {
-        Open();
+        Open(numericAttrs);
         EndCapture();
+    }
+
+    internal static void AppendIntAttr(HtmlBuffer output, string name, int value)
+    {
+        Span<char> chars = stackalloc char[11];
+        value.TryFormat(chars, out var length, provider: System.Globalization.CultureInfo.InvariantCulture);
+        output.Append(' ').Append(name).Append("=\"").Append(chars[..length]).Append('"');
     }
 
     public void Close()

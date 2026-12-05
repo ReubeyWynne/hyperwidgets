@@ -77,8 +77,15 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 |---|---|
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
+| Media | `Image`, `Picture` |
 | Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Show`, `On`, `Deferred`, `Theme` |
 | Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
+
+`Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on
+`ImageSource` when the browser should choose a resolution. `Picture` adds ordered `PictureSource`
+entries for a different crop or format. Give each crop its own intrinsic dimensions if its aspect
+ratio differs from the fallback's. Use `alt: ""` for decorative images. `ImageLoading.Auto` leaves
+the browser default in place; use `Lazy` for off-screen media. Use CSS to set the displayed size and crop.
 
 `Stack` and `Positioned` overlap widgets, for example a badge on the corner of a tile:
 
