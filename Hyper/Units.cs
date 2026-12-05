@@ -152,6 +152,9 @@ public readonly record struct SemanticTag
 
 public enum HeadingLevel { H1 = 1, H2 = 2, H3 = 3, H4 = 4, H5 = 5, H6 = 6 }
 
+/// <summary>Whether an eligible link click fetches a patch or loads a document.</summary>
+public enum LinkNavigation { Datastar, Document }
+
 /// <summary>An HTML <c>input</c> type for <see cref="Nodes.RawInput"/>.</summary>
 public readonly record struct InputType
 {

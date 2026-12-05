@@ -68,6 +68,20 @@ public sealed partial class SemanticsTests
     }
 
     [Fact]
+    public void DocumentLinksKeepTheirHrefWithoutInterceptingClicks()
+    {
+        const string href = "/work?sort=date&page=2";
+        var direct = Html(Link(href, Text("Work"), navigation: LinkNavigation.Document));
+        var typed = Html(Link(new TestRoute("GET", href), Text("Work"), navigation: LinkNavigation.Document));
+
+        Assert.Contains("href=\"/work?sort=date&amp;page=2\">", direct);
+        Assert.Contains("href=\"/work?sort=date&amp;page=2\">", typed);
+        Assert.DoesNotContain("data-on:click", direct);
+        Assert.DoesNotContain("data-on:click", typed);
+        Assert.Contains("data-on:click", Html(Link(href, Text("Work"))));
+    }
+
+    [Fact]
     public void RichTextRendersInlineSpansWithEscaping()
     {
         var html = Html(RichText([

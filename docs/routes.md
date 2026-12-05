@@ -150,6 +150,10 @@ The widget helpers take the record instead of a string:
 | `Send(route)` | The request with the route's own verb, such as `@post("/todos/5/toggle")` |
 | `Send(route, closeWhenRemoved: true)` | The same request, and the browser closes a stream when the element that opened it leaves the page |
 
+`Link` normally fetches eligible clicks as Datastar patches. Pass `navigation: LinkNavigation.Document`
+to let the browser load the destination document, including its `<head>`. This works with either
+a route record or a URL string.
+
 `Send` is an `Expr`, so it works wherever an action goes. It also works inside a translated lambda for every verb, for a route record that you declare. The source needs no `: IRoute`, because the generator adds it. There the route is a server value, so its URL goes in as a JSON literal, and the verb picks `@get`, `@post`, `@put`, `@patch` or `@delete`. A `Send` call that the translator can't bind reports `HW0002`, so a page never ships with a lambda that was skipped without warning:
 
 ```csharp
