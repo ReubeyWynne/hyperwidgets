@@ -13,6 +13,29 @@ public sealed partial record HomePage(int Count) : Page
             new CounterCard(Count),
             new BadgeDemo(),
         ]);
+
+    /// <summary>The home page, with the counter's current value.</summary>
+    [Route("GET /")]
+    public sealed partial record Show
+    {
+        public static HomePage Handle(Show route, CounterStore counter) => new(counter.Value);
+    }
+
+    /// <summary>Adds one to the counter and sends back only the counter card.</summary>
+    [Route("POST /counter/inc")]
+    public sealed partial record Increment
+    {
+        public static Patch Handle(Increment route, CounterStore counter) =>
+            Patch.PageElements(new HomePage(counter.Add(1)), "counter");
+    }
+
+    /// <summary>Subtracts one from the counter and sends back only the counter card.</summary>
+    [Route("POST /counter/dec")]
+    public sealed partial record Decrement
+    {
+        public static Patch Handle(Decrement route, CounterStore counter) =>
+            Patch.PageElements(new HomePage(counter.Add(-1)), "counter");
+    }
 }
 
 /// <summary>A keyed partial. Endpoints patch it by sending <c>Patch.PageElements(page, "counter")</c>.</summary>
@@ -22,9 +45,9 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build(BuildContext context) =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Post("/counter/dec"), variant: ButtonVariant.Outline),
+            Button("−", onPressed: Send(new HomePage.Decrement()), variant: ButtonVariant.Outline),
             SizedBox(width: 56, child: Center(Mono($"{Count}", style: TextStyle.Title))),
-            Button("+", onPressed: Post("/counter/inc")),
+            Button("+", onPressed: Send(new HomePage.Increment())),
         ]));
 }
 

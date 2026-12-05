@@ -1,3 +1,5 @@
+using Demo.Pages;
+
 namespace Demo.Layouts;
 
 /// <summary>
@@ -21,23 +23,23 @@ public sealed partial record SiteNav : Component
 
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-            new NavLink("Home", "/"),
-            new NavLink("Todos", "/todos"),
-            new NavLink("Import", "/import"),
-            new NavLink("Kit", "/kit"),
-            new NavLink("Settings", "/settings/profile", ActivePrefix: "/settings"),
-            new NavLink("Broken", "/broken"),
+            new NavLink("Home", new HomePage.Show()),
+            new NavLink("Todos", new TodosPage.Show()),
+            new NavLink("Import", new ImportPage.Show()),
+            new NavLink("Kit", new KitPage.Show()),
+            new NavLink("Settings", new ProfilePage(), ActivePrefix: "/settings"),
+            new NavLink("Broken", new BrokenPage()),
         ]);
 }
 
 /// <summary>A link that highlights itself when the current page matches. It reads the page path from BuildContext.</summary>
-public sealed partial record NavLink(string Label, string Href, string? ActivePrefix = null) : Component
+public sealed partial record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Component
 {
     protected override Widget Build(BuildContext context)
     {
         var path = context.PagePath;
-        bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix) : path == Href;
-        return NavItem(Label, Href, active);
+        bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix) : path == Route.Url;
+        return NavItem(Label, Route.Url, active);
     }
 }
 
@@ -52,7 +54,7 @@ public sealed partial record SettingsLayout(Widget Body) : Component
             primary: Body,
             secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
                 Label("Settings"),
-                new NavLink("Profile", "/settings/profile"),
-                new NavLink("About", "/settings/about"),
+                new NavLink("Profile", new ProfilePage()),
+                new NavLink("About", new AboutPage()),
             ]));
 }

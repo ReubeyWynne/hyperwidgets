@@ -1,5 +1,7 @@
 namespace Demo.Pages;
 
+/// <summary>Part of the <c>settings</c> route group, which Program.cs maps inside the settings layout.</summary>
+[Route("GET /settings/profile", Group = "settings")]
 public sealed partial record ProfilePage : Page
 {
     public static readonly Signal<string> DisplayName = new("displayName");
@@ -15,8 +17,12 @@ public sealed partial record ProfilePage : Page
                 Text(() => "Hello, " + (string.IsNullOrEmpty(DisplayName.Value) ? "stranger" : DisplayName.Value), style: TextStyle.Muted),
             ]))),
         ]);
+
+    public static ProfilePage Handle(ProfilePage route) => route;
 }
 
+/// <summary>Part of the <c>settings</c> route group, like <see cref="ProfilePage"/>.</summary>
+[Route("GET /settings/about", Group = "settings")]
 public sealed partial record AboutPage : Page
 {
     public override string Title => "About";
@@ -26,7 +32,7 @@ public sealed partial record AboutPage : Page
             SectionTitle("About"),
             RichText([
                 Span("This page and the "),
-                InlineLink("/settings/profile", "profile page"),
+                InlineLink(new ProfilePage(), "profile page"),
                 Span(" share two layouts: the "),
                 Strong("site shell"),
                 Span(" and the "),
@@ -58,12 +64,15 @@ public sealed partial record AboutPage : Page
                 Button("Outline", onPressed: () => { }, variant: ButtonVariant.Outline),
             ]),
         ]));
+
+    public static AboutPage Handle(AboutPage route) => route;
 }
 
 /// <summary>
 /// A deliberate layout error. The page sits inside a Scroll, so its Column has an unbounded height,
 /// and an Expanded child has no remaining space to fill. Flutter rejects the same tree.
 /// </summary>
+[Route("GET /broken")]
 public sealed partial record BrokenPage : Page
 {
     public override string Title => "Broken";
@@ -73,4 +82,6 @@ public sealed partial record BrokenPage : Page
             SectionTitle("Broken"),
             Expanded(Text("This never renders.")),
         ]);
+
+    public static BrokenPage Handle(BrokenPage route) => route;
 }

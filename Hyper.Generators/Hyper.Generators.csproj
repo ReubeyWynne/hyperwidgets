@@ -1,11 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    A Roslyn source generator. It targets modern .NET only, so it loads in compilers that run on .NET (the dotnet CLI
-    and dotnet build), not in compilers that run on .NET Framework. The package version must not be newer than the
-    compiler in the .NET 11 SDK.
+    The same managed DLL runs as a Roslyn analyzer and as the route tool before compilation. It targets modern .NET,
+    so the compiler must run on .NET and be at least as new as the Roslyn package used here.
   -->
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <ShouldBeValidatedAsExecutableReference>false</ShouldBeValidatedAsExecutableReference>
+    <!-- Generate the sidecars for the tool without copying them into projects that reference the analyzer. -->
+    <HasRuntimeOutput>false</HasRuntimeOutput>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackRouteTool</TargetsForTfmSpecificContentInPackage>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <!-- RS1041 asks for netstandard2.0. The project supports modern .NET only, so the warning is turned off. -->
@@ -19,6 +28,17 @@
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    <None Update="buildTransitive/Hyper.Generators.targets" Pack="true" PackagePath="buildTransitive/Hyper.Generators.targets" />
   </ItemGroup>
+
+  <Target Name="PackRouteTool" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="analyzers/dotnet/cs/" />
+      <TfmSpecificPackageFile Include="$(TargetPath);$(ProjectDepsFilePath);$(ProjectRuntimeConfigFilePath)"
+                              PackagePath="tools/$(TargetFramework)/" />
+      <TfmSpecificPackageFile Include="@(ReferenceCopyLocalPaths)"
+                              PackagePath="tools/$(TargetFramework)/%(ReferenceCopyLocalPaths.DestinationSubDirectory)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

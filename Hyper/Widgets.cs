@@ -183,6 +183,7 @@ public static class Widgets
     public static Nodes.TextSpan Em(string value, TextStyle? style = null) => new Nodes.TaggedSpan("em", [Span(value)], style);
     public static Nodes.TextSpan Code(string value, TextStyle? style = null) => new Nodes.TaggedSpan("code", [Span(value)], style);
     public static Nodes.TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
+    public static Nodes.TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
     public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null) =>
         new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key };
@@ -214,6 +215,9 @@ public static class Widgets
 
     public static Widget Link(string href, Widget child, string? key = null) =>
         new Nodes.Link(href, child) { Key = key };
+
+    /// <summary>A link to a route's URL.</summary>
+    public static Widget Link(IRoute route, Widget child, string? key = null) => Link(route.Url, child, key);
 
     /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
     public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>
@@ -259,7 +263,7 @@ public static class Widgets
     // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
     /// <summary>
     /// Sends a GET request. Pass <paramref name="closeWhenRemoved"/> for a long-lived stream, such as a
-    /// <see cref="Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
+    /// <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
     /// the stream when the element that opened it leaves the page, for example after a link click shows another page.
     /// Leave it off for a one-off request, because a response that removes its own element would otherwise stop early.
     /// </summary>
@@ -268,6 +272,18 @@ public static class Widgets
     public static Expr Post(string url) => new($"@post({ClientJson.String(url)})");
     public static Expr Put(string url) => new($"@put({ClientJson.String(url)})");
     public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
+
+    /// <summary>
+    /// The request that a route describes, with the route's own verb, such as <c>@post("/todos/5/toggle")</c>. Use it as an
+    /// action, or inside a translated lambda, where the route is a server value. Pass <paramref name="closeWhenRemoved"/>
+    /// as <see cref="Get(string, bool)"/> describes it. A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
+    /// </summary>
+    public static Expr Send(IRoute route, bool closeWhenRemoved = false)
+    {
+        var verb = ClientCode.VerbName(route);
+        var url = ClientJson.String(route.Url);
+        return new(closeWhenRemoved ? $"@{verb}({url}, {CloseWhenRemoved})" : $"@{verb}({url})");
+    }
 
     /// <summary>Datastar's options for <c>Get(url, closeWhenRemoved: true)</c>. The translator writes the same text.</summary>
     internal const string CloseWhenRemoved = "{requestCancellation: 'cleanup'}";

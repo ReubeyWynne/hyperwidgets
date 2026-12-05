@@ -12,6 +12,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
 
     private string Token => Player.Token;
     private TownView Own => S.Town(Player.TownId)!;
+    private Live LiveRoute => new(Token, S.Revision);
 
     protected override Widget Build(BuildContext context) =>
         Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -45,7 +46,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             Time.Now = Browser.Now;
             Time.Skew = S.NowMs - Browser.Now;
             // The stream starts from the revision that this page shows, so nothing that happens in between is lost.
-            Get($"/play/{Token}/live?since={S.Revision}", closeWhenRemoved: true);
+            Send(LiveRoute, closeWhenRemoved: true);
         })
         .Every(TimeSpan.FromMilliseconds(250), () => Time.Now = Browser.Now)
         .On(Events.KeyDown, e =>

@@ -10,7 +10,9 @@ namespace Hyper.Generators;
 /// <param name="Expression">The C# expression, as the source wrote it.</param>
 /// <param name="SignalRef">The value is a <c>Signal&lt;T&gt;</c>, which goes in as <c>$name</c> instead of JSON.</param>
 /// <param name="Format">A format string from an interpolation, such as <c>F2</c>.</param>
-internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format);
+/// <param name="RouteUrl">The value is an <c>IRoute</c>, and its <c>Url</c> goes in as a JSON string.</param>
+/// <param name="RouteVerb">The value is an <c>IRoute</c>, and its checked verb goes in as the action name.</param>
+internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format, bool RouteUrl = false, bool RouteVerb = false);
 
 /// <summary>
 /// A lambda translated into a Datastar expression: static parts with a server value between each pair.
@@ -53,8 +55,34 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     public static bool IsClientLambdaArgument(SemanticModel model, ArgumentSyntax argument, CancellationToken ct) =>
         argument.Expression is LambdaExpressionSyntax
         && argument.Parent?.Parent is InvocationExpressionSyntax invocation
-        && model.GetSymbolInfo(invocation, ct).Symbol is IMethodSymbol method
+        && ResolveClientCall(model, invocation, ct) is { } method
         && IsClientLambdaParameter(ParameterFor(method, argument));
+
+    /// <summary>
+    /// A call whose lambda uses a member from another generator may not bind yet. Fall back to the unique overload
+    /// whose client lambda parameters match the supplied lambdas.
+    /// </summary>
+    public static IMethodSymbol? ResolveClientCall(SemanticModel model, InvocationExpressionSyntax invocation, CancellationToken ct)
+    {
+        var info = model.GetSymbolInfo(invocation, ct);
+        if (info.Symbol is IMethodSymbol bound) return bound;
+        if (info.Symbol is not null) return null;
+
+        IMethodSymbol? match = null;
+        foreach (var candidate in info.CandidateSymbols)
+        {
+            if (candidate is not IMethodSymbol method || method.TypeArguments.Any(t => t.TypeKind == TypeKind.TypeParameter))
+                continue;
+            if (!invocation.ArgumentList.Arguments.All(a => a.Expression is not LambdaExpressionSyntax lambda
+                || (ParameterFor(method, a) is { } p && IsClientLambdaParameter(p)
+                    && p.Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke }
+                    && invoke.Parameters.Length == (lambda is ParenthesizedLambdaExpressionSyntax list ? list.ParameterList.Parameters.Count : 1))))
+                continue;
+            if (match is not null) return null;
+            match = method;
+        }
+        return match;
+    }
 
     public ClientCodeResult Translate(LambdaExpressionSyntax lambda)
     {
@@ -201,7 +229,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     }
 
     /// <summary>A part that doesn't touch the browser: a constant becomes a literal, anything else a hole.</summary>
-    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format)
+    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format, bool routeUrl = false, bool routeVerb = false)
     {
         var constant = model.GetConstantValue(e, ct);
         if (constant.HasValue && !signalRef && format is null) return Literal(constant.Value);
@@ -209,7 +237,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         if (type is ITypeSymbol { IsAnonymousType: true }) return Fail(e, "has an anonymous type, which can't be written as a server value.");
         if (TemplateGenerator.Types.IsWidget(type)) return Fail(e, "is a widget, which can't be used in a translated lambda.");
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Delegate }) return Fail(e, "is a delegate, which can't be used in a translated lambda.");
-        holes.Add(new ClientHole(e, signalRef, format));
+        holes.Add(new ClientHole(e, signalRef, format, routeUrl, routeVerb));
         return $"{HoleStart}{holes.Count - 1}{HoleEnd}";
     }
 
@@ -266,6 +294,8 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
                 case PrefixUnaryExpressionSyntax p when p.IsKind(SyntaxKind.PreIncrementExpression) || p.IsKind(SyntaxKind.PreDecrementExpression):
                 case PostfixUnaryExpressionSyntax q when q.IsKind(SyntaxKind.PostIncrementExpression) || q.IsKind(SyntaxKind.PostDecrementExpression):
                     return true;
+                case InvocationExpressionSyntax call when model.GetSymbolInfo(call, ct) is { Symbol: null } unbound && RequestCandidate(unbound) is not null:
+                    return true;
                 case IdentifierNameSyntax id:
                     if (IsClientSymbol(model.GetSymbolInfo(id, ct).Symbol)) return true;
                     break;
@@ -276,6 +306,19 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         return false;
     }
 
+    /// <summary>
+    /// The Send, Get, Post, Put, Patch or Delete method that an invocation names when it doesn't bind. Such a call is still a
+    /// request: reporting it keeps a failed binding from passing as a server value.
+    /// </summary>
+    private static IMethodSymbol? RequestCandidate(SymbolInfo info) =>
+        info.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault(m => IsHttpAction(m) || IsRouteSend(m));
+
+    /// <summary>Whether a type is an <c>IRoute</c>, or a record marked <c>[Route]</c> that the route generator hasn't completed yet.</summary>
+    private static bool IsRouteType(ITypeSymbol? type) =>
+        type is not null && (IsType(type, "Hyper.IRoute")
+            || type.AllInterfaces.Any(i => IsType(i, "Hyper.IRoute"))
+            || type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Hyper.RouteAttribute"));
+
     private bool IsClientSymbol(ISymbol? symbol) => symbol switch
     {
         IParameterSymbol p => parameters.Contains(p),
@@ -283,7 +326,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         IPropertySymbol { Name: "Value" } p when IsSignal(p.ContainingType) => true,
         { ContainingType: { } t } when DerivesFrom(t, "Hyper.DomObject") => true,
         { ContainingType: { } t } when IsType(t, "Hyper.Browser") => true,
-        IMethodSymbol m when IsHttpAction(m) || ActionPluginName(m) is not null => true,
+        IMethodSymbol m when IsHttpAction(m) || IsRouteSend(m) || ActionPluginName(m) is not null => true,
         _ => false,
     };
 
@@ -347,7 +390,23 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
     private string Invocation(InvocationExpressionSyntax invocation, string? receiverCode)
     {
-        if (model.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol method)
+        var info = model.GetSymbolInfo(invocation, ct);
+        if (info.Symbol is null && RequestCandidate(info) is { } candidate)
+        {
+            // The route generator runs beside this one, so a [Route] record has no IRoute in this compilation and Send(route)
+            // doesn't bind. The generated code in the final compilation does.
+            var name = candidate.Name;
+            var count = invocation.ArgumentList.Arguments.Count;
+            if (IsRouteSend(candidate) && count is 1 or 2)
+            {
+                var type = model.GetTypeInfo(invocation.ArgumentList.Arguments[0].Expression, ct).Type;
+                if (IsRouteType(type))
+                    return RouteSend(invocation.ArgumentList.Arguments[0].Expression, count == 2 ? invocation.ArgumentList.Arguments[1].Expression : null);
+                return Fail(invocation, $"calls {name} with {(type is null or { TypeKind: TypeKind.Error } ? "an argument whose type can't be found" : $"'{type.ToDisplayString()}'")}, which is not an IRoute or a record marked [Route].");
+            }
+            return Fail(invocation, $"calls {name} with arguments that don't match any overload.");
+        }
+        if (info.Symbol is not IMethodSymbol method)
             return Fail(invocation, "doesn't resolve to a method.");
         var args = invocation.ArgumentList.Arguments;
         var receiver = invocation.Expression switch
@@ -357,6 +416,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         };
         string Receiver() => receiverCode ?? (receiver is null ? Fail(invocation, "needs an object to call the method on.") : Expression(receiver));
         string Args() => string.Join(", ", args.Select(a => Unwrap(Expression(a.Expression))));
+
+        if (IsRouteSend(method) && args.Count is 1 or 2)
+            return RouteSend(args[0].Expression, args.Count == 2 ? args[1].Expression : null);
 
         if (IsHttpAction(method) && args.Count == 1)
             return $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(args[0].Expression))})";
@@ -532,7 +594,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
     /// <summary>The C# that evaluates a hole: a JSON value, a formatted string or a signal reference.</summary>
     public static string HoleCode(ClientHole hole, string expression) =>
-        hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
+        hole.RouteVerb ? $"global::Hyper.ClientCode.RouteVerb((global::Hyper.IRoute)({expression}))"
+        : hole.RouteUrl ? $"(object)((global::Hyper.IRoute)({expression})).Url"
+        : hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
             ? $"global::Hyper.ClientCode.SignalPropertyRef({expression}, {CSharpString(special[17..])})"
         : hole.Format == "@signal-group-name" ? $"(object)global::Hyper.ClientSignals.NameOf({expression})"
         : hole.SignalRef ? $"global::Hyper.ClientCode.SignalRef({expression})"
@@ -576,6 +640,30 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         IsType(method.ContainingType, "Hyper.Widgets") && method.Name is "Get" or "Post" or "Put" or "Patch" or "Delete"
         && method.Parameters.Length >= 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String
         && (method.Parameters.Length == 1 || method is { Name: "Get", Parameters: [_, { Type.SpecialType: SpecialType.System_Boolean }] });
+
+    /// <summary><c>Widgets.Send(route[, closeWhenRemoved])</c>: the request that a route describes.</summary>
+    private static bool IsRouteSend(IMethodSymbol method) =>
+        IsType(method.ContainingType, "Hyper.Widgets") && method.Name == "Send"
+        && method.Parameters.Length >= 1 && IsType(method.Parameters[0].Type, "Hyper.IRoute");
+
+    /// <summary>
+    /// A route request. The route is a server value, so the verb and the URL are both holes. The verb hole is checked
+    /// against the five known verbs at run time, so a route can't put other text into the action name.
+    /// </summary>
+    private string RouteSend(ExpressionSyntax route, ExpressionSyntax? closeWhenRemoved)
+    {
+        if (IsClient(route)) return Fail(route, "is a route that depends on the browser. A route is a server value.");
+        bool close = false;
+        if (closeWhenRemoved is not null)
+        {
+            if (model.GetConstantValue(closeWhenRemoved, ct) is not { HasValue: true, Value: bool value })
+                return Fail(closeWhenRemoved, "must be true or false, written as a constant.");
+            close = value;
+        }
+        var verb = ServerValue(route, signalRef: false, format: null, routeVerb: true);
+        var url = ServerValue(route, signalRef: false, format: null, routeUrl: true);
+        return close ? $"@{verb}({url}, {{requestCancellation: 'cleanup'}})" : $"@{verb}({url})";
+    }
 
     public static string? ActionPluginName(IMethodSymbol method) =>
         (method.PartialDefinitionPart ?? method.OriginalDefinition).GetAttributes()
