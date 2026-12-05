@@ -10,7 +10,7 @@ namespace Skirmish.Ui;
 /// The marker holds only what it shows, so a change that it doesn't show, such as a march, leaves it equal to the last
 /// one and the live stream skips it.
 /// </summary>
-public sealed partial record TownMarker(int Id, string Town, int X, int Y, Alliance Alliance, bool IsBot, bool IsOwn, string Size, string Url) : Component
+public sealed partial record TownMarker(int Id, string Town, int X, int Y, Alliance Alliance, bool IsBot, bool IsOwn, string Size, SelectTown Select) : Component
 {
     public override string? Key => $"town-{Id}";
 
@@ -18,7 +18,7 @@ public sealed partial record TownMarker(int Id, string Town, int X, int Y, Allia
         town.Id, town.Name, town.X, town.Y, town.Alliance, town.IsBot, isOwn,
         // The keep grows with the troops at home, in steps of 10,000 troops, so that training doesn't redraw it every tick.
         Num(0.75 + Math.Min(0.6, Math.Round(town.Home / 10_000.0) * 10_000 / 120_000.0)),
-        $"/play/{token}/select/{town.Id}");
+        new SelectTown(token, town.Id));
 
     /// <summary>
     /// The town's drawing, centred on the middle of its footprint: a walled stone platform with a crenellated keep,
@@ -98,7 +98,7 @@ public sealed partial record TownMarker(int Id, string Town, int X, int Y, Allia
                     Svg(SpriteWidth, SpriteHeight, Sprite, viewBox: SpriteViewBox).Class("sprite"),
                     Text(Town).Class("plate"),
                 ]),
-                onPressed: Post(Url))
+                onPressed: Send(Select))
             .Class(IsOwn ? "town own" : "town")
             .Class(IsBot ? "bot" : "player")
             .Var("--x", x)

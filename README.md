@@ -114,6 +114,25 @@ Text(() => $"Hello, {DisplayName.Value}");                          // "Hello, "
 
 The translator supports a small subset of C# on purpose, and anything outside it is a compile error. Behaviour that needs more belongs in a Datastar plugin, which a partial method declares in C#. [docs/client-code.md](docs/client-code.md) lists what translates, how `InstanceKey` gives each repeated signal group its own name, and how to write a plugin.
 
+## Routes are records that build their own URL and endpoint
+
+A `partial record` with `[Route("VERB /template")]` and a static `Handle` method is a route. A generator writes the endpoint, the request binding and the URL builder, so the template appears once:
+
+```csharp
+[Route("POST /todos/{Id}/toggle")]
+public sealed partial record Toggle(int Id)
+{
+    public static Patch Handle(Toggle route, TodoStore store) => ...;
+}
+
+site.MapRoutes();                                                  // the routes that have no group; MapRoutes("name") maps a named group
+
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));    // @post("/todos/5/toggle")
+Link(new TodosPage.Show(), Text("Todos"));                         // href="/todos"
+```
+
+A property that isn't in the template is a query parameter. A route can return a `Page`, a `Patch` or an `IAsyncEnumerable<Patch>` stream, and `External = true` builds URLs for a route that another server handles. [docs/routes.md](docs/routes.md) covers the binding rules, nested routes, testing and the diagnostics.
+
 ## Kit
 
 `Hyper.UI` is an optional kit on top of the unstyled core. It adds buttons, fields, cards, panels, navigation, popovers, menus, dialogs, sheets, an app shell and a data list, styled by a default theme called Drafting. Drafting uses square corners, hairline rules, monospace capital labels and a teal accent.
@@ -182,7 +201,7 @@ The solution has these projects:
 |---|---|
 | `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, HTTP integration and the SSE writer |
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
-| `Hyper.Generators` | The source generators for compiled templates and for translating lambdas into Datastar expressions |
+| `Hyper.Generators` | The source generators for compiled templates, for translating lambdas into Datastar expressions and for typed routes |
 | `samples/Demo` | The demo app described above |
 | `Benchmarks` | BenchmarkDotNet render benchmarks and a server for load tests |
 | `Hyper.Tests` | xUnit tests for template output, generated code snapshots and theming |
@@ -203,6 +222,7 @@ The `docs` folder explains each part in depth:
 - [Layout](docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
 - [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
 - [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
+- [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send`, testing and the diagnostics.
 - [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
 - [The kit](docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
 - [Compiled templates](docs/templates.md) covers how components compile and what keeps the output identical.

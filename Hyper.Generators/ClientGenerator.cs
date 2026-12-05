@@ -75,7 +75,7 @@ public sealed class ClientGenerator : IIncrementalGenerator
         {
             var invocation = (InvocationExpressionSyntax)ctx.Node;
             var model = ctx.SemanticModel;
-            if (model.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol method) return null;
+            if (ClientTranslator.ResolveClientCall(model, invocation, ct) is not { } method) return null;
             var lambdaArgs = invocation.ArgumentList.Arguments
                 .Where(a => a.Expression is LambdaExpressionSyntax && ClientTranslator.IsClientLambdaParameter(ClientTranslator.ParameterFor(method, a)))
                 .ToList();
@@ -340,7 +340,7 @@ public sealed class ClientGenerator : IIncrementalGenerator
             foreach (var line in body.ToString().Split('\n'))
                 if (line.Length > 0) sb.Append(' ', depth * 4).AppendLine(line.TrimEnd('\r'));
             while (depth-- > 0) sb.Append(' ', depth * 4).AppendLine("}");
-            var typeName = first.ThisType.Split('.').Last();
+            var typeName = first.ThisType.Split('.').Last().Replace("global::", "");
             spc.AddSource($"{typeName}.Client{fileIndex++}.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
         }
     }

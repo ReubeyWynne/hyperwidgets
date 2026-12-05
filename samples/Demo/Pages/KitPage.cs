@@ -63,6 +63,13 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
                 Button("Find"),
             ]))),
         ]);
+
+    /// <summary>The kit page with its sample releases.</summary>
+    [Route("GET /kit")]
+    public sealed partial record Show
+    {
+        public static KitPage Handle(Show route) => Sample();
+    }
 }
 
 public sealed record Release(string Version, string Summary, Status Status, string StatusText, int SizeKb)

@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The client generator intercepts calls that pass lambdas to translate, in this namespace. -->
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
+    <!-- A generator that throws is only warning CS8785, and the build then looks clean without its output. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8785</WarningsAsErrors>
   </PropertyGroup>
 
 </Project>

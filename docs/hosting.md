@@ -19,6 +19,7 @@ app.MapHyperAssets();
 
 var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
+site.MapRoutes();                                   // the routes that have no group, with this group's layout
 ```
 
 ## `HyperOptions` holds these settings

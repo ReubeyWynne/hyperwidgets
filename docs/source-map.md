@@ -28,8 +28,10 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
+| `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
 | `Hyper.Generators/ClientTranslator.cs`, `ClientGenerator.cs` | The translation of lambdas into Datastar expressions, the interceptors and the plugin methods |
+| `Hyper.Generators/RouteGenerator.cs` | The source generator for routes: `IRoute` and `BindAsync` for each route record, and `MapRoutes(group)` for the assembly |
 | `Hyper.UI/Tokens.cs`, `Drafting.cs` | The kit's token schema and the Drafting theme, with `UseHyperUI` to register both |
 | `Hyper.UI/Kit.cs`, `KitCss.cs` | The kit's widgets, its CSS in `@layer hw.components` and its client script |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and the column widths for `DataList` |

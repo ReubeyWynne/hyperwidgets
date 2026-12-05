@@ -77,7 +77,7 @@ public sealed partial record ReportsPanel(IReadOnlyList<ReportRow> Mine, IReadOn
 }
 
 /// <summary>One battle in a list. Selecting it opens the report in the side panel.</summary>
-public sealed partial record ReportRow(string RowKey, string Title, bool AttackerWon, string Losses, string Url) : Component
+public sealed partial record ReportRow(string RowKey, string Title, bool AttackerWon, string Losses, OpenReport Open) : Component
 {
     public override string? Key => RowKey;
 
@@ -88,7 +88,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
                 Expanded(Text(Title)),
                 Text(Losses, style: TextStyle.Muted).Class("tabular"),
             ]),
-            onPressed: Post(Url))
+            onPressed: Send(Open))
         .Class("row-button");
 
     public static ReportRow From(ReportView r, string token, string list) => new(
@@ -96,7 +96,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
         $"{r.AttackerName} → {r.DefenderName}",
         r.AttackerWon,
         $"−{Look.Short(r.AttackerStart.Total - r.AttackerLeft.Total)} / −{Look.Short(r.DefenderStart.Total - r.DefenderLeft.Total)}",
-        $"/play/{token}/report/{r.Id}");
+        new OpenReport(token, r.Id));
 }
 
 /// <summary>The towns with the most kills.</summary>
@@ -150,11 +150,11 @@ public static partial class TownActions
     {
         var (x, y) = Iso.TownCentre(town.X, town.Y);
         double cx = Math.Round(x, 1), cy = Math.Round(y, 1);
-        var url = $"/play/{token}/select/{town.Id}";
+        var select = new SelectTown(token, town.Id);
         return Js(() =>
         {
             Plugins.FocusOn(MapView.Cam, cx, cy);
-            Post(url);
+            Send(select);
         });
     }
 }

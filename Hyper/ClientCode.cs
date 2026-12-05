@@ -114,17 +114,33 @@ public static class ClientCode
         if (values.Length == 0) return new(parts[0]);
         var sb = new StringBuilder(parts[0]);
         for (var i = 0; i < values.Length; i++)
-            sb.Append(values[i] is SignalReference r ? r.Code : ClientJson.Value(values[i])).Append(parts[i + 1]);
+            sb.Append(values[i] is RawCode r ? r.Code : ClientJson.Value(values[i])).Append(parts[i + 1]);
         return new(sb.ToString());
     }
 
     /// <summary>A server value that names a <see cref="Signal{T}"/>: it goes in as <c>$name</c>, not as JSON.</summary>
-    public static object SignalRef<T>(Signal<T> signal) => new SignalReference("$" + ClientNames.Check(signal.Name, "a Signal"));
+    public static object SignalRef<T>(Signal<T> signal) => new RawCode("$" + ClientNames.Check(signal.Name, "a Signal"));
 
     public static object SignalPropertyRef(ClientSignals signals, string property) =>
-        new SignalReference("$" + ClientSignals.NameOf(signals) + "." + property);
+        new RawCode("$" + ClientSignals.NameOf(signals) + "." + property);
 
-    private sealed record SignalReference(string Code);
+    /// <summary>
+    /// The Datastar action name for a route's verb, such as <c>post</c>. Only the five known verbs are accepted, so a
+    /// route can't put other text into the action name.
+    /// </summary>
+    public static object RouteVerb(IRoute route) => new RawCode(VerbName(route));
+
+    internal static string VerbName(IRoute route) => (route.Method ?? "").ToLowerInvariant() switch
+    {
+        "get" => "get",
+        "post" => "post",
+        "put" => "put",
+        "patch" => "patch",
+        "delete" => "delete",
+        _ => throw new InvalidOperationException($"The route verb '{route.Method}' is not GET, POST, PUT, PATCH or DELETE."),
+    };
+
+    private sealed record RawCode(string Code);
 
     // The compiler puts a lambda's closure classes inside the type that declares the lambda. Annotating that type with
     // NonPublicNestedTypes makes the trimmer and Native AOT keep every nested type with all its members and their

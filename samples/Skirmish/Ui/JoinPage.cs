@@ -17,7 +17,7 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                 SizedBox(width: 64, height: 64).Class("icon crest"),
                 Text("Skirmish", style: TextStyle.Display).Class("display brand"),
                 Text($"A kingdom of {Towns} towns. {Players} of them belong to players. Raise a banner, pick an alliance, then march on everyone else.", style: TextStyle.Muted).Class("tagline"),
-                TextField(TownName, placeholder: "Name your town", onSubmit: Post("/join")),
+                TextField(TownName, placeholder: "Name your town", onSubmit: Send(new JoinGame())),
                 Label("Your alliance"),
                 Row(spacing: 8, children: [
                     .. World.Alliances.Select(a =>
@@ -28,7 +28,7 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                             .Attr("title", a.Name)
                             .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
                 ]),
-                Button("Enter the kingdom", onPressed: Post("/join")),
+                Button("Enter the kingdom", onPressed: Send(new JoinGame())),
                 Row(children: [
                     Expanded(Text("Open another tab and join again to play against yourself.", style: TextStyle.Muted with { Size = 13 })),
                     ThemeToggle(),

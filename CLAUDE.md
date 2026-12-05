@@ -10,11 +10,11 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 |---|---|
 | `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, the immutable `Patch` API, streams, HTTP integration and the SSE writer |
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
-| `Hyper.Generators` | The source generators: templates for partial components, and the translation of lambdas into Datastar expressions |
+| `Hyper.Generators` | The source generators: templates for partial components, the translation of lambdas into Datastar expressions, and typed routes (`RouteGenerator.cs`) |
 | `samples/Demo` | A demo app: counter, todos, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
 | `samples/Skirmish` | A multiplayer game on an isometric map, with its own War Table theme in `Ui/Look.cs` that sets every kit token and restyles the kit in `@layer hw.app`: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
-| `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
+| `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template and route code, route client and generator tests, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
 | `tests/load` | A load generator for Skirmish: players on their own HTTP/2 connections, a live stream per tab, actions at a fixed rate, and probes that time how long one change takes to reach every stream |
 
@@ -26,7 +26,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **No deciders, event sourcing, buses or persistence abstractions in Hyper.** The owner rejected these as over-complicated. Hyper must stay persistence agnostic.
 - **No captured closures or stateful server components.** Long-lived resources, such as a running import and its cancellation source, live in singletons keyed by ID or session, and handlers look them up per request. The import in the demo shows the pattern.
 - **No callbacks passed down to child components.** Children send actions directly.
-- **Actions are records with one route each**, such as `[Action("POST /todos/{Id}/toggle")] record ToggleTodo(int Id)`. The planned generator maps each action to a minimal API endpoint, binds handler parameters from the route, body and DI, and makes `Send(new ToggleTodo(5))` render the matching Datastar request. This isn't built yet: the demo still uses `MapPost` and `Post("/url")`.
+- **Actions are records with one route each**, such as `[Route("POST /todos/{Id}/toggle")] partial record ToggleTodo(int Id)` with a static `Handle` method. The attribute is `[Route]`, not `[Action]`. `RouteGenerator` maps each record to a minimal API endpoint through `MapRoutes()` (one call for the ungrouped routes and one for each `Group`), binds the record from the route and query string, and implements `IRoute`, so that `Send(new ToggleTodo(5))` renders the matching Datastar request in the route's own verb. `docs/routes.md` has the rules and the diagnostics (HWR100 to HWR111).
 - **C# 15 unions are for server-internal types only**, such as `Result`. Anything that crosses the wire uses closed hierarchies or plain types, because ASP.NET Core can't bind unions from routes, query strings, headers or forms.
 - **The app chooses its patches.** `Patch.PageElements` re-renders the whole page inside its layouts and sends the keyed elements, for actions on pages that aren't live, and `Patch.WholePage` sends the whole app element. Returning a `Page` navigates, while `WholePage` refreshes in place. A patch of widgets (`Patch.Widgets`, `Append`, `Prepend`, `After`, `Remove`, `Signals`) renders each widget alone, so a widget's element must render the same alone as in the page: fill classes (`hw-fw`, `hw-fh`) don't depend on the parent's kind, and a Stack places its children with its own CSS. A live page is a `Patch.Stream` in which the app turns its own changes into patches for one viewer. Hyper keeps no copy of the page, no change feed and no state per stream. The owner rejected cached diffing of whole pages because it is too magic and doesn't scale out. `Hyper.Tests/SkirmishPatchTests.cs` applies every patch to a test DOM and compares the result with a fresh render.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
@@ -54,8 +54,7 @@ Open work:
 
 1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
-3. Build the action generator described under "Decisions already made". The lambda translator would then turn `Send(new ToggleTodo(5))` into the matching request.
-4. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
+3. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
 
 Known gaps:
 

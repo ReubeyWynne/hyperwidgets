@@ -12,7 +12,7 @@ public sealed partial record ReportCard(ReportView Report, int OwnId, string Tok
         // Good news for the player who reads it, or for the attacker when the player wasn't in the battle.
         var good = Report.DefenderId == OwnId ? !Report.AttackerWon : Report.AttackerWon;
         return Panel("Battle report",
-            trailing: Button("Close", onPressed: Post($"/play/{Token}/select/none"), variant: ButtonVariant.Ghost),
+            trailing: Button("Close", onPressed: Send(new ClearSelection(Token)), variant: ButtonVariant.Ghost),
             child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Wrap(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     new AllianceChip(Report.AttackerAlliance), Text(Report.AttackerName, style: TextStyle.Title),
