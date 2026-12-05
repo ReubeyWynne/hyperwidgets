@@ -70,16 +70,22 @@ foreach (var (client, token) in probePlayers)
 
 var allSeen = new List<Dictionary<int, double>>();
 var probes = new List<(int March, double T0)>();
+// The newest march of its own that each probe's stream has shown. An attack's response holds only the side panel,
+// so a probe learns the id of the march that it sent from its own stream.
+var probeMine = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
 
 async Task Stream(HttpClient client, string token, int tab)
 {
     var sw = Stopwatch.StartNew();
+    var live = $"/play/{token}/live";
     using (var page = await client.GetAsync($"/play/{token}", cts.Token))
     {
         var bytes = await page.Content.ReadAsByteArrayAsync(cts.Token);
         if (measuring) { stats.Add("page GET", sw.Elapsed.TotalMilliseconds); stats.AddBytes("page GET", bytes.Length); }
+        // A page that names the revision it shows opens its stream from there, as the browser does.
+        if (Regex.Match(Encoding.UTF8.GetString(bytes), @"/live\?since=(\d+)") is { Success: true } since) live += "?since=" + since.Groups[1].Value;
     }
-    using var request = new HttpRequestMessage(HttpMethod.Get, $"/play/{token}/live");
+    using var request = new HttpRequestMessage(HttpMethod.Get, live);
     using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
     response.EnsureSuccessStatusCode();
     Interlocked.Increment(ref stats.OpenStreams);
@@ -126,6 +132,9 @@ async Task Stream(HttpClient client, string token, int tab)
                         while (n < rest.Length && rest[n] is >= (byte)'0' and <= (byte)'9') id = id * 10 + rest[n++] - '0';
                         seen.TryAdd(id, now);
                     }
+                    if (probeTowns.ContainsKey(token))
+                        foreach (Match m in Regex.Matches(Encoding.UTF8.GetString(ev), @"march-dot-(\d+)"" class=""[^""]*march-dot mine"))
+                            probeMine.AddOrUpdate(token, int.Parse(m.Groups[1].Value), (_, old) => Math.Max(old, int.Parse(m.Groups[1].Value)));
                 }
             }
             if (start > 0)
@@ -204,10 +213,12 @@ async Task Probes()
         var own = probeTowns[token];
         var target = townIds.Where(t => t != own).OrderBy(_ => Random.Shared.Next()).First();
         var sent = Now();
+        var before = probeMine.GetValueOrDefault(token);
         var body = await Post(client, "probe attack", $"/play/{token}/attack/{target}/5");
-        // The response shows the probe's own marches. The newest one is the march that this attack sent.
-        var mine = body is null ? [] : Regex.Matches(body, @"march-dot-(\d+)"" class=""[^""]*march-dot mine").Select(m => int.Parse(m.Groups[1].Value)).ToArray();
-        if (mine.Length > 0) lock (probes) probes.Add((mine.Max(), sent));
+        if (body is null) continue;
+        // The probe's own stream shows the new march. Its id is the newest of the probe's own marches.
+        for (var wait = 0; wait < 400 && probeMine.GetValueOrDefault(token) <= before; wait++) await Task.Delay(5);
+        if (probeMine.GetValueOrDefault(token) is var march and > 0 && march > before) lock (probes) probes.Add((march, sent));
     }
 }
 

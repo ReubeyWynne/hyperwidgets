@@ -75,15 +75,11 @@ public static partial class MapView
     /// <summary>Back to front, so that nearer towns cover the ones behind them.</summary>
     public static IEnumerable<TownView> TownOrder(Snapshot s) => s.Towns.OrderBy(t => t.X + t.Y);
 
-    private static TownMarker[] Markers(Snapshot s, TownView own, string token) =>
+    internal static TownMarker[] Markers(Snapshot s, TownView own, string token) =>
         [.. TownOrder(s).Select(t => TownMarker.From(t, t.Id == own.Id, token))];
 
-    private static Widget Towns(IEnumerable<TownMarker> markers) =>
+    internal static Widget Towns(IEnumerable<TownMarker> markers) =>
         Stack(key: "map-towns", children: [.. markers]).Class("layer towns");
-
-    /// <summary>The towns as a live list. A town whose marker shows the same numbers isn't rendered or sent.</summary>
-    public static LiveList TownList(Snapshot s, TownView own, string token) =>
-        LiveList.Of("map-towns", () => Towns(Markers(s, own, token)), TownOrder(s), t => t.Key, t => TownMarker.From(t, t.Id == own.Id, token));
 
     // Marches move in the browser between their recorded start and end, so the server only patches when one starts,
     // turns back or ends. Each march is an item of a keyed list, so one march sends one item.
@@ -93,20 +89,16 @@ public static partial class MapView
 
     private static MarchItem Item(Snapshot s, MarchView m, TownView own) => MarchItem.From(m, s.Town(m.FromId)!, s.Town(m.ToId)!, own);
 
-    private static MarchItem[] MarchItems(Snapshot s, TownView own) => [.. Drawn(s).Select(m => Item(s, m, own))];
+    internal static MarchItem[] MarchItems(Snapshot s, TownView own) => [.. Drawn(s).Select(m => Item(s, m, own))];
 
-    private static Widget Marches(IEnumerable<MarchItem> items) =>
+    internal static Widget Marches(IEnumerable<MarchItem> items) =>
         Stack(key: "map-marches", children: [.. items]).Class("layer marches");
-
-    /// <summary>The marches as a live list.</summary>
-    public static LiveList MarchList(Snapshot s, TownView own) =>
-        LiveList.Of("map-marches", () => Marches(MarchItems(s, own)), Drawn(s), m => $"march-{m.Id}", m => Item(s, m, own));
 
     /// <summary>
     /// The rings under the marches: a pulsing ring on each town that a march is heading for, and a flag ring on each
     /// town that the player's alliance plans to attack. Each ring is an item of a keyed list.
     /// </summary>
-    private static IEnumerable<MarkItem> MarkItems(Snapshot s, TownView own)
+    internal static IEnumerable<MarkItem> MarkItems(Snapshot s, TownView own)
     {
         foreach (var id in s.Marches.Where(m => m.Phase == MarchPhase.Outbound).Select(m => m.ToId).Distinct().Order())
             if (s.Town(id) is { } t) yield return new MarkItem($"threat-{t.Id}", t.X, t.Y, 0, "threat", null);
@@ -114,13 +106,9 @@ public static partial class MapView
             if (s.Town(plan.TargetId) is { } t) yield return new MarkItem($"plan-mark-{plan.Id}", t.X, t.Y, 0.5, "plan-target", own.Alliance.Colour);
     }
 
-    private static Widget Marks(IEnumerable<MarkItem> items) => Stack(key: "map-marks", children: [.. items]).Class("layer marks");
+    internal static Widget Marks(IEnumerable<MarkItem> items) => Stack(key: "map-marks", children: [.. items]).Class("layer marks");
 
     public static Widget Marks(Snapshot s, TownView own) => Marks(MarkItems(s, own));
-
-    /// <summary>The rings as a live list, so that a march that starts or ends adds or removes one ring.</summary>
-    public static LiveList MarkList(Snapshot s, TownView own) =>
-        LiveList.Of("map-marks", () => Marks(s, own), MarkItems(s, own), m => m.Key!, m => m);
 
     public static Widget SelectionLayer(Snapshot s, TownView own, Player player)
     {

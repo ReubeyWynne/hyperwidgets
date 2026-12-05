@@ -44,6 +44,12 @@ public sealed record LayoutContext
     /// <summary>Whether the parent is a Stack, which Positioned requires.</summary>
     public bool InStack { get; init; }
 
+    /// <summary>
+    /// The context in which a patch renders a widget on its own: a block in a column with a definite width and an open
+    /// height. A widget whose element doesn't depend on its parent renders the same here as inside the page.
+    /// </summary>
+    public static LayoutContext Patch { get; } = new() { FlexAxis = Axis.Vertical, BoundedHeight = false };
+
     /// <summary>The context of the root element, which fills the browser viewport.</summary>
     public static LayoutContext Viewport { get; } = new() { TightWidth = true, TightHeight = true };
 
@@ -243,8 +249,12 @@ public static class Css
         .hw-wrap{flex-wrap:wrap}
         .hw-f1{flex:1 1 0}
         .hw-fa{flex:0 1 auto}
-        .hw-as-s{align-self:stretch}
-        .hw-js-s{justify-self:stretch}
+        .w:not(.hw-row,.hw-grid)>.hw-fw{align-self:stretch}
+        .w:not(.hw-row,.hw-grid)>.hw-fh{flex:1 1 0}
+        .hw-row>.hw-fw{flex:1 1 0}
+        .hw-row>.hw-fh{align-self:stretch}
+        .hw-grid>.hw-fw{justify-self:stretch}
+        .hw-grid>.hw-fh{align-self:stretch}
         .hw-ai-e{align-items:flex-end}
         .hw-ai-c{align-items:center}
         .hw-ai-st{align-items:stretch}
@@ -254,7 +264,7 @@ public static class Css
         .hw-jc-sa{justify-content:space-around}
         .hw-jc-se{justify-content:space-evenly}
         .hw-grid{display:grid}
-        .hw-g11{grid-area:1/1}
+        .hw-stack>:not(.hw-abs){grid-area:1/1}
         .hw-pi-tl{place-items:start start}
         .hw-pi-tc{place-items:start center}
         .hw-pi-tr{place-items:start end}

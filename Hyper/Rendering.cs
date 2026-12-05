@@ -141,25 +141,6 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         classPool.Push(classes);
     }
 
-    /// <summary>
-    /// When set, records the context in which each captured key's outermost widget rendered, so that a live stream can
-    /// later render that widget alone in the same layout.
-    /// </summary>
-    public Dictionary<string, RenderContext>? Contexts { get; init; }
-
-    /// <summary>
-    /// Records the context that a keyed container gives its children, so that a live list can render a new item alone
-    /// even when the list was empty in the last full render.
-    /// </summary>
-    public void RecordItems(string? id, RenderContext childContext)
-    {
-        if (Contexts is { } contexts && id is not null && Capture!.Contains(id))
-            contexts.TryAdd(ItemsKey(id), childContext with { Node = null });
-    }
-
-    /// <summary>The key under which <see cref="RecordItems"/> stores a container's child context. No element id holds a NUL.</summary>
-    public static string ItemsKey(string id) => id + "\0items";
-
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
     public Dictionary<string, byte[]> Captured { get; } = [];
@@ -247,28 +228,29 @@ public sealed class El
     }
 
     /// <summary>
-    /// Turns "fill this axis" into CSS classes in <c>@layer hw.layout</c>. The class depends on the kind of container
-    /// that the parent is, which is why widgets need the layout context and cannot render in isolation.
+    /// Turns "fill this axis" into the classes <c>hw-fw</c> and <c>hw-fh</c>. The parent's CSS decides what filling
+    /// means in it: a stretch across a column, a share of a row's width, or a whole grid cell. The class names don't
+    /// depend on the kind of parent, so an element that a patch renders on its own gets the same classes as in the page.
+    /// Only a flex factor from <c>Expanded</c> or <c>Flexible</c> writes a class or style that belongs to one kind of parent.
     /// </summary>
     private void AddFill(LayoutContext layout, (bool Width, bool Height) fill)
     {
-        switch (layout.Parent)
+        var main = layout.Parent switch
         {
-            case ParentKind.FlexColumn:
-                if (fill.Height) AddFlex(layout.FlexFactor, FlexFit.Tight);
-                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
-                if (fill.Width) Class("hw-as-s");
-                break;
-            case ParentKind.FlexRow:
-                if (fill.Width) AddFlex(layout.FlexFactor, FlexFit.Tight);
-                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
-                if (fill.Height) Class("hw-as-s");
-                break;
-            case ParentKind.Grid:
-                if (fill.Width) Class("hw-js-s");
-                if (fill.Height) Class("hw-as-s");
-                break;
+            ParentKind.FlexColumn => fill.Height,
+            ParentKind.FlexRow => fill.Width,
+            _ => false,
+        };
+        if (layout.FlexFactor > 0 && layout.Parent != ParentKind.Grid)
+        {
+            if (main) AddFlex(layout.FlexFactor, FlexFit.Tight);
+            else if (layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
+            if (layout.Parent == ParentKind.FlexColumn ? fill.Width : fill.Height)
+                Class(layout.Parent == ParentKind.FlexColumn ? "hw-fw" : "hw-fh");
+            return;
         }
+        if (fill.Width) Class("hw-fw");
+        if (fill.Height) Class("hw-fh");
     }
 
     private void AddFlex(int factor, FlexFit fit)

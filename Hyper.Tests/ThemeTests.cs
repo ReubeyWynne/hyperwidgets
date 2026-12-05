@@ -72,7 +72,7 @@ public sealed class ThemeTests
     public void BrightnessAddsAClassToTheChildsElement()
     {
         var html = Html(Theme(Brightness.Dark, Container(key: "nav", color: Colors.Surface)));
-        Assert.Contains("id=\"nav\" class=\"w hw-f1 hw-as-s hw-dark hw-bg hw-fg\"", html);
+        Assert.Contains("id=\"nav\" class=\"w hw-fw hw-fh hw-dark hw-bg hw-fg\"", html);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ThemeTests
         var theme = (ThemeData.Default with { Name = "tests-teal" }).With(CoreTokens.Focus, "#0f766e", "#2dd4bf");
         var services = Hosts.Services(o => o.AddTheme(theme));
 
-        Assert.Contains("class=\"w hw-f1 hw-as-s hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x")), services: services));
+        Assert.Contains("class=\"w hw-fw hw-fh hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x")), services: services));
         Assert.Contains("--hw-focus:light-dark(#0f766e,#2dd4bf);", services.Options().Stylesheet);
         Assert.Contains(".hw-t-tests-teal{", services.Options().Stylesheet);
         Assert.DoesNotContain(".hw-t-tests-teal{", HyperOptions.Default.Stylesheet);
@@ -156,7 +156,7 @@ public sealed class ThemeTests
     public void ButtonsRenderTheirVariantAndAreDisabledWithoutAnAction()
     {
         var tonal = Html(Kit.Button("x", onPressed: Js("1"), variant: ButtonVariant.Accent));
-        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn ui-accent\"", tonal);
+        Assert.Contains("class=\"w hw-fw hw-fh ui-btn ui-accent\"", tonal);
         Assert.Contains("type=\"button\"", tonal);
         Assert.DoesNotContain("disabled", tonal);
         Assert.Contains("data-on:click=\"1\">", tonal);
@@ -171,7 +171,7 @@ public sealed class ThemeTests
 
     [Fact]
     public void ClassAddsToTheElementsOwnClasses() =>
-        Assert.Contains("class=\"w hw-f1 hw-as-s mine other hw-t\"", Html(Class("mine other", Text("x"))));
+        Assert.Contains("class=\"w hw-fw hw-fh mine other hw-t\"", Html(Class("mine other", Text("x"))));
 
     [Fact]
     public void ThemeToggleRendersTheSameHtmlForEveryMode() =>

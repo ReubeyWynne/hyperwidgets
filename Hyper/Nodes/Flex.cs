@@ -51,7 +51,6 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
             TightWidth = Vertical && stretch,
             TightHeight = !Vertical && stretch,
         };
-        ctx.Shared.RecordItems(Key ?? ctx.Root.Id, ctx.Child(childLayout));
         foreach (var child in Children)
             child?.Render(ctx.Child(childLayout));
 

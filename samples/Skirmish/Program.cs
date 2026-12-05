@@ -59,7 +59,7 @@ app.MapPost("/join", (Signals signals, World w) =>
     if (name.Length > 24) name = name[..24];
     var alliance = World.Alliances.FirstOrDefault(a => a.Tag == signals.Get(JoinPage.AllianceTag)) ?? World.Alliances[0];
     var player = w.Join(name, alliance);
-    return Patch.Keys(new JoinPage(0, 0), []).Script($"location.href = '/play/{player.Token}'");
+    return Patch.None.Script($"location.href = '/play/{player.Token}'");
 });
 
 // Every route below belongs to one player, by the token in the URL. A real game would use a sign-in instead.
@@ -68,14 +68,23 @@ var play = app.MapGroup("/play/{token}");
 play.MapGet("", (string token, World w, Forecasts f) =>
     w.Find(token) is { } player ? new GamePage(w.Snapshot, player, f) : Results.Redirect("/"));
 
-// One stream per tab. Each change renders the page once and sends only the parts that changed.
-play.MapGet("/live", (string token, World w, Forecasts f) =>
+// One stream per tab. It starts from the revision that the page showed, or from the last one that the browser received
+// before it reconnected, and turns each change of the world into this player's patches. It keeps no copy of the page.
+play.MapGet("/live", (string token, long? since, World w, Forecasts f) =>
 {
     if (w.Find(token) is not { } player) return Results.NoContent();
-    return Patch.Live(w.Changes, () => new GamePage(w.Snapshot, player, f))
-        .AtMostEvery(TimeSpan.FromMilliseconds(100))
-        .While(() => w.Connect(player))
-        .OnSent(stream => stream.Signals(Meter.Of(stream.Stats)));
+    return Patch.Stream(async (stream, ct) =>
+    {
+        using var online = w.Connect(player);
+        var from = long.TryParse(stream.LastEventId, out var last) ? last : since ?? 0;
+        await foreach (var change in w.Watch(from, TimeSpan.FromMilliseconds(100), ct))
+        {
+            var id = change.After.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (GameView.For(change, player, f) is { } patch) await stream.Send(patch, id);
+            else await stream.Keys(new GamePage(change.After, player, f), "app");
+            await stream.Signals(Meter.Of(stream.Stats));
+        }
+    });
 });
 
 play.MapPost("/select/{id}", (string token, string id, World w, Forecasts f) =>
@@ -84,14 +93,14 @@ play.MapPost("/select/{id}", (string token, string id, World w, Forecasts f) =>
     player.Selection = int.TryParse(id, out var townId) && w.Snapshot.Town(townId) is not null
         ? new Selection.Town(townId)
         : new Selection.None();
-    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "map-selection");
+    return GameView.Selection(w.Snapshot, player, f);
 });
 
 play.MapPost("/report/{id:int}", (string token, int id, World w, Forecasts f) =>
 {
     if (w.Find(token) is not { } player) return Results.NoContent();
     player.Selection = new Selection.Report(id);
-    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "map-selection");
+    return GameView.Selection(w.Snapshot, player, f);
 });
 
 play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, int percent, World w, Forecasts f) =>
@@ -99,19 +108,19 @@ play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, in
     if (w.Find(token) is not { } player) return Results.NoContent();
     w.Send(player, target, percent);
     // The live stream shows the march. This response shows the panel with the new number of free slots at once.
-    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "marches", "map-marches", "topbar", $"town-{player.TownId}");
+    return Patch.Replace(GamePage.SidePanelBox(w.Snapshot, player, f));
 });
 
-// War plans. Each handler checks the rule again, whatever the page showed, and answers with the panels that changed.
+// War plans. Each handler checks the rule again, whatever the page showed, and answers with the player's own panel.
+// The live stream sends what the plan changed for everyone, this player included.
 
-IResult PlanPatch(World w, Player player, Forecasts f) =>
-    Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "plans", "plan-board-list", "marches", "map-marches", "topbar", $"town-{player.TownId}");
+IResult PlanPatch(World w, Player player, Forecasts f) => GameView.Selection(w.Snapshot, player, f);
 
 play.MapPost("/plan/{id:int}", (string token, int id, World w, Forecasts f) =>
 {
     if (w.Find(token) is not { } player) return Results.NoContent();
     player.Selection = new Selection.Plan(id);
-    return Patch.Keys(new GamePage(w.Snapshot, player, f), "side-panel", "map-selection");
+    return GameView.Selection(w.Snapshot, player, f);
 });
 
 play.MapPost("/plans/propose/{target:int}", (string token, int target, World w, Forecasts f) =>

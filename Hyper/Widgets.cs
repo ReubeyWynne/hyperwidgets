@@ -259,7 +259,7 @@ public static class Widgets
     // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
     /// <summary>
     /// Sends a GET request. Pass <paramref name="closeWhenRemoved"/> for a long-lived stream, such as a
-    /// <see cref="Patch.Live"/> or <see cref="Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
+    /// <see cref="Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
     /// the stream when the element that opened it leaves the page, for example after a link click shows another page.
     /// Leave it off for a one-off request, because a response that removes its own element would otherwise stop early.
     /// </summary>

@@ -1,6 +1,6 @@
 # Patches and streams
 
-An action changes the app's state and returns the new representation. Hyper sends that representation as Datastar patches over server-sent events. This page covers the four ways to send them: `Patch.Keys`, keyed list edits, `Deferred` sections and live pages.
+An action changes the app's state and returns the new representation. Hyper sends that representation as Datastar patches over server-sent events. This page covers the ways to send them: `Patch.Keys`, keyed list edits, `Deferred` sections, patches of widgets, and live pages.
 
 ## `Patch.Keys` sends the keyed elements of a freshly rendered page
 
@@ -71,60 +71,57 @@ Open a long-lived stream with `Get(url, closeWhenRemoved: true)`. The browser th
 
 Leave the flag off for a one-off request. A button whose response replaces the panel around it would otherwise abort its own response after the first patch, and any `Deferred` sections that follow would be lost.
 
-Datastar also closes a GET stream while its tab is hidden, and opens it again when the tab shows. A `Patch.Live` stream then sends the page's live parts again, because its first render covers everything.
+Datastar also closes a GET stream while its tab is hidden, and opens it again when the tab shows. A stream that sends an id with each patch can then resume from `PatchStream.LastEventId`.
 
 Each open stream holds one HTTP request. Over HTTP/1.1, a browser opens at most six connections to a site, so a seventh tab with a stream can't load. Over HTTP/2, every tab shares one connection. [Hosting](hosting.md#usehttp2-serves-the-app-over-https-so-that-browsers-use-http2) shows how to serve the app over HTTP/2.
 
-## `Patch.Live` keeps a whole page live over one stream
+## A patch of widgets renders each widget on its own
 
-The app publishes to a `ChangeFeed` after it changes its state, with the keys of the rows that the change touched. The page names its live parts by overriding `Page.Live`. A live part is either a keyed element, which the stream sends when its HTML changes, or a keyed list:
-
-```csharp
-// In the page
-public override LiveParts Live => new(["board-summary"], new LiveList("board-rows", Rows.Select(r => r.Key)));
-
-// In Program.cs
-site.MapGet("/board/live", (Board board, Presence presence, string user) =>
-    Patch.Live(board.Changes, () => new BoardPage(board.Snapshot))
-        .AtMostEvery(TimeSpan.FromMilliseconds(100))
-        .While(() => presence.Connect(user)));
-
-// In the handler that changes a row
-board.Changes.Publish(["row-42"]);
-```
-
-After each change, the stream renders the page once with the latest state. Of the rows that stayed in a list, it sends only the rows that the change names, so a change to one row sends that row. A burst of changes costs one render, because a busy stream merges the changes that it missed. A plain `Publish()` names no rows, so every row renders and the stream compares its HTML.
-
-The builder methods control the stream:
-
-- `AtMostEvery` caps the number of renders for each browser.
-- `While` holds a resource, such as a user's online status, for as long as the stream is open.
-- `OnSent` runs after each render that sent something.
-
-`PatchStream.List` keeps a keyed list in step inside a handler that needs more control. The app passes the list's key and its items' keys in the order that the page renders them. The first call sends the whole list. Each later call removes the items that left, inserts each new item after the item before it, and sends the existing items whose HTML changed. When at most half of the items that stayed change their order, it moves those items with a removal and an insert. When more of them move, it sends the whole list again. `PatchStream.Update` does the same work for keyed elements.
-
-## A live page with builders renders only the parts that changed
-
-A live part that names only a key makes the stream render the whole page after each change. A page with many live parts and many streams then spends most of its time rendering HTML that it throws away. A part can instead carry a builder, which returns the widget that the page renders with that key:
+The app knows what changed, because it changed it. A patch of widgets says which elements show the change, and Hyper renders only those widgets. Nothing else on the page renders, and Hyper compares nothing:
 
 ```csharp
-public override LiveParts Live => new(
-    [ LiveParts.Region("topbar", () => new TopBar(Own.Alliance, Own.Name)),
-      LiveParts.Region("side-panel", SidePanelBox) ],
-    [ MarchesPanel.Live(S, Own) ])
-{ Signals = [Troops.For(S), OwnStats.For(Own)] };
-
-// In MarchesPanel: the rows are records, so each row is its own source value
-var rows = RowsFor(s, own);
-return LiveList.Of("march-rows", () => List(rows), rows, r => r.Key!, r => r);
+Patch.Replace(new TodoSummary(open, done))           // morphs the element with the same key
+    + Patch.Append("todo-list", new TodoItem(todo))   // also Prepend(listKey, widget) and After(siblingKey, widget)
+    + Patch.Remove(TodoItem.KeyFor(oldId))
+    + Patch.Signals("_home", new Dictionary<string, string?> { ["t5"] = "38k" })
 ```
 
-The stream renders the whole page once, on the first update. During that render it records the layout context of each live key, such as the inherited theme, text style and constraints. Each later update renders each part alone inside its recorded context, so the HTML equals the HTML of the same element in a full page. A test in `Hyper.Tests/SkirmishLiveTests.cs` checks that equality after every step of a game.
+Patches combine with `+` and apply in order. `Patch.Combine` joins a list of them. An action can return a patch, and a stream can send one with `PatchStream.Send`.
 
-The stream skips work in these ways:
+`Patch.Signals(group, values)` merges values into a signals group, and `null` removes an entry. A page declares the group's first values with `.Signals(group, values)`, and widgets show them through signal lambdas. A count that ticks every second then sends a few bytes of JSON and no HTML.
 
-- A region whose builder returns a component equal to the last one sends nothing and renders nothing. Components are records, so equality compares their parameters.
-- `LiveList.Of` takes the source value of each item. The stream builds and renders only the items whose source value no longer equals the last one, plus new and moved items. The source should therefore be a record or a tuple of plain values.
-- `LiveSignals` holds values that change often, such as troop counts. The stream sends a signals patch with only the entries that changed, and `null` for entries that left. The page writes the starting values with `.Signals(group)`, and widgets show them through signal lambdas, so a count that ticks every second sends a few bytes and no HTML.
+A patched widget renders without the page around it, so **its element must render the same alone as inside the page**. Three rules make that true for most widgets:
 
-A builder must return the widget that the page renders with the same key, or the stream throws. A part without a builder still works, but then every update renders the whole page again.
+- **Fill classes name what the element fills, not how.** An element that fills its width gets `hw-fw`, and one that fills its height gets `hw-fh`, in a column, a row or a grid alike. The parent's CSS decides what filling means there.
+- **A Stack places its children with its own CSS.** It doesn't put a class on each child, so a child renders the same alone.
+- **Theme tokens and text styles reach an element through CSS inheritance**, so a widget alone uses the same tokens as in the page.
+
+Two cases still depend on the parent. A flex factor from `Expanded` or `Flexible` belongs to the parent, so don't patch an element that `Expanded` wraps: patch an element inside it. A layout widget, such as a `Column` or a `Stack`, fills its parent when one of its children expands, so its own element can change when a list becomes empty or stops being empty. Send the whole list in those two moments. `Hyper.Tests/SkirmishPatchTests.cs` shows how to check a page: it applies every patch to a test DOM and compares the result with a fresh render.
+
+## A live page is a stream of patches that the app chooses
+
+A live page opens a stream with `Patch.Stream`. The app watches its own state, turns each change into patches for this viewer, and sends them. Hyper keeps no copy of the page and no state for the stream, so any server can serve any stream:
+
+```csharp
+play.MapGet("/live", (string token, long? since, World w, Forecasts f) =>
+    Patch.Stream(async (stream, ct) =>
+    {
+        var player = w.Find(token)!;
+        using var online = w.Connect(player);
+        var from = long.TryParse(stream.LastEventId, out var last) ? last : since ?? 0;
+        await foreach (var change in w.Watch(from, TimeSpan.FromMilliseconds(100), ct))
+        {
+            var id = change.After.Revision.ToString(CultureInfo.InvariantCulture);
+            if (GameView.For(change, player, f) is { } patch) await stream.Send(patch, id);
+            else await stream.Keys(new GamePage(change.After, player, f), "app");   // too far behind: the whole page
+        }
+    }));
+```
+
+Hyper has no change feed or event bus, because the app owns its state. Skirmish shows one way to build the app's side:
+
+- **The world records what each commit changed** as game events, such as `MarchStarted` and `PlanChanged`, and keeps the last 256 revisions with their events.
+- **The page loads at a revision** and opens its stream with `?since=` that revision, so nothing that happens in between is lost.
+- **Each patch carries the revision as its SSE id.** When the browser reconnects, it sends the id as `Last-Event-ID`, which `PatchStream.LastEventId` reads, and the stream resumes from there.
+- **`GameView.For(change, player)` is one function from a change and a viewer to patches.** Each event names the parts that it can touch, and each part compares its rows before and after.
+- **A stream that falls behind gets fewer, larger changes.** A change that the world no longer remembers sends the whole page once.

@@ -16,13 +16,6 @@ public sealed partial class DeferredTests
         protected override Widget Build(BuildContext context) => Body();
     }
 
-    private sealed record LivePage(Func<Widget> Body) : Page
-    {
-        public override string Title => "Live";
-        public override LiveParts Live => new(["count", "fixed"]);
-        protected override Widget Build(BuildContext context) => Body();
-    }
-
     private static Widget Slow(string key, int delay, string text, Action? loaded = null) =>
         Deferred(key, async ct =>
         {
@@ -198,32 +191,4 @@ public sealed partial class DeferredTests
         Assert.Contains("event: datastar-patch-elements\ndata: elements <svg id=\"drawing\"", sse);
     }
 
-    [Fact]
-    public async Task ALiveStreamSendsOnlyChangedElements()
-    {
-        var feed = new ChangeFeed();
-        var count = 0;
-        var http = new DefaultHttpContext();
-        var body = new MemoryStream();
-        http.Response.Body = body;
-        using var cts = new CancellationTokenSource();
-        http.RequestAborted = cts.Token;
-
-        var renders = 0;
-        var live = Patch.Live(feed, () =>
-        {
-            renders++;
-            return new LivePage(() => Column(children: [Text($"Count {count}", key: "count"), Text("Fixed", key: "fixed")]));
-        }).OnSent(_ =>
-        {
-            if (renders == 1) { count++; feed.Publish(); }
-            else if (renders == 2) cts.Cancel();
-            return Task.CompletedTask;
-        });
-        await live.ExecuteAsync(http);
-
-        var sse = Encoding.UTF8.GetString(body.ToArray());
-        Assert.Equal(2, Regex.Matches(sse, "Count").Count);
-        Assert.Single(Regex.Matches(sse, "Fixed"));
-    }
 }

@@ -13,18 +13,11 @@ public sealed partial record MarchesPanel(IReadOnlyList<MarchRow> Rows) : Compon
     protected override Widget Build(BuildContext context) =>
         Panel("Marches", RowList.WithEmptyNote(List(Rows), "No marches to or from your town."));
 
-    private static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("march-rows", rows, spacing: 6);
-
-    /// <summary>The rows as a live list, so that a march that starts or ends sends one row.</summary>
-    public static LiveList Live(Snapshot s, TownView own)
-    {
-        var rows = RowsFor(s, own);
-        return LiveList.Of("march-rows", () => List(rows), rows, r => r.Key!, r => r);
-    }
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("march-rows", rows, spacing: 6);
 
     public static MarchesPanel For(Snapshot s, TownView own) => new(RowsFor(s, own));
 
-    private static MarchRow[] RowsFor(Snapshot s, TownView own) => [
+    internal static MarchRow[] RowsFor(Snapshot s, TownView own) => [
         .. s.Marches
             .Where(m => m.OwnerId == own.Id || (m.ToId == own.Id && m.Phase == MarchPhase.Outbound))
             .OrderBy(m => m.ArriveMs)
@@ -69,27 +62,18 @@ public sealed partial record ReportsPanel(IReadOnlyList<ReportRow> Mine, IReadOn
             FeedList(Feed),
         ]));
 
-    private static Widget MineList(IReadOnlyList<Widget?> rows) => RowList.Rows("reports-mine", rows);
+    internal static Widget MineList(IReadOnlyList<Widget?> rows) => RowList.Rows("reports-mine", rows);
 
-    private static Widget FeedList(IReadOnlyList<Widget?> rows) => RowList.Rows("reports-feed", rows);
-
-    /// <summary>The two lists as live lists. A report never changes, so a battle sends its new row and removes the oldest.</summary>
-    public static LiveList[] Live(Snapshot s, TownView own, string token)
-    {
-        return [
-            LiveList.Of("reports-mine", () => MineList(MineFor(s, own, token)), MineOf(s, own), r => $"report-mine-{r.Id}", r => ReportRow.From(r, token, "mine")),
-            LiveList.Of("reports-feed", () => FeedList(FeedFor(s, token)), s.Reports.Take(6), r => $"report-feed-{r.Id}", r => ReportRow.From(r, token, "feed")),
-        ];
-    }
+    internal static Widget FeedList(IReadOnlyList<Widget?> rows) => RowList.Rows("reports-feed", rows);
 
     public static ReportsPanel For(Snapshot s, TownView own, string token) => new(MineFor(s, own, token), FeedFor(s, token));
 
-    private static IEnumerable<ReportView> MineOf(Snapshot s, TownView own) =>
+    internal static IEnumerable<ReportView> MineOf(Snapshot s, TownView own) =>
         s.Reports.Where(r => r.AttackerId == own.Id || r.DefenderId == own.Id).Take(5);
 
-    private static ReportRow[] MineFor(Snapshot s, TownView own, string token) => [.. MineOf(s, own).Select(r => ReportRow.From(r, token, "mine"))];
+    internal static ReportRow[] MineFor(Snapshot s, TownView own, string token) => [.. MineOf(s, own).Select(r => ReportRow.From(r, token, "mine"))];
 
-    private static ReportRow[] FeedFor(Snapshot s, string token) => [.. s.Reports.Take(6).Select(r => ReportRow.From(r, token, "feed"))];
+    internal static ReportRow[] FeedFor(Snapshot s, string token) => [.. s.Reports.Take(6).Select(r => ReportRow.From(r, token, "feed"))];
 }
 
 /// <summary>One battle in a list. Selecting it opens the report in the side panel.</summary>
@@ -122,19 +106,14 @@ public sealed partial record Leaderboard(IReadOnlyList<LeaderRow> Rows) : Compon
 
     protected override Widget Build(BuildContext context) => Panel("Most kills", List(Rows));
 
-    private static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("leader-rows", rows);
-
-    /// <summary>The rows as a live list. A change of rank moves the rows that changed places, not the whole board.</summary>
-    public static LiveList Live(Snapshot s, TownView own, string token) =>
-        LiveList.Of("leader-rows", () => List(RowsFor(s, own, token)), Ranked(s), r => $"leader-{r.Town.Id}",
-            r => LeaderRow.From(r.Rank, r.Town, r.Town.Id == own.Id, token));
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("leader-rows", rows);
 
     private static IEnumerable<(int Rank, TownView Town)> Ranked(Snapshot s) =>
         s.Towns.OrderByDescending(t => t.Kills).Take(8).Select((t, i) => (i + 1, t));
 
     public static Leaderboard For(Snapshot s, TownView own, string token) => new(RowsFor(s, own, token));
 
-    private static LeaderRow[] RowsFor(Snapshot s, TownView own, string token) =>
+    internal static LeaderRow[] RowsFor(Snapshot s, TownView own, string token) =>
         [.. Ranked(s).Select(r => LeaderRow.From(r.Rank, r.Town, r.Town.Id == own.Id, token))];
 }
 

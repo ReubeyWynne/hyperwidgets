@@ -74,30 +74,120 @@ public static class HyperEndpointExtensions
 }
 
 /// <summary>
-/// An SSE response that updates part of the current page. Both kinds of patch re-render the page inside
-/// its layouts. That way, every element gets the same layout context, and therefore the same CSS,
-/// that it had in the full page.
+/// A set of changes to the current page, sent as Datastar events. There are two kinds:
+/// <list type="bullet">
+/// <item>A patch of widgets, such as <see cref="Replace"/> or <see cref="Append(string, Widget)"/>, renders each widget on
+/// its own and sends it. The app decides what changed and which elements show it, so nothing renders twice and nothing is
+/// compared. A patched widget must render the same alone as inside the page: see the "Patches" section of the docs.</item>
+/// <item>A patch of keys, from <see cref="Keys"/>, renders the whole page inside its layouts and sends the elements with
+/// those keys.</item>
+/// </list>
+/// Patches combine with <c>+</c>, and apply in order.
 /// </summary>
 public sealed class Patch : IResult
 {
-    private readonly Page page;
+    private readonly Page? page;
     private readonly string[]? keys;
     private readonly Dictionary<string, object?> signals = [];
     private readonly List<string> scripts = [];
     private readonly List<Insertion> inserts = [];
-    private readonly List<string> removals = [];
+    private readonly List<Op> ops = [];
 
-    private Patch(Page page, string[]? keys)
+    private Patch(Page? page, string[]? keys)
     {
         this.page = page;
         this.keys = keys;
     }
+
+    /// <summary>A patch that changes nothing.</summary>
+    public static Patch None => new(null, []);
 
     /// <summary>Sends only the elements with these keys. Datastar morphs each one into place by id.</summary>
     public static Patch Keys(Page page, params string[] keys) => new(page, keys);
 
     /// <summary>Sends the whole app. The morph leaves unchanged elements, focus and scroll position alone.</summary>
     public static Patch Morph(Page page) => new(page, null);
+
+    /// <summary>Renders a keyed widget on its own and morphs it into the element with the same key.</summary>
+    public static Patch Replace(Widget widget) => None.With(new Op(OpKind.Replace, null, widget));
+
+    /// <summary>Renders a keyed widget and adds it at the end of the element with <paramref name="listKey"/>.</summary>
+    public static Patch Append(string listKey, Widget item) => None.With(new Op(OpKind.Append, listKey, item));
+
+    /// <summary>Renders a keyed widget and adds it at the start of the element with <paramref name="listKey"/>.</summary>
+    public static Patch Prepend(string listKey, Widget item) => None.With(new Op(OpKind.Prepend, listKey, item));
+
+    /// <summary>Renders a keyed widget and adds it straight after its sibling with <paramref name="afterKey"/>.</summary>
+    public static Patch After(string afterKey, Widget item) => None.With(new Op(OpKind.After, afterKey, item));
+
+    /// <summary>Removes the element with this key from the page.</summary>
+    public static Patch Remove(string key) => None.With(new Op(OpKind.Remove, key, null));
+
+    /// <summary>Merges values into a signals group in the browser. A null value removes that entry.</summary>
+    public static Patch Signals(string group, IReadOnlyDictionary<string, string?> values)
+    {
+        var patch = None;
+        patch.signals[group] = new Dictionary<string, string?>(values);
+        return patch;
+    }
+
+    /// <summary>Sets a whole signals group in the browser.</summary>
+    public static Patch Signals(ClientSignals values)
+    {
+        var patch = None;
+        patch.signals[values.SignalName] = new RawJson(values.ToJson(), values.SignalName);
+        return patch;
+    }
+
+    /// <summary>The patches one after the other, as one patch.</summary>
+    public static Patch Combine(IEnumerable<Patch> patches)
+    {
+        Patch? result = null;
+        foreach (var patch in patches) result = result is null ? patch : result + patch;
+        return result ?? None;
+    }
+
+    /// <summary>
+    /// The two patches one after the other. At most one of them can render a page: combine a patch of keys with patches
+    /// of widgets, or patches of widgets with each other.
+    /// </summary>
+    public static Patch operator +(Patch first, Patch second)
+    {
+        if (first.page is not null && second.page is not null)
+            throw new InvalidOperationException("Only one of the patches can render a page.");
+        var result = new Patch(first.page ?? second.page, first.page is not null ? first.keys : second.keys);
+        foreach (var p in (ReadOnlySpan<Patch>)[first, second])
+        {
+            result.ops.AddRange(p.ops);
+            result.inserts.AddRange(p.inserts);
+            result.scripts.AddRange(p.scripts);
+            foreach (var (name, value) in p.signals) result.MergeSignal(name, value);
+            result.viewTransition |= p.viewTransition;
+        }
+        return result;
+    }
+
+    private void MergeSignal(string name, object? value)
+    {
+        if (value is Dictionary<string, string?> entries && signals.GetValueOrDefault(name) is Dictionary<string, string?> earlier)
+        {
+            var merged = new Dictionary<string, string?>(earlier);
+            foreach (var (k, v) in entries) merged[k] = v;
+            signals[name] = merged;
+        }
+        else signals[name] = value;
+    }
+
+    /// <summary>Whether the patch sends nothing.</summary>
+    public bool IsEmpty => page is null && ops.Count == 0 && signals.Count == 0 && scripts.Count == 0;
+
+    private Patch With(Op op)
+    {
+        if (op.Widget is { } widget && widget.RegionKey is null)
+            throw new ArgumentException($"A patched widget needs a key, so that later patches can find its element. {widget.DisplayName} has none.");
+        ops.Add(op);
+        return this;
+    }
 
     /// <summary>Sets a signal in the browser, for example to clear an input after a submit.</summary>
     public Patch Set<T>(Signal<T> signal, T value)
@@ -142,16 +232,9 @@ public sealed class Patch : IResult
 
     private bool viewTransition;
 
-    /// <summary>Removes the element with this key from the page.</summary>
-    public Patch Remove(string key)
-    {
-        removals.Add(key);
-        return this;
-    }
-
     private Patch Insert(string itemKey, string targetKey, string mode)
     {
-        if (keys is null) throw new InvalidOperationException("Patch.Morph sends the whole app, so it has no separate inserts.");
+        if (page is null || keys is null) throw new InvalidOperationException("Only a patch of keys inserts elements by key. Pass the widget instead.");
         inserts.Add(new Insertion(itemKey, SseWriter.IdSelector(targetKey), mode));
         return this;
     }
@@ -187,8 +270,104 @@ public sealed class Patch : IResult
 
     private sealed record Insertion(string Key, string Selector, string Mode);
 
+    private enum OpKind { Replace, Append, Prepend, After, Remove }
+
+    private sealed record Op(OpKind Kind, string? Target, Widget? Widget);
+
+    /// <summary>A signals group that is already JSON, such as a <see cref="ClientSignals"/> object.</summary>
+    private sealed record RawJson(string Json, string Name);
+
+    /// <summary>Renders each widget of the patch on its own, in the order of the operations.</summary>
+    internal async Task<List<Fragment>> RenderWidgets(HttpContext http)
+    {
+        var fragments = new List<Fragment>();
+        foreach (var op in ops)
+            if (op.Widget is { } widget)
+                fragments.Add(await PageRenderer.AloneAsync(widget, http));
+        return fragments;
+    }
+
+    /// <summary>Writes the operations, signals and scripts. Returns the bytes of HTML and JSON and the number of events.</summary>
+    internal async Task<(int Bytes, int Events)> Write(SseWriter sse, List<Fragment> fragments)
+    {
+        int bytes = 0, events = 0, next = 0;
+        foreach (var op in ops)
+        {
+            events++;
+            if (op.Kind == OpKind.Remove)
+            {
+                await sse.RemoveElements(SseWriter.IdSelector(op.Target!));
+                continue;
+            }
+            var fragment = fragments[next++];
+            bytes += fragment.Html.Length;
+            var (selector, mode) = op.Kind switch
+            {
+                OpKind.Append => (SseWriter.IdSelector(op.Target!), "append"),
+                OpKind.Prepend => (SseWriter.IdSelector(op.Target!), "prepend"),
+                OpKind.After => (SseWriter.IdSelector(op.Target!), "after"),
+                _ => ((string?)null, (string?)null),
+            };
+            await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
+        }
+        if (signals.Count > 0)
+        {
+            var json = SignalsJson();
+            bytes += json.Length;
+            events++;
+            await sse.PatchSignals(json);
+        }
+        foreach (var js in scripts)
+        {
+            events++;
+            await sse.Script(js);
+        }
+        return (bytes, events);
+    }
+
+    private string SignalsJson()
+    {
+        var buffer = new System.Buffers.ArrayBufferWriter<byte>();
+        using (var w = new System.Text.Json.Utf8JsonWriter(buffer))
+        {
+            w.WriteStartObject();
+            foreach (var (name, value) in signals)
+            {
+                w.WritePropertyName(name);
+                switch (value)
+                {
+                    case Dictionary<string, string?> entries:
+                        w.WriteStartObject();
+                        foreach (var (k, v) in entries)
+                            if (v is null) w.WriteNull(k);
+                            else w.WriteString(k, v);
+                        w.WriteEndObject();
+                        break;
+                    case RawJson raw:
+                        // ToJson writes the group inside an object named after it.
+                        using (var doc = System.Text.Json.JsonDocument.Parse(raw.Json))
+                            (doc.RootElement.TryGetProperty(raw.Name, out var inner) ? inner : doc.RootElement).WriteTo(w);
+                        break;
+                    default:
+                        w.WriteRawValue(HyperJson.Serialize(value, HyperJson.Plain));
+                        break;
+                }
+            }
+            w.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     public async Task ExecuteAsync(HttpContext http)
     {
+        if (page is null)
+        {
+            var widgets = await RenderWidgets(http);
+            var writer = SseWriter.Start(http);
+            await Write(writer, widgets);
+            return;
+        }
+
         if (keys is not null && (page.StreamSections ?? HyperOptions.For(http).StreamSections))
         {
             await StreamKeys(http, RenderKeys);
@@ -200,13 +379,14 @@ public sealed class Patch : IResult
         List<Fragment> fragments = [];
         if (keys is null) app = await PageRenderer.AssembledAsync(page, http);
         else fragments = await PageRenderer.FragmentsAsync(page, http, RenderKeys);
+        var alone = await RenderWidgets(http);
 
         var sse = SseWriter.Start(http);
         sse.UseViewTransition = viewTransition;
         if (app is not null) await sse.PatchElements(app);
         else await SendAll(sse, fragments);
         sse.UseViewTransition = false;
-        await Finish(sse);
+        await Write(sse, alone);
     }
 
     /// <summary>
@@ -217,7 +397,7 @@ public sealed class Patch : IResult
     private async Task StreamKeys(HttpContext http, string[] keys)
     {
         var capture = keys.ToHashSet();
-        var shared = PageRenderer.Render(PageRenderer.Compose(page, http), http, capture);
+        var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture);
         using var resolver = new Resolver(capture, http.RequestAborted);
         try
         {
@@ -234,13 +414,14 @@ public sealed class Patch : IResult
                 else
                 {
                     fragments.Add(await Sections.Find(shared, key, resolver)
-                        ?? throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'."));
+                        ?? throw new InvalidOperationException($"{page!.GetType().Name} rendered no element with the key '{key}'."));
                 }
             }
+            var alone = await RenderWidgets(http);
 
             var sse = SseWriter.Start(http);
             await SendAll(sse, fragments);
-            await Finish(sse);
+            await Write(sse, alone);
             await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
             {
                 try { await sse.PatchElements(content.Out.Written); }
@@ -257,31 +438,11 @@ public sealed class Patch : IResult
         }
     }
 
-    private async Task Finish(SseWriter sse)
-    {
-        // A morph of the whole app already leaves out removed elements.
-        if (keys is not null)
-            foreach (var key in removals)
-                await sse.RemoveElements(SseWriter.IdSelector(key));
-        if (signals.Count > 0)
-            await sse.PatchSignals(HyperJson.Serialize(signals, HyperJson.Plain));
-        foreach (var js in scripts)
-            await sse.Script(js);
-    }
-
     /// <summary>
     /// Keeps the response open and lets the handler send patches over time, for example while a job runs.
     /// The stream ends when the handler returns or the browser disconnects.
     /// </summary>
     public static IResult Stream(Func<PatchStream, CancellationToken, Task> run) => new StreamResult(run);
-
-    /// <summary>
-    /// Keeps a page live. The response stays open. After each change that <paramref name="feed"/> publishes, it renders
-    /// the page that <paramref name="page"/> returns, once, and sends the parts that <see cref="Page.Live"/> names whose
-    /// HTML changed. A burst of changes costs one render, because each render uses the latest state. The stream ends
-    /// when the browser disconnects or <paramref name="page"/> returns null.
-    /// </summary>
-    public static LiveResult Live(ChangeFeed feed, Func<Page?> page) => new(feed, page);
 
     internal sealed class StreamResult(Func<PatchStream, CancellationToken, Task> run) : IResult
     {
@@ -321,8 +482,6 @@ public sealed class PatchStream
 {
     private readonly HttpContext http;
     private readonly SseWriter sse;
-    private readonly Dictionary<string, Fragment> sent = [];
-    private readonly Dictionary<string, string[]> lists = [];
 
     internal PatchStream(HttpContext http, SseWriter sse)
     {
@@ -333,358 +492,63 @@ public sealed class PatchStream
     /// <summary>What this stream has rendered and sent so far.</summary>
     public PatchStreamStats Stats { get; } = new();
 
+    /// <summary>
+    /// The id of the last event that the browser received before it reconnected, from the <c>Last-Event-ID</c> header,
+    /// or null on a first connection. Send each patch with an id, such as the revision of the state that it shows, and
+    /// a stream that reconnects can resume from that point.
+    /// </summary>
+    public string? LastEventId => http.Request.Headers["Last-Event-ID"] is { Count: > 0 } id ? id.ToString() : null;
+
+    /// <summary>
+    /// Renders each widget of the patch on its own and sends the patch. <paramref name="id"/> becomes the SSE event id,
+    /// which the browser sends back as <see cref="LastEventId"/> when it reconnects.
+    /// </summary>
+    public async Task Send(Patch patch, string? id = null)
+    {
+        if (patch.IsEmpty)
+        {
+            if (id is not null) await sse.Id(id);
+            return;
+        }
+        var started = Stopwatch.GetTimestamp();
+        var fragments = await patch.RenderWidgets(http);
+        if (fragments.Count > 0) Stats.AddRender(Stopwatch.GetElapsedTime(started));
+        Stats.AddPatches(await patch.Write(sse, fragments));
+        if (id is not null) await sse.Id(id);
+    }
+
+    /// <summary>Sends several patches as one batch, in order.</summary>
+    public Task Send(IEnumerable<Patch> patches, string? id = null) => Send(Patch.Combine(patches), id);
+
     /// <summary>Re-renders the page inside its layouts and sends the elements with these keys.</summary>
     public async Task Keys(Page page, params string[] keys)
-    {
-        var fragments = await Render(page, keys);
-        for (var i = 0; i < keys.Length; i++)
-        {
-            sent[keys[i]] = fragments[i];
-            await Send(fragments[i]);
-        }
-    }
-
-    /// <summary>
-    /// Re-renders the page inside its layouts and sends only the keyed elements whose HTML differs from what this stream
-    /// sent last. Returns how many elements it sent.
-    /// </summary>
-    public Task<int> Changed(Page page, params string[] keys) => Update(page, Changes.All, keys);
-
-    /// <summary>
-    /// Keeps a keyed list in step with the page. <paramref name="itemKeys"/> are the keys of the list's items in the
-    /// order that the page renders them. The first call sends the whole list. Each later call removes the items that
-    /// left, inserts each new item after the item before it, and sends the existing items whose HTML changed.
-    /// When the items that stayed change their order, the call sends the whole list again. Returns how many patches it sent.
-    /// </summary>
-    /// <remarks>
-    /// Don't pass the list's key or its items' keys to <see cref="Changed"/> on the same stream, because the two
-    /// methods would each send the same elements. To update keyed elements and lists together, call
-    /// <see cref="Update"/>, which renders the page once for both.
-    /// </remarks>
-    public Task<int> List(Page page, string listKey, IEnumerable<string> itemKeys) =>
-        Update(page, Changes.All, [], new LiveList(listKey, itemKeys));
-
-    /// <summary>
-    /// Renders the page once and sends what changed. Each key in <paramref name="keys"/> is sent when its HTML differs
-    /// from what this stream sent last. Each list removes the items that left and inserts the new ones. Of the items
-    /// that stayed, the call renders only the ones that <paramref name="changes"/> names, so a change to one row sends
-    /// that row alone. Returns how many patches it sent.
-    /// </summary>
-    public Task<int> Update(Page page, Changes changes, IReadOnlyList<string> keys, params LiveList[] lists) =>
-        Update(page, changes, new LiveParts(keys, lists));
-
-    /// <summary>
-    /// Sends what changed in the page's live parts. A region or list that can build its own widget renders on its own,
-    /// in the layout context that it had in the last full render of the page, so a change costs the regions and rows
-    /// that it touches rather than the whole page. The stream renders the whole page only when a part has no builder or
-    /// no recorded context yet, such as on the first update. Returns how many patches it sent.
-    /// </summary>
-    public async Task<int> Update(Page page, Changes changes, LiveParts parts)
-    {
-        // Work out each list's patches first, so that one pass renders every key that they need.
-        var plans = new List<ListPlan>(parts.Lists.Count);
-        var wanted = new List<string>();
-        var seen = new HashSet<string>();
-        var builders = new Dictionary<string, Func<Widget>>();
-        void Want(string key)
-        {
-            if (seen.Add(key)) wanted.Add(key);
-        }
-
-        foreach (var region in parts.Regions)
-        {
-            Want(region.Key);
-            builders[region.Key] = region.Build;
-        }
-        foreach (var key in parts.Keys) Want(key);
-        foreach (var list in parts.Lists)
-        {
-            var items = list.Items.ToArray();
-            if (items.Distinct().Count() != items.Length)
-                throw new ArgumentException($"The items of '{list.Key}' have duplicate keys.", nameof(parts));
-            if (list.Build is { } buildList) builders[list.Key] = buildList;
-            if (list.BuildItem is { } buildItem)
-                foreach (var item in items) builders[item] = () => buildItem(item);
-
-            this.lists.TryGetValue(list.Key, out var previous);
-            var moved = previous is null ? null : Moves(previous, items);
-            if (previous is null || moved!.Count * 2 > items.Length)
-            {
-                // The first update, or an order that changed too much to move rows one at a time: the whole list goes.
-                plans.Add(new ListPlan(list.Key, items, null, []));
-                Want(list.Key);
-                foreach (var item in items) Want(item);
-                continue;
-            }
-            plans.Add(new ListPlan(list.Key, items, previous, moved));
-            var before = previous.ToHashSet();
-            // A list that builds its items renders the items whose data differs from last time, and a list of keys alone
-            // renders the items that the change names.
-            foreach (var item in items)
-                if (!before.Contains(item) || moved.Contains(item)
-                    || (list.SourceOf is { } source ? !sources.TryGetValue(item, out var last) || !Equals(last, source(item)) : changes.Includes(item)))
-                    Want(item);
-        }
-
-        var signalCount = await SendSignals(parts.Signals);
-        var removals = plans.Where(p => p.Previous is not null).Sum(p => p.Previous!.Except(p.Items).Count());
-        if (wanted.Count == 0 && removals == 0) return signalCount;
-
-        var fragments = wanted.Count == 0 ? [] : await Render(page, [.. wanted], builders, plans);
-
-        var count = signalCount;
-        foreach (var key in parts.Regions.Select(r => r.Key).Concat(parts.Keys))
-            if (await SendIfChanged(key, fragments[key])) count++;
-
-        // Remember each item's data, so that the next update can skip the items whose data stayed the same.
-        foreach (var list in parts.Lists)
-            if (list.SourceOf is { } source)
-                foreach (var item in list.Items) sources[item] = source(item);
-
-        foreach (var (listKey, items, previous, moved) in plans)
-        {
-            this.lists[listKey] = items;
-            if (previous is null)
-            {
-                foreach (var item in items) sent[item] = fragments[item];
-                if (await SendIfChanged(listKey, fragments[listKey])) count++;
-                continue;
-            }
-
-            var current = items.ToHashSet();
-            foreach (var key in previous)
-            {
-                if (current.Contains(key)) continue;
-                sent.Remove(key);
-                sources.Remove(key);
-                built.Remove(key);
-                contexts.Remove(key);
-                await sse.RemoveElements(SseWriter.IdSelector(key));
-                Stats.AddPatch(0);
-                count++;
-            }
-
-            var before = previous.ToHashSet();
-            for (var i = 0; i < items.Length; i++)
-            {
-                var key = items[i];
-                if (!fragments.TryGetValue(key, out var fragment)) continue;
-                var isMoved = moved.Contains(key);
-                if (!before.Contains(key) || isMoved)
-                {
-                    // The item before this one is already in place, because the loop goes in order.
-                    if (isMoved)
-                    {
-                        await sse.RemoveElements(SseWriter.IdSelector(key));
-                        Stats.AddPatch(0);
-                        count++;
-                    }
-                    var (selector, mode) = i == 0 ? (SseWriter.IdSelector(listKey), "prepend") : (SseWriter.IdSelector(items[i - 1]), "after");
-                    sent[key] = fragment;
-                    Stats.AddPatch(fragment.Html.Length);
-                    await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
-                    count++;
-                }
-                else if (await SendIfChanged(key, fragment)) count++;
-            }
-        }
-        return count;
-    }
-
-    private sealed record ListPlan(string Key, string[] Items, string[]? Previous, HashSet<string> Moved);
-
-    private readonly Dictionary<string, object?> sources = [];
-    private readonly Dictionary<string, Dictionary<string, string>> signalValues = [];
-
-    /// <summary>Sends the entries of each signal group that changed since the last call, in one patch. A removed entry becomes null.</summary>
-    private async Task<int> SendSignals(IReadOnlyList<LiveSignals> groups)
-    {
-        if (groups.Count == 0) return 0;
-        var changed = new List<KeyValuePair<string, string>>();
-        foreach (var group in groups)
-        {
-            if (!signalValues.TryGetValue(group.Name, out var last)) signalValues[group.Name] = last = [];
-            var diff = new List<(string Key, string? Value)>();
-            foreach (var (key, value) in group.Values)
-                if (!last.TryGetValue(key, out var old) || old != value) diff.Add((key, value));
-            foreach (var key in last.Keys)
-                if (!group.Values.ContainsKey(key)) diff.Add((key, null));
-            if (diff.Count == 0) continue;
-            foreach (var (key, value) in diff)
-                if (value is null) last.Remove(key); else last[key] = value;
-            changed.Add(new(group.Name, WriteGroup(diff)));
-        }
-        if (changed.Count == 0) return 0;
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            foreach (var (name, group) in changed)
-            {
-                writer.WritePropertyName(name);
-                writer.WriteRawValue(group, skipInputValidation: true);
-            }
-            writer.WriteEndObject();
-        }
-        var json = Encoding.UTF8.GetString(buffer.WrittenSpan);
-        Stats.AddPatch(json.Length);
-        await sse.PatchSignals(json);
-        return 1;
-    }
-
-    private static string WriteGroup(List<(string Key, string? Value)> entries)
-    {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var json = new Utf8JsonWriter(buffer))
-        {
-            json.WriteStartObject();
-            foreach (var (key, value) in entries)
-                if (value is null) json.WriteNull(key); else json.WriteString(key, value);
-            json.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(buffer.WrittenSpan);
-    }
-
-    private async Task<bool> SendIfChanged(string key, Fragment fragment)
-    {
-        if (sent.TryGetValue(key, out var previous) && previous.Html.AsSpan().SequenceEqual(fragment.Html)) return false;
-        sent[key] = fragment;
-        await Send(fragment);
-        return true;
-    }
-
-    /// <summary>
-    /// The items that stayed but must move to match the new order: every item that stayed, except the longest run
-    /// that keeps its old relative order. Moving only those sends the fewest rows.
-    /// </summary>
-    internal static HashSet<string> Moves(string[] previous, string[] current)
-    {
-        var oldIndex = new Dictionary<string, int>(previous.Length);
-        for (var i = 0; i < previous.Length; i++) oldIndex[previous[i]] = i;
-        var stayed = current.Where(oldIndex.ContainsKey).ToArray();
-
-        // The longest increasing run of old positions, by patience sorting.
-        var tails = new List<int>();
-        var tailAt = new List<int>();
-        var parent = new int[stayed.Length];
-        for (var i = 0; i < stayed.Length; i++)
-        {
-            var value = oldIndex[stayed[i]];
-            int lo = 0, hi = tails.Count;
-            while (lo < hi)
-            {
-                var mid = (lo + hi) / 2;
-                if (tails[mid] < value) lo = mid + 1; else hi = mid;
-            }
-            parent[i] = lo > 0 ? tailAt[lo - 1] : -1;
-            if (lo == tails.Count) { tails.Add(value); tailAt.Add(i); }
-            else { tails[lo] = value; tailAt[lo] = i; }
-        }
-        var keep = new HashSet<string>();
-        for (var i = tailAt.Count > 0 ? tailAt[^1] : -1; i >= 0; i = parent[i]) keep.Add(stayed[i]);
-        return [.. stayed.Where(k => !keep.Contains(k))];
-    }
-
-    /// <summary>Sets a signals group in the browser, for values that change too often to be worth a render.</summary>
-    public Task Signals(ClientSignals values) => sse.PatchSignals(values.ToJson());
-
-    /// <summary>Sets signals in the browser, for values that change too often to be worth a render.</summary>
-    public Task Signals(object values) => sse.PatchSignals(HyperJson.Serialize(values, HyperJson.Plain));
-
-    private async Task<List<Fragment>> Render(Page page, string[] keys)
     {
         var started = Stopwatch.GetTimestamp();
         var fragments = await PageRenderer.FragmentsAsync(page, http, keys);
         Stats.AddRender(Stopwatch.GetElapsedTime(started));
-        Stats.PageRenders++;
-        return fragments;
-    }
-
-    // The layout context of each part in the last full render, and of the items of each list, for parts that render alone.
-    private readonly Dictionary<string, RenderContext> contexts = [];
-    private readonly Dictionary<string, RenderContext> itemContexts = [];
-    private readonly Dictionary<string, Widget> built = [];
-
-    /// <summary>
-    /// Renders the keys on their own when every one of them has a builder and a recorded context, and otherwise renders
-    /// the whole page once and records the context of each key for next time.
-    /// </summary>
-    private async Task<Dictionary<string, Fragment>> Render(Page page, string[] keys, Dictionary<string, Func<Widget>> builders, List<ListPlan> plans)
-    {
-        var started = Stopwatch.GetTimestamp();
-        var listOf = new Dictionary<string, string>();
-        foreach (var plan in plans)
-            foreach (var item in plan.Items) listOf[item] = plan.Key;
-        RenderContext? ContextOf(string key) =>
-            contexts.TryGetValue(key, out var c) ? c
-            : listOf.TryGetValue(key, out var list) && itemContexts.TryGetValue(list, out var item) ? item
-            : null;
-
-        var result = new Dictionary<string, Fragment>(keys.Length);
-        if (keys.All(k => builders.ContainsKey(k) && ContextOf(k) is not null))
+        foreach (var fragment in fragments)
         {
-            foreach (var key in keys)
-            {
-                var widget = builders[key]();
-                if (widget.RegionKey != key)
-                    throw new InvalidOperationException(
-                        $"The live part '{key}' built a widget with the key '{widget.RegionKey}'. Return the widget that the page renders with that key.");
-                // A component is a record of its data, so an equal one renders the same HTML as last time.
-                if (widget is Component && sent.TryGetValue(key, out var last) && built.TryGetValue(key, out var before) && widget.Equals(before))
-                {
-                    result[key] = last;
-                    Stats.Skipped++;
-                    continue;
-                }
-                built[key] = widget;
-                result[key] = await PageRenderer.RegionAsync(widget, key, ContextOf(key)!, http);
-                Stats.RegionRenders++;
-            }
+            Stats.AddPatches(fragment.Html.Length);
+            await sse.PatchElements(fragment.Html, fragment.Svg);
         }
-        else
-        {
-            var recorded = new Dictionary<string, RenderContext>();
-            var fragments = await PageRenderer.FragmentsAsync(page, http, keys, recorded);
-            for (var i = 0; i < keys.Length; i++) result[keys[i]] = fragments[i];
-            foreach (var (key, context) in recorded)
-                if (!key.EndsWith(RenderShared.ItemsKey(""), StringComparison.Ordinal)) contexts[key] = context;
-            // Remember the components that the page rendered, so that the next update can skip the ones that stay equal.
-            foreach (var key in keys)
-                if (builders.TryGetValue(key, out var build) && build() is Component component) built[key] = component;
-                else built.Remove(key);
-            foreach (var plan in plans)
-                if (recorded.GetValueOrDefault(RenderShared.ItemsKey(plan.Key)) is { } context)
-                    itemContexts[plan.Key] = context;
-            Stats.PageRenders++;
-        }
-        Stats.AddRender(Stopwatch.GetElapsedTime(started));
-        return result;
     }
 
-    private Task Send(Fragment fragment)
-    {
-        Stats.AddPatch(fragment.Html.Length);
-        return sse.PatchElements(fragment.Html, fragment.Svg);
-    }
+    /// <summary>Sets a signals group in the browser, for values that change too often to be worth a render.</summary>
+    public Task Signals(ClientSignals values) => sse.PatchSignals(values.ToJson());
 }
 
 /// <summary>Counts what one patch stream has rendered and sent.</summary>
 public sealed class PatchStreamStats
 {
-    /// <summary>How many times the stream rendered, whole pages and parts together.</summary>
+    /// <summary>How many times the stream rendered widgets for a patch.</summary>
     public int Renders { get; private set; }
 
-    /// <summary>How many of the renders were of the whole page.</summary>
-    public int PageRenders { get; internal set; }
-
-    /// <summary>How many live parts and list items rendered on their own, without the page around them.</summary>
-    public int RegionRenders { get; internal set; }
-
-    /// <summary>How many live parts skipped their render, because their component equalled the one that rendered last time.</summary>
-    public int Skipped { get; internal set; }
-
+    /// <summary>How many SSE events the stream sent.</summary>
     public int Patches { get; private set; }
+
+    /// <summary>The bytes of HTML and JSON that the stream sent, without the SSE framing.</summary>
     public long Bytes { get; private set; }
+
     public TimeSpan RenderTime { get; private set; }
     public TimeSpan LastRender { get; private set; }
 
@@ -695,262 +559,13 @@ public sealed class PatchStreamStats
         LastRender = time;
     }
 
-    internal void AddPatch(int bytes)
+    internal void AddPatches(int bytes, int events = 1)
     {
-        Patches++;
+        Patches += events;
         Bytes += bytes;
     }
-}
 
-/// <summary>
-/// A keyed list on a live page: the list's key, and its items' keys in the order that the page renders them.
-/// A list from <see cref="Of{T}"/> can also build its items, so that a change renders the items that it names and
-/// nothing else.
-/// </summary>
-public sealed record LiveList(string Key, IEnumerable<string> Items)
-{
-    /// <summary>Builds the list's own widget, which the stream sends when the list is new or its order changed a lot.</summary>
-    public Func<Widget>? Build { get; init; }
-
-    /// <summary>Builds the widget of the item with a key.</summary>
-    public Func<string, Widget>? BuildItem { get; init; }
-
-    /// <summary>The data of the item with a key. The stream builds and renders an item only when its data changed.</summary>
-    public Func<string, object?>? SourceOf { get; init; }
-
-    /// <summary>
-    /// A list whose items render on their own. <paramref name="list"/> builds the list's element and <paramref name="item"/>
-    /// builds one item, each the same widget that the page renders with that key. Each item's value is its data: after
-    /// a change, the stream builds only the items whose value no longer equals the last one, renders only those whose
-    /// widget changed too, and sends only those whose HTML changed. Use records, so that equal data compares equal.
-    /// </summary>
-    public static LiveList Of<T>(string key, Func<Widget> list, IEnumerable<T> items, Func<T, string> itemKey, Func<T, Widget> item)
-    {
-        var byKey = new Dictionary<string, T>();
-        var keys = new List<string>();
-        foreach (var value in items)
-        {
-            var k = itemKey(value);
-            byKey.TryAdd(k, value);
-            keys.Add(k);
-        }
-        return new LiveList(key, keys) { Build = list, BuildItem = k => item(byKey[k]), SourceOf = k => byKey[k] };
-    }
-}
-
-/// <summary>
-/// A group of string signals that a live stream keeps in step with the server, for small values that change often,
-/// such as counts. After each change the stream sends only the entries whose values changed, as one signals patch,
-/// so the browser updates the text that reads them without a patch of any element. Put the group on the page with
-/// <see cref="WidgetModifiers.Signals(Widget, LiveSignals, bool)"/>, so that it has its values before the stream opens.
-/// </summary>
-public sealed record LiveSignals(string Name, IReadOnlyDictionary<string, string> Values)
-{
-    /// <summary>The group's values as a JSON object, for the page's <c>data-signals</c> attribute.</summary>
-    public string Json => Write(Values);
-
-    internal static string Write(IEnumerable<KeyValuePair<string, string>> values)
-    {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var json = new Utf8JsonWriter(buffer))
-        {
-            json.WriteStartObject();
-            foreach (var (key, value) in values) json.WriteString(key, value);
-            json.WriteEndObject();
-        }
-        return Encoding.UTF8.GetString(buffer.WrittenSpan);
-    }
-}
-
-/// <summary>
-/// A keyed element on a live page that builds its own widget: the same widget, modifiers included, that the page
-/// renders with this key. The stream renders it on its own, in the layout context that it had in the page.
-/// </summary>
-public sealed record LiveRegion(string Key, Func<Widget> Build);
-
-/// <summary>
-/// The parts of a page that a live stream keeps up to date: keyed elements, which it sends when their HTML changes,
-/// and keyed lists, whose rows it inserts, removes, moves and sends when a change names them. Regions and lists that
-/// build their own widgets render on their own. Plain keys need a render of the whole page.
-/// </summary>
-public sealed record LiveParts
-{
-    /// <summary>Keyed elements that the stream finds by rendering the whole page.</summary>
-    public LiveParts(IReadOnlyList<string> keys, params LiveList[] lists)
-    {
-        Keys = keys;
-        Lists = lists;
-    }
-
-    /// <summary>Keyed elements that build their own widgets, so that the stream can render each one alone.</summary>
-    public LiveParts(IReadOnlyList<LiveRegion> regions, params LiveList[] lists)
-    {
-        Regions = regions;
-        Lists = lists;
-    }
-
-    public IReadOnlyList<string> Keys { get; } = [];
-    public IReadOnlyList<LiveRegion> Regions { get; } = [];
-    public IReadOnlyList<LiveList> Lists { get; }
-
-    /// <summary>Signal groups whose changed entries the stream sends after each change.</summary>
-    public IReadOnlyList<LiveSignals> Signals { get; init; } = [];
-
-    /// <summary>A region for <see cref="LiveParts(IReadOnlyList{LiveRegion}, LiveList[])"/>.</summary>
-    public static LiveRegion Region(string key, Func<Widget> build) => new(key, build);
-}
-
-/// <summary>
-/// A live page over one SSE stream, from <see cref="Patch.Live"/>. Each method returns a changed copy, so a handler
-/// can describe the stream in one expression.
-/// </summary>
-public sealed record LiveResult(ChangeFeed Feed, Func<Page?> Page) : IResult
-{
-    private TimeSpan interval;
-    private Func<IDisposable>? open;
-    private Func<PatchStream, Task>? sent;
-
-    /// <summary>Renders at most once in each interval. Changes in between merge into the next render.</summary>
-    public LiveResult AtMostEvery(TimeSpan interval) => this with { interval = interval };
-
-    /// <summary>Holds what <paramref name="open"/> returns for as long as the stream is open, such as a presence count.</summary>
-    public LiveResult While(Func<IDisposable> open) => this with { open = open };
-
-    /// <summary>Runs after each render that sent something, for example to update a meter in the browser.</summary>
-    public LiveResult OnSent(Func<PatchStream, Task> sent) => this with { sent = sent };
-
-    public Task ExecuteAsync(HttpContext http) => new Patch.StreamResult(async (stream, ct) =>
-    {
-        using var held = open?.Invoke();
-        await foreach (var changes in Feed.Watch(ct))
-        {
-            if (Page() is not { } page) return;
-            var parts = page.Live
-                ?? throw new InvalidOperationException($"{page.GetType().Name} has no live parts. Override Page.Live to name them.");
-            if (await stream.Update(page, changes, parts) > 0 && sent is not null) await sent(stream);
-            if (interval > TimeSpan.Zero) await Task.Delay(interval, ct);
-        }
-    }).ExecuteAsync(http);
-}
-
-/// <summary>
-/// What changed since a watcher last looked: the keys of the elements whose data changed, or everything.
-/// <see cref="PatchStream.Update"/> renders only the list items that it names.
-/// </summary>
-public sealed class Changes
-{
-    private readonly IReadOnlySet<string>? keys;
-
-    private Changes(long revision, IReadOnlySet<string>? keys)
-    {
-        Revision = revision;
-        this.keys = keys;
-    }
-
-    /// <summary>Changes that may touch any element, such as the first look at a page.</summary>
-    public static Changes All { get; } = new(0, null);
-
-    /// <summary>Changes to the elements with these keys alone, for a source of changes other than a <see cref="ChangeFeed"/>.</summary>
-    public static Changes Only(params IEnumerable<string> keys) => new(0, keys.ToFrozenSet());
-
-    internal static Changes Everything(long revision) => new(revision, null);
-
-    internal static Changes Of(long revision, IReadOnlySet<string> keys) => new(revision, keys);
-
-    /// <summary>The feed's revision when the watcher looked.</summary>
-    public long Revision { get; }
-
-    /// <summary>Whether the changes may touch any element.</summary>
-    public bool IsAll => keys is null;
-
-    /// <summary>The keys that changed. Empty when <see cref="IsAll"/> is true.</summary>
-    public IReadOnlySet<string> Keys => keys ?? FrozenSet<string>.Empty;
-
-    /// <summary>Whether the element with this key may have changed.</summary>
-    public bool Includes(string key) => keys is null || keys.Contains(key);
-}
-
-/// <summary>
-/// Tells live pages that the app's state changed. The app publishes after it changes its state, with the keys of the
-/// elements that the change touched, and each live page renders again with the latest state. A watcher that is busy
-/// while several changes happen sees them as one, with the keys of all of them.
-/// </summary>
-public sealed class ChangeFeed
-{
-    private readonly Lock gate = new();
-    private readonly List<Watcher> watchers = [];
-    private long revision;
-
-    private sealed class Watcher
-    {
-        public HashSet<string>? Keys = [];
-        public TaskCompletionSource Signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
-
-    public long Revision
-    {
-        get { lock (gate) return revision; }
-    }
-
-    /// <summary>Publishes a change that may touch any element.</summary>
-    public void Publish() => Publish(null);
-
-    /// <summary>Publishes a change to the elements with these keys, such as the rows of a list whose data changed.</summary>
-    public void Publish(IEnumerable<string> keys) => Publish(keys.ToArray());
-
-    private void Publish(string[]? keys)
-    {
-        List<TaskCompletionSource> signals;
-        lock (gate)
-        {
-            revision++;
-            signals = new(watchers.Count);
-            foreach (var w in watchers)
-            {
-                if (keys is null) w.Keys = null;
-                else w.Keys?.UnionWith(keys);
-                signals.Add(w.Signal);
-            }
-        }
-        foreach (var signal in signals) signal.TrySetResult();
-    }
-
-    /// <summary>
-    /// Yields everything at once, then the changes since the last item after each publish. Changes that happen while
-    /// the caller is busy merge into the next item.
-    /// </summary>
-    public async IAsyncEnumerable<Changes> Watch([EnumeratorCancellation] CancellationToken ct)
-    {
-        var watcher = new Watcher();
-        Changes first;
-        lock (gate)
-        {
-            watchers.Add(watcher);
-            first = Changes.Everything(revision);
-        }
-        try
-        {
-            yield return first;
-            while (true)
-            {
-                Task signal;
-                lock (gate) signal = watcher.Signal.Task;
-                await signal.WaitAsync(ct);
-                Changes next;
-                lock (gate)
-                {
-                    next = watcher.Keys is null ? Changes.Everything(revision) : Changes.Of(revision, watcher.Keys.ToFrozenSet());
-                    watcher.Keys = [];
-                    watcher.Signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                }
-                yield return next;
-            }
-        }
-        finally
-        {
-            lock (gate) watchers.Remove(watcher);
-        }
-    }
+    internal void AddPatches((int Bytes, int Events) sent) => AddPatches(sent.Bytes, sent.Events);
 }
 
 internal static class PageRenderer
@@ -986,11 +601,10 @@ internal static class PageRenderer
     /// The UTF-8 HTML of the elements with the given keys, with every deferred section inside them loaded.
     /// A section outside the requested elements loads only when a key isn't found anywhere else.
     /// </summary>
-    public static async Task<List<Fragment>> FragmentsAsync(Page page, HttpContext http, string[] keys,
-        Dictionary<string, RenderContext>? contexts = null)
+    public static async Task<List<Fragment>> FragmentsAsync(Page page, HttpContext http, string[] keys)
     {
         var capture = keys.ToHashSet();
-        var shared = Render(Compose(page, http), http, capture, contexts);
+        var shared = Render(Compose(page, http), http, capture);
         using var resolver = new Resolver(capture, http.RequestAborted);
         try
         {
@@ -1010,16 +624,18 @@ internal static class PageRenderer
     }
 
     /// <summary>
-    /// Renders one keyed widget on its own, in the context that its element had in an earlier render of the whole page,
-    /// and returns its HTML with every deferred section inside it loaded.
+    /// Renders one keyed widget on its own, in the layout context of a patch, and returns its HTML with every deferred
+    /// section inside it loaded. No page renders around it, so the widget must render the same alone as in the page.
     /// </summary>
-    public static async Task<Fragment> RegionAsync(Widget widget, string key, RenderContext context, HttpContext http)
+    public static async Task<Fragment> AloneAsync(Widget widget, HttpContext http)
     {
+        var key = widget.RegionKey!;
         var capture = new HashSet<string> { key };
         var shared = new RenderShared(capture);
+        var ctx = new RenderContext { Shared = shared, Build = new BuildContext(http), Layout = LayoutContext.Patch };
         try
         {
-            widget.Render(context with { Shared = shared });
+            widget.Render(ctx);
         }
         catch
         {
@@ -1034,7 +650,7 @@ internal static class PageRenderer
         try
         {
             return await Sections.Find(shared, key, resolver)
-                ?? throw new InvalidOperationException($"The live part '{key}' rendered no element with its key.");
+                ?? throw new InvalidOperationException($"{widget.DisplayName} rendered no element with its key '{key}'.");
         }
         finally
         {
@@ -1058,10 +674,9 @@ internal static class PageRenderer
     }
 
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
-    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null,
-        Dictionary<string, RenderContext>? contexts = null)
+    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null)
     {
-        var shared = new RenderShared(capture) { Contexts = contexts };
+        var shared = new RenderShared(capture);
         var ctx = new RenderContext { Shared = shared, Build = new BuildContext(http) };
         try
         {
@@ -1325,6 +940,19 @@ internal sealed class SseWriter(HttpResponse response)
 {
     /// <summary>Whether Datastar applies each element patch inside a view transition.</summary>
     public bool UseViewTransition { get; set; }
+
+    /// <summary>
+    /// Sets the last event id, in a block of its own after the events that it covers. The browser keeps the id and
+    /// sends it as <c>Last-Event-ID</c> when it reconnects. A block with no data dispatches no event.
+    /// </summary>
+    public Task Id(string id)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        w.Write("id: ");
+        w.Write(id);
+        w.Write("\n\n");
+        return w.FlushAsync();
+    }
 
     public static SseWriter Start(HttpContext http)
     {

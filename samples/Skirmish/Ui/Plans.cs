@@ -44,18 +44,11 @@ public sealed partial record PlansPanel(IReadOnlyList<PlanRow> Rows) : Component
             trailing: Button("Board", variant: ButtonVariant.Ghost, command: Command.ShowModal(PlanBoard.DialogKey)),
             child: RowList.WithEmptyNote(List(Rows), "No open plans. Propose one from a rival town's card."));
 
-    private static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-rows", rows);
-
-    /// <summary>The rows as a live list, so that a pledge sends the one plan that changed.</summary>
-    public static LiveList Live(Snapshot s, TownView own, string token)
-    {
-        var rows = RowsFor(s, own, token);
-        return LiveList.Of("plan-rows", () => List(rows), rows, r => r.Key!, r => r);
-    }
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-rows", rows);
 
     public static PlansPanel For(Snapshot s, TownView own, string token) => new(RowsFor(s, own, token));
 
-    private static PlanRow[] RowsFor(Snapshot s, TownView own, string token) =>
+    internal static PlanRow[] RowsFor(Snapshot s, TownView own, string token) =>
         [.. s.Plans.Where(p => p.Alliance == own.Alliance && p.State is not (PlanState.Resolved or PlanState.Cancelled))
             .Select(p => PlanRow.From(p, own, token, "side"))];
 }
@@ -133,18 +126,11 @@ public sealed partial record PlanBoardList(IReadOnlyList<PlanBoardRow> Rows) : C
     protected override Widget Build(BuildContext context) =>
         RowList.WithEmptyNote(List(Rows), "Your alliance hasn't planned anything yet.").Class("find-list");
 
-    private static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-board-rows", rows);
-
-    /// <summary>The rows as a live list, so that plans change one at a time while the dialog is open.</summary>
-    public static LiveList Live(Snapshot s, TownView own, string token)
-    {
-        var rows = RowsFor(s, own, token);
-        return LiveList.Of("plan-board-rows", () => List(rows), rows, r => r.Key!, r => r);
-    }
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-board-rows", rows);
 
     public static PlanBoardList For(Snapshot s, TownView own, string token) => new(RowsFor(s, own, token));
 
-    private static PlanBoardRow[] RowsFor(Snapshot s, TownView own, string token) =>
+    internal static PlanBoardRow[] RowsFor(Snapshot s, TownView own, string token) =>
         [.. s.Plans.Where(p => p.Alliance == own.Alliance).Select(p => new PlanBoardRow(PlanRow.From(p, own, token, "board"), PlanLook.Filter(p.State)))];
 }
 

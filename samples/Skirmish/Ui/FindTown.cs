@@ -30,11 +30,9 @@ public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Com
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [.. Rows]).Class("find-list");
 
-    public static FindTownList For(Snapshot s, string token) => new([.. Sorted(s).Select(t => FindTownRow.From(t, token))]);
+    public static FindTownList For(Snapshot s, string token) => new(RowsFor(s, token));
 
-    /// <summary>The rows as a live list, so that a change to a town's troops sends that town's row.</summary>
-    public static LiveList Live(Snapshot s, string token) =>
-        LiveList.Of("find-town-list", () => For(s, token), Sorted(s), t => $"find-{t.Id}", t => FindTownRow.From(t, token));
+    internal static FindTownRow[] RowsFor(Snapshot s, string token) => [.. Sorted(s).Select(t => FindTownRow.From(t, token))];
 
     private static IEnumerable<TownView> Sorted(Snapshot s) => s.Towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase);
 }
