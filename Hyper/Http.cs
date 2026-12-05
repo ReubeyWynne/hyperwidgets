@@ -804,6 +804,8 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    public IReadOnlyList<string> Stylesheets { get; init; } = [];
+
     public AssetFile? Script { get; init; }
 
     /// <summary>The text after the title, with <see cref="NonceMarker"/> where each script tag takes its nonce.</summary>
@@ -834,12 +836,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
+        var sheets = options.Stylesheets;
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
             && ReferenceEquals(c.Stylesheet, css)
             && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
-            && ReferenceEquals(c.Modules, modules))
+            && ReferenceEquals(c.Modules, modules)
+            && ReferenceEquals(c.Stylesheets, sheets))
             return c;
 
         var (html, scheme) = mode switch
@@ -871,6 +875,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var after = $$"""
             </title>
             {{styleAndScript}}
+            {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
             <script{{NonceMarker}} type="module" async src="{{Html.Attr(url)}}"></script>
             {{string.Concat(modules.Select(m => $"<script{NonceMarker} type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
@@ -879,6 +884,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
+            Stylesheets = sheets,
             Script = js,
             AfterTitleText = after,
         };

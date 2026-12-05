@@ -29,6 +29,7 @@ site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
 | `AddTheme(theme)` | Registers a scoped theme, so that every page's stylesheet has its class. |
 | `AddCss(css)`, `AddComponentCss(css)` | Adds app CSS in `@layer hw.app`, or component CSS in `@layer hw.components`. |
 | `AddScript(js)` | Adds a classic script to `hyper.js`, which every page runs before Datastar. |
+| `AddStylesheet(url)` | Loads the app's own CSS file on every page, into `@layer hw.app`. |
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
 | `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
 | `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types. |
