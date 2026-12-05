@@ -59,7 +59,7 @@ app.MapPost("/join", (Signals signals, World w) =>
     if (name.Length > 24) name = name[..24];
     var alliance = World.Alliances.FirstOrDefault(a => a.Tag == signals.Get(JoinPage.AllianceTag)) ?? World.Alliances[0];
     var player = w.Join(name, alliance);
-    return Patch.None.Script($"location.href = '/play/{player.Token}'");
+    return Patch.Script($"location.href = '/play/{player.Token}'");
 });
 
 // Every route below belongs to one player, by the token in the URL. A real game would use a sign-in instead.
@@ -73,19 +73,21 @@ play.MapGet("", (string token, World w, Forecasts f) =>
 play.MapGet("/live", (string token, long? since, World w, Forecasts f) =>
 {
     if (w.Find(token) is not { } player) return Results.NoContent();
-    return Patch.Stream(async (stream, ct) =>
-    {
-        using var online = w.Connect(player);
-        var from = long.TryParse(stream.LastEventId, out var last) ? last : since ?? 0;
-        await foreach (var change in w.Watch(from, TimeSpan.FromMilliseconds(100), ct))
-        {
-            var id = change.After.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (GameView.For(change, player, f) is { } patch) await stream.Send(patch, id);
-            else await stream.Keys(new GamePage(change.After, player, f), "app");
-            await stream.Signals(Meter.Of(stream.Stats));
-        }
-    });
+    return Patch.Stream(request => Live(request, w, player, f, since));
 });
+
+static async IAsyncEnumerable<Patch> Live(StreamRequest request, World w, Player player, Forecasts f, long? since)
+{
+    using var online = w.Connect(player);
+    var from = long.TryParse(request.LastEventId, out var last) ? last : since ?? 0;
+    await foreach (var change in w.Watch(from, TimeSpan.FromMilliseconds(100), request.Aborted))
+    {
+        var id = change.After.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        yield return (GameView.For(change, player, f) ?? Patch.PageElements(new GamePage(change.After, player, f), "app")).WithId(id);
+        // The pump has written the patch by the time that the sequence resumes, so the stats include it.
+        yield return Patch.Signals(Meter.Of(request.Stats));
+    }
+}
 
 play.MapPost("/select/{id}", (string token, string id, World w, Forecasts f) =>
 {
@@ -108,7 +110,7 @@ play.MapPost("/attack/{target:int}/{percent:int}", (string token, int target, in
     if (w.Find(token) is not { } player) return Results.NoContent();
     w.Send(player, target, percent);
     // The live stream shows the march. This response shows the panel with the new number of free slots at once.
-    return Patch.Replace(GamePage.SidePanelBox(w.Snapshot, player, f));
+    return Patch.Widgets(GamePage.SidePanelBox(w.Snapshot, player, f));
 });
 
 // War plans. Each handler checks the rule again, whatever the page showed, and answers with the player's own panel.

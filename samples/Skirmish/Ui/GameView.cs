@@ -43,9 +43,9 @@ public static class GameView
                 continue;
             }
             var marker = TownMarker.From(t.After, t.After.Id == own.Id, token);
-            if (marker != TownMarker.From(t.Before, t.Before.Id == own.Id, token)) patches.Add(Patch.Replace(marker));
+            if (marker != TownMarker.From(t.Before, t.Before.Id == own.Id, token)) patches.Add(Patch.Widgets(marker));
             var row = FindTownRow.From(t.After, token);
-            if (row != FindTownRow.From(t.Before, token)) patches.Add(Patch.Replace(row));
+            if (row != FindTownRow.From(t.Before, token)) patches.Add(Patch.Widgets(row));
             if (Troops.Value(t.Before) != Troops.Value(t.After)) troops[Troops.Entry(t.After.Id)] = Troops.Value(t.After);
         }
         if (troops.Count > 0) patches.Add(Patch.Signals(Troops.Group, troops));
@@ -94,16 +94,16 @@ public static class GameView
             };
         // A panel that is a record with the same values, such as the welcome panel after an unrelated change, stays.
         if (panelChanged && !GamePage.SidePanel(b, player, forecasts).Equals(GamePage.SidePanel(a, player, forecasts)))
-            patches.Add(Patch.Replace(GamePage.SidePanelBox(a, player, forecasts)));
+            patches.Add(Patch.Widgets(GamePage.SidePanelBox(a, player, forecasts)));
         if (selected is Selection.Plan { Id: var planId } && plans.Any(p => p.After.Id == planId))
-            patches.Add(Patch.Replace(MapView.SelectionLayer(a, own, player)));
+            patches.Add(Patch.Widgets(MapView.SelectionLayer(a, own, player)));
 
         return Patch.Combine(patches);
     }
 
     /// <summary>The patches for the player's own selection, which only that player's actions change.</summary>
     public static Patch Selection(Snapshot s, Player player, Forecasts forecasts) =>
-        Patch.Replace(GamePage.SidePanelBox(s, player, forecasts)) + Patch.Replace(MapView.SelectionLayer(s, s.Town(player.TownId)!, player));
+        Patch.Widgets(GamePage.SidePanelBox(s, player, forecasts), MapView.SelectionLayer(s, s.Town(player.TownId)!, player));
 
     private static bool Touches(GameEvent e, int townId) => e switch
     {
@@ -127,7 +127,7 @@ public static class GameView
     {
         if ((before.Count == 0) != (after.Count == 0))
         {
-            patches.Add(Patch.Replace(whole(after)));
+            patches.Add(Patch.Widgets(whole(after)));
             return;
         }
         var old = before.ToDictionary(r => r.Key!);
@@ -142,7 +142,7 @@ public static class GameView
             if (!old.TryGetValue(row.Key!, out var was) || moved.Contains(row.Key!))
                 patches.Add(i == 0 ? Patch.Prepend(listKey, row) : Patch.After(after[i - 1].Key!, row));
             else if (!was.Equals(row))
-                patches.Add(Patch.Replace(row));
+                patches.Add(Patch.Widgets(row));
         }
     }
 

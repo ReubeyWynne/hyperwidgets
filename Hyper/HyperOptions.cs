@@ -101,6 +101,24 @@ public sealed class HyperOptions
         return this;
     }
 
+    private ImmutableList<string> stylesheets = [];
+
+    /// <summary>The stylesheet files that every page loads into <c>@layer hw.app</c>, in the order that they were added.</summary>
+    public IReadOnlyList<string> Stylesheets => stylesheets;
+
+    /// <summary>
+    /// Loads an app's own CSS file on every page, for example one that <c>MapStaticAssets</c> serves. The file's rules go into
+    /// <c>@layer hw.app</c>, as <see cref="AddCss"/> does, so they override layout classes without <c>!important</c> and
+    /// the file needs no <c>@layer</c> block of its own. Put a version in the URL, such as <c>/app.css?v=3</c>, when the
+    /// browser caches the file and a change must reach it.
+    /// </summary>
+    public HyperOptions AddStylesheet(string url)
+    {
+        Change();
+        if (!stylesheets.Contains(url)) stylesheets = stylesheets.Add(url);
+        return this;
+    }
+
     /// <summary>
     /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
     /// reflection-based serialisation, so an AOT app registers a source-generated

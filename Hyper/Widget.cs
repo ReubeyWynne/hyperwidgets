@@ -94,6 +94,30 @@ public abstract record Page : Component, IResult
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
+    /// <summary>
+    /// A handle to the element with this key inside this page. Pass it to <see cref="Patch.Widgets"/>, which then works
+    /// like <see cref="Patch.PageElements"/>, or to <see cref="Patch.Append"/>, <see cref="Patch.Prepend"/> and
+    /// <see cref="Patch.After"/>. The element renders inside the page render, so it gets the page's layouts and CSS, and
+    /// every handle of one patch shares that one render. The handle is not a real widget: rendering it throws.
+    /// </summary>
+    /// <param name="key">The key of the element in the rendered page.</param>
+    public Widget Element(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return new ElementHandle(this, key) { Key = key };
+    }
+
+    /// <summary>A reference to a keyed element of a page, for a patch to send from the page's render.</summary>
+    internal sealed record ElementHandle(Page Owner, string ElementKey) : Widget
+    {
+        internal override string? RegionKey => ElementKey;
+
+        protected override string Name => $"Page element '{ElementKey}'";
+
+        protected internal override void RenderCore(RenderContext ctx) =>
+            throw new InvalidOperationException($"{Name} is a handle for a patch. Pass it to Patch.Widgets, Append, Prepend or After instead of rendering it.");
+    }
+
 
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
 }
