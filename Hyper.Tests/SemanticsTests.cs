@@ -28,8 +28,8 @@ public sealed partial class SemanticsTests
             Footer(Text("Bye")),
         ]));
 
-        Assert.Contains("<header class=\"w hw-as-s\">", html);
-        Assert.Contains("<nav class=\"w hw-as-s\">", html);
+        Assert.Contains("<header class=\"w hw-fw\">", html);
+        Assert.Contains("<nav class=\"w hw-fw\">", html);
         Assert.Contains("<h1 class=\"w hw-t\">Site</h1>", html);
         Assert.Contains("<main class=\"w\">", html);
         Assert.Contains("<section class=\"w\">", html);
@@ -42,11 +42,11 @@ public sealed partial class SemanticsTests
     public void RawButtonRendersAccessibleUnstyledButton()
     {
         var active = Html(RawButton(Text("Open"), onPressed: () => Post("/open")).Class("row-button"));
-        Assert.Contains("<button class=\"w hw-f1 hw-as-s row-button\" type=\"button\" data-on:click=\"@post(&quot;/open&quot;)\">", active);
+        Assert.Contains("<button class=\"w hw-fw hw-fh row-button\" type=\"button\" data-on:click=\"@post(&quot;/open&quot;)\">", active);
         Assert.DoesNotContain("btn", active);
 
         var disabled = Html(RawButton(Text("Locked")));
-        Assert.Contains("<button class=\"w hw-f1 hw-as-s\" type=\"button\" disabled>", disabled);
+        Assert.Contains("<button class=\"w hw-fw hw-fh\" type=\"button\" disabled>", disabled);
     }
 
     [Fact]
@@ -61,8 +61,8 @@ public sealed partial class SemanticsTests
         Assert.Contains("data-bind:email", html);
         Assert.Contains("name=\"email\"", html);
         Assert.Contains("autocomplete=\"email\"", html);
-        Assert.DoesNotContain("class=\"w hw-as-s field\"", html);
-        Assert.Contains("<label class=\"w hw-as-s hw-row hw-ai-c\"><input type=\"checkbox\" data-bind:agree>", html);
+        Assert.DoesNotContain("class=\"w hw-fw field\"", html);
+        Assert.Contains("<label class=\"w hw-fw hw-row hw-ai-c\"><input type=\"checkbox\" data-bind:agree>", html);
 
         Assert.Throws<LayoutException>(() => Html(Row(children: [RawInput(Email)])));
     }
@@ -80,7 +80,7 @@ public sealed partial class SemanticsTests
             Span("."),
         ]));
 
-        Assert.Contains("<p class=\"w hw-f1 hw-as-s hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\" data-on:click=\"", html);
+        Assert.Contains("<p class=\"w hw-fw hw-fh hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\" data-on:click=\"", html);
         Assert.Contains("\">the guide</a>.</p>", html);
     }
 }

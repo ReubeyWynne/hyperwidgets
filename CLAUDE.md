@@ -16,6 +16,7 @@ Read `README.md` first. It shows the main ideas in code and links to the `docs` 
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template code, and theming |
 | `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
+| `tests/load` | A load generator for Skirmish: players on their own HTTP/2 connections, a live stream per tab, actions at a fixed rate, and probes that time how long one change takes to reach every stream |
 
 ## Decisions already made
 
@@ -27,7 +28,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **No callbacks passed down to child components.** Children send actions directly.
 - **Actions are records with one route each**, such as `[Action("POST /todos/{Id}/toggle")] record ToggleTodo(int Id)`. The planned generator maps each action to a minimal API endpoint, binds handler parameters from the route, body and DI, and makes `Send(new ToggleTodo(5))` render the matching Datastar request. This isn't built yet: the demo still uses `MapPost` and `Post("/url")`.
 - **C# 15 unions are for server-internal types only**, such as `Result`. Anything that crosses the wire uses closed hierarchies or plain types, because ASP.NET Core can't bind unions from routes, query strings, headers or forms.
-- **Patches re-render the whole page inside its layouts** and send only the keyed elements, so every element gets the same layout context and CSS as in the full page.
+- **The app chooses its patches.** `Patch.Keys` re-renders the whole page inside its layouts and sends the keyed elements, for actions on pages that aren't live. A patch of widgets (`Patch.Replace`, `Append`, `Prepend`, `After`, `Remove`, `Signals`) renders each widget alone, so a widget's element must render the same alone as in the page: fill classes (`hw-fw`, `hw-fh`) don't depend on the parent's kind, and a Stack places its children with its own CSS. A live page is a `Patch.Stream` in which the app turns its own changes into patches for one viewer. Hyper keeps no copy of the page, no change feed and no state per stream. The owner rejected cached diffing of whole pages because it is too magic and doesn't scale out. `Hyper.Tests/SkirmishPatchTests.cs` applies every patch to a test DOM and compares the result with a fresh render.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
 - **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. `docs/client-code.md` has the rules.
 - **The core is unstyled, and Hyper.UI is the look.** The core names only a few tokens (`CoreTokens`) and has no buttons or fields with a look. The kit declares its own tokens and registers its CSS and script through `UseHyperUI`. Its default theme, Drafting, uses 0 to 2 px corners, hairline rules, monospace capital labels and a teal accent. It replaced the earlier Material 3 roles.
@@ -68,6 +69,10 @@ Known gaps:
 - Skirmish identifies a player by a token in the URL. Every panel, row and town marker is a compiled component, so `GamePage` holds only holes for them. Each town on the map is a `TownMarker` button that shows one shared SVG drawing through `<use>`.
 - Translated lambdas read captured variables from the compiler's closure classes by field name. The names have been stable in Roslyn for years, but they aren't a documented contract. Under Native AOT, the generated code annotates the declaring type so that its closure classes keep their fields. The "Native AOT" section of `docs/hosting.md` has the details.
 - A component's positional parameter called `Name` is silently ignored, because C# binds it to the inherited `Widget.Name` property. The record then renders its type name. Call the parameter something else, such as `Town`.
+- Skirmish's 48 × 48 map holds 50 towns, so after the 34 bots only 16 players can join. The next join fails with a 500 ("The kingdom is full").
+- Skirmish's live streams keep no copies of the page. Each stream renders the patches for its own viewer, so tabs of one player render the same parts separately. At 900 streams the server uses about 0.4 GB and 90% of one core, and fan-out stays under 230 ms at p95. The previous design, which kept the last sent HTML per stream, used about 1.1 GB and reached about 1.8 s.
+- A Skirmish stream that resumes from a revision older than the world's 256 kept revisions gets the whole page again through `Patch.Keys`.
+- A list container fills its parent only while one of its children expands, so `GameView.Keyed` sends the whole list when the list becomes empty or stops being empty.
 - Compiled components need a `Build` without loops, `switch` statements or locals inside `if` branches. Every component in the demo compiles.
 
 ## Running things
@@ -87,6 +92,7 @@ cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /
 cd tests/browser && OUT=/some/folder node record-responsive.mjs      # records /kit narrowing to phone width, for docs/images/responsive.gif
 cd samples/Skirmish && dotnet run                                   # the game on https://localhost:5090; then, from the root, cd tests/browser && node skirmish.mjs
 cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true   # a Native AOT build; it must publish without IL warnings
+tests/load/load.sh tabs16 jit --players 14 --tabs 16 --duration 30                   # a fresh Skirmish on cores 0-1 and the load on cores 2-3; use aot for the published build
 ```
 
 The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `samples/Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.

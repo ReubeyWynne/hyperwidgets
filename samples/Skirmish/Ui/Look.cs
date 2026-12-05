@@ -200,7 +200,7 @@ public static class Look
         .hud{z-index:2;pointer-events:none;padding:6px 12px;border:1px solid var(--sk-frame);border-radius:999px;color:var(--ui-ink-muted);font-size:12px;
           background:color-mix(in oklab,var(--ui-surface) 85%,transparent);box-shadow:0 6px 16px rgb(0 0 0/.4);backdrop-filter:blur(4px)}
         .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-        .towns,.marches{display:block;width:100%;height:100%}
+        .towns,.marches,.marks{display:block;width:100%;height:100%}
         .town{position:absolute;left:0;top:0;translate:calc(var(--x) * 1px) calc(var(--y) * 1px);z-index:var(--depth);display:block;padding:0;border:0;background:none;font:inherit;color:inherit;pointer-events:none;outline:none}
         .town .sprite{overflow:visible;filter:drop-shadow(0 3px 2px rgb(0 0 0/.45))}
         .town use{pointer-events:visiblePainted;cursor:pointer}
@@ -226,6 +226,8 @@ public static class Look
         .town:hover .plate,.town:focus-visible .plate{border-color:#f3cf74}
         .threat{fill:none;stroke:#ff6b57;stroke-width:2;animation:pulse 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
         @keyframes pulse{from{opacity:1;transform:scale(.8)}to{opacity:0;transform:scale(1.5)}}
+        .march{width:100%;height:100%}
+        .rows:not(:empty)+.empty-note{display:none}
         .march-line{fill:none;stroke-width:2.5;stroke-linecap:round}
         .march-under{fill:none;stroke:#05070c;stroke-opacity:.7;stroke-width:5;stroke-linecap:round}
         .march-back{stroke-dasharray:7 6}

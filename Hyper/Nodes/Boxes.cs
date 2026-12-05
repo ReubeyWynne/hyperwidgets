@@ -121,8 +121,11 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
+        // The stack's own CSS puts every child that isn't Positioned in its one grid cell, so a child's element doesn't
+        // depend on its parent, and a patch can render the child on its own.
         var el = ctx.Element("div", Key, fill)
             .Class("hw-grid")
+            .Class("hw-stack")
             .Class(Alignment.PlaceItemsClass);
         el.Open();
 
@@ -141,8 +144,7 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
             if (child is null) continue;
             // A Stack treats Positioned children differently, and a hole can't say in advance what it holds.
             if (child is HoleWidget) throw new TemplateNotSupportedException("A Stack's children can't be template holes.");
-            var childCtx = ctx.Child(childLayout);
-            child.Render(child is Positioned ? childCtx : childCtx.WithRootClass("hw-g11"));
+            child.Render(ctx.Child(childLayout));
         }
         el.Close();
     }

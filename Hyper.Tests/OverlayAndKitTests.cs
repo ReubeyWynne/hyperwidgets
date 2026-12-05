@@ -106,7 +106,7 @@ public sealed class OverlayAndKitTests
     public async Task AViewTransitionSendsTheKeyedElementsAsOneEvent()
     {
         var page = new WidgetPage(Column(children: [Text("a", key: "a"), Text("b", key: "b"), Text("c", key: "c")]));
-        var sse = await Run(Patch.Keys(page, "a", "b").Remove("c").WithViewTransition(), Hosts.Templates);
+        var sse = await Run((Patch.Keys(page, "a", "b") + Patch.Remove("c")).WithViewTransition(), Hosts.Templates);
         var events = sse.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(2, events.Length);
@@ -119,8 +119,8 @@ public sealed class OverlayAndKitTests
     [Fact]
     public void KitButtonsRenderTheirVariant()
     {
-        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn ui-danger\"", Html(Kit.Button("x", onPressed: Js("1"), variant: ButtonVariant.Danger)));
-        Assert.Contains("class=\"w hw-f1 hw-as-s ui-btn\"", Html(Kit.Button("x", onPressed: Js("1"))));
+        Assert.Contains("class=\"w hw-fw hw-fh ui-btn ui-danger\"", Html(Kit.Button("x", onPressed: Js("1"), variant: ButtonVariant.Danger)));
+        Assert.Contains("class=\"w hw-fw hw-fh ui-btn\"", Html(Kit.Button("x", onPressed: Js("1"))));
     }
 
     [Fact]

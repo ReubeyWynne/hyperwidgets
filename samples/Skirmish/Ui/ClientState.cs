@@ -66,3 +66,41 @@ public static partial class Plugins
     [DatastarAction("showDialog")]
     public static partial void ShowDialog(string id);
 }
+
+/// <summary>
+/// The troops at home in every town, as short numbers such as "38k", in one signals group. Training changes them every
+/// few seconds, so the map's labels and the search rows read them from signals, and a change sends a few bytes of JSON
+/// instead of the rows.
+/// </summary>
+public static class Troops
+{
+    public const string Group = "_home";
+
+    public static Signal<string> Of(int townId) => new($"{Group}.{Entry(townId)}");
+
+    public static string Entry(int townId) => $"t{townId}";
+
+    public static string Value(Skirmish.Game.TownView town) => Look.Short(town.Home);
+
+    public static IReadOnlyDictionary<string, string?> For(Skirmish.Game.Snapshot s) =>
+        s.Towns.ToDictionary(t => Entry(t.Id), t => (string?)Value(t));
+}
+
+/// <summary>The player's own numbers in the top bar, in one signals group.</summary>
+public static class OwnStats
+{
+    public const string Group = "_own";
+
+    public static readonly Signal<string> Home = new($"{Group}.home");
+    public static readonly Signal<string> Marching = new($"{Group}.marching");
+    public static readonly Signal<string> Power = new($"{Group}.power");
+    public static readonly Signal<string> Kills = new($"{Group}.kills");
+
+    public static IReadOnlyDictionary<string, string?> For(Skirmish.Game.TownView own) => new Dictionary<string, string?>
+    {
+        ["home"] = Look.Number(own.Home),
+        ["marching"] = Look.Number(own.MarchingTroops),
+        ["power"] = Look.Short(own.Power),
+        ["kills"] = Look.Short(own.Kills),
+    };
+}

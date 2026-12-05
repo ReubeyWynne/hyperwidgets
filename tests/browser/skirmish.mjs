@@ -124,7 +124,7 @@ await alice.waitForSelector('#marches :text("Bob Hold attacks you")', { timeout:
 check('Alice sees the incoming march', true);
 const eta = await alice.locator('#marches .tabular').last().textContent();
 check('the march counts down in the browser', /^\d+ s$/.test(eta), eta);
-check('the threat ring is on Alice\'s map', (await alice.locator('#map-marches .threat').count()) > 0);
+check('the threat ring is on Alice\'s map', (await alice.locator('#map-marks .threat').count()) > 0);
 const dot = () => alice.evaluate(() => {
   const d = document.querySelector('#map-marches .march-dot.mine, #map-marches .march-dot');
   return d ? new DOMMatrix(getComputedStyle(d).transform) : null;
@@ -152,12 +152,52 @@ check('the developer overlay is hidden until F3', !(await alice.isVisible('.live
 await alice.keyboard.press('F3');
 await alice.waitForSelector('.live-meter', { state: 'visible', timeout: 2000 });
 const before = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
+// Watch what the patches do to Alice's DOM over the same ten seconds.
+await alice.evaluate(() => {
+  window.__mutations = [];
+  window.__observer = new MutationObserver(records => window.__mutations.push(...records.map(r => ({
+    type: r.type,
+    attribute: r.attributeName,
+    // The nearest element with an id, outside the node that changed: the part of the page that the change touched.
+    owner: (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest('[id]')?.id ?? '',
+    // Elements only: a text binding that a signal updates swaps a text node, which is the smallest change there is.
+    added: [...r.addedNodes].filter(n => n.nodeType === 1).length,
+    removed: [...r.removedNodes].filter(n => n.nodeType === 1).length,
+    dot: r.target.nodeType === 1 && r.target.classList.contains('march-dot'),
+  }))));
+  window.__observer.observe(document.getElementById('app'), { subtree: true, childList: true, attributes: true, characterData: true });
+});
+// And how much main-thread time the page spends: scripts (Datastar parsing and morphing the patches), style and layout.
+const cdp = await alice.context().newCDPSession(alice);
+await cdp.send('Performance.enable');
+const work = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
+const work1 = await work();
 await alice.waitForTimeout(10000);
+const work2 = await work();
 const after = await alice.evaluate(() => document.querySelector('.live-meter').innerText);
+const mutations = await alice.evaluate(() => { window.__observer.disconnect(); return window.__mutations; });
 const meter = t => { const m = t.match(/(\d+) patches · ([\d.]+) KB · ([\d.]+) ms/); return m ? { patches: +m[1], kb: +m[2], ms: +m[3] } : null; };
 const [m1, m2] = [meter(before), meter(after)];
 check('the meter counts patches', m1 && m2 && m2.patches > m1.patches,
   m1 && m2 ? `${m2.patches - m1.patches} patches and ${(m2.kb - m1.kb).toFixed(1)} KB in 10 s, last render ${m2.ms} ms` : before);
+// The stream sends rows and signals, not panels: in ten seconds of bots fighting, under 64 KB reach the page.
+// Before the stream rendered parts alone, the same ten seconds sent about 190 KB.
+check('ten seconds of play send under 64 KB', m1 && m2 && m2.kb - m1.kb < 64, `${m1 && m2 ? (m2.kb - m1.kb).toFixed(1) : '?'} KB`);
+const ms = name => ((work2[name] - work1[name]) * 1000).toFixed(0);
+check('the page spends under 300 ms of ten seconds on scripts', work2.ScriptDuration - work1.ScriptDuration < 0.3,
+  `script ${ms('ScriptDuration')} ms, style ${ms('RecalcStyleDuration')} ms, layout ${ms('LayoutDuration')} ms, all tasks ${ms('TaskDuration')} ms`);
+// Elements come and go only inside the keyed lists, and the panels and the map keep their nodes. A morph that finds
+// the same HTML changes nothing, so only the parts that changed show up here.
+const lists = /^(map-marches|map-marks|map-towns|march-rows|reports-mine|reports-feed|leader-rows|plan-rows|plan-board-rows|find-town-list)$|^(march-|threat-|plan-mark-|town-|leader-|report-|plan-|find-)/;
+const structural = mutations.filter(m => m.type === 'childList' && m.added + m.removed > 0 && !lists.test(m.owner) && m.owner !== 'side-panel' && !m.owner.startsWith('side-'));
+check('only keyed lists add or remove elements', structural.length === 0, JSON.stringify(structural.slice(0, 3)));
+// Apart from the march dots, which the browser's clock moves, count the DOM changes for each patch.
+const owners = {};
+for (const m of mutations.filter(m => !m.dot)) owners[m.owner.replace(/\d+/g, '')] = (owners[m.owner.replace(/\d+/g, '')] ?? 0) + 1;
+const patchCount = m1 && m2 ? m2.patches - m1.patches : 0;
+const changes = Object.values(owners).reduce((a, b) => a + b, 0);
+check('each patch changes only a few nodes', patchCount > 0 && changes / patchCount < 12,
+  `${changes} DOM changes for ${patchCount} patches; ${Object.entries(owners).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k || '(page)'} ${v}`).join(', ')}`);
 
 
 // Clickable leaderboard and report rows are accessible native buttons.

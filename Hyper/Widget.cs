@@ -20,8 +20,16 @@ public abstract record Widget
 
     internal string DisplayName => Name;
 
-    internal void Render(RenderContext ctx) =>
+    internal void Render(RenderContext ctx)
+    {
         RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
+    }
+
+    /// <summary>
+    /// The key of the element that this widget renders, including a key that a wrapper passes through from its child,
+    /// such as the attributes that <c>.Class</c> adds. A patch of the widget targets the element with this key.
+    /// </summary>
+    internal virtual string? RegionKey => Key;
 
     protected internal abstract void RenderCore(RenderContext ctx);
 
@@ -86,8 +94,6 @@ public abstract record Page : Component, IResult
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
-    /// <summary>The parts of the page that <see cref="Patch.Live"/> keeps up to date, or null when the page isn't live.</summary>
-    public virtual LiveParts? Live => null;
 
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
 }

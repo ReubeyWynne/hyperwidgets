@@ -49,6 +49,8 @@ public sealed record Attributes(Widget Child) : Widget
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
+    internal override string? RegionKey => Key ?? Child.RegionKey;
+
     protected internal override void RenderCore(RenderContext ctx) =>
         Child.Render(ForwardKey(ctx).WithRootAttrs(Attrs, Classes));
 
@@ -70,6 +72,8 @@ public sealed record ClassName(string Names, Widget Child) : Widget
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
+    internal override string? RegionKey => Key ?? Child.RegionKey;
+
     protected internal override void RenderCore(RenderContext ctx) =>
         Child.Render(ForwardKey(ctx).WithRootClass(Names));
 }
@@ -84,6 +88,8 @@ public sealed record Theme(Widget Child) : Widget
     public ThemeData? Data { get; init; }
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+
+    internal override string? RegionKey => Key ?? Child.RegionKey;
 
     protected internal override void RenderCore(RenderContext ctx)
     {

@@ -7,11 +7,18 @@ namespace Skirmish.Ui;
 /// <summary>
 /// One town on the map, as a native button. The drawing is the same for every town, and CSS custom properties give it
 /// its place, colour and size, so the component compiles into a template whose holes are a few short strings.
-/// The live stream patches a town on its own when its view changes.
+/// The marker holds only what it shows, so a change that it doesn't show, such as a march, leaves it equal to the last
+/// one and the live stream skips it.
 /// </summary>
-public sealed partial record TownMarker(TownView Town, bool IsOwn, string Token) : Component
+public sealed partial record TownMarker(int Id, string Town, int X, int Y, Alliance Alliance, bool IsBot, bool IsOwn, string Size, string Url) : Component
 {
-    public override string? Key => Town.Key;
+    public override string? Key => $"town-{Id}";
+
+    public static TownMarker From(TownView town, bool isOwn, string token) => new(
+        town.Id, town.Name, town.X, town.Y, town.Alliance, town.IsBot, isOwn,
+        // The keep grows with the troops at home, in steps of 10,000 troops, so that training doesn't redraw it every tick.
+        Num(0.75 + Math.Min(0.6, Math.Round(town.Home / 10_000.0) * 10_000 / 120_000.0)),
+        $"/play/{token}/select/{town.Id}");
 
     /// <summary>
     /// The town's drawing, centred on the middle of its footprint: a walled stone platform with a crenellated keep,
@@ -79,25 +86,27 @@ public sealed partial record TownMarker(TownView Town, bool IsOwn, string Token)
 
     protected override Widget Build(BuildContext context)
     {
-        var centre = Iso.TownCentre(Town.X, Town.Y);
+        var centre = Iso.TownCentre(X, Y);
         var x = Num(centre.X - SpriteLeft);
         var y = Num(centre.Y - SpriteTop);
-        // The keep grows with the troops at home, in steps of 10,000 troops, so that training doesn't redraw it every tick.
-        var size = Num(0.75 + Math.Min(0.6, Math.Round(Town.Home / 10_000.0) * 10_000 / 120_000.0));
+        // The troops at home change on every tick of training, so the label reads them from a signal that the live
+        // stream patches, and the marker's HTML stays the same.
+        var troops = Troops.Of(Id);
+        var label = $"{Town}, {Alliance.Tag}, ";
         return RawButton(
                 Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Svg(SpriteWidth, SpriteHeight, Sprite, viewBox: SpriteViewBox).Class("sprite"),
-                    Text(Town.Name).Class("plate"),
+                    Text(Town).Class("plate"),
                 ]),
-                onPressed: Post($"/play/{Token}/select/{Town.Id}"))
+                onPressed: Post(Url))
             .Class(IsOwn ? "town own" : "town")
-            .Class(Town.IsBot ? "bot" : "player")
+            .Class(IsBot ? "bot" : "player")
             .Var("--x", x)
             .Var("--y", y)
-            .Var("--depth", $"{Town.X + Town.Y}")
-            .Var("--tint", Town.Alliance.Colour)
-            .Var("--size", size)
-            .Attr("aria-label", $"{Town.Name}, {Town.Alliance.Tag}, {Look.Number(Town.Home)} troops at home");
+            .Var("--depth", $"{X + Y}")
+            .Var("--tint", Alliance.Colour)
+            .Var("--size", Size)
+            .AttrFrom("aria-label", () => label + troops.Value + " troops at home");
     }
 
     public const double SpriteWidth = 96, SpriteHeight = 84;

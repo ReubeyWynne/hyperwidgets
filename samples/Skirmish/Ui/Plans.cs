@@ -42,14 +42,15 @@ public sealed partial record PlansPanel(IReadOnlyList<PlanRow> Rows) : Component
     protected override Widget Build(BuildContext context) =>
         Panel("War plans",
             trailing: Button("Board", variant: ButtonVariant.Ghost, command: Command.ShowModal(PlanBoard.DialogKey)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-                Rows.Count == 0 ? Text("No open plans. Propose one from a rival town's card.", style: TextStyle.Muted) : null,
-                .. Rows,
-            ]));
+            child: RowList.WithEmptyNote(List(Rows), "No open plans. Propose one from a rival town's card."));
 
-    public static PlansPanel For(Snapshot s, TownView own, string token) =>
-        new([.. s.Plans.Where(p => p.Alliance == own.Alliance && p.State is not (PlanState.Resolved or PlanState.Cancelled))
-            .Select(p => PlanRow.From(p, own, token, "side"))]);
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-rows", rows);
+
+    public static PlansPanel For(Snapshot s, TownView own, string token) => new(RowsFor(s, own, token));
+
+    internal static PlanRow[] RowsFor(Snapshot s, TownView own, string token) =>
+        [.. s.Plans.Where(p => p.Alliance == own.Alliance && p.State is not (PlanState.Resolved or PlanState.Cancelled))
+            .Select(p => PlanRow.From(p, own, token, "side"))];
 }
 
 /// <summary>One plan in a list. Selecting it opens the plan in the side panel.</summary>
@@ -123,18 +124,21 @@ public sealed partial record PlanBoardList(IReadOnlyList<PlanBoardRow> Rows) : C
     public override string? Key => "plan-board-list";
 
     protected override Widget Build(BuildContext context) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-            Rows.Count == 0 ? Text("Your alliance hasn't planned anything yet.", style: TextStyle.Muted) : null,
-            .. Rows,
-        ]).Class("find-list");
+        RowList.WithEmptyNote(List(Rows), "Your alliance hasn't planned anything yet.").Class("find-list");
 
-    public static PlanBoardList For(Snapshot s, TownView own, string token) =>
-        new([.. s.Plans.Where(p => p.Alliance == own.Alliance).Select(p => new PlanBoardRow(PlanRow.From(p, own, token, "board"), PlanLook.Filter(p.State)))]);
+    internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-board-rows", rows);
+
+    public static PlanBoardList For(Snapshot s, TownView own, string token) => new(RowsFor(s, own, token));
+
+    internal static PlanBoardRow[] RowsFor(Snapshot s, TownView own, string token) =>
+        [.. s.Plans.Where(p => p.Alliance == own.Alliance).Select(p => new PlanBoardRow(PlanRow.From(p, own, token, "board"), PlanLook.Filter(p.State)))];
 }
 
 /// <summary>One plan on the board. It shows itself when the filter is "all", its state, or "mine" for a plan that the player joined.</summary>
 public sealed partial record PlanBoardRow(PlanRow Row, string State) : Component
 {
+    public override string? Key => $"plan-board-row-{Row.RowKey}";
+
     protected override Widget Build(BuildContext context)
     {
         var state = State;

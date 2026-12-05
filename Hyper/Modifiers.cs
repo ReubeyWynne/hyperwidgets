@@ -113,6 +113,27 @@ public static class WidgetModifiers
     // Expr overload with it. Server values in a lambda go in as JSON literals. These bodies only run when the
     // generator couldn't translate the lambda, and then they throw.
 
+    /// <summary>
+    /// Declares a signals group of text values, such as counts that a stream later changes with
+    /// <see cref="Patch.Signals(string, IReadOnlyDictionary{string, string?})"/>.
+    /// </summary>
+    public static Widget Signals(this Widget child, string group, IReadOnlyDictionary<string, string?> values, bool ifMissing = false) =>
+        Node(child).Add($"data-signals:{ClientNames.Kebab(group)}{(ifMissing ? "__ifmissing" : "")}", GroupJson(values));
+
+    private static string GroupJson(IReadOnlyDictionary<string, string?> values)
+    {
+        var buffer = new System.Buffers.ArrayBufferWriter<byte>();
+        using (var w = new System.Text.Json.Utf8JsonWriter(buffer))
+        {
+            w.WriteStartObject();
+            foreach (var (k, v) in values)
+                if (v is null) w.WriteNull(k);
+                else w.WriteString(k, v);
+            w.WriteEndObject();
+        }
+        return System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     /// <summary>Declares a signals group with its initial values: <c>data-signals</c>.</summary>
     /// <remarks>
     /// Each group gets its own keyed attribute, such as <c>data-signals:_camera</c>, so one element can declare several.

@@ -228,28 +228,29 @@ public sealed class El
     }
 
     /// <summary>
-    /// Turns "fill this axis" into CSS classes in <c>@layer hw.layout</c>. The class depends on the kind of container
-    /// that the parent is, which is why widgets need the layout context and cannot render in isolation.
+    /// Turns "fill this axis" into the classes <c>hw-fw</c> and <c>hw-fh</c>. The parent's CSS decides what filling
+    /// means in it: a stretch across a column, a share of a row's width, or a whole grid cell. The class names don't
+    /// depend on the kind of parent, so an element that a patch renders on its own gets the same classes as in the page.
+    /// Only a flex factor from <c>Expanded</c> or <c>Flexible</c> writes a class or style that belongs to one kind of parent.
     /// </summary>
     private void AddFill(LayoutContext layout, (bool Width, bool Height) fill)
     {
-        switch (layout.Parent)
+        var main = layout.Parent switch
         {
-            case ParentKind.FlexColumn:
-                if (fill.Height) AddFlex(layout.FlexFactor, FlexFit.Tight);
-                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
-                if (fill.Width) Class("hw-as-s");
-                break;
-            case ParentKind.FlexRow:
-                if (fill.Width) AddFlex(layout.FlexFactor, FlexFit.Tight);
-                else if (layout.FlexFactor > 0 && layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
-                if (fill.Height) Class("hw-as-s");
-                break;
-            case ParentKind.Grid:
-                if (fill.Width) Class("hw-js-s");
-                if (fill.Height) Class("hw-as-s");
-                break;
+            ParentKind.FlexColumn => fill.Height,
+            ParentKind.FlexRow => fill.Width,
+            _ => false,
+        };
+        if (layout.FlexFactor > 0 && layout.Parent != ParentKind.Grid)
+        {
+            if (main) AddFlex(layout.FlexFactor, FlexFit.Tight);
+            else if (layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
+            if (layout.Parent == ParentKind.FlexColumn ? fill.Width : fill.Height)
+                Class(layout.Parent == ParentKind.FlexColumn ? "hw-fw" : "hw-fh");
+            return;
         }
+        if (fill.Width) Class("hw-fw");
+        if (fill.Height) Class("hw-fh");
     }
 
     private void AddFlex(int factor, FlexFit fit)

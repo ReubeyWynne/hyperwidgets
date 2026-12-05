@@ -122,7 +122,6 @@ public sealed partial class World
     private Snapshot snapshot;
 
     public Terrain Terrain { get; } = Terrain.Generate(Size, 2129);
-    public ChangeFeed Changes { get; } = new();
     public Snapshot Snapshot => Volatile.Read(ref snapshot);
 
     public static long NowMs => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -132,6 +131,7 @@ public sealed partial class World
         foreach (var name in BotNames(34))
             AddTown(name, Alliances[random.Next(Alliances.Length)], isBot: true);
         snapshot = Build();
+        history[snapshot.Revision % History] = new Step(snapshot, []);
     }
 
     // Players
@@ -365,14 +365,8 @@ public sealed partial class World
 
     // Snapshots
 
-    /// <summary>Publishes the new snapshot with the keys of the towns whose views changed, so live pages render only those towns.</summary>
-    private void Commit()
-    {
-        var before = snapshot.Towns.ToDictionary(t => t.Id);
-        var next = Build();
-        Volatile.Write(ref snapshot, next);
-        Changes.Publish(next.Towns.Where(t => !before.TryGetValue(t.Id, out var old) || !old.SameAs(t)).Select(t => t.Key));
-    }
+    /// <summary>Publishes a new snapshot, with the events that tell pages what changed.</summary>
+    private void Commit() => Publish(snapshot, Build());
 
     private Snapshot Build()
     {

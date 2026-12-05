@@ -75,8 +75,8 @@ public sealed partial class ResponsiveTests
             Expanded(Split(Breakpoint.Md, primary: Text("Main"), secondary: Text("Side"), secondaryWidth: 360, spacing: Space.Md)),
         ]));
 
-        Assert.Contains("class=\"w hw-f1 hw-as-s hw-cq\"", html);
-        Assert.Contains("class=\"w hw-f1 hw-as-s hw-split hw-split-md hw-split-fill\"", html);
+        Assert.Contains("class=\"w hw-f1 hw-fw hw-cq\"", html);
+        Assert.Contains("class=\"w hw-fw hw-fh hw-split hw-split-md hw-split-fill\"", html);
         Assert.Contains("--hw-side:360px;gap:var(--hw-space-md)", html);
     }
 

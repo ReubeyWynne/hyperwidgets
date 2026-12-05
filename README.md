@@ -92,7 +92,7 @@ protected override Widget Build(BuildContext context) => Job.Status switch
 };
 ```
 
-A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](docs/patches-and-streams.md) covers `Patch.Keys`, keyed lists, `Deferred` sections and `Patch.Live`.
+A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](docs/patches-and-streams.md) covers `Patch.Keys`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
 
 ## Browser code is written as C# lambdas
 

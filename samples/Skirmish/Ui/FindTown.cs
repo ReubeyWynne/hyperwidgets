@@ -30,25 +30,32 @@ public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Com
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [.. Rows]).Class("find-list");
 
-    public static FindTownList For(Snapshot s, string token) =>
-        new([.. s.Towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Select(t => new FindTownRow(t, token))]);
+    public static FindTownList For(Snapshot s, string token) => new(RowsFor(s, token));
+
+    internal static FindTownRow[] RowsFor(Snapshot s, string token) => [.. Sorted(s).Select(t => FindTownRow.From(t, token))];
+
+    private static IEnumerable<TownView> Sorted(Snapshot s) => s.Towns.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>One town in the search list. It hides itself when the query matches neither its name nor its alliance.</summary>
-public sealed partial record FindTownRow(TownView Town, string Token) : Component
+public sealed partial record FindTownRow(int TownId, string Town, Alliance Alliance, Expr Select) : Component
 {
-    public override string? Key => $"find-{Town.Id}";
+    public override string? Key => $"find-{TownId}";
+
+    public static FindTownRow From(TownView town, string token) =>
+        new(town.Id, town.Name, town.Alliance, TownActions.Select(town, token));
 
     protected override Widget Build(BuildContext context)
     {
-        var haystack = $"{Town.Name} {Town.Alliance.Tag}".ToLowerInvariant();
+        var haystack = $"{Town} {Alliance.Tag}".ToLowerInvariant();
+        var troops = Troops.Of(TownId);
         return Button(
                 Row(spacing: 8, children: [
-                    new AllianceChip(Town.Alliance),
-                    Expanded(Text(Town.Name)),
-                    Text($"{Look.Short(Town.Home)} troops", style: TextStyle.Muted).Class("tabular"),
+                    new AllianceChip(Alliance),
+                    Expanded(Text(Town)),
+                    Text(() => troops.Value + " troops", style: TextStyle.Muted).Class("tabular"),
                 ]),
-                onPressed: TownActions.Select(Town, Token),
+                onPressed: Select,
                 variant: ButtonVariant.Ghost,
                 command: Command.Close(FindTown.DialogKey))
             .Class("find-row")

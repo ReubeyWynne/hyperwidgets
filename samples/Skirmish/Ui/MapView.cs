@@ -43,8 +43,9 @@ public static partial class MapView
         return Stack(fit: StackFit.Expand, children: [
             Container(key: "map", child: Container(child: Column(children: [
                         Class("layer", Svg(Iso.Width, Iso.Height, [sprites!])),
-                        Marches(s, own),
-                        Towns(s, own, token),
+                        Marks(s, own),
+                        Marches(MarchItems(s, own)),
+                        Towns(Markers(s, own, token)),
                         SelectionLayer(s, own, player),
                     ])).Class("map-world").Var("--terrain", terrainUrl))
                 .Class("map")
@@ -74,65 +75,42 @@ public static partial class MapView
     /// <summary>Back to front, so that nearer towns cover the ones behind them.</summary>
     public static IEnumerable<TownView> TownOrder(Snapshot s) => s.Towns.OrderBy(t => t.X + t.Y);
 
-    private static Widget Towns(Snapshot s, TownView own, string token) =>
-        Stack(key: "map-towns", children: [.. TownOrder(s).Select(t => new TownMarker(t, t.Id == own.Id, token))]).Class("layer towns");
+    internal static TownMarker[] Markers(Snapshot s, TownView own, string token) =>
+        [.. TownOrder(s).Select(t => TownMarker.From(t, t.Id == own.Id, token))];
 
-    // Marches move in the browser between their recorded start and end, so the server only patches when one starts or ends.
+    internal static Widget Towns(IEnumerable<TownMarker> markers) =>
+        Stack(key: "map-towns", children: [.. markers]).Class("layer towns");
 
-    private static Widget Marches(Snapshot s, TownView own)
-    {
-        var shapes = new List<SvgNode>();
-        var dots = new List<Widget>();
-        // A pulsing ring marks each town that a march is heading for.
-        foreach (var id in s.Marches.Where(m => m.Phase == MarchPhase.Outbound).Select(m => m.ToId).Distinct().Order())
-        {
-            if (s.Town(id) is not { } t) continue;
-            shapes.Add(Polygon([Iso.Corner(t.X, t.Y), Iso.Corner(t.X + 2, t.Y), Iso.Corner(t.X + 2, t.Y + 2), Iso.Corner(t.X, t.Y + 2)], ("class", "threat")));
-        }
-        // A flag ring marks each town that the player's alliance plans to attack.
-        foreach (var plan in s.Plans.Where(p => p.Alliance == own.Alliance && p.IsOpen))
-        {
-            if (s.Town(plan.TargetId) is not { } t) continue;
-            shapes.Add(Polygon([Iso.Corner(t.X - 0.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y - 0.5), Iso.Corner(t.X + 2.5, t.Y + 2.5), Iso.Corner(t.X - 0.5, t.Y + 2.5)],
-                ("class", "plan-target"), ("stroke", own.Alliance.Colour)));
-        }
-        foreach (var m in s.Marches.OrderBy(m => m.Id))
-        {
-            if (s.Town(m.FromId) is not { } from || s.Town(m.ToId) is not { } to) continue;
-            var (x1, y1) = Iso.TownCentre(from.X, from.Y);
-            var (x2, y2) = Iso.TownCentre(to.X, to.Y);
-            y1 -= 8; y2 -= 8;
-            var mine = m.OwnerId == own.Id;
-            var colour = mine ? "#f5c851" : m.Alliance.Colour;
-            var back = m.Phase == MarchPhase.Returning ? " march-back" : "";
-            shapes.Add(Group([
-                Line(x1, y1, x2, y2, ("class", "march-under")),
-                Line(x1, y1, x2, y2, ("class", "march-line" + back), ("stroke", colour), ("stroke-width", mine ? "3.5" : "2.5")),
-            ], ("id", $"march-{m.Id}")));
-            dots.Add(MarchDot(m, mine, colour, Math.Round(x1, 1), Math.Round(y1, 1), Math.Round(x2 - x1, 1), Math.Round(y2 - y1, 1)));
-        }
-        return Stack(key: "map-marches", children: [Svg(Iso.Width, Iso.Height, shapes), .. dots]).Class("layer marches");
-    }
+    // Marches move in the browser between their recorded start and end, so the server only patches when one starts,
+    // turns back or ends. Each march is an item of a keyed list, so one march sends one item.
+
+    private static IEnumerable<MarchView> Drawn(Snapshot s) =>
+        s.Marches.Where(m => s.Town(m.FromId) is not null && s.Town(m.ToId) is not null).OrderBy(m => m.Id);
+
+    private static MarchItem Item(Snapshot s, MarchView m, TownView own) => MarchItem.From(m, s.Town(m.FromId)!, s.Town(m.ToId)!, own);
+
+    internal static MarchItem[] MarchItems(Snapshot s, TownView own) => [.. Drawn(s).Select(m => Item(s, m, own))];
+
+    internal static Widget Marches(IEnumerable<MarchItem> items) =>
+        Stack(key: "map-marches", children: [.. items]).Class("layer marches");
 
     /// <summary>
-    /// A march's dot. A translated lambda places it between its two towns from the browser's clock, so the dot moves
-    /// on every tick of the clock without a patch. The march's numbers enter the expression as JSON literals.
+    /// The rings under the marches: a pulsing ring on each town that a march is heading for, and a flag ring on each
+    /// town that the player's alliance plans to attack. Each ring is an item of a keyed list.
     /// </summary>
-    private static Widget MarchDot(MarchView m, bool mine, string colour, double x, double y, double dx, double dy)
+    internal static IEnumerable<MarkItem> MarkItems(Snapshot s, TownView own)
     {
-        double depart = m.DepartMs, span = Math.Max(1, m.ArriveMs - m.DepartMs);
-        return Container(key: $"march-dot-{m.Id}")
-            .Class(mine ? "march-dot mine" : "march-dot")
-            .Var("--tint", colour)
-            .Style(() => new CssStyle
-            {
-                Transform = Css.Translate(
-                    x + dx * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span)),
-                    y + dy * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span))),
-            });
+        foreach (var id in s.Marches.Where(m => m.Phase == MarchPhase.Outbound).Select(m => m.ToId).Distinct().Order())
+            if (s.Town(id) is { } t) yield return new MarkItem($"threat-{t.Id}", t.X, t.Y, 0, "threat", null);
+        foreach (var plan in s.Plans.Where(p => p.Alliance == own.Alliance && p.IsOpen))
+            if (s.Town(plan.TargetId) is { } t) yield return new MarkItem($"plan-mark-{plan.Id}", t.X, t.Y, 0.5, "plan-target", own.Alliance.Colour);
     }
 
-    private static Widget SelectionLayer(Snapshot s, TownView own, Player player)
+    internal static Widget Marks(IEnumerable<MarkItem> items) => Stack(key: "map-marks", children: [.. items]).Class("layer marks");
+
+    public static Widget Marks(Snapshot s, TownView own) => Marks(MarkItems(s, own));
+
+    public static Widget SelectionLayer(Snapshot s, TownView own, Player player)
     {
         var shapes = new List<SvgNode>();
         if (player.Selection is Selection.Town { Id: var id } && s.Town(id) is { } t)
@@ -159,5 +137,60 @@ public static partial class MapView
             }
         }
         return Class("layer", Svg(Iso.Width, Iso.Height, shapes, key: "map-selection"));
+    }
+}
+
+/// <summary>
+/// One march on the map: its line between the two towns, in a drawing of its own, and its dot. A translated lambda
+/// places the dot between its two towns from the browser's clock, so the dot moves on every tick of the clock
+/// without a patch. The march's numbers enter the expression as JSON literals.
+/// </summary>
+public sealed partial record MarchItem(int Id, bool Mine, bool Back, string Colour, double X, double Y, double Dx, double Dy, double Depart, double Span) : Component
+{
+    public override string? Key => $"march-{Id}";
+
+    public static MarchItem From(MarchView m, TownView from, TownView to, TownView own)
+    {
+        var (x1, y1) = Iso.TownCentre(from.X, from.Y);
+        var (x2, y2) = Iso.TownCentre(to.X, to.Y);
+        y1 -= 8; y2 -= 8;
+        var mine = m.OwnerId == own.Id;
+        return new(m.Id, mine, m.Phase == MarchPhase.Returning, mine ? "#f5c851" : m.Alliance.Colour,
+            Math.Round(x1, 1), Math.Round(y1, 1), Math.Round(x2 - x1, 1), Math.Round(y2 - y1, 1), m.DepartMs, Math.Max(1, m.ArriveMs - m.DepartMs));
+    }
+
+    protected override Widget Build(BuildContext context)
+    {
+        double x = X, y = Y, dx = Dx, dy = Dy, depart = Depart, span = Span;
+        return Stack(children: [
+            Class("layer", Svg(Iso.Width, Iso.Height, [
+                Line(X, Y, X + Dx, Y + Dy, ("class", "march-under")),
+                Line(X, Y, X + Dx, Y + Dy, ("class", Back ? "march-line march-back" : "march-line"), ("stroke", Colour), ("stroke-width", Mine ? "3.5" : "2.5")),
+            ])),
+            Container(key: $"march-dot-{Id}")
+                .Class(Mine ? "march-dot mine" : "march-dot")
+                .Var("--tint", Colour)
+                .Style(() => new CssStyle
+                {
+                    Transform = Css.Translate(
+                        x + dx * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span)),
+                        y + dy * Math.Min(1, Math.Max(0, (GamePage.Time.Now + GamePage.Time.Skew - depart) / span))),
+                }),
+        ]).Class("layer march");
+    }
+}
+
+/// <summary>A ring around a town's footprint, in a drawing of its own, under the marches.</summary>
+public sealed partial record MarkItem(string Id, int X, int Y, double Margin, string Kind, string? Stroke) : Component
+{
+    public override string? Key => Id;
+
+    protected override Widget Build(BuildContext context)
+    {
+        double a = X - Margin, b = Y - Margin, c = X + 2 + Margin, d = Y + 2 + Margin;
+        return Class("layer", Svg(Iso.Width, Iso.Height, [
+            Polygon([Iso.Corner(a, b), Iso.Corner(c, b), Iso.Corner(c, d), Iso.Corner(a, d)],
+                Stroke is null ? [("class", Kind)] : [("class", Kind), ("stroke", Stroke)]),
+        ]));
     }
 }

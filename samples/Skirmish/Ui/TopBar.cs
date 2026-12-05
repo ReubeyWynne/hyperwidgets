@@ -5,7 +5,11 @@ namespace Skirmish.Ui;
 /// <summary>
 /// The bar across the top: the game's crest, the search button, the player's town and its numbers, and the theme toggle.
 /// </summary>
-public sealed partial record TopBar(TownView Own) : Component
+/// <remarks>
+/// The numbers read signals that the live stream patches, so the bar holds only its alliance and name and the stream
+/// sends it again only if those change.
+/// </remarks>
+public sealed partial record TopBar(Alliance Alliance, string Town) : Component
 {
     public override string? Key => "topbar";
 
@@ -20,12 +24,12 @@ public sealed partial record TopBar(TownView Own) : Component
                 ]),
                 Label("Kingdom #" + World.Kingdom).Class("hide-narrow"),
                 Row(spacing: 20, children: [
-                    new AllianceChip(Own.Alliance),
-                    Text(Own.Name, style: TextStyle.Title).Class("town-name"),
-                    new Stat("At home", Look.Number(Own.Home), Look.Icon("banner")),
-                    new Stat("Marching", Look.Number(Own.MarchingTroops), Look.Icon("march")),
-                    new Stat("Power", Look.Short(Own.Power), Look.Icon("crown")),
-                    new Stat("Kills", Look.Short(Own.Kills), Look.Icon("swords")),
+                    new AllianceChip(Alliance),
+                    Text(Town, style: TextStyle.Title).Class("town-name"),
+                    new LiveStat("At home", OwnStats.Home, Look.Icon("banner")),
+                    new LiveStat("Marching", OwnStats.Marching, Look.Icon("march")),
+                    new LiveStat("Power", OwnStats.Power, Look.Icon("crown")),
+                    new LiveStat("Kills", OwnStats.Kills, Look.Icon("swords")),
                 ]).Class("player-strip"),
                 Button(Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
                         SizedBox(width: 16, height: 16).Class("icon"),
