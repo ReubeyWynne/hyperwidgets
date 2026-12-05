@@ -39,7 +39,7 @@ public class SkirmishBenchmarks
     public Task FullPage() => page.ExecuteAsync(Context(datastar: false));
 
     [Benchmark]
-    public Task LivePanels() => Patch.Keys(page, "topbar", "side-panel", "marches", "reports", "leaderboard", "plans").ExecuteAsync(Context(datastar: true));
+    public Task LivePanels() => Patch.PageElements(page, "topbar", "side-panel", "marches", "reports", "leaderboard", "plans").ExecuteAsync(Context(datastar: true));
 
     private HttpContext Context(bool datastar)
     {

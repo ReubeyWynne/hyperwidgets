@@ -29,7 +29,7 @@ public sealed partial record CounterCard(int Count) : Component
 }
 ```
 
-An action changes the server's state and returns the new representation. `Patch.Keys` renders the whole page again inside its layouts, then sends only the elements with the named keys:
+An action changes the server's state and returns the new representation. `Patch.PageElements` renders the whole page again inside its layouts, then sends only the elements with the named keys:
 
 ```csharp
 builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
@@ -40,7 +40,7 @@ app.MapHyperAssets();
 
 var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
-site.MapPost("/counter/inc", (CounterStore counter) => Patch.Keys(new HomePage(counter.Add(1)), "counter"));
+site.MapPost("/counter/inc", (CounterStore counter) => Patch.PageElements(new HomePage(counter.Add(1)), "counter"));
 ```
 
 The browser receives the new `counter` element over server-sent events, and Datastar morphs it into the page. Every element in the patch gets the same layout context and CSS that it had in the full page.
@@ -92,7 +92,7 @@ protected override Widget Build(BuildContext context) => Job.Status switch
 };
 ```
 
-A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](docs/patches-and-streams.md) covers `Patch.Keys`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
+A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
 
 ## Browser code is written as C# lambdas
 
@@ -201,7 +201,7 @@ cd tests/browser && npm install && npm test   # needs the demo running on port 5
 The `docs` folder explains each part in depth:
 
 - [Layout](docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
-- [Patches and streams](docs/patches-and-streams.md) covers `Patch.Keys`, keyed lists, `Deferred` sections and live pages.
+- [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
 - [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
 - [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
 - [The kit](docs/kit.md) covers `Hyper.UI`, its rules and its widgets.

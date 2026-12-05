@@ -158,7 +158,7 @@ public sealed partial class DeferredTests
     public async Task APatchSendsThePlaceholderFirstAndThenTheSection()
     {
         var page = new TestPage(() => Column(key: "panel", children: [Slow("inside", 1, "Inside")]));
-        var sse = await Load(Patch.Keys(page, "panel"));
+        var sse = await Load(Patch.PageElements(page, "panel"));
 
         var placeholder = sse.IndexOf("…", StringComparison.Ordinal);
         var content = sse.IndexOf("""<span id="inside" class="w hw-t">Inside</span>""", StringComparison.Ordinal);
@@ -169,7 +169,7 @@ public sealed partial class DeferredTests
     public async Task APatchThatDoesNotStreamSendsTheFinishedElement()
     {
         var page = new TestPage(() => Column(key: "panel", children: [Slow("inside", 1, "Inside")]), Stream: false);
-        var sse = await Load(Patch.Keys(page, "panel"));
+        var sse = await Load(Patch.PageElements(page, "panel"));
         Assert.DoesNotContain("…", sse);
         Assert.Contains("Inside", sse);
     }
@@ -186,7 +186,7 @@ public sealed partial class DeferredTests
     public async Task AShapeWithAnIdIsPatchedInTheSvgNamespace()
     {
         var page = new TestPage(() => Svg(10, 10, [SvgNode.Group([SvgNode.Circle(5, 5, 2)], ("id", "dot"))], key: "drawing"));
-        var sse = await Load(Patch.Keys(page, "dot", "drawing"));
+        var sse = await Load(Patch.PageElements(page, "dot", "drawing"));
         Assert.Contains("event: datastar-patch-elements\ndata: namespace svg\ndata: elements <g id=\"dot\"><circle", sse);
         Assert.Contains("event: datastar-patch-elements\ndata: elements <svg id=\"drawing\"", sse);
     }

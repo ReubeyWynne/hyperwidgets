@@ -85,7 +85,8 @@ public sealed class KeyedListTests
     [Fact]
     public async Task APatchAppendsAndRemovesItems()
     {
-        var events = Events(await Run(Patch.Keys(Page("a", "b", "c")).Append("list", "c") + Patch.Remove("old")));
+        var page = Page("a", "b", "c");
+        var events = Events(await Run(Patch.PageElements(page) + Patch.Append("list", page.Element("c")) + Patch.Remove("old")));
 
         Assert.Equal(2, events.Count);
         Assert.StartsWith("selector #list\nmode append\nelements <span id=\"c\"", events[0]);
@@ -95,7 +96,8 @@ public sealed class KeyedListTests
     [Fact]
     public async Task APatchInsertsAfterASibling()
     {
-        var events = Events(await Run(Patch.Keys(Page("a", "b", "c"), "list").InsertAfter("a", "b")));
+        var page = Page("a", "b", "c");
+        var events = Events(await Run(Patch.PageElements(page, "list") + Patch.After("a", page.Element("b"))));
 
         Assert.Equal(2, events.Count);
         Assert.StartsWith("elements <div id=\"list\"", events[0]);

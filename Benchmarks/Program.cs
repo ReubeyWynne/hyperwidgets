@@ -48,13 +48,13 @@ static class Server
         var site = app.MapGroup("").WithLayout(Scenarios.Layout);
         site.MapGet("/small", () => new SmallPage(10));
         site.MapGet("/table/{rows:int}", (int rows) => new TablePage(rows));
-        site.MapPost("/patch/small", () => Patch.Keys(new SmallPage(10), "todo-5"));
-        site.MapPost("/patch/table/{rows:int}", (int rows) => Patch.Keys(new TablePage(rows), $"row-{rows / 2}"));
+        site.MapPost("/patch/small", () => Patch.PageElements(new SmallPage(10), "todo-5"));
+        site.MapPost("/patch/table/{rows:int}", (int rows) => Patch.PageElements(new TablePage(rows), $"row-{rows / 2}"));
         site.MapGet("/stream", (int ticks, int interval) => Patch.Stream(async (stream, ct) =>
         {
             for (var i = 0; i < ticks; i++)
             {
-                await stream.Keys(new TickPage(i), "panel");
+                await stream.Send(Patch.PageElements(new TickPage(i), "panel"));
                 if (interval > 0) await Task.Delay(interval, ct);
             }
         }));

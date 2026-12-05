@@ -246,7 +246,7 @@ internal sealed class Template(Segment[] segments, HashSet<string> staticIds, in
 {
     public Segment[] Segments { get; } = segments;
 
-    /// <summary>Whether a partial render (Patch.Keys) needs an element inside this template, which only a full render can capture.</summary>
+    /// <summary>Whether a partial render (Patch.PageElements) needs an element inside this template, which only a full render can capture.</summary>
     public bool CapturesInside(IReadOnlySet<string> capture, TemplateValues values)
     {
         foreach (var id in staticIds)

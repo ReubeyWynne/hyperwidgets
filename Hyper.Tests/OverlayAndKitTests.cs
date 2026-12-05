@@ -98,15 +98,15 @@ public sealed class OverlayAndKitTests
     public async Task APatchWithAViewTransitionAsksDatastarForOne()
     {
         var page = new WidgetPage(Container(key: "a", child: Text("x")));
-        Assert.Contains("data: useViewTransition true\n", await Run(Patch.Keys(page, "a").WithViewTransition(), Hosts.Templates));
-        Assert.DoesNotContain("useViewTransition", await Run(Patch.Keys(page, "a"), Hosts.Templates));
+        Assert.Contains("data: useViewTransition true\n", await Run(Patch.PageElements(page, "a").WithViewTransition(), Hosts.Templates));
+        Assert.DoesNotContain("useViewTransition", await Run(Patch.PageElements(page, "a"), Hosts.Templates));
     }
 
     [Fact]
     public async Task AViewTransitionSendsTheKeyedElementsAsOneEvent()
     {
         var page = new WidgetPage(Column(children: [Text("a", key: "a"), Text("b", key: "b"), Text("c", key: "c")]));
-        var sse = await Run((Patch.Keys(page, "a", "b") + Patch.Remove("c")).WithViewTransition(), Hosts.Templates);
+        var sse = await Run((Patch.PageElements(page, "a", "b") + Patch.Remove("c")).WithViewTransition(), Hosts.Templates);
         var events = sse.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(2, events.Length);

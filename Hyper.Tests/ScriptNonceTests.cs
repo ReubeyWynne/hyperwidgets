@@ -55,7 +55,7 @@ public sealed partial class ScriptNonceTests
     [Fact]
     public async Task APatchRunsItsCodeThroughDatastar()
     {
-        var sse = await Load(Patch.Keys(new TestPage(() => Text("x", key: "x")), []).Script("location.href = '/next'"), "n0nce", datastar: true);
+        var sse = await Load(Patch.PageElements(new TestPage(() => Text("x", key: "x")), []) + Patch.Script("location.href = '/next'"), "n0nce", datastar: true);
 
         Assert.DoesNotContain("<script", sse);
         Assert.Contains("<div hidden data-init=\"location.href = '/next'; el.remove()\"></div>", sse);

@@ -49,8 +49,8 @@ public class PatchBenchmarks
         Contexts.Use(Templates);
         patch = Pages.Parse(Scenario) switch
         {
-            SmallPage p => Patch.Keys(p, "todo-5"),
-            TablePage p => Patch.Keys(p, $"row-{p.Rows / 2}"),
+            SmallPage p => Patch.PageElements(p, "todo-5"),
+            TablePage p => Patch.PageElements(p, $"row-{p.Rows / 2}"),
             var p => throw new ArgumentException($"No patch key for {p}"),
         };
     }
