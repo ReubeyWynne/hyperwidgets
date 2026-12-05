@@ -12,6 +12,8 @@ builder.UseHttp2(httpsPort: 5080);
 builder.Services.AddSingleton<TodoStore>();
 builder.Services.AddSingleton<CounterStore>();
 builder.Services.AddSingleton<ImportJobs>();
+builder.Services.AddSingleton(new PortfolioOrigin(new Uri(
+    builder.Configuration["Portfolio:PublicOrigin"] ?? "https://localhost:5080", UriKind.Absolute)));
 
 // This host's Hyper settings. Every request reads them from the host's services.
 var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? "wwwroot", "datastar.js"));
@@ -20,6 +22,7 @@ builder.Services.AddHyper(options =>
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
     options.UseHyperUI(Ui.AppTheme);
     options.AddTheme(Ui.Promo);
+    options.AddCss(Portfolio.Css);
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
@@ -33,7 +36,7 @@ var app = builder.Build();
 // A strict script policy: only the script tags that carry this response's nonce run, and no inline script does.
 app.UseScriptNonces();
 
-if (localDatastar) app.UseStaticFiles();
+app.UseStaticFiles();
 
 // Serve versioned, cacheable styles.css and hyper.js instead of inlining them in every page head.
 app.MapHyperAssets();
@@ -49,5 +52,8 @@ site.MapRoutes();
 // carry their full /settings/... templates.
 var settings = site.MapGroup("").WithLayout((body, _) => new SettingsLayout(body));
 settings.MapRoutes("settings");
+
+var portfolio = app.MapGroup("").WithLayout((body, _) => Portfolio.Layout(body));
+portfolio.MapRoutes("portfolio");
 
 app.Run();

@@ -221,6 +221,19 @@ public static class Widgets
     public static Widget Link(IRoute route, Widget child, string? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
         Link(route.Url, child, key, navigation);
 
+    /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
+    public static Widget Image(ImageSource source, string alt, ImageLoading loading = ImageLoading.Auto, string? key = null) =>
+        new Nodes.Image(source, alt) { Key = key, Loading = loading };
+
+    /// <summary>A native picture that tries <paramref name="sources"/> in order before using the fallback image.</summary>
+    public static Widget Picture(
+        ImageSource fallback,
+        string alt,
+        IReadOnlyList<PictureSource> sources,
+        ImageLoading loading = ImageLoading.Auto,
+        string? key = null) =>
+        new Nodes.Picture(fallback, alt, sources) { Key = key, Loading = loading };
+
     /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
     public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>
         new Nodes.Svg(width, height, children) { ViewBox = viewBox, Key = key };

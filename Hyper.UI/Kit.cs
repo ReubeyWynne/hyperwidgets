@@ -13,6 +13,12 @@ public enum Status { Neutral, Success, Warning, Danger }
 /// <summary>The size of controls and the padding of cards in a part of the page.</summary>
 public enum Density { Compact, Default, Comfortable }
 
+/// <summary>Places hero content beside or over its media.</summary>
+public enum HeroLayout { Split, Overlay }
+
+/// <summary>A labelled document link in a site header.</summary>
+public sealed record SiteLink(string Label, IRoute Route);
+
 /// <summary>
 /// Factory methods for the kit's widgets. With <c>using static Hyper.UI.Kit;</c> beside <c>using static Hyper.Widgets;</c>,
 /// they read like built-in widgets. Each one is built from Hyper's unstyled primitives and a class from the kit's
@@ -174,6 +180,24 @@ public static class Kit
     /// </summary>
     public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, string key = "shell") =>
         new AppShell(title, navigation, body) { Actions = actions, Key = key };
+
+    // Public sites
+
+    /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
+    public static Component SiteHeader(Widget brand, IReadOnlyList<SiteLink> links) => new SiteHeader(brand, links);
+
+    /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
+    public static Widget SiteSection(Widget child, bool fullBleed = false, string? key = null) =>
+        new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
+
+    /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
+    public static Widget Hero(Widget content, Widget media, HeroLayout layout = HeroLayout.Split) => new SiteHero(content, media, layout);
+
+    /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
+    public static Widget MediaGallery(IReadOnlyList<Widget> items) => new SiteGallery(items);
+
+    /// <summary>A full-width site footer with centred content and gutters.</summary>
+    public static Widget SiteFooter(Widget child) => new SiteBand("footer", "ui-site-footer", child, FullBleed: false);
 
     // Overlays
 

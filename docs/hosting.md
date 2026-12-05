@@ -70,6 +70,17 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 
 `app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
 
+## Pages can set search and share metadata
+
+Override `Page.Metadata` with a `PageMetadata` value to add a description, canonical URL and
+Open Graph share image to the initial HTML. `Page.Title` supplies both the document title and
+`og:title`. Omit any metadata field that the page does not need. Supply absolute, public URLs for
+the canonical page and share image. Hyper writes them as supplied rather than inferring an origin
+from the request.
+
+Datastar navigation updates the title without replacing the rest of the head. Use
+`LinkNavigation.Document` for links that should load the destination's complete head.
+
 ## The demo publishes with Native AOT
 
 This command publishes without trim or AOT warnings:

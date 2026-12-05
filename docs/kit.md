@@ -22,6 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Controls | `Button`, `TextField`, `Checkbox`, `Field`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
+| Public sites | `SiteHeader`, `SiteSection`, `Hero`, `MediaGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
 
@@ -59,6 +60,18 @@ AppShell(
 `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden. Both widgets render the same HTML for every width.
 
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list becomes cards, and the sheet docks at the bottom](images/responsive.gif)
+
+## The public-site kit uses normal document flow
+
+`SiteHeader` displays document links in a horizontal navigation on wide screens and a native
+disclosure on narrow screens. It marks the current page. `SiteSection` and `SiteFooter` centre their
+contents on a shared measure. Use `SiteSection(child, fullBleed: true)` for an edge-to-edge section.
+`Hero` places copy beside its media by default and can overlay the copy with `HeroLayout.Overlay`.
+`MediaGallery` keeps its items in reading order and adds columns as space allows.
+
+Site tokens control the measure, gutters, spacing and media aspect ratios. The app chooses the fonts,
+colours, copy and imagery. See the [portfolio sample](../samples/Demo/Pages/Portfolio.cs) for both hero
+layouts, an art-directed picture and project links.
 
 ## These rules shape every widget in the kit
 
