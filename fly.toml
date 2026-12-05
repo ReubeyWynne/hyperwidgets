@@ -1,3 +1,4 @@
+app = "hyperwidgets"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 
