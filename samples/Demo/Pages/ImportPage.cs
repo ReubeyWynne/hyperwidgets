@@ -11,8 +11,6 @@ public sealed partial record ImportPage(ImportJob? Job) : Page
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 16, children: [
             SectionTitle("Import"),
-            Text("The import runs in a singleton on the server. The panel shows its current state " +
-                 "and only the actions that make sense in that state.", style: TextStyle.Muted),
             new ImportPanel(Job),
         ]);
 

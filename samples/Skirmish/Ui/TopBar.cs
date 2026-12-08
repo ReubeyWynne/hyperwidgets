@@ -22,7 +22,6 @@ public sealed partial record TopBar(Alliance Alliance, string Town) : Component
                     SizedBox(width: 30, height: 30).Class("icon crest"),
                     Text("Skirmish", style: TextStyle.Headline).Class("display brand"),
                 ]),
-                Label("Kingdom #" + World.Kingdom).Class("hide-narrow"),
                 Row(spacing: 20, children: [
                     new AllianceChip(Alliance),
                     Text(Town, style: TextStyle.Title).Class("town-name"),

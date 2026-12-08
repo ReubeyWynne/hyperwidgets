@@ -1,7 +1,7 @@
 namespace Hyper.UI;
 
 /// <summary>
-/// The kit's look: architectural geometry with corners of 0 to 2 px, hairline rules, monospace capital micro-labels,
+/// The kit's look: architectural geometry with corners of 0 to 2 px, hairline rules, plain labels,
 /// ink-coloured primary actions and one deep teal accent. Derive an app's theme from <see cref="Theme"/> with the
 /// <c>With</c> methods, and a scoped theme with <c>Drafting.Theme with { Name = "promo" }</c>.
 /// </summary>
@@ -54,7 +54,7 @@ public static class Drafting
         .With(Tokens.SiteOverlayRatio, "21 / 9")
         .With(Tokens.SiteGalleryRatio, "4 / 3")
         // Structure.
-        .With(Tokens.LabelStyle, "mono")
+        .With(Tokens.LabelStyle, "plain")
         .With(Tokens.IndicatorStyle, "rule")
         .With(Tokens.PanelStyle, "boxed");
 }

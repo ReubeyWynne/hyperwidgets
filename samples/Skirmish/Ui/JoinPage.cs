@@ -4,7 +4,7 @@ using static Skirmish.Ui.Look;
 namespace Skirmish.Ui;
 
 /// <summary>The front door. Each join makes a new town, so each browser tab can be a different player.</summary>
-public sealed partial record JoinPage(int Players, int Towns) : Page
+public sealed partial record JoinPage : Page
 {
     public override string Title => "Skirmish";
 
@@ -15,9 +15,8 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
         Container(child: Center(Container(child:
             Card(Padding(EdgeInsets.All(16), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 18, children: [
                 SizedBox(width: 64, height: 64).Class("icon crest"),
-                Text("Skirmish", style: TextStyle.Display).Class("display brand"),
-                Text($"A kingdom of {Towns} towns. {Players} of them belong to players. Raise a banner, pick an alliance, then march on everyone else.", style: TextStyle.Muted).Class("tagline"),
-                TextField(TownName, placeholder: "Name your town", onSubmit: Send(new JoinGame())),
+                Heading(HeadingLevel.H1, "Skirmish", style: TextStyle.Display).Class("display brand"),
+                Field("Town name", TextField(TownName, onSubmit: Send(new JoinGame()))),
                 Label("Your alliance"),
                 Row(spacing: 8, children: [
                     .. World.Alliances.Select(a =>
@@ -29,10 +28,7 @@ public sealed partial record JoinPage(int Players, int Towns) : Page
                             .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
                 ]),
                 Button("Enter the kingdom", onPressed: Send(new JoinGame())),
-                Row(children: [
-                    Expanded(Text("Open another tab and join again to play against yourself.", style: TextStyle.Muted with { Size = 13 })),
-                    ThemeToggle(),
-                ]),
+                Row(mainAxisAlignment: MainAxisAlignment.End, children: [ThemeToggle()]),
             ]))).Class("title-card")).Class("title-wrap"))).Class("title-screen")
         .Signals("{name: '', alliance: 'ASH'}");
 }

@@ -139,7 +139,7 @@ A property that isn't in the template is a query parameter. A route can return a
 
 ## Kit
 
-`Hyper.UI` is an optional kit on top of the unstyled core. It adds buttons, fields, cards, panels, navigation, popovers, menus, dialogs, sheets, an app shell and a data list, styled by a default theme called Drafting. Drafting uses square corners, hairline rules, monospace capital labels and a teal accent.
+`Hyper.UI` is an optional kit on top of the unstyled core. It adds buttons, fields, cards, panels, navigation, popovers, menus, dialogs, sheets, an app shell and a data list, styled by a default theme called Drafting. Drafting uses square corners, hairline rules, plain labels and a teal accent.
 
 ![The /kit page: a popover, a menu, a dialog with an email field, a sheet, and the theme toggle switching to dark mode](docs/images/kit.gif)
 
@@ -174,9 +174,9 @@ DataList(Releases, [
 
 The kit adapts to the space and the pointer, not to a server-side guess about the device. The server renders the same HTML for every width, and CSS container queries do the rest. In the recording below, the same page narrows from 1100 px to 390 px:
 
-![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list becomes one card per row, and the sheet docks at the bottom](docs/images/responsive.gif)
+![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list stacks and labels each row’s fields, and the sheet docks at the bottom](docs/images/responsive.gif)
 
-At phone width, the shell's navigation becomes a drawer, the data list becomes one card per row, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](docs/kit.md) has the kit's rules and its full widget list.
+At phone width, the shell's navigation becomes a drawer, the data list stacks and labels each row’s fields, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](docs/kit.md) has the kit's rules and its full widget list.
 
 An app registers the kit and its theme in `AddHyper`. A theme can change any token, and the browser derives the colours that sit on the accent:
 

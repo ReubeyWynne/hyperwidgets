@@ -12,9 +12,9 @@ public sealed partial record ProfilePage : Page
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 16, children: [
             SectionTitle("Profile"),
             ConstrainedBox(maxWidth: 360, child: Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-                Field("Display name", TextField(DisplayName, placeholder: "Ada Lovelace"), hint: "Shown on your todos."),
+                Field("Display name", TextField(DisplayName, placeholder: "Ada Lovelace"), hint: "Used in the preview below."),
                 // Data-bound text: Datastar updates it as you type, without a request.
-                Text(() => "Hello, " + (string.IsNullOrEmpty(DisplayName.Value) ? "stranger" : DisplayName.Value), style: TextStyle.Muted),
+                Text(() => string.IsNullOrEmpty(DisplayName.Value) ? "No display name set" : DisplayName.Value, style: TextStyle.Muted),
             ]))),
         ]);
 
@@ -29,21 +29,7 @@ public sealed partial record AboutPage : Page
 
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Sm, children: [
-            SectionTitle("About"),
-            RichText([
-                Span("This page and the "),
-                InlineLink(new ProfilePage(), "profile page"),
-                Span(" share two layouts: the "),
-                Strong("site shell"),
-                Span(" and the "),
-                Code("SettingsLayout"),
-                Span(" sidebar."),
-            ]),
-            Text("Both layouts come from nested route groups in Program.cs.", style: TextStyle.Muted),
-            SizedBox(height: 12),
-            Headline("Themes", HeadingLevel.H2),
-            Text("The same card in each theme. The page's own mode doesn't change the first two. " +
-                 "The promo theme changes only the accent, the label style and the card style.", style: TextStyle.Muted),
+            SectionTitle("Themes"),
             Wrap(spacing: Space.Md, runSpacing: Space.Md, children: [
                 Theme(Brightness.Light, ThemeSample("Always light")),
                 Theme(Brightness.Dark, ThemeSample("Always dark")),
@@ -54,10 +40,9 @@ public sealed partial record AboutPage : Page
 
     private static Widget ThemeSample(string title) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            Label("Sample"),
             Text(title, style: TextStyle.Title),
             Text("Secondary text", style: TextStyle.Muted),
-            StatusDot(Status.Success, "Saved"),
+            StatusDot(Status.Warning, "Review needed"),
             Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
                 Button("Primary", onPressed: () => { }),
                 Button("Accent", onPressed: () => { }, variant: ButtonVariant.Accent),

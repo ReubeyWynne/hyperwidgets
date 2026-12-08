@@ -136,10 +136,10 @@ public static class Kit
     public static Widget Card(Widget child, string? key = null) =>
         Container(child: child, key: key).Class("ui-card");
 
-    /// <summary>A card with a micro-label title, an optional trailing widget and a hairline under the header.</summary>
+    /// <summary>A card with a title, an optional trailing widget and a rule under the header.</summary>
     public static Widget Panel(string title, Widget child, Widget? trailing = null, string? key = null) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Row(children: [Expanded(Label(title)), trailing]).Class("ui-panel-head"),
+            Row(children: [Expanded(Text(title, style: TextStyle.Title).Class("ui-panel-title")), trailing]).Class("ui-panel-head"),
             child,
         ]), key);
 

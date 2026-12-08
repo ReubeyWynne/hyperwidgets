@@ -59,7 +59,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(base + '/kit'); await p.waitForTimeout(500);
   check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
-  check('data list reflows into cards', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
+  check('data list reflows into labelled rows', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
   check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);

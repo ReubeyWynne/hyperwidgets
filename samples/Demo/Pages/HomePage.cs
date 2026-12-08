@@ -6,12 +6,8 @@ public sealed partial record HomePage(int Count) : Page
 
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 24, children: [
-            SectionTitle("Home"),
-            Text("The counter lives on the server. Each click posts to an endpoint, " +
-                 "which re-renders this page and sends back only the element with the key \"counter\".",
-                 style: TextStyle.Muted),
+            SectionTitle("Counter"),
             new CounterCard(Count),
-            new BadgeDemo(),
             Link(new Portfolio.Show(), Text("Fieldwork Studio portfolio"), navigation: LinkNavigation.Document),
         ]);
 
@@ -46,25 +42,8 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build(BuildContext context) =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Send(new HomePage.Decrement()), variant: ButtonVariant.Outline),
+            Button("−", onPressed: Send(new HomePage.Decrement()), variant: ButtonVariant.Outline).Attr("aria-label", "Decrease count"),
             SizedBox(width: 56, child: Center(Mono($"{Count}", style: TextStyle.Title))),
-            Button("+", onPressed: Send(new HomePage.Increment())),
+            Button("+", onPressed: Send(new HomePage.Increment())).Attr("aria-label", "Increase count"),
         ]));
-}
-
-/// <summary>Stack and Positioned: a badge that overlaps the corner of a tile. The badge text contrasts with its colour in the browser.</summary>
-public sealed partial record BadgeDemo : Component
-{
-    protected override Widget Build(BuildContext context) =>
-        Stack(children: [
-            Container(
-                width: 180, height: 96, color: Colors.AccentSoft, radius: Radius.Lg,
-                border: new BorderSide(Colors.Accent),
-                child: Center(Label("Inbox"))),
-            Positioned(top: -8, right: -8, child:
-                Container(
-                    padding: EdgeInsets.Symmetric(horizontal: 8, vertical: 2),
-                    color: Colors.Danger, radius: Radius.Full,
-                    child: Text("3", style: new TextStyle(Weight: FontWeight.Bold, Color: Color.ContrastWith(Colors.Danger))))),
-        ]);
 }

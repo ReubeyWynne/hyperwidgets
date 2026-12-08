@@ -53,6 +53,7 @@ internal static class KitCss
         @container style(--ui-panel: ruled){.ui-card{border-inline:0;border-radius:0;padding-inline:0;--hw-bg:transparent}}
         .ui-panel-head{align-self:stretch;flex-direction:row;align-items:center;gap:8px;
           padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--ui-border)}
+        .ui-panel-title{min-inline-size:0;overflow-wrap:anywhere}
 
         .ui-status{flex-direction:row;align-items:center;gap:6px}
         .ui-dot{width:7px;height:7px;border-radius:50%;background:currentcolor;flex-shrink:0}
@@ -192,10 +193,9 @@ internal static class KitCss
         .ui-dl-cell.ui-end{align-items:flex-end;text-align:end}
         .ui-dl-head{border-bottom-color:var(--ui-border-strong)}
         @container (max-width:40rem){
-          .ui-dl{grid-template-columns:minmax(0,1fr);gap:8px}
+          .ui-dl{grid-template-columns:minmax(0,1fr)}
           .ui-dl-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-          .ui-dl-row{grid-template-columns:minmax(7rem,auto) minmax(0,1fr);border:1px solid var(--ui-border);
-            border-radius:var(--hw-radius-lg);background:var(--ui-surface);padding:4px 0}
+          .ui-dl-row{grid-template-columns:minmax(7rem,auto) minmax(0,1fr);padding:8px 0}
           .ui-dl-cell{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;padding:4px 12px}
           .ui-dl-cell.ui-end{align-items:baseline;text-align:start}
           .ui-dl-cell::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--ui-ink-muted)}

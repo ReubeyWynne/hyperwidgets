@@ -11,7 +11,7 @@ try {
     const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 } });
     try {
       await page.goto(`${base}/portfolio`);
-      await page.getByRole('heading', { name: 'Where land meets light' }).waitFor();
+      await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
       const hero = page.locator('picture img');
       await hero.evaluate(img => img.decode());
       assert.match(await hero.evaluate(img => img.currentSrc), width === 390
@@ -38,7 +38,7 @@ try {
       assert.match(await page.locator('head link[rel="canonical"]').getAttribute('href'), /\/portfolio\/work\/above-the-clouds$/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goBack();
-      await page.getByRole('heading', { name: 'Where land meets light' }).waitFor();
+      await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
       console.log(`PASS portfolio at ${width}px: image selection, document navigation, share metadata and Back`);
     } finally {
       await page.close();

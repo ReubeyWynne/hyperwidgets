@@ -57,12 +57,11 @@ public static partial class MapView
             // The developer overlay, which F3 toggles. It reads signals that the stream sets after each render, so it
             // changes without a patch.
             Positioned(left: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
-                SizedBox(width: 8, height: 8).Class("live-dot"),
                 Text(() => $"Stream · {GamePage.Sent.Patches} patches · {GamePage.Sent.Kb:F1} KB · {GamePage.Sent.Ms:F2} ms render").Class("tabular"),
             ]).Class("hud live-meter").Show(() => GamePage.Hud.Value)),
             Positioned(right: 12, bottom: 12, child: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
-                Button("−", onPressed: Js(() => Cam.Zoom = Math.Max(MinZoom, Cam.Zoom / 1.25)), variant: ButtonVariant.Outline),
-                Button("+", onPressed: Js(() => Cam.Zoom = Math.Min(MaxZoom, Cam.Zoom * 1.25)), variant: ButtonVariant.Outline),
+                Button("−", onPressed: Js(() => Cam.Zoom = Math.Max(MinZoom, Cam.Zoom / 1.25)), variant: ButtonVariant.Outline).Attr("aria-label", "Zoom out"),
+                Button("+", onPressed: Js(() => Cam.Zoom = Math.Min(MaxZoom, Cam.Zoom * 1.25)), variant: ButtonVariant.Outline).Attr("aria-label", "Zoom in"),
                 Button("Home", onPressed: Js(() => FocusOn(Cam, Math.Round(hx, 1), Math.Round(hy, 1))), variant: ButtonVariant.Outline),
             ]).Class("map-controls")),
         ]);

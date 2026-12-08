@@ -71,9 +71,8 @@ internal static partial class Portfolio
             Text(project.Place).Class("field-label"),
         ]), navigation: LinkNavigation.Document).Class("field-card");
 
-    private static Widget Intro(string title, string label, string text) =>
+    private static Widget Intro(string title, string text) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Md, children: [
-            Text(label).Class("field-label"),
             Heading(HeadingLevel.H1, title).Class("field-title"),
             Text(text).Class("field-copy"),
         ]);
@@ -89,7 +88,7 @@ internal static partial class Portfolio
 
         protected override Widget Build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             SiteSection(Hero(
-                Intro("Where land meets light", "Fieldwork Studio / Landscape portfolio", Description),
+                Intro("Landscape photography", Description),
                 Picture(Coast.Image(FullWidth), "", [
                     new PictureSource("/portfolio-art/salt-and-stone-portrait.svg", Media: "(max-width: 40rem)", Width: 720, Height: 960),
                 ], ImageLoading.Eager),
@@ -107,7 +106,7 @@ internal static partial class Portfolio
         public override PageMetadata Metadata => PageHead(Origin, Work.Route, Work.Description, Work);
 
         protected override Widget Build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            SiteSection(Hero(Intro(Work.Name, Work.Place, Work.Description),
+            SiteSection(Hero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
                 Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt))),
             SiteSection(Link(new Show(), Text("Back to selected work"), navigation: LinkNavigation.Document).Class("field-action")),
         ]);
@@ -120,7 +119,7 @@ internal static partial class Portfolio
         public override PageMetadata Metadata => PageHead(Origin, new Contact(), Description, Ridge);
 
         protected override Widget Build(BuildContext context) => SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Lg, children: [
-            Intro("Let’s work together", "Contact", Description),
+            Intro("Contact", Description),
             Link("mailto:studio@example.com", Text("studio@example.com"), navigation: LinkNavigation.Document).Class("field-action"),
         ]));
     }
@@ -140,7 +139,7 @@ internal static partial class Portfolio
         .field-title { font-size: clamp(2.65rem, 7vi, 6rem); line-height: .98; max-inline-size: 12ch; text-wrap: balance; }
         .field-section-title { font-size: clamp(2rem, 4vi, 3.5rem); line-height: 1.05; }
         .field-copy { font-size: clamp(1rem, 2vi, 1.2rem); max-inline-size: 42ch; line-height: 1.55; }
-        .field-label { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+        .field-label { font-size: .875rem; }
         .field-card { text-decoration: none; }
         .field-card:hover .field-card-title, .field-card:focus-visible .field-card-title { text-decoration: underline; }
         .field-card-title { font-size: 1.65rem; line-height: 1.15; }
