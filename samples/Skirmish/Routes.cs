@@ -11,7 +11,7 @@ namespace Skirmish;
 [Route("GET /")]
 public sealed partial record Home
 {
-    public static JoinPage Handle(Home _, World w) => new(w.Players.Count(), w.Snapshot.Towns.Length);
+    public static JoinPage Handle(Home _) => new();
 }
 
 /// <summary>Adds a player's town to the kingdom and sends the browser to the game.</summary>

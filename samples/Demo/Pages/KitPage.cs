@@ -1,7 +1,7 @@
 namespace Demo.Pages;
 
 /// <summary>
-/// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list become cards
+/// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list stack its columns
 /// and the sheet dock at the bottom. None of it needs the server to know the viewport.
 /// </summary>
 public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
@@ -16,14 +16,9 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
     protected override Widget Build(BuildContext context) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Kit"),
-            Text("Popovers, menus, dialogs and sheets open through HTML invoker commands, so they need no script. " +
-                 "The sheet is a native scroll container: on a phone, swipe it down to close it.", style: TextStyle.Muted),
 
             Panel("Overlays", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                Popover("kit-info", Text("Popover"), ConstrainedBox(maxWidth: 260, child: Column(spacing: 6, children: [
-                    Label("Anchored"),
-                    Text("CSS anchor positioning places this below its button, and flips it when there is no room."),
-                ]))),
+                Popover("kit-info", Text("Popover"), Text("Use Escape to close this popover.")),
                 Menu("kit-menu", "Menu", [
                     new MenuItem("Duplicate", Js(() => LastAction.Value = "Duplicated")),
                     new MenuItem("Archive", Js(() => LastAction.Value = "Archived")),
@@ -31,7 +26,8 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
                 ]),
                 Button("Dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-dialog")),
                 Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("kit-sheet")),
-                Text(() => LastAction.Value == "" ? "No action yet" : "Last action: " + LastAction.Value, style: TextStyle.Muted)
+                Text(() => "Last action: " + LastAction.Value, style: TextStyle.Muted)
+                    .Show(() => LastAction.Value != "")
                     .Signals("{lastAction: ''}", ifMissing: true),
             ])),
 
@@ -42,26 +38,20 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
                     Button("Send invite", onPressed: Js(() => LastAction.Value = "Invited"), command: Command.Close("kit-dialog")),
                 ]),
 
-            Sheet("kit-sheet", "Filters",
+            Sheet("kit-sheet", "Import status",
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-                    Text("On a phone this panel is a bottom sheet that follows your finger. On a wide window it is a dialog."),
-                    StatusDot(Status.Success, "Synced 2 minutes ago"),
-                    StatusDot(Status.Warning, "One source is slow"),
+                    StatusDot(Status.Warning, "One source is taking longer than expected"),
+                    Text("Last successful import: 2 minutes ago.", style: TextStyle.Muted),
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
-            Panel("Releases", trailing: StatusDot(Status.Success, "Live"), child:
+            Panel("Releases",
                 DataList(Releases, [
                     new DataColumn<Release>("Version", r => Mono(r.Version)) { Width = ColumnWidth.Auto },
                     new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
-                    new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText)),
+                    new DataColumn<Release>("Status", r => r.Status == Status.Warning ? StatusDot(r.Status, r.StatusText) : Text(r.StatusText)),
                     new DataColumn<Release>("Size", r => Mono($"{r.SizeKb:N0} kB")) { AlignEnd = true },
                 ], rowKey: r => "release-" + r.Version.Replace('.', '-'))),
-
-            WithDensity(Density.Compact, Panel("Compact density", Row(spacing: 8, children: [
-                Expanded(TextField(Email, placeholder: "Search")),
-                Button("Find"),
-            ]))),
         ]);
 
     /// <summary>The kit page with its sample releases.</summary>
@@ -76,9 +66,9 @@ public sealed record Release(string Version, string Summary, Status Status, stri
 {
     public static IReadOnlyList<Release> Samples { get; } =
     [
-        new("2.4.0", "Sheets that follow the finger", Status.Success, "Shipped", 182),
-        new("2.3.1", "Anchor-positioned menus", Status.Success, "Shipped", 176),
-        new("2.3.0", "Container style queries for labels", Status.Warning, "Rolling out", 175),
-        new("2.2.0", "Subgrid data lists", Status.Neutral, "Draft", 171),
+        new("2.4.0", "Swipe to close sheets", Status.Success, "Shipped", 182),
+        new("2.3.1", "Menus stay within the window", Status.Success, "Shipped", 176),
+        new("2.3.0", "Theme options for labels", Status.Warning, "Rolling out", 175),
+        new("2.2.0", "Data lists fit narrow screens", Status.Neutral, "Draft", 171),
     ];
 }

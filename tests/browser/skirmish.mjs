@@ -231,8 +231,8 @@ const planTarget = await bob.evaluate(() => {
 });
 await bob.evaluate(id => document.getElementById(id).dispatchEvent(new MouseEvent('click', { bubbles: true })), planTarget.id);
 await bob.waitForSelector(`#side-panel :text("${planTarget.name}")`, { timeout: 3000 });
-await bob.waitForSelector('#side-panel button:has-text("Propose a war plan"):not([disabled])', { timeout: 5000 });
-await bob.click('#side-panel button:has-text("Propose a war plan")');
+await bob.waitForSelector('#side-panel button:has-text("Propose a joint attack"):not([disabled])', { timeout: 5000 });
+await bob.click('#side-panel button:has-text("Propose a joint attack")');
 await bob.waitForSelector('#side-panel :text("Proposed by")', { timeout: 3000 });
 const planText = await bob.textContent('#side-panel');
 check('proposing opens the plan with Bob\'s pledge', planText.includes('Proposed by Bob Hold') && planText.includes('You pledged 50%'));

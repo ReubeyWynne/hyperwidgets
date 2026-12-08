@@ -11,7 +11,7 @@ public sealed partial record SiteLayout(Widget Body) : Component
 {
     protected override Widget Build(BuildContext context) =>
         AppShell(
-            title: Text("hyperwidgets", style: TextStyle.Title).Class("ui-mono"),
+            title: Text("hyperwidgets", style: TextStyle.Title),
             navigation: new SiteNav(),
             actions: ThemeToggle(),
             body: Padding(EdgeInsets.All(Space.Lg), Body));
@@ -53,7 +53,6 @@ public sealed partial record SettingsLayout(Widget Body) : Component
         Split(Breakpoint.Md, secondaryWidth: 200, spacing: Space.Xl,
             primary: Body,
             secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-                Label("Settings"),
                 new NavLink("Profile", new ProfilePage()),
                 new NavLink("About", new AboutPage()),
             ]));

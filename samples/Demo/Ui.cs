@@ -12,12 +12,11 @@ public static class Ui
     public static ThemeData AppTheme => Drafting.Theme;
 
     /// <summary>
-    /// A scoped theme for one section of a page. It changes only the accent and two structural tokens: the browser
+    /// A scoped theme for one section of a page. It changes only the accent and panel style: the browser
     /// derives the soft tint, the text on the accent and the focus ring, and the kit's container style queries switch
-    /// the labels to plain text and the cards to rules. Program.cs registers it.
+    /// the cards to rules. Program.cs registers it.
     /// </summary>
     public static ThemeData Promo { get; } = (Drafting.Theme with { Name = "promo" })
         .With(Colors.Accent, "#c2410c", "#fb923c")
-        .With(Tokens.LabelStyle, "plain")
         .With(Tokens.PanelStyle, "ruled");
 }

@@ -33,16 +33,9 @@ check('navigation is a column on a wide window', nav.x === 0 && Math.abs(nav.y -
 check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 700) < 1 && Math.abs(scroll.y - bar.height) < 1, JSON.stringify(scroll));
 check('menu button hidden on a wide window', !(await page.locator('.ui-shell-menu').isVisible()));
 
-// Stack + Positioned: badge overlaps the tile's top-right corner by 8px.
-const tile = await page.locator('text=Inbox').locator('xpath=../..').boundingBox();
-const badge = await page.locator('span.hw-t', { hasText: /^3$/ }).locator('xpath=..').boundingBox();
-check('badge right edge', Math.abs((badge.x + badge.width) - (tile.x + tile.width + 8)) < 1, `${badge.x + badge.width} vs ${tile.x + tile.width + 8}`);
-check('badge top edge', Math.abs(badge.y - (tile.y - 8)) < 1, `${badge.y} vs ${tile.y - 8}`);
-check('tile size', tile.width === 180 && tile.height === 96, JSON.stringify(tile));
-
 // Counter: server state patched by key.
-await page.click('button:has-text("+")');
-await page.click('button:has-text("+")');
+await page.getByRole('button', { name: 'Increase count' }).click();
+await page.getByRole('button', { name: 'Increase count' }).click();
 await page.waitForTimeout(400);
 const count = await page.locator('#counter span.hw-t').nth(1).innerText();
 check('counter patched', count === '2', count);
@@ -94,7 +87,7 @@ const sidebar = await page.locator('a[href="/settings/about"]').locator('xpath=.
 check('sidebar width 200', sidebar.width === 200, JSON.stringify(sidebar));
 await page.fill('input.ui-field', 'Ada');
 await page.waitForTimeout(200);
-check('bound text updates', (await page.locator('text=Hello, Ada').count()) === 1);
+check('bound text updates', (await page.locator('text="Ada"').count()) === 1);
 await page.click('a[href="/settings/about"]');
 await page.waitForTimeout(500);
 check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');

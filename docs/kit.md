@@ -1,6 +1,6 @@
 # The kit
 
-`Hyper.UI` is an optional kit on top of the unstyled core. It adds a token schema, a default theme called Drafting, and styled widgets. Drafting uses 0 to 2 px corners, hairline rules, monospace capital labels and a teal accent.
+`Hyper.UI` is an optional kit on top of the unstyled core. It adds a token schema, a default theme called Drafting, and styled widgets. Drafting uses 0 to 2 px corners, hairline rules, plain labels and a teal accent.
 
 ![The /kit page: a popover, a menu, a dialog with an email field, a sheet, and the theme toggle switching to dark mode](images/kit.gif)
 
@@ -59,7 +59,7 @@ AppShell(
 
 `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden. Both widgets render the same HTML for every width.
 
-![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list becomes cards, and the sheet docks at the bottom](images/responsive.gif)
+![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
 ## The public-site kit uses normal document flow
 
@@ -85,4 +85,4 @@ layouts, an art-directed picture and project links.
 
 ## The browser tests check the kit on a desktop and a phone
 
-`tests/browser/kit.mjs` opens each overlay, checks its position and accessible name, and checks the drawer, the data list cards and the sheet's swipe on an emulated iPhone 13. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.
+`tests/browser/kit.mjs` opens each overlay, checks its position and accessible name, and checks the drawer, the stacked data list rows and the sheet's swipe on an emulated iPhone 13. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.

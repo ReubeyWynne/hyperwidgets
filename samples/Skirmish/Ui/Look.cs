@@ -83,9 +83,6 @@ public static class Look
         ("shield", "<path d='M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z'/>"),
         ("heraldry", "<path fill='black' stroke='none' d='M12 2 3 5.5V12c0 5.6 4 9 9 10 5-1 9-4.4 9-10V5.5z'/>"),
         ("search", "<circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/>"),
-        ("scroll", "<path d='M8 21h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H6M8 21a2 2 0 0 1-2-2V5a2 2 0 0 0-4 0v2h4M8 21a2 2 0 0 0 2-2v-1H6M11 8h6M11 12h6'/>"),
-        ("trophy", "<path d='M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4'/>"),
-        ("diamond", "<path fill='black' stroke='none' d='M12 5l7 7-7 7-7-7z'/>"),
     ];
 
     /// <summary>A mask for an icon by name, for <c>--icon</c>.</summary>
@@ -114,26 +111,10 @@ public static class Look
 
         .ui-heading,.display{font-family:var(--ui-font-heading);letter-spacing:.06em}
         .display{text-transform:uppercase;font-weight:800}
-        .ui-label{font-family:var(--ui-font-heading);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ui-ink-muted)}
-
-        .ui-card{position:relative;border:1px solid var(--sk-frame);border-radius:var(--hw-radius-lg);
-          background:var(--grain),linear-gradient(180deg,var(--ui-surface-raised),var(--ui-surface));
-          box-shadow:inset 0 0 0 3px var(--ui-surface),inset 0 0 0 4px color-mix(in oklab,var(--sk-frame) 55%,transparent),
-            0 1px 0 color-mix(in oklab,var(--sk-frame-light) 30%,transparent),0 8px 20px rgb(0 0 0/.28)}
-        .ui-card::before{content:"";position:absolute;inset:5px;pointer-events:none;--c:var(--sk-frame-light);
-          background:linear-gradient(var(--c),var(--c)) top left/12px 2px,linear-gradient(var(--c),var(--c)) top left/2px 12px,
-            linear-gradient(var(--c),var(--c)) top right/12px 2px,linear-gradient(var(--c),var(--c)) top right/2px 12px,
-            linear-gradient(var(--c),var(--c)) bottom left/12px 2px,linear-gradient(var(--c),var(--c)) bottom left/2px 12px,
-            linear-gradient(var(--c),var(--c)) bottom right/12px 2px,linear-gradient(var(--c),var(--c)) bottom right/2px 12px;
-          background-repeat:no-repeat}
-        .ui-panel-head{gap:10px;border:0;padding-bottom:10px;margin-bottom:12px;
-          background:linear-gradient(90deg,transparent,var(--sk-frame) 12%,var(--sk-frame) 88%,transparent) bottom/100% 1px no-repeat}
-        .ui-panel-head::before{content:"";width:18px;height:18px;flex-shrink:0;background:var(--ui-accent);mask:var(--head-icon,var(--icon-diamond)) center/contain no-repeat}
-        .ui-panel-head > .ui-label{font-size:14px;letter-spacing:.1em;color:var(--ui-accent);text-shadow:0 1px 0 rgb(0 0 0/.25)}
-        #marches{--head-icon:var(--icon-march)}
-        #reports{--head-icon:var(--icon-scroll)}
-        #leaderboard{--head-icon:var(--icon-trophy)}
-        #plans{--head-icon:var(--icon-banner)}
+        .ui-card{border-color:var(--ui-border)}
+        .side-scroll .ui-card{--hw-bg:transparent;border:0;border-bottom:1px solid var(--ui-border);
+          border-radius:0;padding-inline:0}
+        .ui-panel-title{color:var(--ui-ink)}
 
         .ui-btn{--fill:var(--hw-bg);--edge:color-mix(in oklab,var(--hw-bg) 62%,black);--cut:9px;position:relative;isolation:isolate;
           padding:0 calc(var(--ui-control-px) + 6px);border:0;border-radius:0;background:var(--edge);
@@ -159,7 +140,7 @@ public static class Look
         .ui-field{border-color:var(--sk-frame);background:var(--ui-surface-subtle);box-shadow:inset 0 2px 4px rgb(0 0 0/.2)}
         .ui-dialog{border:1px solid var(--sk-frame);background:var(--grain),var(--ui-surface-raised);
           box-shadow:inset 0 0 0 3px var(--ui-surface-raised),inset 0 0 0 4px color-mix(in oklab,var(--sk-frame) 55%,transparent),0 24px 64px rgb(0 0 0/.5)}
-        .ui-dialog::backdrop{background:rgb(8 6 4/.55);backdrop-filter:blur(2px)}
+        .ui-dialog::backdrop{background:rgb(8 6 4/.55)}
         .ui-overlay-head .ui-heading{font-size:18px;color:var(--ui-accent);text-transform:uppercase}
         .ui-status{font-weight:600}
 
@@ -168,9 +149,8 @@ public static class Look
     /// <summary>The game's own pieces: the top bar, stats, chips, the map and its markers.</summary>
     private const string Game = """
         .topbar{position:relative;z-index:3;border-bottom:1px solid var(--sk-frame);
-          background:var(--grain),linear-gradient(180deg,var(--ui-surface-raised),var(--ui-surface));
-          box-shadow:0 1px 0 color-mix(in oklab,var(--sk-frame-light) 40%,transparent),0 6px 16px rgb(0 0 0/.35)}
-        .brand{color:var(--ui-accent);text-shadow:0 1px 0 rgb(0 0 0/.35),0 0 18px color-mix(in oklab,var(--ui-accent) 30%,transparent)}
+          background:var(--ui-surface-raised)}
+        .brand{color:var(--ui-accent)}
         .crest{width:30px;height:30px;color:var(--ui-accent);--icon:var(--icon-crest)}
         .town-name{font-family:var(--ui-font-heading);font-weight:700;letter-spacing:.04em}
         .stat{align-items:center}
@@ -178,7 +158,7 @@ public static class Look
         .stat .ui-label{font-size:10px}
         .kbd{padding:0 5px;border:1px solid var(--ui-border-strong);border-bottom-width:2px;border-radius:3px;font:600 11px/16px var(--hw-font-family);color:var(--ui-ink-muted);letter-spacing:0;text-shadow:none}
         .find-button > .icon{width:16px;height:16px;--icon:var(--icon-search)}
-        .side{background:var(--grain),radial-gradient(120% 60% at 50% 0,color-mix(in oklab,var(--ui-surface) 55%,var(--ui-canvas)),var(--ui-canvas))}
+        .side{background:var(--ui-canvas)}
         .side-scroll{scrollbar-width:thin;scrollbar-color:var(--sk-frame) transparent}
 
         .chip{position:relative;padding:1px 7px 1px 18px;border:1px solid var(--tint);border-radius:2px;
@@ -194,11 +174,9 @@ public static class Look
         .map:focus-visible{box-shadow:inset 0 0 0 2px var(--ui-accent)}
         .map-world{position:relative;isolation:isolate}
         .map-frame{pointer-events:none;box-shadow:inset 0 0 60px 10px rgb(0 0 0/.55),inset 0 0 0 1px var(--sk-frame)}
-        .map-controls{z-index:2;padding:6px;border:1px solid var(--sk-frame);border-radius:999px;background:color-mix(in oklab,var(--ui-surface) 85%,transparent);
-          box-shadow:0 6px 16px rgb(0 0 0/.4);backdrop-filter:blur(4px)}
+        .map-controls{z-index:2;padding:6px;border:1px solid var(--sk-frame);border-radius:var(--hw-radius-md);background:var(--ui-surface)}
         .map-controls .ui-btn{--cut:7px;min-width:40px;padding:0 14px;font-size:15px}
-        .hud{z-index:2;pointer-events:none;padding:6px 12px;border:1px solid var(--sk-frame);border-radius:999px;color:var(--ui-ink-muted);font-size:12px;
-          background:color-mix(in oklab,var(--ui-surface) 85%,transparent);box-shadow:0 6px 16px rgb(0 0 0/.4);backdrop-filter:blur(4px)}
+        .hud{z-index:2;pointer-events:none;padding:6px 12px;border:1px solid var(--sk-frame);border-radius:var(--hw-radius-md);color:var(--ui-ink-muted);font-size:12px;background:var(--ui-surface)}
         .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
         .towns,.marches,.marks{display:block;width:100%;height:100%}
         .town{position:absolute;left:0;top:0;translate:calc(var(--x) * 1px) calc(var(--y) * 1px);z-index:var(--depth);display:block;padding:0;border:0;background:none;font:inherit;color:inherit;pointer-events:none;outline:none}
@@ -238,7 +216,7 @@ public static class Look
         .ring{fill:none;stroke:#f3cf74;stroke-width:2;stroke-dasharray:6 4;animation:march 1s linear infinite}
         .route{fill:none;stroke:#f3cf74;stroke-width:1.5;stroke-dasharray:3 5;opacity:.8}
         @keyframes march{to{stroke-dashoffset:-20}}
-        @media (prefers-reduced-motion:reduce){.threat,.ring{animation:none}.march-dot{transition:none}}
+        @media (prefers-reduced-motion:reduce){.threat,.ring{animation:none}.march-dot{transition:none}.skeleton{animation:none}}
         .plan-target{fill:none;stroke-width:2.5;stroke-dasharray:2 5;stroke-linecap:round}
 
         .step-bar{background:var(--ui-border);border-radius:1px}
@@ -266,7 +244,6 @@ public static class Look
         .find-list{max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain}
         .find-row{justify-content:stretch;text-align:start;text-transform:none;clip-path:none;padding:0 10px;font-family:var(--hw-font-family);font-weight:500;letter-spacing:0}
         .find-row > *{flex:1}
-        @media (width < 900px){.hide-narrow{display:none}}
         .topbar-row > .player-strip{flex:1;justify-content:flex-end}
         .sheet-handle{display:none}
 
@@ -291,8 +268,7 @@ public static class Look
           .find-label,.kbd,.theme-toggle{display:none}
           .game-split > .hw-split{grid-template-rows:minmax(0,1fr) minmax(0,42%);overflow:hidden;transition:grid-template-rows .25s ease}
           .game-split.sheet-open > .hw-split{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
-          .side{position:relative;z-index:2;background:var(--grain),var(--ui-canvas);border-top:1px solid var(--sk-frame);border-radius:14px 14px 0 0;
-            box-shadow:0 -8px 24px rgb(0 0 0/.45);overflow:hidden}
+          .side{position:relative;z-index:2;background:var(--ui-canvas);border-top:1px solid var(--sk-frame);overflow:hidden}
           .sheet-handle{display:flex;justify-content:center;align-items:center;align-self:stretch;height:22px;padding:0;border:0;background:none;cursor:pointer}
           .grip{width:44px;flex:none;align-self:center;border-radius:3px;background:var(--sk-frame-light);opacity:.7}
           .side-scroll > *{padding-top:2px}
@@ -300,15 +276,11 @@ public static class Look
           .ui-card{--ui-card-pad:12px}
         }
         @media (pointer:coarse){.kbd{display:none}}
-        .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ui-success);box-shadow:0 0 6px var(--ui-success);animation:breathe 2.4s ease-in-out infinite}
-        @keyframes breathe{50%{opacity:.45}}
-        @media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
         .tabular{font-variant-numeric:tabular-nums lining-nums}
 
-        .title-screen{background:var(--grain),radial-gradient(ellipse 80% 70% at 50% 40%,light-dark(#efe2c4,#1d2a33),light-dark(#b89a68,#07090c) 80%)}
+        .title-screen{background:var(--ui-canvas)}
         .title-card .crest{width:64px;height:64px;align-self:center}
         .title-card .display{text-align:center;font-size:clamp(36px,11vw,48px);line-height:1}
-        .tagline{text-align:center}
         .title-wrap{width:min(480px,calc(100vw - 24px));margin-inline:auto}
         .alliance-pick{flex:1;padding-inline:10px}
         .shield{color:var(--tint);--icon:var(--icon-heraldry)}

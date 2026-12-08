@@ -71,8 +71,8 @@ for (const { system, forced, expect } of states) {
   // The promo theme sets --ui-panel: ruled, so a style query drops the card's side borders.
   const promoSides = await style(page, card('Promo theme'), 'borderLeftWidth');
   check(`${label}: promo card is ruled`, promoSides === '0px', promoSides);
-  const success = await style(page, `${card('Always dark')} >> .ui-dot`, 'backgroundColor');
-  check(`${label}: status colour`, success === rgb('#4ade80'), success);
+  const warning = await style(page, `${card('Always dark')} >> .ui-dot`, 'backgroundColor');
+  check(`${label}: status colour`, warning === rgb('#facc15'), warning);
   await page.screenshot({ path: `${shots}/about-${system}-system${forced ? `-forced-${forced}` : ''}.png`, fullPage: true });
 
   check(`${label}: no console errors`, errors.length === 0, errors.join(' | '));

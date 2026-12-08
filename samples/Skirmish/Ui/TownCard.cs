@@ -10,7 +10,7 @@ public sealed partial record WelcomePanel(TownView Own, string Token) : Componen
 {
     protected override Widget Build(BuildContext context) =>
         Panel("Your town", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-            Text("Scroll or drag to pan, and pinch or hold Ctrl and scroll to zoom. Select a town to see its army and to march on it.",
+            Text("Select a town on the map to see its army. Drag to pan, or pinch to zoom.",
                 style: TextStyle.Muted),
             Row(spacing: 8, children: [
                 Button("Show my town", onPressed: TownActions.Select(Own, Token), variant: ButtonVariant.Outline),
@@ -56,10 +56,9 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Tok
                 Button("Send all", onPressed: Allowed ? Send(new Attack(Token, TargetId, 100)) : null),
             ]),
             Row(spacing: 8, children: [
-                Expanded(Text("Or plan a joint attack, and your alliance can pledge troops to it.", style: TextStyle.Muted)),
-                Button("Propose a war plan", onPressed: CanPropose ? Send(new ProposePlan(Token, TargetId)) : null, variant: ButtonVariant.Accent),
+                Button("Propose a joint attack", onPressed: CanPropose ? Send(new ProposePlan(Token, TargetId)) : null, variant: ButtonVariant.Accent),
             ]),
-            Text($"{FreeSlots} of {World.MarchSlots} war bands ready. Troops on the march are away until they return.", style: TextStyle.Muted),
+            Text($"{FreeSlots} of {World.MarchSlots} marches available.", style: TextStyle.Muted),
             Forecast,
         ]);
 
