@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 93 types and 889 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 98 types and 927 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -17,6 +17,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Color`](#hyper-color) (14)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
+- [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
@@ -57,6 +58,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Length`](#hyper-length) (21)
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
+- [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
@@ -71,6 +73,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
+- [`Hyper.Region`](#hyper-region) (29)
+- [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
+- [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
 - [`Hyper.RenderRequest`](#hyper-renderrequest) (5)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
@@ -312,6 +317,17 @@ public readonly record struct Hyper.Command : System.IEquatable<Hyper.Command>
     public static Hyper.Command TogglePopover(string popoverKey)
     public static bool operator ==(Hyper.Command left, Hyper.Command right)
     public static bool operator !=(Hyper.Command left, Hyper.Command right)
+```
+
+<a id="hyper-commandattribute"></a>
+
+## Hyper.CommandAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
+public sealed class Hyper.CommandAttribute : System.Attribute
+    public CommandAttribute(string route)
+    public string Route { get; }
 ```
 
 <a id="hyper-component"></a>
@@ -956,6 +972,16 @@ public enum Hyper.LinkNavigation
     Document = 1
 ```
 
+<a id="hyper-loadattribute"></a>
+
+## Hyper.LoadAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
+public sealed class Hyper.LoadAttribute : System.Attribute
+    public LoadAttribute()
+```
+
 <a id="hyper-mainaxisalignment"></a>
 
 ## Hyper.MainAxisAlignment
@@ -1200,6 +1226,66 @@ public readonly record struct Hyper.Radius : System.IEquatable<Hyper.Radius>
     public static implicit operator Hyper.Radius(double px)
     public static implicit operator Hyper.Radius(int px)
     public static bool operator !=(Hyper.Radius left, Hyper.Radius right)
+```
+
+<a id="hyper-region"></a>
+
+## Hyper.Region
+
+```csharp
+public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Region>
+    protected Region()
+    protected Region(Hyper.Region original)
+    protected override sealed bool CanBakeTemplate { get; }
+    protected abstract string DefaultKey { get; }
+    protected override System.Type EqualityContract { get; }
+    protected virtual Hyper.Length? Height { get; }
+    public override string? Key { get; init; }
+    public Hyper.RegionLoad LoadMode { get; init; }
+    protected abstract string RefreshUrl { get; }
+    public override abstract Hyper.Region <Clone>$()
+    protected static System.Threading.Tasks.Task<bool> AuthorizeAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Authorization.IAuthorizeData> policies)
+    protected virtual System.Threading.Tasks.Task<bool> AuthorizeInRequestAsync(Microsoft.AspNetCore.Http.HttpContext http)
+    protected Hyper.Expr CommandExpr(Hyper.IRoute route)
+    public override bool Equals(object? obj)
+    public override sealed bool Equals(Hyper.Widget? other)
+    public virtual bool Equals(Hyper.Region? other)
+    protected internal override sealed (bool Width, bool Height) Expands(Hyper.RenderContext ctx)
+    public override int GetHashCode()
+    protected abstract System.Threading.Tasks.Task<Hyper.Widget> LoadInRequestAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Threading.CancellationToken ct)
+    protected virtual Hyper.Widget? OnError(System.Exception error)
+    protected virtual Hyper.Widget? OnUnauthorized()
+    protected abstract Hyper.Widget Placeholder()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    protected Hyper.Expr RefreshExpr(Hyper.IRoute route)
+    protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
+    protected Hyper.Patch Replace(Hyper.Widget content)
+    public override string ToString()
+    public static bool operator ==(Hyper.Region? left, Hyper.Region? right)
+    public static bool operator !=(Hyper.Region? left, Hyper.Region? right)
+```
+
+<a id="hyper-regionattribute"></a>
+
+## Hyper.RegionAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Class, Inherited = false)]
+public sealed class Hyper.RegionAttribute : System.Attribute
+    public RegionAttribute(string template)
+    public string? Group { get; init; }
+    public string Template { get; }
+```
+
+<a id="hyper-regionload"></a>
+
+## Hyper.RegionLoad
+
+```csharp
+public enum Hyper.RegionLoad
+    public RegionLoad()
+    Lazy = 1
+    Stream = 0
 ```
 
 <a id="hyper-rendercontext"></a>

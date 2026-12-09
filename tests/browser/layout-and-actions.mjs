@@ -21,8 +21,10 @@ await page.waitForTimeout(500);
 
 const cssAsset = assetResponses.get('/_hyper/styles.css');
 const jsAsset = assetResponses.get('/_hyper/hyper.js');
+const regionsAsset = assetResponses.get('/_hyper/hyper-regions.js');
 check('styles.css served immutable', cssAsset?.status === 200 && cssAsset.cache.includes('immutable'), JSON.stringify(cssAsset));
 check('hyper.js served immutable', jsAsset?.status === 200 && jsAsset.cache.includes('immutable'), JSON.stringify(jsAsset));
+check('hyper-regions.js served immutable', regionsAsset?.status === 200 && regionsAsset.cache.includes('immutable'), JSON.stringify(regionsAsset));
 
 // Layout: the shell fills the viewport, the bar spans the width, and the navigation sits beside the body that takes the rest.
 const bar = await box('.ui-shell-bar');
@@ -57,7 +59,7 @@ check('textfield fills row', Math.abs(field.x + field.width + 8 - addBtn.x) < 1 
 // Add a todo with Enter: list patched, input cleared via patched signal.
 const before = await page.locator('#todo-list > div').count();
 await page.fill('input.ui-field', 'Write README');
-const addResponse = page.waitForResponse(r => r.url() === base + '/todos' && r.request().method() === 'POST');
+const addResponse = page.waitForResponse(r => r.url() === base + '/regions/todos' && r.request().method() === 'POST');
 await page.press('input.ui-field', 'Enter');
 const addEvents = await (await addResponse).text();
 await page.waitForTimeout(500);

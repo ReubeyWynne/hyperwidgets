@@ -19,9 +19,9 @@ public sealed partial class ScriptNonceTests
         Deferred("later", async ct => { await Task.Delay(1, ct); return Text("Later"); }, Text("…")),
     ]);
 
-    private static async Task<string> Load(IResult result, string? nonce, bool datastar = false)
+    private static async Task<string> Load(IResult result, string? nonce, bool datastar = false, IServiceProvider? services = null)
     {
-        var http = new DefaultHttpContext();
+        var http = new DefaultHttpContext { RequestServices = services! };
         if (nonce is not null) http.SetScriptNonce(nonce);
         if (datastar) http.Request.Headers["Datastar-Request"] = "true";
         var body = new MemoryStream();
@@ -42,6 +42,23 @@ public sealed partial class ScriptNonceTests
         Assert.Contains(tags, t => t.Contains("importmap"));
         Assert.Contains("hyperFill(\"later\")", html);
         Assert.All(tags, t => Assert.StartsWith("<script nonce=\"abc123+/=\"", t));
+    }
+
+    [Fact]
+    public async Task MappedAssetsModulePreloadCarriesTheNonce()
+    {
+        var services = Hosts.Services(o => o.AssetPrefix = "/_hyper");
+        var withNonce = await Load(new TestPage(Sections), "abc123+/=", services: services);
+        var tags = ScriptTag().Matches(withNonce).Select(m => m.Value).ToList();
+
+        Assert.Contains("<link nonce=\"abc123+/=\" rel=\"modulepreload\"", withNonce);
+        Assert.Contains(tags, t => t.Contains("/_hyper/hyper-regions.js"));
+        Assert.All(tags, t => Assert.StartsWith("<script nonce=\"abc123+/=\"", t));
+
+        var withoutNonce = await Load(new TestPage(Sections), null, services: services);
+        Assert.DoesNotContain("nonce=", withoutNonce);
+        Assert.DoesNotContain("\u0001", withoutNonce, StringComparison.Ordinal);
+        Assert.Contains("<link rel=\"modulepreload\"", withoutNonce);
     }
 
     [Fact]

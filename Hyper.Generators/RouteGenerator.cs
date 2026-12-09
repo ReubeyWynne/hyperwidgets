@@ -53,7 +53,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         "HWR107", "Route property isn't supported",
         "Property {1} of route record {0} {2}");
 
-    private static readonly DiagnosticDescriptor DuplicateRoute = Error(
+    internal static readonly DiagnosticDescriptor DuplicateRoute = Error(
         "HWR108", "Two routes have the same verb and template",
         "Route record {0} has the same verb and template as {1}");
 
@@ -300,6 +300,14 @@ public sealed class RouteGenerator : IIncrementalGenerator
     private static bool IsAtLeastInternal(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
 
+    internal static string? RouteKeyOfPattern(string? pattern)
+    {
+        var segments = new List<Segment>();
+        return ParsePattern(pattern, out var verb, out _, segments) is null
+            ? verb + " " + string.Concat(segments.Select(s => s.IsPlaceholder ? "{}" : s.Text)).ToLowerInvariant()
+            : null;
+    }
+
     /// <summary>Returns the reason that the pattern isn't valid, or null after it fills <paramref name="segments"/>.</summary>
     private static string? ParsePattern(string? pattern, out string verb, out string template, List<Segment> segments)
     {
@@ -348,7 +356,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return text.All(c => char.IsLetterOrDigit(c) || c == '_');
     }
 
-    private static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
+    internal static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
     {
         stream = false;
         if (type is INamedTypeSymbol { IsGenericType: true } named)
@@ -376,6 +384,26 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     private static ITypeSymbol Unwrap(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
+
+    internal static bool IsRequiredRouteType(ITypeSymbol type) => Classify(type, out var nullable) is not null && !nullable;
+
+    internal static bool IsSupportedQueryType(ITypeSymbol type, bool hasDefault) =>
+        Classify(type, out var nullable) is not null && (nullable || hasDefault);
+
+    internal static string? FormatUrlSegment(ITypeSymbol type, string expression)
+    {
+        var kind = Classify(type, out _);
+        if (kind is null) return null;
+        var formatted = kind.Value switch
+        {
+            Kind.Text => expression,
+            Kind.Bool => $"({expression} ? \"true\" : \"false\")",
+            Kind.Char or Kind.Enum => $"{expression}.ToString()",
+            Kind.Iso or Kind.DateTime => $"{expression}.ToString(\"O\", {Invariant})",
+            _ => $"{expression}.ToString(null, {Invariant})",
+        };
+        return $"global::System.Uri.EscapeDataString({formatted})";
+    }
 
     /// <summary>Returns how the type is formatted, or null when route properties can't have the type.</summary>
     private static Kind? Classify(ITypeSymbol type, out bool nullable)
@@ -598,7 +626,28 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return $"endpoints.{method}({Literal(template)}, (global::System.Delegate)({attributes}static ({parameters}) => {body}));";
     }
 
-    private static string FormatParameter(IParameterSymbol parameter)
+    internal static IEnumerable<string> EmitRouteUrlMembers(string verb, string template, IReadOnlyList<IParameterSymbol> parameters)
+    {
+        var segments = new List<Segment>();
+        if (ParsePattern($"{verb} {template}", out _, out _, segments) is not null)
+            return [];
+        var props = new List<Prop>(parameters.Count);
+        foreach (var p in parameters)
+        {
+            var kind = Classify(p.Type, out var nullable);
+            if (kind is null) return [];
+            props.Add(new Prop(p, kind.Value, nullable));
+        }
+        foreach (var segment in segments.Where(s => s.IsPlaceholder))
+        {
+            var match = props.FirstOrDefault(p => p.Placeholder is null && string.Equals(p.Name, segment.Text, StringComparison.OrdinalIgnoreCase));
+            if (match is null) return [];
+            match.Placeholder = segment.Text;
+        }
+        return [$"public string Method => \"{verb}\";", .. UrlMembers(segments, props)];
+    }
+
+    internal static string FormatParameter(IParameterSymbol parameter)
     {
         var sb = new StringBuilder();
         foreach (var attribute in parameter.GetAttributes())
@@ -613,7 +662,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return sb.ToString();
     }
 
-    private static string FormatDefault(IParameterSymbol parameter)
+    internal static string FormatDefault(IParameterSymbol parameter)
     {
         var value = parameter.ExplicitDefaultValue;
         if (value is null) return parameter.Type.IsValueType && parameter.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T ? "default" : "null";
@@ -646,7 +695,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         };
     }
 
-    private static string FormatAttribute(AttributeData attribute, string target = "")
+    internal static string FormatAttribute(AttributeData attribute, string target = "")
     {
         var arguments = attribute.ConstructorArguments.Select(FormatConstant)
             .Concat(attribute.NamedArguments.Select(n => $"{n.Key} = {FormatConstant(n.Value)}"));
@@ -654,7 +703,15 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return $"[{target}{attribute.AttributeClass!.ToDisplayString(Plain)}{(list.Length > 0 ? $"({list})" : "")}]";
     }
 
-    private static string FormatConstant(TypedConstant constant)
+    internal static string FormatAttributeObject(AttributeData attribute)
+    {
+        var ctorArgs = string.Join(", ", attribute.ConstructorArguments.Select(FormatConstant));
+        var namedArgs = string.Join(", ", attribute.NamedArguments.Select(n => $"{n.Key} = {FormatConstant(n.Value)}"));
+        var init = namedArgs.Length > 0 ? $" {{ {namedArgs} }}" : "";
+        return $"new {attribute.AttributeClass!.ToDisplayString(Plain)}({ctorArgs}){init}";
+    }
+
+    internal static string FormatConstant(TypedConstant constant)
     {
         if (constant.Kind == TypedConstantKind.Array)
         {

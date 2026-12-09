@@ -107,7 +107,7 @@ var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 site.MapRoutes();                                                  // the routes that have no group
 ```
 
-Call it on a route group to give its routes the group's layout, filters and authorisation. A route that needs other metadata takes it from an attribute on its `Handle`, such as `[Authorize]`. The generator maps `External` routes nowhere.
+Call it on a route group to give its routes the group's layout, filters and authorisation. A route that needs other metadata takes it from an attribute on its `Handle`, such as `[Authorize]`. `MapRoutes` also maps lowered `[Load]` and `[Command]` endpoints for `[Region]` records in the matching group; see [Regions](regions.md). The generator maps `External` routes nowhere.
 
 MSBuild writes the endpoint registrations into `obj/` before compiling the app, so ASP.NET Core's Request Delegate Generator can compile them for Native AOT. The pre-build helper does not start the app or ship with it.
 

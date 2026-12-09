@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.IO.Pipelines;
 using System.Security.Cryptography;
@@ -23,6 +24,14 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
         var utf8 = Encoding.UTF8.GetBytes(text);
         var hash = Convert.ToHexStringLower(SHA256.HashData(utf8).AsSpan(0, 4));
         return new(text, utf8, hash, $"\"{hash}\"", contentType);
+    }
+
+    public static AssetFile FromResource(Assembly assembly, string name, string contentType)
+    {
+        using var stream = assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"Missing embedded asset '{name}' in '{assembly.GetName().Name}'.");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return Create(reader.ReadToEnd(), contentType);
     }
 
     public Task WriteAsync(HttpContext http)
@@ -57,8 +66,9 @@ public static class HyperEndpointExtensions
         builder.WithMetadata(new LayoutMetadata(layout));
 
     /// <summary>
-    /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and head script
-    /// (<c>hyper.js</c>). Once mapped, pages link to these URLs instead of inlining them in <c>&lt;head&gt;</c>.
+    /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and browser scripts
+    /// (<c>hyper.js</c> and <c>hyper-regions.js</c>). Once mapped, pages link to these URLs instead of inlining them
+    /// in <c>&lt;head&gt;</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper")
     {
@@ -69,6 +79,7 @@ public static class HyperEndpointExtensions
         options.AssetPrefix = clean;
         endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
+        endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
         return endpoints;
     }
 }

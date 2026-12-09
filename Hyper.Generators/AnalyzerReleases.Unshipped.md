@@ -20,3 +20,4 @@ HWR108 | Hyper | Error | RouteGenerator
 HWR109 | Hyper | Error | RouteGenerator
 HWR110 | Hyper | Error | RouteGenerator
 HWR111 | Hyper | Error | RouteGenerator
+HWP100 | Hyper | Error | RegionLowering

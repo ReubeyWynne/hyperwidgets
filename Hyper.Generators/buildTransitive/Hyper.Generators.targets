@@ -56,6 +56,7 @@
     <ItemGroup>
       <FileWrites Include="$(_HyperRouteManifest)" />
       <CustomAdditionalCompileInputs Include="$(_HyperRouteManifest)" />
+      <CompilerVisibleProperty Include="DesignTimeBuild" />
     </ItemGroup>
   </Target>
 
@@ -71,8 +72,8 @@
   <Target Name="_HyperAddGeneratedRoutes" BeforeTargets="CoreCompile"
           DependsOnTargets="_HyperRoutePaths;_HyperGenerateRoutes"
           Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(IsCrossTargetingBuild)' != 'true'">
-    <!-- IDE builds may lack the tool or built references. Use the last successful build's file if it exists. -->
-    <ItemGroup Condition="Exists('$(_HyperRouteMap)')">
+    <!-- Design-time generators derive region members from the active compilation. Do not include stale prebuild output. -->
+    <ItemGroup Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(_HyperRouteMap)')">
       <Compile Include="$(_HyperRouteMap)" AutoGen="true" Visible="false" />
       <FileWrites Include="$(_HyperRouteMap)" />
     </ItemGroup>

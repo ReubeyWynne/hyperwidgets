@@ -70,6 +70,12 @@ internal static class RoutePrebuild
         }
 
         var compilation = CSharpCompilation.Create(options.CompilationName, trees, references, options.CompilationOptions);
+        var regionDiagnostics = new List<Diagnostic>();
+        var regions = RegionLowering.Generate(compilation, regionDiagnostics.Add);
+        if (ReportDiagnostics(regionDiagnostics)) return 1;
+        if (regions.Length > 0)
+            compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(regions, options.ParseOptions));
+
         var result = CSharpGeneratorDriver.Create([new RouteGenerator(emitEndpoints: true).AsSourceGenerator()],
                 parseOptions: options.ParseOptions)
             .RunGenerators(compilation)
@@ -79,7 +85,13 @@ internal static class RoutePrebuild
             return 1;
 
         var map = generator.GeneratedSources.FirstOrDefault(static source => source.HintName == MapHintName);
-        WriteMap(output, map.SourceText);
+        var text = map.SourceText;
+        if (regions.Length > 0 && text is not null)
+        {
+            var routes = text.ToString().Replace("namespace Hyper.Generated;", "namespace Hyper.Generated\n{", StringComparison.Ordinal);
+            text = SourceText.From(routes + "\n}\n" + regions, Encoding.UTF8);
+        }
+        WriteMap(output, text);
         return 0;
     }
 

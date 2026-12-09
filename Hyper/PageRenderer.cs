@@ -430,11 +430,21 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               <script{NonceMarker}>{js.Text}</script>
               """;
         var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
+        var regionAsset = RegionAsset;
+        var regionModule = prefix is not null
+            ? $"""
+              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}">
+              <script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>
+              """
+            : $"""
+              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"></script>
+              <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
+              """;
         var after = $$"""
             {{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
-            <script{{NonceMarker}} type="module" async src="{{Html.Attr(url)}}"></script>
+            {{regionModule}}
             {{string.Concat(modules.Select(m => $"<script{NonceMarker} type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
             <body data-on:popstate__window="{{Html.Attr(PopState)}}">
             """;
@@ -448,6 +458,9 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         options.Heads[(int)mode] = head;
         return head;
     }
+
+    internal static AssetFile RegionAsset { get; } =
+        AssetFile.FromResource(typeof(DocumentHead).Assembly, "Hyper.Scripts.hyper-regions.js", "text/javascript; charset=utf-8");
 
     /// <summary>
     /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
