@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Scripts/hyper-regions.js" LogicalName="Hyper.Scripts.hyper-regions.js" />
   </ItemGroup>
 
 </Project>

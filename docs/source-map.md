@@ -28,6 +28,7 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
+| `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
 | `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.IO.Pipelines;
 using System.Security.Cryptography;
@@ -23,6 +24,14 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
         var utf8 = Encoding.UTF8.GetBytes(text);
         var hash = Convert.ToHexStringLower(SHA256.HashData(utf8).AsSpan(0, 4));
         return new(text, utf8, hash, $"\"{hash}\"", contentType);
+    }
+
+    public static AssetFile FromResource(Assembly assembly, string name, string contentType)
+    {
+        using var stream = assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"Missing embedded asset '{name}' in '{assembly.GetName().Name}'.");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return Create(reader.ReadToEnd(), contentType);
     }
 
     public Task WriteAsync(HttpContext http)
