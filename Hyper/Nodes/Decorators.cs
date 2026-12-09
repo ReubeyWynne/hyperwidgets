@@ -25,6 +25,7 @@ internal sealed record Attributes(Widget Child) : Widget
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override string? RegionKey => Key ?? Child.RegionKey;
+    internal override string? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx) =>
         Child.Render((key is null ? ctx : ForwardKey(ctx)).WithRootAttrs(Attrs, Classes));
@@ -52,13 +53,14 @@ internal sealed record Theme(Widget Child) : Widget
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override string? RegionKey => Key ?? Child.RegionKey;
+    internal override string? ElementId => Key ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx)
     {
         var next = ForwardKey(ctx);
         if (Data is { } data)
         {
-            if (data.Name is not { } name || ctx.Build.Options.FindTheme(name) is not { } registered
+            if (data.Name is not { } name || ctx.Request.Options.FindTheme(name) is not { } registered
                 || !(ReferenceEquals(registered, data) || registered == data))
                 throw new InvalidOperationException(
                     $"The theme '{data.Name}' isn't registered. Call options.AddTheme in AddHyper, so that every page's stylesheet has its class.");

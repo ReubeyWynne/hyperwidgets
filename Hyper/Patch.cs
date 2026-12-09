@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 namespace Hyper;
 
 /// <summary>The kind of one step of a <see cref="Patch"/>.</summary>
-internal enum PatchOpKind
+public enum PatchOpKind
 {
     /// <summary>A keyed widget that renders alone and morphs into the element with the same key.</summary>
     Widget,

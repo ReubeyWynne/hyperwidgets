@@ -176,6 +176,20 @@ public sealed class OverlayAndKitTests
         Assert.Contains("aria-describedby=\"email-description\"", html);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFieldKeepsAnIdThroughDecoration(bool explicitId)
+    {
+        var bind = new Signal<string>("email");
+        var control = explicitId ? Kit.TextField(bind).Attr("id", "email") : Kit.TextField(bind, key: "email");
+        var html = Html(Kit.Field("Email", Widgets.Theme(Brightness.Dark, control.Var("--test", "1"))));
+
+        Assert.Contains("for=\"email\"", html);
+        Assert.Matches("""<input[^>]* id="email"[^>]*>""", html);
+        Assert.DoesNotContain("id=\"ui-field-email\"", html);
+    }
+
     private sealed record Row(string Name, int Size);
 
     [Fact]

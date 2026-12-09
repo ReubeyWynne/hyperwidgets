@@ -65,6 +65,19 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     public static IMethodSymbol? ResolveClientCall(SemanticModel model, InvocationExpressionSyntax invocation, CancellationToken ct)
     {
         var info = model.GetSymbolInfo(invocation, ct);
+        // The generated IRoute implementation is absent in the semantic model. Bind the Func<Expr> overload
+        // that the final compiler will see for an expression-bodied Js lambda returning Send(...).
+        if (invocation.ArgumentList.Arguments is [{ Expression: LambdaExpressionSyntax { ExpressionBody: InvocationExpressionSyntax send } }] &&
+            RequestCandidate(model.GetSymbolInfo(send, ct)) is { } request && IsRouteSend(request) &&
+            send.ArgumentList.Arguments.FirstOrDefault() is { } route &&
+            IsRouteType(model.GetTypeInfo(route.Expression, ct).Type))
+        {
+            var js = info.Symbol as IMethodSymbol ?? info.CandidateSymbols.OfType<IMethodSymbol>()
+                .FirstOrDefault(m => IsType(m.ContainingType, "Hyper.Widgets") && m.Name == "Js");
+            if (js is not null && IsType(js.ContainingType, "Hyper.Widgets") && js.Name == "Js" &&
+                model.Compilation.GetTypeByMetadataName("Hyper.Expr") is { } expr)
+                return js.ContainingType.GetMembers("Js").OfType<IMethodSymbol>().Single(m => m.Arity == 1).Construct(expr);
+        }
         if (info.Symbol is IMethodSymbol bound) return bound;
         if (info.Symbol is not null) return null;
 

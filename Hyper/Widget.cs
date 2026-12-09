@@ -30,6 +30,8 @@ public abstract record Widget
     /// </summary>
     internal virtual string? RegionKey => Key;
 
+    internal virtual string? ElementId => Key;
+
     protected internal abstract void RenderCore(RenderContext ctx);
 
     /// <summary>
@@ -66,13 +68,13 @@ public abstract record Component : Widget
     internal virtual Type TemplateType => GetType();
 
     protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
-        this is ITemplated templated && ctx.Build.Options.CompiledTemplates
+        this is ITemplated templated && ctx.Request.Options.CompiledTemplates
             ? TemplateEngine.Expands(this, templated, ctx)
             : Built(ctx).ExpandsCached(ctx);
 
     protected internal sealed override void RenderCore(RenderContext ctx)
     {
-        if (this is ITemplated templated && ctx.Build.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
+        if (this is ITemplated templated && ctx.Request.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
             return;
         RenderWithoutTemplate(ctx);
     }
@@ -92,7 +94,7 @@ public abstract record Page : IResult
     public virtual PageMetadata? Metadata => null;
 
     /// <summary>
-    /// Whether a full page load sends the page before its <see cref="Nodes.Deferred"/> sections have loaded, and then
+    /// Whether a full page load sends the page before its <see cref="Widgets.Deferred"/> sections have loaded, and then
     /// each section as it finishes. When false, the response waits for every section and sends the finished page.
     /// </summary>
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
@@ -110,13 +112,13 @@ public abstract record Page : IResult
         internal override Type TemplateType => Page.GetType();
         protected override string DiagnosticName => Page.GetType().Name;
         protected override Widget Build() => Page.Scaffold();
-        void ITemplated.Evaluate(BuildContext context, TemplateValues values) => Template.Evaluate(context, values);
-        Widget ITemplated.BuildMarked(BuildContext context, TemplateMarkers markers) => Template.BuildMarked(context, markers);
+        void ITemplated.Evaluate(TemplateValues values) => Template.Evaluate(values);
+        Widget ITemplated.BuildMarked(TemplateMarkers markers) => Template.BuildMarked(markers);
     }
 }
 
 /// <summary>Request information for rendering HTML.</summary>
-public sealed class BuildContext(HttpContext http)
+public sealed class RenderRequest(HttpContext http)
 {
     public HttpContext Http { get; } = http;
 

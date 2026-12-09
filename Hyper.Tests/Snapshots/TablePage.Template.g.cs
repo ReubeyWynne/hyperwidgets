@@ -6,11 +6,11 @@ namespace Benchmarks;
 
 partial record TablePage : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.List(0, Enumerable.Range(1, Rows).Select(i => new TableRow(i)));
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Column(crossAxisAlignment:CrossAxisAlignment.Stretch, spacing:2, children:[.. __m.List(0)]);
 }

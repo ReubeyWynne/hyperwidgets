@@ -28,7 +28,7 @@ public enum EventModifiers
 
 /// <summary>
 /// Chainable methods that add Datastar attributes, other attributes and classes to a widget's element. Each call on
-/// the result of another call adds to the same <see cref="Nodes.Attributes"/> node, so a chain stays one wrapper:
+/// the result of another call adds to the same attribute wrapper, so a chain stays one wrapper:
 /// <code>
 /// Container(key: "map", child: world)
 ///     .Class("map")

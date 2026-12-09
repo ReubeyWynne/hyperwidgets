@@ -348,7 +348,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return text.All(c => char.IsLetterOrDigit(c) || c == '_');
     }
 
-    private static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
+    internal static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
     {
         stream = false;
         if (type is INamedTypeSymbol { IsGenericType: true } named)
@@ -376,6 +376,8 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     private static ITypeSymbol Unwrap(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
+
+    internal static bool IsRequiredRouteType(ITypeSymbol type) => Classify(type, out var nullable) is not null && !nullable;
 
     /// <summary>Returns how the type is formatted, or null when route properties can't have the type.</summary>
     private static Kind? Classify(ITypeSymbol type, out bool nullable)

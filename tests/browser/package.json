@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node layout-and-actions.mjs && node import.mjs && node theme.mjs && node kit.mjs && node streams.mjs",
+    "test": "node page-lifecycle.mjs && node layout-and-actions.mjs && node import.mjs && node theme.mjs && node kit.mjs && node streams.mjs",
     "test:semantics": "node semantics.mjs"
   },
   "dependencies": {

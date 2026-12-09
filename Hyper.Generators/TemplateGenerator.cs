@@ -67,7 +67,6 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         if (type.ContainingType is not null) return Skip("nested types aren't supported.");
         if (type.IsGenericType) return Skip("generic components aren't supported.");
 
-        const string parameter = "context";
         var analyzer = new Analyzer(ctx.SemanticModel, ct);
         string marked;
         if (build.ExpressionBody is { } arrow) marked = analyzer.Rewrite(arrow.Expression);
@@ -82,12 +81,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         return new Result(
             $"{type.Name}.Template.g.cs", type.Name,
-            Emit(decl, type, parameter, analyzer.Evaluations, analyzer.MarkedLocals, marked), null,
+            Emit(decl, type, analyzer.Evaluations, analyzer.MarkedLocals, marked), null,
             decl.SyntaxTree.FilePath, span, lineSpan);
     }
 
     private static string Emit(
-        RecordDeclarationSyntax decl, INamedTypeSymbol type, string parameter,
+        RecordDeclarationSyntax decl, INamedTypeSymbol type,
         IReadOnlyList<string> evaluations, IReadOnlyList<string> markedLocals, string marked)
     {
         var sb = new StringBuilder();
@@ -107,14 +106,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         sb.Append("partial record ").Append(type.Name).AppendLine(" : global::Hyper.ITemplated");
         sb.AppendLine("{");
-        sb.Append("    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext ").Append(parameter)
-          .AppendLine(", global::Hyper.TemplateValues __v)");
+        sb.AppendLine("    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)");
         sb.AppendLine("    {");
         foreach (var line in evaluations) sb.Append("        ").AppendLine(line);
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.Append("    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext ").Append(parameter)
-          .Append(", global::Hyper.TemplateMarkers __m)");
+        sb.Append("    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m)");
         if (markedLocals.Count == 0)
         {
             sb.AppendLine(" =>");

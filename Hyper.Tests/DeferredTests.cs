@@ -120,6 +120,19 @@ public sealed partial class DeferredTests
     }
 
     [Fact]
+    public async Task AFixedHeightRegionCanMountAndRefreshScrollableContent()
+    {
+        var region = new PageRegion("items", new RefreshRoute(), _ => Task.FromResult(Scroll(Text("First row"))), height: 100);
+        var document = await Load(new TestPage(() => region.Mount(Text("Waiting"))));
+        var refresh = await Load(region.Replace(Scroll(Text("Refreshed row"))));
+
+        Assert.Contains("hw-sy", App(document));
+        Assert.Contains("First row", App(document));
+        Assert.Contains("hw-sy", refresh);
+        Assert.Contains("Refreshed row", refresh);
+    }
+
+    [Fact]
     public async Task AStreamedPageEndsTheSameAsAPageThatWaited()
     {
         var streamed = await Load(new TestPage(TwoSections));

@@ -204,6 +204,6 @@ public sealed class ThemeTests
     {
         var http = new DefaultHttpContext();
         if (cookie is not null) http.Request.Headers.Cookie = cookie;
-        Assert.Equal(expected, new BuildContext(http).ThemeMode);
+        Assert.Equal(expected, new RenderRequest(http).ThemeMode);
     }
 }

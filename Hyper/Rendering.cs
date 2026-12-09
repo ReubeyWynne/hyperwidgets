@@ -10,7 +10,7 @@ namespace Hyper;
 public sealed record RenderContext
 {
     internal RenderShared Shared { get; init; } = null!;
-    public required BuildContext Build { get; init; }
+    public required RenderRequest Request { get; init; }
     public LayoutContext Layout { get; init; } = LayoutContext.Viewport;
     internal RootAttrs Root { get; init; } = RootAttrs.Empty;
 
@@ -177,12 +177,12 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Evaluates a templated component's data once per render, because both expansion and rendering need it.</summary>
-    public TemplateValues Values(Component component, ITemplated templated, BuildContext context)
+    public TemplateValues Values(Component component, ITemplated templated)
     {
         if (!values.TryGetValue(component, out var result))
         {
             result = (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
-            templated.Evaluate(context, result);
+            templated.Evaluate(result);
             values[component] = result;
         }
         return result;

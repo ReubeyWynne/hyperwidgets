@@ -57,10 +57,32 @@ try {
   await page.waitForFunction(() => document.activeElement?.value === '');
   assert.equal(await field.evaluate(el => document.activeElement === el), true);
   const rowId = await newRow.locator('xpath=ancestor::div[starts-with(@id, "todo-")][1]').getAttribute('id');
+  await field.fill('Second queued row');
+  await field.press('Enter');
+  const anotherRow = page.getByText('Second queued row', { exact: true });
+  await anotherRow.waitFor();
+  const another = await anotherRow.locator('xpath=ancestor::div[starts-with(@id, "todo-")][1]').getAttribute('id');
+  const deleteUrl = id => `${base}/todos/${id.replace('todo-', '')}/delete`;
+  let releaseFirstDelete;
+  let captureFirstDelete;
+  const firstDeleteCaptured = new Promise(resolve => { captureFirstDelete = resolve; });
+  const firstDeleteReleased = new Promise(resolve => { releaseFirstDelete = resolve; });
+  await page.route(deleteUrl(rowId), async route => {
+    const first = await route.fetch();
+    captureFirstDelete();
+    await firstDeleteReleased;
+    await route.fulfill({ response: first });
+  }, { times: 1 });
   await page.locator(`#${rowId}`).getByRole('button', { name: 'Delete' }).click();
+  await firstDeleteCaptured;
+  const secondDelete = page.waitForResponse(r => r.url() === deleteUrl(another));
+  await page.locator(`#${another}`).getByRole('button', { name: 'Delete' }).click();
+  releaseFirstDelete();
+  assert.equal((await secondDelete).status(), 200);
   await newRow.waitFor({ state: 'detached' });
+  await page.locator(`#${another}`).waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
-  console.log('Page lifecycle refresh, cancellation, sparse add, and delete passed.');
+  console.log('Page lifecycle refresh, cancellation, sparse add, and queued deletes passed.');
 } finally {
   await browser.close();
 }

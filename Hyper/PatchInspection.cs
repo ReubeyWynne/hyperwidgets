@@ -12,7 +12,7 @@ namespace Hyper;
 /// or after. For <see cref="PatchOpKind.Signals"/> it is the signals group. For <see cref="PatchOpKind.WholePage"/> it is
 /// <c>app</c>. For <see cref="PatchOpKind.Script"/> it is null.
 /// </param>
-internal readonly record struct PatchOp(PatchOpKind Kind, string? Target);
+public readonly record struct PatchOp(PatchOpKind Kind, string? Target);
 
 /// <summary>
 /// The HTML that one step of a <see cref="Patch"/> sends, as <see cref="Patch.RenderAsync"/> returns it.
@@ -24,7 +24,7 @@ internal sealed record PatchFragment(PatchOpKind Kind, string? Target, string Ht
 
 public sealed partial class Patch
 {
-    private PatchOp[]? ops;
+    private IReadOnlyList<PatchOp>? ops;
 
     /// <summary>
     /// The steps of the patch in the order they were added, without rendering anything. Use it to test what a patch
@@ -39,14 +39,14 @@ public sealed partial class Patch
     /// <see cref="PatchOpKind.After"/> for each later one, with the key of the previous item as its target. The list is
     /// built on first use and then kept, so a patch that nobody inspects pays nothing.
     /// </remarks>
-    internal IReadOnlyList<PatchOp> Ops
+    public IReadOnlyList<PatchOp> Ops
     {
         get
         {
             if (ops is { } built) return built;
             var list = new PatchOp[steps.Length];
             for (var i = 0; i < list.Length; i++) list[i] = new PatchOp(steps[i].Kind, steps[i].Target);
-            return ops = list;
+            return ops = Array.AsReadOnly(list);
         }
     }
 

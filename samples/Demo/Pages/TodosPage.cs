@@ -42,8 +42,8 @@ public sealed partial record TodosPage : Page
         var title = signals.Get(NewTitle)?.Trim();
         if (string.IsNullOrEmpty(title)) return Results.NoContent();
 
-        var todo = store.Add(title);
-        return Patch.Remove(EmptyKey)
+        var todo = store.Add(title, out var wasEmpty);
+        return (wasEmpty ? Patch.Remove(EmptyKey) : Patch.None)
             + Patch.Append(TodoListKey, Item(todo))
             + Patch.Widgets(new TodoSummary(store.All()))
             + Patch.Signals(NewTitle, "");

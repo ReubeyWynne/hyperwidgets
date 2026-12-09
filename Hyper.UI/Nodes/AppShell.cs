@@ -10,9 +10,9 @@ public sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : Wi
 
     private string NavKey => (Key ?? "shell") + "-nav";
 
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, true);
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, true);
 
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         if (!ctx.Layout.BoundedWidth || !ctx.Layout.BoundedHeight)
             throw ctx.Error("AppShell must fill a bounded box, such as the page itself. Put it at the root of the page.");

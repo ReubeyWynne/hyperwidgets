@@ -101,7 +101,7 @@ public static class Kit
     /// </summary>
     public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
     {
-        var existingId = control.Key ?? controlId;
+        var existingId = control.ElementId ?? controlId;
         controlId = existingId ?? (key is null ? "ui-field-" + Css.Ident(label) : key + "-control");
         var description = error ?? hint;
         var descriptionId = description is null ? null : controlId + "-description";
@@ -118,7 +118,7 @@ public static class Kit
 
     private sealed record FieldLabel(string Value, string For) : Widget
     {
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For);
             label.Open();
@@ -181,7 +181,7 @@ public static class Kit
     // Public sites
 
     /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
-    public static Component SiteHeader(Widget brand, IReadOnlyList<SiteLink> links) => new SiteHeader(brand, links);
+    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links) => new SiteHeader(brand, links);
 
     /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
     public static Widget SiteSection(Widget child, bool fullBleed = false, string? key = null) =>

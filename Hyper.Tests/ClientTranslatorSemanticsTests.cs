@@ -27,6 +27,14 @@ public sealed partial class ClientTranslatorSemanticsTests
         Assert.Contains("second", second);
     }
 
+    [Fact]
+    public async Task JsTranslatesAnExpressionReturningAGeneratedRouteSend()
+    {
+        var html = await Render(new GeneratedSendPage());
+
+        Assert.Contains("data-on:click=\"@post(&quot;/fixture/7&quot;)\"", html);
+    }
+
     private static async Task<string> Render(Hyper.Page page)
     {
         var http = Hosts.Context(Hosts.Templates);
@@ -53,4 +61,18 @@ public sealed partial record StaticValuePage : Hyper.Page
     public override string Title => "Static value";
 
     protected override Hyper.Widget Scaffold() => Hyper.Widgets.Text(StaticTemplateValue.Current);
+}
+
+[Route("POST /fixture/{Id}", External = true)]
+public sealed partial record GeneratedSendRoute(int Id);
+
+public sealed partial record GeneratedSendPage : Page
+{
+    public override string Title => "Generated Send";
+
+    protected override Widget Scaffold()
+    {
+        var context = 7;
+        return Widgets.RawButton(Widgets.Text("Send"), onPressed: Widgets.Js(() => Widgets.Send(new GeneratedSendRoute(context))));
+    }
 }

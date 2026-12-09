@@ -33,11 +33,11 @@ public sealed partial record SiteNav : Component
 }
 
 /// <summary>A link that highlights itself when the current page matches. It computes the current link while rendering.</summary>
-public sealed partial record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Widget
+public sealed record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Widget
 {
     protected override void RenderCore(RenderContext context)
     {
-        var path = context.Build.PagePath;
+        var path = context.Request.PagePath;
         bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix, StringComparison.Ordinal) : path == Route.Url;
         RenderChild(NavItem(Label, Route.Url, active), ForwardKey(context));
     }

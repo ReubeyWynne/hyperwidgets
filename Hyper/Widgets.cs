@@ -175,15 +175,15 @@ public static class Widgets
     public static Widget Heading(HeadingLevel level, string value, TextStyle? style = null, string? key = null) =>
         new Nodes.Text { Value = value, Style = style, Heading = level, Key = key };
 
-    public static Widget RichText(IReadOnlyList<Nodes.TextSpan> spans, TextStyle? style = null, string? key = null) =>
+    public static Widget RichText(IReadOnlyList<TextSpan> spans, TextStyle? style = null, string? key = null) =>
         new Nodes.RichText(spans) { Style = style, Key = key };
 
-    public static Nodes.TextSpan Span(string value, TextStyle? style = null) => new Nodes.PlainSpan(value, style);
-    public static Nodes.TextSpan Strong(string value, TextStyle? style = null) => new Nodes.TaggedSpan("strong", [Span(value)], style);
-    public static Nodes.TextSpan Em(string value, TextStyle? style = null) => new Nodes.TaggedSpan("em", [Span(value)], style);
-    public static Nodes.TextSpan Code(string value, TextStyle? style = null) => new Nodes.TaggedSpan("code", [Span(value)], style);
-    public static Nodes.TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
-    public static Nodes.TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
+    public static TextSpan Span(string value, TextStyle? style = null) => new Nodes.PlainSpan(value, style);
+    public static TextSpan Strong(string value, TextStyle? style = null) => new Nodes.TaggedSpan("strong", [Span(value)], style);
+    public static TextSpan Em(string value, TextStyle? style = null) => new Nodes.TaggedSpan("em", [Span(value)], style);
+    public static TextSpan Code(string value, TextStyle? style = null) => new Nodes.TaggedSpan("code", [Span(value)], style);
+    public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
+    public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
     public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null) =>
         new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key };

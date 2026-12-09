@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 95 types and 879 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 97 types and 901 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,7 +10,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
-- [`Hyper.BuildContext`](#hyper-buildcontext) (5)
 - [`Hyper.ClientCode`](#hyper-clientcode) (7)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
@@ -34,7 +33,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
-- [`Hyper.EventName<TEvent>`](#hyper-eventname-tevent) (10)
+- [`Hyper.EventName<TEvent>`](#hyper-eventname-1) (10)
 - [`Hyper.Events`](#hyper-events) (11)
 - [`Hyper.Expr`](#hyper-expr) (11)
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
@@ -63,23 +62,25 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
-- [`Hyper.Nodes.TextSpan`](#hyper-nodes-textspan) (11)
 - [`Hyper.Page`](#hyper-page) (16)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageRegion`](#hyper-pageregion) (6)
 - [`Hyper.PageRouteAttribute`](#hyper-pagerouteattribute) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (19)
+- [`Hyper.Patch`](#hyper-patch) (20)
+- [`Hyper.PatchOp`](#hyper-patchop) (11)
+- [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
 - [`Hyper.PictureSource`](#hyper-picturesource) (15)
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
+- [`Hyper.RenderRequest`](#hyper-renderrequest) (5)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (20)
-- [`Hyper.Signal<T>`](#hyper-signal-t) (14)
+- [`Hyper.Signal<T>`](#hyper-signal-1) (14)
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
 - [`Hyper.Signals`](#hyper-signals) (4)
 - [`Hyper.Space`](#hyper-space) (18)
@@ -90,6 +91,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
 - [`Hyper.TextDecoration`](#hyper-textdecoration) (5)
 - [`Hyper.TextRole`](#hyper-textrole) (12)
+- [`Hyper.TextSpan`](#hyper-textspan) (11)
 - [`Hyper.TextStyle`](#hyper-textstyle) (14)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
 - [`Hyper.ThemeData`](#hyper-themedata) (20)
@@ -199,19 +201,6 @@ public enum Hyper.Brightness
 public static class Hyper.Browser
     public static double Now { get; }
     public static void Open(string url, string target = "_self")
-```
-
-<a id="hyper-buildcontext"></a>
-
-## Hyper.BuildContext
-
-```csharp
-public sealed class Hyper.BuildContext
-    public BuildContext(Microsoft.AspNetCore.Http.HttpContext http)
-    public Microsoft.AspNetCore.Http.HttpContext Http { get; }
-    public Hyper.HyperOptions Options { get; }
-    public string PagePath { get; }
-    public Hyper.ThemeMode ThemeMode { get; }
 ```
 
 <a id="hyper-clientcode"></a>
@@ -568,7 +557,7 @@ public enum Hyper.EventModifiers
     Window = 1
 ```
 
-<a id="hyper-eventname-tevent"></a>
+<a id="hyper-eventname-1"></a>
 
 ## Hyper.EventName<TEvent>
 
@@ -780,8 +769,8 @@ public interface Hyper.IScriptNonceFeature
 
 ```csharp
 public interface Hyper.ITemplated
-    Hyper.Widget BuildMarked(Hyper.BuildContext context, Hyper.TemplateMarkers markers)
-    void Evaluate(Hyper.BuildContext context, Hyper.TemplateValues values)
+    Hyper.Widget BuildMarked(Hyper.TemplateMarkers markers)
+    void Evaluate(Hyper.TemplateValues values)
 ```
 
 <a id="hyper-imageloading"></a>
@@ -1036,25 +1025,6 @@ public class Hyper.MouseEvent : Hyper.DomEvent
     public bool ShiftKey { get; }
 ```
 
-<a id="hyper-nodes-textspan"></a>
-
-## Hyper.Nodes.TextSpan
-
-```csharp
-public abstract record Hyper.Nodes.TextSpan : System.IEquatable<Hyper.Nodes.TextSpan>
-    protected TextSpan()
-    protected TextSpan(Hyper.Nodes.TextSpan original)
-    protected virtual System.Type EqualityContract { get; }
-    public abstract Hyper.Nodes.TextSpan <Clone>$()
-    public override bool Equals(object? obj)
-    public virtual bool Equals(Hyper.Nodes.TextSpan? other)
-    public override int GetHashCode()
-    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Hyper.Nodes.TextSpan? left, Hyper.Nodes.TextSpan? right)
-    public static bool operator !=(Hyper.Nodes.TextSpan? left, Hyper.Nodes.TextSpan? right)
-```
-
 <a id="hyper-page"></a>
 
 ## Hyper.Page
@@ -1105,10 +1075,10 @@ public sealed record Hyper.PageMetadata : System.IEquatable<Hyper.PageMetadata>
 
 ```csharp
 public sealed class Hyper.PageRegion
-    public PageRegion(string key, Hyper.IRoute refresh, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>>? load = null)
+    public PageRegion(string key, Hyper.IRoute refresh, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>>? load = null, Hyper.Length? height = null)
     public string Key { get; }
     public Hyper.Expr Command(Hyper.IRoute route)
-    public Hyper.Widget Mount(Hyper.Widget placeholder)
+    public Hyper.Widget Mount(Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public Hyper.Expr Refresh()
     public Hyper.Patch Replace(Hyper.Widget content)
 ```
@@ -1145,6 +1115,7 @@ public enum Hyper.ParentKind
 public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public bool IsEmpty { get; }
     public static Hyper.Patch None { get; }
+    public System.Collections.Generic.IReadOnlyList<Hyper.PatchOp> Ops { get; }
     public static Hyper.Patch After(string siblingKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Append(string listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
@@ -1162,6 +1133,43 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public Hyper.Patch WithId(string id)
     public Hyper.Patch WithViewTransition()
     public static Hyper.Patch operator +(Hyper.Patch first, Hyper.Patch second)
+```
+
+<a id="hyper-patchop"></a>
+
+## Hyper.PatchOp
+
+```csharp
+public readonly record struct Hyper.PatchOp : System.IEquatable<Hyper.PatchOp>
+    public PatchOp()
+    public PatchOp(Hyper.PatchOpKind Kind, string? Target)
+    public Hyper.PatchOpKind Kind { get; init; }
+    public string? Target { get; init; }
+    public void Deconstruct(out Hyper.PatchOpKind Kind, out string? Target)
+    public bool Equals(Hyper.PatchOp other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.PatchOp left, Hyper.PatchOp right)
+    public static bool operator !=(Hyper.PatchOp left, Hyper.PatchOp right)
+```
+
+<a id="hyper-patchopkind"></a>
+
+## Hyper.PatchOpKind
+
+```csharp
+public enum Hyper.PatchOpKind
+    public PatchOpKind()
+    After = 5
+    Append = 3
+    PageElement = 1
+    Prepend = 4
+    Remove = 6
+    Script = 8
+    Signals = 7
+    WholePage = 2
+    Widget = 0
 ```
 
 <a id="hyper-patchstreamstats"></a>
@@ -1254,9 +1262,9 @@ public readonly record struct Hyper.Radius : System.IEquatable<Hyper.Radius>
 ```csharp
 public sealed record Hyper.RenderContext : System.IEquatable<Hyper.RenderContext>
     public RenderContext()
-    public required Hyper.BuildContext Build { get; init; }
     public Hyper.LayoutContext Layout { get; init; }
     public string Path { get; }
+    public required Hyper.RenderRequest Request { get; init; }
     public Hyper.RenderContext <Clone>$()
     public Hyper.RenderContext Child(Hyper.LayoutContext layout)
     public Hyper.El Element(string tag, string? key, (bool Width, bool Height) fill)
@@ -1267,6 +1275,19 @@ public sealed record Hyper.RenderContext : System.IEquatable<Hyper.RenderContext
     public override string ToString()
     public static bool operator ==(Hyper.RenderContext? left, Hyper.RenderContext? right)
     public static bool operator !=(Hyper.RenderContext? left, Hyper.RenderContext? right)
+```
+
+<a id="hyper-renderrequest"></a>
+
+## Hyper.RenderRequest
+
+```csharp
+public sealed class Hyper.RenderRequest
+    public RenderRequest(Microsoft.AspNetCore.Http.HttpContext http)
+    public Microsoft.AspNetCore.Http.HttpContext Http { get; }
+    public Hyper.HyperOptions Options { get; }
+    public string PagePath { get; }
+    public Hyper.ThemeMode ThemeMode { get; }
 ```
 
 <a id="hyper-routeattribute"></a>
@@ -1322,7 +1343,7 @@ public readonly record struct Hyper.SemanticTag : System.IEquatable<Hyper.Semant
     public static bool operator !=(Hyper.SemanticTag left, Hyper.SemanticTag right)
 ```
 
-<a id="hyper-signal-t"></a>
+<a id="hyper-signal-1"></a>
 
 ## Hyper.Signal<T>
 
@@ -1512,6 +1533,25 @@ public sealed record Hyper.TextRole : Hyper.Token, System.IEquatable<Hyper.TextR
     public static bool operator !=(Hyper.TextRole? left, Hyper.TextRole? right)
 ```
 
+<a id="hyper-textspan"></a>
+
+## Hyper.TextSpan
+
+```csharp
+public abstract record Hyper.TextSpan : System.IEquatable<Hyper.TextSpan>
+    protected TextSpan()
+    protected TextSpan(Hyper.TextSpan original)
+    protected virtual System.Type EqualityContract { get; }
+    public abstract Hyper.TextSpan <Clone>$()
+    public override bool Equals(object? obj)
+    public virtual bool Equals(Hyper.TextSpan? other)
+    public override int GetHashCode()
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Hyper.TextSpan? left, Hyper.TextSpan? right)
+    public static bool operator !=(Hyper.TextSpan? left, Hyper.TextSpan? right)
+```
+
 <a id="hyper-textstyle"></a>
 
 ## Hyper.TextStyle
@@ -1695,14 +1735,14 @@ public static class Hyper.Widgets
     public static Hyper.Widget Align(Hyper.Alignment alignment, Hyper.Widget child, string? key = null)
     public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), string? key = null)
     public static Hyper.Widget Center(Hyper.Widget child, string? key = null)
-    public static Hyper.Nodes.TextSpan Code(string value, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
     public static Hyper.Widget ConstrainedBox(Hyper.Widget? child = null, Hyper.Length? minWidth = null, Hyper.Length? maxWidth = null, Hyper.Length? minHeight = null, Hyper.Length? maxHeight = null, string? key = null)
     public static Hyper.Widget Container(Hyper.Widget? child = null, Hyper.Length? width = null, Hyper.Length? height = null, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Radius? radius = null, Hyper.BorderSide? border = null, Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
     public static Hyper.Widget Deferred(string key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Widget Deferred<T>(string key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, System.Func<T, Hyper.Widget> build, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Expr Delete(string url)
-    public static Hyper.Nodes.TextSpan Em(string value, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan Em(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, string? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, string? key = null)
     public static Hyper.Widget Footer(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
@@ -1710,8 +1750,8 @@ public static class Hyper.Widgets
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, string? key = null)
-    public static Hyper.Nodes.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
-    public static Hyper.Nodes.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)
@@ -1728,17 +1768,17 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, string? key = null)
     public static Hyper.Widget RawDialog(string key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, string? key = null)
-    public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.Nodes.TextSpan> spans, Hyper.TextStyle? style = null, string? key = null)
+    public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
     public static Hyper.Widget Scroll(Hyper.Widget child, Hyper.Axis direction = Vertical, string? key = null)
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false)
     public static Hyper.Widget SizedBox(Hyper.Length? width = null, Hyper.Length? height = null, Hyper.Widget? child = null, string? key = null)
     public static Hyper.Widget Spacer(int flex = 1)
-    public static Hyper.Nodes.TextSpan Span(string value, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan Span(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Split(Hyper.Breakpoint breakpoint, Hyper.Widget primary, Hyper.Widget secondary, Hyper.Length secondaryWidth, Hyper.Space spacing = default(Hyper.Space), string? key = null)
     public static Hyper.Widget Stack(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Alignment? alignment = null, Hyper.StackFit fit = Loose, string? key = null)
-    public static Hyper.Nodes.TextSpan Strong(string value, Hyper.TextStyle? style = null)
+    public static Hyper.TextSpan Strong(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Svg(double width, double height, System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> children, string? viewBox = null, string? key = null)
     public static Hyper.Widget Text(Hyper.Expr bind, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget Text([ClientLambda] System.Func<string> bind, Hyper.TextStyle? style = null, string? key = null)
@@ -1749,6 +1789,12 @@ public static class Hyper.Widgets
 ```
 
 ## Generated application API
+
+The .NET test suite checks this baseline against the compiled assembly. After an intentional API change, build the solution and regenerate the baseline with:
+
+```sh
+UPDATE_PUBLIC_API=1 dotnet test --project Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
+```
 
 The matched Hyper generator expands [page lifecycle declarations](pages.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
 

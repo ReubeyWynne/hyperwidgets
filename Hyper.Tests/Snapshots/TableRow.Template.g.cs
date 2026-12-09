@@ -6,7 +6,7 @@ namespace Benchmarks;
 
 partial record TableRow : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.Str(0, $"{Number}");
         __v.Str(1, $"Customer {Number}");
@@ -15,6 +15,6 @@ partial record TableRow : global::Hyper.ITemplated
         __v.Str(4, $"/rows/{Number}/edit");
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Row(spacing:8, children:[SizedBox(width:60, child:Text(__m.Str(0))), Expanded(Text(__m.Str(1))), Expanded(Text(__m.Str(2), style:TextStyle.Muted)), SizedBox(width:90, child:Text(__m.Str(3))), Button("Edit", onPressed:Post(__m.Str(4)), variant:ButtonVariant.Outline)]);
 }

@@ -2,7 +2,7 @@ namespace Demo;
 
 /// <summary>
 /// App-level factory functions and themes. A plain static method is the lightest kind of component:
-/// it needs no key and no BuildContext, and with <c>using static Demo.Ui</c> it reads like a built-in widget.
+/// it needs no key and no RenderRequest, and with <c>using static Demo.Ui</c> it reads like a built-in widget.
 /// </summary>
 public static class Ui
 {

@@ -6,7 +6,7 @@ namespace Benchmarks;
 
 partial record ChainRow : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.Key(Number % 2 == 0);
         if ((Number % 2 == 0)) __v.Str(0, Label);
@@ -17,6 +17,6 @@ partial record ChainRow : global::Hyper.ITemplated
         __v.Str(5, $"/rows/{Number}");
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Row(spacing:8, children:[Expanded((Number % 2 == 0 ? Text(__m.Str(0)) : Text(__m.Str(1)).Class("odd"))), Button("Pick", onPressed:Js(__m.Str(2))).ClassWhen("picked", Js(__m.Str(3))).Attr("title", __m.Str(4))]).On("click", Post(__m.Str(5)), EventModifiers.Stop).Every(TimeSpan.FromSeconds(1), Js("void 0"));
 }

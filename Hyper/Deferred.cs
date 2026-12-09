@@ -73,7 +73,7 @@ internal static class Sections
         Widget content;
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
-            timeout.CancelAfter(pending.Context.Build.Options.SectionTimeout);
+            timeout.CancelAfter(pending.Context.Request.Options.SectionTimeout);
             try
             {
                 content = await pending.Widget.Load(timeout.Token).ConfigureAwait(false);
@@ -129,7 +129,7 @@ internal static class Sections
 
     private static void Log(PendingSection pending, Exception e)
     {
-        var logger = pending.Context.Build.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
+        var logger = pending.Context.Request.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
         logger?.LogError(e, "The deferred section {Key} failed to load.", pending.Key);
     }
 
