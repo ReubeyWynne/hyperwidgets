@@ -69,7 +69,7 @@ An endpoint can return a `Page` directly, and what the browser receives depends 
 
 A patch is always sent as events. Return a `Page` for a link click or a redirect to another page. Send `Patch.WholePage` to refresh the page that the viewer is already on. A stream that sent a title and URL change on every resync would put a new history entry in the browser for each one, which is why `WholePage` leaves both alone.
 
-When separate requests update the same region, a refresh can read the list before an add and arrive after the append patch. The refresh can then remove the new row from the browser until the next load, even though the row was saved. A patch's SSE event ID is a stream resume cursor. It does not order updates across requests.
+When separate requests update the same part of a page, a refresh can read the list before an add and arrive after the append patch. The refresh can then remove the new row from the browser until the next load, even though the row was saved. A patch's SSE event ID is a stream resume cursor. It does not order updates across requests. A `[Region]` handles this in the browser: commands abort pending reads and queue writes per mounted element; see [Regions](regions.md).
 
 ## An insert takes several items and keeps their order
 

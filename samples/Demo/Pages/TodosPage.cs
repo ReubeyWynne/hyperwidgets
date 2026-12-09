@@ -1,6 +1,21 @@
 namespace Demo.Pages;
 
-public sealed partial record TodosPage(IReadOnlyList<Todo> Todos) : Page
+[Route("GET /todos")]
+public sealed partial record TodosPage : Page
+{
+    public override string Title => "Todos";
+
+    protected override Widget Scaffold() =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+            SectionTitle("Todos"),
+            new TodosRegion(),
+        ]);
+
+    public static TodosPage Handle(TodosPage route) => route;
+}
+
+[Region("/regions/todos")]
+public sealed partial record TodosRegion : Region
 {
     private static readonly Signal<string> NewTitle = new("newTitle");
     internal static readonly Signal<bool> ShowDone = new("showDone");
@@ -8,73 +23,62 @@ public sealed partial record TodosPage(IReadOnlyList<Todo> Todos) : Page
     private const string TodoListKey = "todo-list";
     private const string EmptyKey = "todo-list-empty";
 
-    public override string Title => "Todos";
+    protected override Widget Placeholder() =>
+        Text("Loading todos...", style: TextStyle.Muted);
 
-    protected override Widget Scaffold() =>
+    [Load]
+    public Widget Load(TodoStore store) => Content(store.All());
+
+    [Command("POST /")]
+    public IResult Add(Signals signals, TodoStore store)
+    {
+        var title = signals.Get(NewTitle)?.Trim();
+        if (string.IsNullOrEmpty(title)) return Results.NoContent();
+
+        var todo = store.Add(title, out var wasEmpty);
+        return (wasEmpty ? Patch.Remove(EmptyKey) : Patch.None)
+            + Patch.Append(TodoListKey, Item(todo))
+            + Patch.Widgets(new TodoSummary(store.All()))
+            + Patch.Signals(NewTitle, "");
+    }
+
+    [Command("POST /{id}/toggle")]
+    public Patch Toggle(int id, TodoStore store)
+    {
+        store.Toggle(id);
+        var todos = store.All();
+        var todo = todos.FirstOrDefault(t => t.Id == id);
+        return todo is null ? Patch.None : Patch.Widgets(Item(todo), new TodoSummary(todos)).WithViewTransition();
+    }
+
+    [Command("POST /{id}/delete")]
+    public Patch Delete(int id, TodoStore store)
+    {
+        if (!store.Remove(id)) return Patch.None;
+        var todos = store.All();
+        return Patch.Remove(TodoItem.KeyFor(id))
+            + (todos.Count == 0 ? Patch.Append(TodoListKey, Empty()) : Patch.None)
+            + Patch.Widgets(new TodoSummary(todos));
+    }
+
+    private Widget Content(IReadOnlyList<Todo> todos) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-            SectionTitle("Todos"),
             Row(spacing: 8, children: [
-                Expanded(TextField(NewTitle, placeholder: "What needs doing?", onSubmit: Send(new Add()))),
-                Button("Add", onPressed: Send(new Add())),
+                Expanded(TextField(NewTitle, placeholder: "What needs doing?", onSubmit: Actions.Add())),
+                Button("Add", onPressed: Actions.Add()),
             ]),
-            Row(children: [
+            Row(spacing: 12, children: [
                 Checkbox(ShowDone, "Show completed"),
                 Spacer(),
-                new TodoSummary(Todos),
+                new TodoSummary(todos),
+                Button("Refresh", onPressed: Actions.Refresh(), variant: ButtonVariant.Outline),
             ]),
             Column(key: TodoListKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8,
-                children: Todos.Count == 0 ? [Empty()] : [.. Todos.Select(Item)]),
+                children: todos.Count == 0 ? [Empty()] : [.. todos.Select(Item)]),
         ]);
 
-    [Route("GET /todos")]
-    public sealed partial record Show
-    {
-        public static TodosPage Handle(Show route, TodoStore store) => new(store.All());
-    }
-
-    [Route("POST /todos")]
-    public sealed partial record Add
-    {
-        public static IResult Handle(Add route, Signals signals, TodoStore store)
-        {
-            var title = signals.Get(NewTitle)?.Trim();
-            if (string.IsNullOrEmpty(title)) return Results.NoContent();
-
-            var todo = store.Add(title, out var wasEmpty);
-            return (wasEmpty ? Patch.Remove(EmptyKey) : Patch.None)
-                + Patch.Append(TodoListKey, Item(todo))
-                + Patch.Widgets(new TodoSummary(store.All()))
-                + Patch.Signals(NewTitle, "");
-        }
-    }
-
-    [Route("POST /todos/{Id}/toggle")]
-    public sealed partial record Toggle(int Id)
-    {
-        public static Patch Handle(Toggle route, TodoStore store)
-        {
-            store.Toggle(route.Id);
-            var todos = store.All();
-            var todo = todos.FirstOrDefault(t => t.Id == route.Id);
-            return todo is null ? Patch.None : Patch.Widgets(Item(todo), new TodoSummary(todos)).WithViewTransition();
-        }
-    }
-
-    [Route("POST /todos/{Id}/delete")]
-    public sealed partial record Delete(int Id)
-    {
-        public static Patch Handle(Delete route, TodoStore store)
-        {
-            if (!store.Remove(route.Id)) return Patch.None;
-            var todos = store.All();
-            return Patch.Remove(TodoItem.KeyFor(route.Id))
-                + (todos.Count == 0 ? Patch.Append(TodoListKey, Empty()) : Patch.None)
-                + Patch.Widgets(new TodoSummary(todos));
-        }
-    }
-
     private static Widget Empty() => Text("Nothing to do.", key: EmptyKey, style: TextStyle.Muted);
-    private static TodoItem Item(Todo todo) => new(todo, Send(new Toggle(todo.Id)), Send(new Delete(todo.Id)));
+    private TodoItem Item(Todo todo) => new(todo, Actions.Toggle(todo.Id), Actions.Delete(todo.Id));
 }
 
 public sealed partial record TodoSummary(IReadOnlyList<Todo> Todos) : Component
@@ -88,7 +92,7 @@ public sealed partial record TodoSummary(IReadOnlyList<Todo> Todos) : Component
     }
 }
 
-/// <summary>A keyed, independently renderable row with its data and actions supplied by the page.</summary>
+/// <summary>A keyed, independently renderable row with its data and actions supplied by the region.</summary>
 public sealed partial record TodoItem(Todo Todo, Expr Toggle, Expr Delete) : Component
 {
     public override string? Key => KeyFor(Todo.Id);
@@ -104,6 +108,6 @@ public sealed partial record TodoItem(Todo Todo, Expr Toggle, Expr Delete) : Com
             Button("Delete", onPressed: Delete, variant: ButtonVariant.Danger),
         ])).ViewTransition(KeyFor(Todo.Id));
 
-        return Todo.Done ? card.Show(TodosPage.ShowDone) : card;
+        return Todo.Done ? card.Show(TodosRegion.ShowDone) : card;
     }
 }

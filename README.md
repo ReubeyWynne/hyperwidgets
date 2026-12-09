@@ -227,7 +227,8 @@ The `docs` folder explains each part in depth:
 - [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
 - [Hyper API baseline](docs/hyper-api.md) lists the public and protected signatures for Hyper.
 - [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
-- [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send`, testing and the diagnostics.
+- [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send` and testing.
+- [Regions](docs/regions.md) covers reusable `[Region]` components with their own `[Load]` and `[Command]` endpoints.
 - [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
 - [The kit](docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
 - [Compiled templates](docs/templates.md) covers how components compile and what keeps the output identical.

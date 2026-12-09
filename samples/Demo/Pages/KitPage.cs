@@ -4,12 +4,12 @@ namespace Demo.Pages;
 /// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list stack its columns
 /// and the sheet dock at the bottom. None of it needs the server to know the viewport.
 /// </summary>
-public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
+public sealed partial record KitPage : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<string> Email = new("email");
 
-    public static KitPage Sample() => new(Release.Samples);
+    public static KitPage Sample() => new();
 
     public override string Title => "Kit";
 
@@ -45,13 +45,7 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
-            Panel("Releases",
-                DataList(Releases, [
-                    new DataColumn<Release>("Version", r => Mono(r.Version)) { Width = ColumnWidth.Auto },
-                    new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
-                    new DataColumn<Release>("Status", r => r.Status == Status.Warning ? StatusDot(r.Status, r.StatusText) : Text(r.StatusText)),
-                    new DataColumn<Release>("Size", r => Mono($"{r.SizeKb:N0} kB")) { AlignEnd = true },
-                ], rowKey: r => "release-" + r.Version.Replace('.', '-'))),
+            Panel("Releases", new ReleasesRegion("kit")),
         ]);
 
     /// <summary>The kit page with its sample releases.</summary>

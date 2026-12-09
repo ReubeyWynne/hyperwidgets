@@ -24,7 +24,7 @@ public sealed partial record SiteNav : Component
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             new NavLink("Home", new HomePage.Show()),
-            new NavLink("Todos", new TodosPage.Show()),
+            new NavLink("Todos", new TodosPage()),
             new NavLink("Import", new ImportPage.Show()),
             new NavLink("Kit", new KitPage.Show()),
             new NavLink("Settings", new ProfilePage(), ActivePrefix: "/settings"),
