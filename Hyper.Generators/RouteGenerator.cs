@@ -589,7 +589,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         var parameters = string.Join(", ", required.Concat(optional));
         handlerArguments.Insert(0, $"new {typeName}({string.Join(", ", recordArguments)})");
         var call = $"{typeName}.Handle({string.Join(", ", handlerArguments)})";
-        var body = stream ? $"global::Hyper.Patch.Stream({call})" : call;
+        var body = stream ? $"global::Hyper.Patch.Stream(_ => {call})" : call;
         var attributes = string.Concat(
             handle.GetAttributes().Where(a => a.AttributeClass is not null).Select(a => FormatAttribute(a) + " ")
                 .Concat(handle.GetReturnTypeAttributes().Where(a => a.AttributeClass is not null).Select(a => FormatAttribute(a, "return: ") + " ")));

@@ -30,28 +30,28 @@ public sealed record LayoutContext
     public bool TightHeight { get; init; }
 
     /// <summary>The main axis of the parent when the parent is a Row or Column widget.</summary>
-    public Axis? FlexAxis { get; init; }
+    internal Axis? FlexAxis { get; init; }
 
     /// <summary>Whether that Row or Column has a bounded main axis, which Expanded requires.</summary>
-    public bool FlexMainBounded { get; init; }
+    internal bool FlexMainBounded { get; init; }
 
     /// <summary>The flex factor that an Expanded or Flexible parent set, or 0.</summary>
-    public int FlexFactor { get; init; }
+    internal int FlexFactor { get; init; }
 
     /// <summary>Whether the flex child must fill its share tightly (Expanded) or may shrink to fit (Flexible).</summary>
-    public FlexFit FlexFit { get; init; } = FlexFit.Tight;
+    internal FlexFit FlexFit { get; init; } = FlexFit.Tight;
 
     /// <summary>Whether the parent is a Stack, which Positioned requires.</summary>
-    public bool InStack { get; init; }
+    internal bool InStack { get; init; }
 
     /// <summary>
     /// The context in which a patch renders a widget on its own: a block in a column with a definite width and an open
     /// height. A widget whose element doesn't depend on its parent renders the same here as inside the page.
     /// </summary>
-    public static LayoutContext Patch { get; } = new() { FlexAxis = Axis.Vertical, BoundedHeight = false };
+    internal static LayoutContext Patch { get; } = new() { FlexAxis = Axis.Vertical, BoundedHeight = false };
 
     /// <summary>The context of the root element, which fills the browser viewport.</summary>
-    public static LayoutContext Viewport { get; } = new() { TightWidth = true, TightHeight = true };
+    internal static LayoutContext Viewport { get; } = new() { TightWidth = true, TightHeight = true };
 
     /// <summary>
     /// Decides whether an element fills each axis. An element fills an axis when the parent forces it to,

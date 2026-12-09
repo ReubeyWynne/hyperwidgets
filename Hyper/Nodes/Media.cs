@@ -1,7 +1,7 @@
 namespace Hyper.Nodes;
 
 /// <summary>A native image with intrinsic dimensions and optional responsive candidates.</summary>
-public sealed record Image(ImageSource Source, string Alt) : Widget
+internal sealed record Image(ImageSource Source, string Alt) : Widget
 {
     public ImageLoading Loading { get; init; }
 
@@ -20,7 +20,7 @@ public sealed record Image(ImageSource Source, string Alt) : Widget
 }
 
 /// <summary>A native picture that lists responsive sources before its fallback image.</summary>
-public sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<PictureSource> Sources) : Widget
+internal sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<PictureSource> Sources) : Widget
 {
     public ImageLoading Loading { get; init; }
 

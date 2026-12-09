@@ -9,7 +9,7 @@ namespace Hyper.Nodes
 /// <see cref="SvgNode"/> records, so every attribute and text is escaped. Patch the drawing by its key, or a shape
 /// inside it by its <c>id</c> attribute. A patch sends a shape in the SVG namespace, so the browser parses it as SVG.
 /// </summary>
-public sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> Children) : Widget
+internal sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> Children) : Widget
 {
     /// <summary>The coordinate system of the shapes, such as <c>0 0 100 50</c>. Without one, a unit is one CSS pixel.</summary>
     public string? ViewBox { get; init; }

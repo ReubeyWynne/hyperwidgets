@@ -205,7 +205,7 @@ public static class ClientCode
 }
 
 /// <summary>Writes server values as JavaScript literals that Datastar can't misread.</summary>
-public static class ClientJson
+internal static class ClientJson
 {
     /// <summary>
     /// A value as JSON. Datastar rewrites <c>@name(</c> into an action call anywhere in an expression, even inside a
@@ -300,7 +300,7 @@ public static class ClientJson
 }
 
 /// <summary>The naming rules that the generator also follows, so the two sides agree on every name.</summary>
-public static partial class ClientNames
+internal static partial class ClientNames
 {
     /// <summary>Lowercases the first character: <c>ClientX</c> becomes <c>clientX</c>.</summary>
     public static string Camel(string name) =>

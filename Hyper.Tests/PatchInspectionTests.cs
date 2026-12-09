@@ -128,15 +128,6 @@ public sealed class PatchInspectionTests
     }
 
     [Fact]
-    public void ThePageElementHandleOfAnInsertIsAnInsertOp()
-    {
-        var page = new ItemsPage("a");
-
-        Assert.Equal([new PatchOp(PatchOpKind.Append, "list")], Patch.Append("list", page.Element("one")).Ops);
-        Assert.Equal([new PatchOp(PatchOpKind.PageElement, "one")], Patch.Widgets(page.Element("one")).Ops);
-    }
-
-    [Fact]
     public async Task RenderAsyncReturnsTheHtmlThatTheDomSeesAfterExecute()
     {
         var patch = Patch.Widgets(Keyed("a", "new a"), Keyed("b", "new b"));
@@ -175,17 +166,17 @@ public sealed class PatchInspectionTests
     }
 
     [Fact]
-    public async Task RenderAsyncRendersPageElementsAndInsertsOfAPage()
+    public async Task RenderAsyncRendersPageElementsThenStandaloneInserts()
     {
         var page = new ItemsPage("page");
-        var patch = Patch.PageElements(page, "two") + Patch.Append("list", page.Element("one"));
+        var patch = Patch.PageElements(page, "two") + Patch.Append("list", Keyed("one", "standalone one"));
 
         var fragments = await patch.RenderAsync(Services);
 
         Assert.Equal([PatchOpKind.PageElement, PatchOpKind.Append], fragments.Select(f => f.Kind));
         Assert.Equal(["two", "list"], fragments.Select(f => f.Target));
         Assert.Contains("page two", fragments[0].Html);
-        Assert.Contains("page one", fragments[1].Html);
+        Assert.Contains("standalone one", fragments[1].Html);
     }
 
     [Fact]

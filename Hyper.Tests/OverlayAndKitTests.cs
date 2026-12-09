@@ -129,8 +129,8 @@ public sealed class OverlayAndKitTests
     public void APopoverAnchorsItsContentToItsTrigger()
     {
         var html = Html(Kit.Popover("info", Text("Info"), Text("Body")));
-        Assert.Contains("anchor-name:--ui-a-info", html);
-        Assert.Contains("position-anchor:--ui-a-info", html);
+        Assert.Contains("ui-popover-trigger", html);
+        Assert.Equal(3, html.Split("--ui-anchor:--ui-a-info", StringSplitOptions.None).Length);
         Assert.Contains("commandfor=\"info\" command=\"toggle-popover\"", html);
         Assert.Contains("popover=\"auto\"", html);
     }
@@ -163,6 +163,17 @@ public sealed class OverlayAndKitTests
         Assert.Contains("ui-label\" for=\"email-field-control\"", html);
         Assert.Contains("id=\"email-field-control\" aria-describedby=\"email-field-control-description\"", html);
         Assert.Contains("id=\"email-field-control-description\"", html);
+    }
+
+    [Fact]
+    public void AFieldKeepsTheKeyOfAControlWithModifiers()
+    {
+        var control = Kit.TextField(new Signal<string>("email"), key: "email").Class("custom");
+        var html = Html(Kit.Field("Email", control, hint: "Work address"));
+
+        Assert.Contains("for=\"email\"", html);
+        Assert.Contains("id=\"email\"", html);
+        Assert.Contains("aria-describedby=\"email-description\"", html);
     }
 
     private sealed record Row(string Name, int Size);

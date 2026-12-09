@@ -44,7 +44,7 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
 /// <summary>Wraps a page body in a layout. The page is passed too, so a layout can show its title.</summary>
 public delegate Widget LayoutBuilder(Widget body, Page page);
 
-public sealed record LayoutMetadata(LayoutBuilder Build);
+internal sealed record LayoutMetadata(LayoutBuilder Build);
 
 public static class HyperEndpointExtensions
 {

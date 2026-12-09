@@ -22,7 +22,7 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
-| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest`, `PatchStream` and the SSE writer |
+| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and stream statistics |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/PatchInspection.cs` | `Patch.Ops`, `PatchOp`, `RenderAsync` and `PatchFragment`, to test a patch without a socket |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |

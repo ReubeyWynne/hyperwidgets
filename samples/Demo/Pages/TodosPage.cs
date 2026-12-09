@@ -43,12 +43,9 @@ public sealed partial record TodosPage(IReadOnlyList<Todo> Todos) : Page
             var title = signals.Get(NewTitle)?.Trim();
             if (string.IsNullOrEmpty(title)) return Results.NoContent();
 
-            var todo = store.Add(title);
+            store.Add(title);
             var page = From(store);
-            // The first todo replaces the "Nothing to do" text, so the whole list goes. After that, only the new row goes.
-            var patch = page.Todos.Count == 1
-                ? Patch.PageElements(page, "todo-list", "todo-summary")
-                : Patch.PageElements(page, "todo-summary") + Patch.Append("todo-list", page.Element(TodoItem.KeyFor(todo.Id)));
+            var patch = Patch.PageElements(page, "todo-list", "todo-summary");
             return patch + Patch.Signals(NewTitle, "");
         }
     }
@@ -119,6 +116,6 @@ public sealed partial record TodoItem(Todo Todo) : Component
         ])).ViewTransition(KeyFor(Todo.Id));
 
         // Server state decides whether the condition applies. Client state decides the result.
-        return Todo.Done ? Show(TodosPage.ShowDone, card) : card;
+        return Todo.Done ? card.Show(TodosPage.ShowDone) : card;
     }
 }

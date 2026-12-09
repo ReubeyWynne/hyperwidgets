@@ -29,12 +29,8 @@ public sealed record RenderContext
     public RenderContext Child(LayoutContext layout) => this with { Layout = layout, Root = RootAttrs.Empty };
 
     /// <summary>Adds a style to the next element that renders, for wrapper widgets that render no element.</summary>
-    public RenderContext WithRootStyle(string property, string value) =>
+    internal RenderContext WithRootStyle(string property, string value) =>
         this with { Root = Root with { Styles = Root.Styles.Add((property, value)) } };
-
-    /// <summary>Adds an attribute to the next element that renders.</summary>
-    public RenderContext WithRootAttr(string name, string? value) =>
-        this with { Root = Root with { Attrs = Root.Attrs.Add((name, value)) } };
 
     /// <summary>Adds attributes and classes to the next element that renders, in one step.</summary>
     internal RenderContext WithRootAttrs(ImmutableList<(string Name, string? Value)> attrs, ImmutableList<string> classes) =>
@@ -43,10 +39,10 @@ public sealed record RenderContext
             : this with { Root = Root with { Attrs = Root.Attrs.AddRange(attrs), Classes = Root.Classes.AddRange(classes) } };
 
     /// <summary>Adds a class to the next element that renders.</summary>
-    public RenderContext WithRootClass(string name) =>
+    internal RenderContext WithRootClass(string name) =>
         this with { Root = Root with { Classes = Root.Classes.Add(name) } };
 
-    public RenderContext WithRootId(string id)
+    internal RenderContext WithRootId(string id)
     {
         if (Root.Id is not null && Root.Id != id)
             throw Error($"Two keys ('{Root.Id}' and '{id}') apply to the same element.");

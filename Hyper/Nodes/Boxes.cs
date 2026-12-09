@@ -4,7 +4,7 @@ namespace Hyper.Nodes;
 /// One element with an optional size, padding and decoration. The factories Container, SizedBox
 /// and Padding all create a Box, the same way Flutter's Container combines those widgets.
 /// </summary>
-public sealed record Box : Widget
+internal sealed record Box : Widget
 {
     public Widget? Child { get; init; }
 
@@ -24,7 +24,7 @@ public sealed record Box : Widget
     public SemanticTag Tag { get; init; }
     public string Label { get; init; } = "Container";
 
-    protected override string Name => Label;
+    protected override string DiagnosticName => Label;
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
     {
@@ -71,9 +71,9 @@ public sealed record Box : Widget
 }
 
 /// <summary>Positions its child inside itself. Center is an Align with the centre alignment.</summary>
-public sealed record Align(Widget Child, Alignment Alignment) : Widget
+internal sealed record Align(Widget Child, Alignment Alignment) : Widget
 {
-    protected override string Name => Alignment == Alignment.Center ? "Center" : "Align";
+    protected override string DiagnosticName => Alignment == Alignment.Center ? "Center" : "Align";
 
     // Flutter: Align and Center grow to fill a bounded parent, and shrink to the child otherwise.
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, true);
@@ -99,7 +99,7 @@ public sealed record Align(Widget Child, Alignment Alignment) : Widget
 /// Layers its children on top of each other. It renders as a one-cell CSS grid, so the stack
 /// takes the size of its largest child, as Flutter's Stack does.
 /// </summary>
-public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
+internal sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
 {
     public Alignment Alignment { get; init; } = Alignment.TopLeft;
     public StackFit Fit { get; init; } = StackFit.Loose;
@@ -151,7 +151,7 @@ public sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
 }
 
 /// <summary>Places a child of a Stack at fixed distances from the stack's edges.</summary>
-public sealed record Positioned(Widget Child) : Widget
+internal sealed record Positioned(Widget Child) : Widget
 {
     public Length? Left { get; init; }
     public Length? Top { get; init; }
@@ -183,7 +183,7 @@ public sealed record Positioned(Widget Child) : Widget
 }
 
 /// <summary>A scrolling viewport, like Flutter's SingleChildScrollView.</summary>
-public sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Widget
+internal sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Widget
 {
     private bool Vertical => Direction == Axis.Vertical;
 

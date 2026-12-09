@@ -1,4 +1,3 @@
-using Hyper.Nodes;
 using Hyper.UI.Nodes;
 using static Hyper.Widgets;
 
@@ -97,15 +96,13 @@ public static class Kit
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
-    /// The label points at the control's key or id. A control without either gets an id from the field's key, or from
-    /// the label when there is no key, so pass a key when one page has two fields with the same label.
+    /// The label points at the control's key or an explicitly supplied id. Otherwise the id comes from the field's
+    /// key or label. Pass a key when one page has two fields with the same label.
     /// </summary>
-    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null)
+    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
     {
-        var existingId = control.Key;
-        if (control is Attributes attributes)
-            existingId ??= attributes.Child.Key ?? attributes.Attrs.FirstOrDefault(a => a.Name == "id").Value;
-        var controlId = existingId ?? (key is null ? "ui-field-" + Css.Ident(label) : key + "-control");
+        var existingId = control.Key ?? controlId;
+        controlId = existingId ?? (key is null ? "ui-field-" + Css.Ident(label) : key + "-control");
         var description = error ?? hint;
         var descriptionId = description is null ? null : controlId + "-description";
         if (existingId is null) control = control.Attr("id", controlId);
@@ -207,10 +204,10 @@ public static class Kit
     /// </summary>
     public static Widget Popover(string key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline) =>
         Column(mainAxisSize: MainAxisSize.Min, children: [
-            new CustomProperty("anchor-name", AnchorName(key),
-                Button(trigger, variant: variant, command: Command.TogglePopover(key))),
-            new CustomProperty("position-anchor", AnchorName(key),
-                Container(key: key, child: content).Popover().Class("ui-popover")),
+            Button(trigger, variant: variant, command: Command.TogglePopover(key))
+                .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
+            Container(key: key, child: content).Popover()
+                .Class("ui-popover").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>A popover of actions. Each item runs its action and then closes the menu.</summary>

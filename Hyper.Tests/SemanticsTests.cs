@@ -41,7 +41,7 @@ public sealed partial class SemanticsTests
     [Fact]
     public void RawButtonRendersAccessibleUnstyledButton()
     {
-        var active = Html(RawButton(Text("Open"), onPressed: () => Post("/open")).Class("row-button"));
+        var active = Html(RawButton(Text("Open"), onPressed: Js(() => Post("/open"))).Class("row-button"));
         Assert.Contains("<button class=\"w hw-fw hw-fh row-button\" type=\"button\" data-on:click=\"@post(&quot;/open&quot;)\">", active);
         Assert.DoesNotContain("btn", active);
 

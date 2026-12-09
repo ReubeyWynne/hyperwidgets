@@ -68,7 +68,8 @@ internal static class KitCss
         @container style(--ui-indicator: rule){.ui-nav-item[aria-current=page]{border-inline-start-color:var(--ui-accent);background:var(--ui-accent-soft)}}
         .hw-prose a{color:var(--ui-accent)}
 
-        .ui-popover{inset:auto;margin:4px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline;
+        .ui-popover-trigger{anchor-name:var(--ui-anchor)}
+        .ui-popover{position-anchor:var(--ui-anchor);inset:auto;margin:4px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline;
           min-width:max(180px,anchor-size(width));max-width:min(360px,100vw - 16px);padding:6px;
           background:var(--ui-surface-raised);border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-md);
           box-shadow:0 8px 24px rgb(0 0 0/.12)}

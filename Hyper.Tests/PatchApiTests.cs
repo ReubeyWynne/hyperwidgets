@@ -145,7 +145,6 @@ public sealed class PatchApiTests
         var other = new ListPage(() => Text("other", key: "a"));
 
         Assert.Throws<InvalidOperationException>(() => Patch.PageElements(one, "a") + Patch.PageElements(other, "a"));
-        Assert.Throws<ArgumentException>(() => Patch.Widgets(one.Element("a"), other.Element("b")));
     }
 
     [Fact]
@@ -153,13 +152,13 @@ public sealed class PatchApiTests
     {
         var builds = new int[1];
         var page = Counting(builds);
-        var patch = Patch.PageElements(page, "c") + Patch.Append("list", page.Element("a"), page.Element("b"));
+        var patch = Patch.PageElements(page, "list", "c");
 
         var dom = List("c");
         dom.Apply(await Run(patch));
 
         Assert.Equal(1, builds[0]);
-        Assert.Equal(["c", "a", "b"], Children(dom, "list"));
+        Assert.Equal(["a", "b", "c"], Children(dom, "list"));
     }
 
     [Fact]
@@ -167,8 +166,8 @@ public sealed class PatchApiTests
     {
         var page = Counting([0], "marked");
 
-        var inserted = await Run(Patch.Append("list", page.Element("a")));
-        var viaWidgets = await Run(Patch.Widgets(page.Element("b")));
+        var inserted = await Run(Patch.PageElements(page, "a"));
+        var viaWidgets = await Run(Patch.PageElements(page, "b"));
 
         Assert.Contains("marked", inserted);
         Assert.Contains("marked", viaWidgets);

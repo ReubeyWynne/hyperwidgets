@@ -293,7 +293,11 @@ public sealed class ClientGenerator : IIncrementalGenerator
                 : a.Parameter);
             interceptors.Append("        ").AppendLine(site.Attribute!.Trim());
             interceptors.Append("        ").AppendLine(string.Format(site.Signature, $"Intercept{n}"));
-            interceptors.Append("            => ").Append(site.CallPrefix).Append('(').Append(string.Join(", ", args)).AppendLine(");");
+            interceptors.Append("            => ");
+            if (site.CallPrefix == "global::Hyper.Widgets.Js")
+                interceptors.Append(args.Single()).AppendLine(";");
+            else
+                interceptors.Append(site.CallPrefix).Append('(').Append(string.Join(", ", args)).AppendLine(");");
             interceptors.AppendLine();
         }
 

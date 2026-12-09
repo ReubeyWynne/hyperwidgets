@@ -66,7 +66,7 @@ public sealed class PatchStreamTests
     [Fact]
     public async Task IdsAppearInTheOrderOfThePatches()
     {
-        var sse = await Run(Patch.Stream(Feed(
+        var sse = await Run(Patch.Stream(_ => Feed(
             Patch.Widgets(Text("one", key: "a")).WithId("1"),
             Patch.Widgets(Text("two", key: "b")).WithId("2"),
             Patch.Widgets(Text("three", key: "c")).WithId("3"))));
@@ -89,7 +89,7 @@ public sealed class PatchStreamTests
             yield return Patch.Widgets(Text("next", key: "next")).WithId("2");
         }
 
-        await Patch.Stream(Patches()).ExecuteAsync(http);
+        await Patch.Stream(_ => Patches()).ExecuteAsync(http);
         var sse = Sent(body);
 
         Assert.NotNull(seenWhenNextWasProduced);
@@ -105,7 +105,7 @@ public sealed class PatchStreamTests
     [Fact]
     public async Task TheWholePageInAStreamWaitsForItsSections()
     {
-        var sse = await Run(Patch.Stream(Feed(Patch.WholePage(PanelPage()).WithId("1"))));
+        var sse = await Run(Patch.Stream(_ => Feed(Patch.WholePage(PanelPage()).WithId("1"))));
 
         Assert.DoesNotContain("…", sse);
         Assert.True(At(sse, "Inside") < At(sse, "id: 1\n\n"));
@@ -126,7 +126,7 @@ public sealed class PatchStreamTests
         }
 
         var (http, body) = Context(cts.Token);
-        var pump = Patch.Stream(Patches()).ExecuteAsync(http);
+        var pump = Patch.Stream(_ => Patches()).ExecuteAsync(http);
         await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
         cts.Cancel();
         await pump.WaitAsync(TimeSpan.FromSeconds(10));
@@ -139,7 +139,7 @@ public sealed class PatchStreamTests
     [Fact]
     public async Task AnEmptyPatchWritesNothing()
     {
-        var sse = await Run(Patch.Stream(Feed(Patch.None, Patch.Widgets(), Patch.Remove(), Patch.None.WithViewTransition())));
+        var sse = await Run(Patch.Stream(_ => Feed(Patch.None, Patch.Widgets(), Patch.Remove(), Patch.None.WithViewTransition())));
 
         Assert.Equal("", sse);
     }
@@ -147,7 +147,7 @@ public sealed class PatchStreamTests
     [Fact]
     public async Task AnEmptyPatchWithAnIdWritesJustTheId()
     {
-        var sse = await Run(Patch.Stream(Feed(Patch.None.WithId("7"))));
+        var sse = await Run(Patch.Stream(_ => Feed(Patch.None.WithId("7"))));
 
         Assert.Equal("id: 7\n\n", sse);
     }
@@ -156,7 +156,7 @@ public sealed class PatchStreamTests
     public async Task ALayoutErrorBecomesTheErrorScreenAndThePumpContinues()
     {
         var broken = BrokenPage();
-        var sse = await Run(Patch.Stream(Feed(
+        var sse = await Run(Patch.Stream(_ => Feed(
             Patch.WholePage(broken).WithId("1"),
             Patch.PageElements(broken, "x").WithId("2"),
             Patch.Widgets(Text("after", key: "after")).WithId("3"))));
@@ -216,24 +216,10 @@ public sealed class PatchStreamTests
         Assert.Contains("document.title = &quot;Test&quot;", sse);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AnInsertOfAPageElementRendersTheItemAndNotTheList(bool stream)
-    {
-        var page = new TestPage(() => Column(key: "list", children: [Text("one", key: "one"), Text("two", key: "two")]), stream);
-        var sse = await Run(Patch.Append("list", page.Element("one")));
-
-        Assert.Contains("data: selector #list\ndata: mode append\ndata: elements <span id=\"one\"", sse);
-        Assert.DoesNotContain("id=\"two\"", sse);
-        Assert.DoesNotContain("id=\"list\"", sse);
-    }
-
     [Fact]
-    public async Task SeveralPageElementInsertsKeepTheirOrder()
+    public async Task SeveralStandaloneInsertsKeepTheirOrder()
     {
-        var page = new TestPage(() => Column(key: "list", children: [Text("a", key: "a"), Text("b", key: "b"), Text("c", key: "c")]));
-        var sse = await Run(Patch.After("a", page.Element("b"), page.Element("c")));
+        var sse = await Run(Patch.After("a", Text("b", key: "b"), Text("c", key: "c")));
 
         Assert.Contains("data: selector #a\ndata: mode after\ndata: elements <span id=\"b\"", sse);
         Assert.Contains("data: selector #b\ndata: mode after\ndata: elements <span id=\"c\"", sse);
@@ -291,10 +277,10 @@ public sealed class PatchStreamTests
     public async Task AStreamedPageCountsInTheStats()
     {
         PatchStreamStats? stats = null;
-        var sse = await Run(Patch.Stream(async (stream, ct) =>
+        var sse = await Run(Patch.Stream(request =>
         {
-            await stream.Send(Patch.PageElements(PanelPage(), "panel"), "9");
-            stats = stream.Stats;
+            stats = request.Stats;
+            return Feed(Patch.PageElements(PanelPage(), "panel").WithId("9"));
         }));
 
         Assert.Contains("Inside", sse);
@@ -303,16 +289,6 @@ public sealed class PatchStreamTests
         Assert.Equal(1, stats.Renders);
         Assert.Equal(2, stats.Patches);
         Assert.True(stats.Bytes > 0);
-    }
-
-    [Fact]
-    public async Task SendTakesTheIdOverTheOneOfThePatch()
-    {
-        var sse = await Run(Patch.Stream(async (stream, ct) =>
-            await stream.Send(Patch.Script("go()").WithId("old"), "new")));
-
-        Assert.Contains("id: new\n\n", sse);
-        Assert.DoesNotContain("old", sse);
     }
 
     private static int CountOf(string text, string value)

@@ -188,9 +188,6 @@ public static class Widgets
     public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null) =>
         new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key };
 
-    public static Widget RawButton(Widget child, [ClientLambda] Action onPressed, Command? command = null, string? key = null) =>
-        throw ClientCode.NotTranslated();
-
     public static Widget RawInput(
         Signal<string> bind,
         InputType type = default,
@@ -252,17 +249,6 @@ public static class Widgets
     public static Widget Deferred<T>(string key, Func<CancellationToken, Task<T>> load, Func<T, Widget> build, Widget placeholder, Func<Exception, Widget>? onError = null) =>
         new Nodes.Deferred(async ct => build(await load(ct).ConfigureAwait(false)), placeholder) { Key = key, OnError = onError };
 
-    // Decorators
-
-    public static Widget On(string @event, Expr action, Widget child) => new Nodes.On(@event, action, child);
-
-    public static Widget Show(Expr when, Widget child) => new Nodes.Show(when, child);
-
-    public static Widget Attribute(string name, string? value, Widget child) => new Nodes.Attribute(name, value, child);
-
-    /// <summary>Adds one or more space-separated CSS classes to the child's element.</summary>
-    public static Widget Class(string names, Widget child) => new Nodes.ClassName(names, child);
-
     // Theming
 
     /// <summary>Renders the child and everything inside it in one mode, whatever mode the page is in.</summary>
@@ -322,7 +308,4 @@ public static class Widgets
 
     /// <summary>A translated value, for any parameter that takes an <see cref="Expr"/>.</summary>
     public static Expr Js<T>([ClientLambda] Func<T> value) => throw ClientCode.NotTranslated();
-
-    /// <summary>The identity overload that a translated <c>Js(() =&gt; ...)</c> call uses.</summary>
-    public static Expr Js(Expr translated) => translated;
 }

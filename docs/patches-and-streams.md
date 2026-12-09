@@ -52,8 +52,6 @@ site.MapPost("/todos/{id:int}/rename", (int id, string title, TodoStore store) =
 
 The page renders inside the same layouts that the browser already shows, because the action lives in the same route group as its page. Every sent element therefore gets the same layout context and CSS as in the full page.
 
-`page.Element(key)` is a handle to one element of a page. `Patch.Widgets(page.Element("todo-summary"))` means the same as `Patch.PageElements(page, "todo-summary")`. The handle matters most as an item of an insert, as the next section shows. Rendering a handle directly throws.
-
 A patch can name only one page. Adding two patches that name different pages throws.
 
 ### The whole page
@@ -84,13 +82,7 @@ Patch.Remove(TodoItem.KeyFor(oldId), TodoItem.KeyFor(otherId))
 
 Hyper sends each later item after the previous one. A loop that inserted each item after the same sibling would reverse them.
 
-An item can also be `page.Element(key)`. It then renders inside the page render, so it gets the page's layouts and CSS, and it shares that one render with any `PageElements` in the same patch:
-
-```csharp
-var page = TodosPage.From(store);
-return Patch.Append("todo-list", page.Element(TodoItem.KeyFor(todo.Id)))
-    + Patch.PageElements(page, "todo-summary");
-```
+Insert items render as standalone widgets. When an item needs its page layout, use `Patch.PageElements(page, "todo-list")` to send its keyed list from the page render.
 
 Inserts and removals are separate events, which apply without animation. To animate a new or removed item, patch its whole list by key.
 
@@ -111,7 +103,7 @@ Patch.Script("document.title = 'Done'")
 
 Hyper applies a patch in four phases, whatever the order in which you added the steps:
 
-1. The page elements, and the inserts of `page.Element` handles, from the page render.
+1. The keyed elements or the whole app from the page render.
 2. The widget steps, in the order that you added them.
 3. The signals.
 4. The scripts.
@@ -145,7 +137,7 @@ These rules decide how a section reaches the browser:
 The simplest stream is an `IAsyncEnumerable<Patch>`. The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(Get(url, closeWhenRemoved: true))`. The stream re-renders the panel on each change and ends with the final state:
 
 ```csharp
-site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(Progress(id, jobs)));
+site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(_ => Progress(id, jobs)));
 
 static async IAsyncEnumerable<Patch> Progress(int id, ImportJobs jobs, [EnumeratorCancellation] CancellationToken ct = default)
 {
@@ -164,7 +156,7 @@ The pump has these rules:
 - **It skips empty patches.** A patch that has only an id writes just the id.
 - **A layout error inside a page patch shows in the page**, as the in-page error screen. It doesn't end the stream.
 
-### A request overload resumes from `Last-Event-ID`
+### A feed can resume from `Last-Event-ID`
 
 `Patch.Stream(Func<StreamRequest, IAsyncEnumerable<Patch>>)` builds the sequence for each request. `StreamRequest` has four members: `LastEventId`, the `Services` of the request, `Aborted`, the cancellation token, and `Stats`, the renders, patches and bytes that the pump has counted so far. The pump updates `Stats` after each patch it writes, so a feed can read it, for example for a developer overlay. A browser that reconnects sends the id of the last patch it received, so the sequence can start from there:
 
@@ -186,23 +178,6 @@ static async IAsyncEnumerable<Patch> Live(StreamRequest req, string token, long?
     }
 }
 ```
-
-### A callback overload gives a `PatchStream`
-
-`Patch.Stream(Func<PatchStream, CancellationToken, Task>)` lets a handler send patches from its own loop. `PatchStream` has `Send(patch, id)`, `LastEventId` and `Stats`:
-
-```csharp
-site.MapGet("/ticks", () => Patch.Stream(async (stream, ct) =>
-{
-    for (var n = 1; !ct.IsCancellationRequested; n++)
-    {
-        await stream.Send(Patch.Signals("_clock", new Dictionary<string, string?> { ["n"] = n.ToString() }), id: n.ToString());
-        await Task.Delay(1000, ct);
-    }
-}));
-```
-
-`Send` writes any patch, page patches and deferred sections included. Send a page patch with `stream.Send(Patch.PageElements(page, "key"))` or `stream.Send(Patch.WholePage(page))`.
 
 ## `closeWhenRemoved` closes a stream when its page goes
 
@@ -226,22 +201,6 @@ Hyper has no change feed or event bus, because the app owns its state. Skirmish 
 - **`GameView.For(change, player)` is one function from a change and a viewer to patches.** Each event names the parts that it can touch, and each part compares its rows before and after.
 - **A stream that falls behind gets fewer, larger changes.** A change that the world no longer remembers sends the whole page once, with `Patch.WholePage`.
 
-## Tests read a patch with `Ops` and `RenderAsync`
+## Testing page patches
 
-A patch can be checked without a socket:
-
-```csharp
-var patch = Patch.Widgets(new TodoSummary(1, 2)) + Patch.Remove("todo-7");
-
-Assert.Equal(new PatchOp(PatchOpKind.Widget, "todo-summary"), patch.Ops[0]);
-Assert.Equal(new PatchOp(PatchOpKind.Remove, "todo-7"), patch.Ops[1]);
-
-var fragments = await patch.RenderAsync(app.Services);
-Assert.Contains("todo-summary", fragments[0].Html);
-```
-
-`Ops` lists the steps in the order that you added them, without rendering anything. Each `PatchOp` has a `PatchOpKind` and a target: the key of a widget or element, `app` for a whole page, the group of a signals step, or the key of a list or sibling for an insert. The order of `Ops` is not the order of sending, because a patch applies its phases in the order above.
-
-`RenderAsync(services)` renders the patch against a `DefaultHttpContext` that has those services, and returns a `PatchFragment` with the kind, target and HTML for each step that sends HTML. Removals, signals and scripts send no HTML, so they appear in `Ops` only.
-
-**The layout caveat:** that context has no endpoint. A widget renders exactly as in a response, but a step that renders a page gets none of the layouts that its route declares, so it is only an approximation. To include the layouts, render against a context that has the endpoint. Rendering costs what the same patch costs in a response, and it loads every deferred section inside the sent elements first.
+Exercise the endpoint with its route group and inspect the SSE response. For a patch that depends on the page layout, include the real endpoint metadata and verify the keyed elements and their order.

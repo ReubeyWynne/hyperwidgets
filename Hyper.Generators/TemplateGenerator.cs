@@ -392,10 +392,20 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return $"({condition} ? {whenTrue} : {whenFalse})";
         }
 
-        private string RewriteInvocation(InvocationExpressionSyntax inv) =>
-            IsWidgetExtensionCall(inv, out var ma)
+        private bool IsJsLambda(ArgumentSyntax argument) =>
+            ClientTranslator.IsClientLambdaArgument(model, argument, ct)
+            && argument.Parent?.Parent is InvocationExpressionSyntax invocation
+            && ClientTranslator.ResolveClientCall(model, invocation, ct) is { Name: "Js" } method
+            && method.ContainingType.ToDisplayString() == "Hyper.Widgets";
+
+        private string RewriteInvocation(InvocationExpressionSyntax inv)
+        {
+            if (inv.ArgumentList.Arguments is [var argument] && IsJsLambda(argument))
+                return TranslateLambda((LambdaExpressionSyntax)argument.Expression);
+            return IsWidgetExtensionCall(inv, out var ma)
                 ? $"{Rewrite(ma.Expression)}.{ma.Name}({RewriteArguments(inv.ArgumentList)})"
                 : $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+        }
 
         /// <summary>
         /// A chained call such as <c>Text(Name).Class("x")</c>: an extension method on a widget. The widget it is called on
@@ -520,7 +530,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                     ? $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})"
                     : $"new global::Hyper.Expr(global::Hyper.ClientCode.Join([{string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString))}], " +
                       $"[{string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())))}]).Code)";
-                var span = argument.Expression.Span;
+                var span = IsJsLambda(argument) ? argument.Parent!.Parent!.Span : argument.Expression.Span;
                 text = text[..(span.Start - start)] + code + text[(span.End - start)..];
             }
             return text;

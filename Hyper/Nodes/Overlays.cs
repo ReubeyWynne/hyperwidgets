@@ -5,7 +5,7 @@ namespace Hyper.Nodes;
 /// The dialog keeps its open state in the browser, and a patch of its content leaves it open. Its content gets a
 /// bounded width and an unbounded height, like the body of a page.
 /// </summary>
-public sealed record RawDialog(Widget Child) : Widget
+internal sealed record RawDialog(Widget Child) : Widget
 {
     public DialogClosedBy ClosedBy { get; init; }
 
@@ -25,9 +25,9 @@ public sealed record RawDialog(Widget Child) : Widget
 }
 
 /// <summary>Sets a CSS custom property on the child's element, for a kit's or an app's own stylesheet rules.</summary>
-public sealed record CustomProperty(string PropertyName, string Value, Widget Child) : Widget
+internal sealed record CustomProperty(string PropertyName, string Value, Widget Child) : Widget
 {
-    protected override string Name => "Var";
+    protected override string DiagnosticName => "Var";
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 

@@ -78,7 +78,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
-| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Show`, `On`, `Deferred`, `Theme` |
+| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
 | Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on

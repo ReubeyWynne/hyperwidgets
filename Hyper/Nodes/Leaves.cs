@@ -1,6 +1,6 @@
 namespace Hyper.Nodes;
 
-public sealed record Text : Widget
+internal sealed record Text : Widget
 {
     /// <summary>Text that the server renders.</summary>
     public string? Value { get; init; }
@@ -51,7 +51,7 @@ public sealed record Text : Widget
 /// <summary>
 /// A link that works without JavaScript. By default, Datastar fetches eligible clicks as patches.
 /// </summary>
-public sealed record Link(string Href, Widget Child) : Widget
+internal sealed record Link(string Href, Widget Child) : Widget
 {
     public LinkNavigation Navigation { get; init; }
 

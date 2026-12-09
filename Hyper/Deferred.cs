@@ -14,7 +14,7 @@ namespace Hyper.Nodes
 /// The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that
 /// waited for everything. The placeholder and the content must therefore fill the same axes.
 /// </remarks>
-public sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widget Placeholder) : Widget
+internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widget Placeholder) : Widget
 {
     /// <summary>The content to show when loading fails. The default shows a short error in place of the section.</summary>
     public Func<Exception, Widget>? OnError { get; init; }

@@ -42,7 +42,7 @@ public static partial class MapView
         var (hx, hy) = Iso.TownCentre(own.X, own.Y);
         return Stack(fit: StackFit.Expand, children: [
             Container(key: "map", child: Container(child: Column(children: [
-                        Class("layer", Svg(Iso.Width, Iso.Height, [sprites!])),
+                        Svg(Iso.Width, Iso.Height, [sprites!]).Class("layer"),
                         Marks(s, own),
                         Marches(MarchItems(s, own)),
                         Towns(Markers(s, own, token)),
@@ -135,7 +135,7 @@ public static partial class MapView
                 shapes.Add(Line(x1, y1 - 8, x2, y2 - 8, ("class", "route")));
             }
         }
-        return Class("layer", Svg(Iso.Width, Iso.Height, shapes, key: "map-selection"));
+        return Svg(Iso.Width, Iso.Height, shapes, key: "map-selection").Class("layer");
     }
 }
 
@@ -162,10 +162,10 @@ public sealed partial record MarchItem(int Id, bool Mine, bool Back, string Colo
     {
         double x = X, y = Y, dx = Dx, dy = Dy, depart = Depart, span = Span;
         return Stack(children: [
-            Class("layer", Svg(Iso.Width, Iso.Height, [
+            Svg(Iso.Width, Iso.Height, [
                 Line(X, Y, X + Dx, Y + Dy, ("class", "march-under")),
                 Line(X, Y, X + Dx, Y + Dy, ("class", Back ? "march-line march-back" : "march-line"), ("stroke", Colour), ("stroke-width", Mine ? "3.5" : "2.5")),
-            ])),
+            ]).Class("layer"),
             Container(key: $"march-dot-{Id}")
                 .Class(Mine ? "march-dot mine" : "march-dot")
                 .Var("--tint", Colour)
@@ -187,9 +187,9 @@ public sealed partial record MarkItem(string Id, int X, int Y, double Margin, st
     protected override Widget Build(BuildContext context)
     {
         double a = X - Margin, b = Y - Margin, c = X + 2 + Margin, d = Y + 2 + Margin;
-        return Class("layer", Svg(Iso.Width, Iso.Height, [
+        return Svg(Iso.Width, Iso.Height, [
             Polygon([Iso.Corner(a, b), Iso.Corner(c, b), Iso.Corner(c, d), Iso.Corner(a, d)],
                 Stroke is null ? [("class", Kind)] : [("class", Kind), ("stroke", Stroke)]),
-        ]));
+        ]).Class("layer");
     }
 }
