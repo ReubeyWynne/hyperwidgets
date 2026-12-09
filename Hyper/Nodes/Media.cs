@@ -4,17 +4,20 @@ namespace Hyper.Nodes;
 internal sealed record Image(ImageSource Source, string Alt) : Widget
 {
     public ImageLoading Loading { get; init; }
+    public FetchPriority FetchPriority { get; init; }
 
     protected internal override void RenderCore(RenderContext ctx) =>
-        Write(ctx.Element("img", Key, ctx.Layout.Fill((false, false))), Source, Alt, Loading);
+        Write(ctx.Element("img", Key, ctx.Layout.Fill((false, false))), Source, Alt, Loading, FetchPriority);
 
-    internal static void Write(El el, ImageSource source, string alt, ImageLoading loading)
+    internal static void Write(El el, ImageSource source, string alt, ImageLoading loading, FetchPriority fetchPriority)
     {
         el.Attr("src", source.Src).Attr("alt", alt);
         if (source.SrcSet is not null) el.Attr("srcset", source.SrcSet);
         if (source.Sizes is not null) el.Attr("sizes", source.Sizes);
         if (loading == ImageLoading.Eager) el.Attr("loading", "eager");
         else if (loading == ImageLoading.Lazy) el.Attr("loading", "lazy");
+        if (fetchPriority == FetchPriority.High) el.Attr("fetchpriority", "high");
+        else if (fetchPriority == FetchPriority.Low) el.Attr("fetchpriority", "low");
         el.OpenVoid([("width", source.Width), ("height", source.Height)]);
     }
 }
@@ -23,6 +26,7 @@ internal sealed record Image(ImageSource Source, string Alt) : Widget
 internal sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<PictureSource> Sources) : Widget
 {
     public ImageLoading Loading { get; init; }
+    public FetchPriority FetchPriority { get; init; }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -44,7 +48,7 @@ internal sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<P
             output.Append('>');
         }
         var child = ctx.Child(ctx.Layout.SingleChild(fill));
-        Image.Write(child.Element("img", null, fill), Fallback, Alt, Loading);
+        Image.Write(child.Element("img", null, fill), Fallback, Alt, Loading, FetchPriority);
         el.Close();
     }
 

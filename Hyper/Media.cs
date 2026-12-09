@@ -15,3 +15,6 @@ public sealed record PictureSource(
 
 /// <summary>Controls when the browser loads an image. <see cref="ImageLoading.Auto"/> uses the browser default.</summary>
 public enum ImageLoading { Auto, Eager, Lazy }
+
+/// <summary>Hints how soon the browser should fetch an image relative to other resources. <see cref="Auto"/> omits the attribute.</summary>
+public enum FetchPriority { Auto, High, Low }

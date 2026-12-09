@@ -14,6 +14,7 @@ try {
       await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
       const hero = page.locator('picture img');
       await hero.evaluate(img => img.decode());
+      assert.equal(await hero.getAttribute('fetchpriority'), 'high');
       assert.match(await hero.evaluate(img => img.currentSrc), width === 390
         ? /salt-and-stone-portrait\.svg$/
         : /salt-and-stone\.jpg$/);

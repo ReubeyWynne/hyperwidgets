@@ -26,7 +26,10 @@ public sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : Wi
             .Class("ui-shell-bar");
         bar.Open();
         RenderChild(Kit.Button(Text("Menu"), variant: ButtonVariant.Ghost, command: Command.TogglePopover(NavKey))
-            .Attr("aria-label", "Open navigation").Class("ui-shell-menu"), ctx.Child(row));
+            .Attr("aria-label", "Open navigation")
+            .Attr("aria-expanded", "false")
+            .Attr("aria-controls", NavKey)
+            .Class("ui-shell-menu"), ctx.Child(row));
         RenderChild(Title, ctx.Child(row));
         if (Actions is not null)
         {

@@ -27,7 +27,7 @@ public sealed partial record ReleasesRegion(string Scope, string? Sort = null) :
                 new DataColumn<Release>("Version", r => Mono(r.Version)) { Width = ColumnWidth.Auto },
                 new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
                 new DataColumn<Release>("Status", r => r.Status == Status.Warning ? StatusDot(r.Status, r.StatusText) : Text(r.StatusText)),
-                new DataColumn<Release>("Size", r => Mono($"{r.SizeKb:N0} kB")) { AlignEnd = true },
+                new DataColumn<Release>("Size", r => Tabular($"{r.SizeKb:N0} kB")) { AlignEnd = true },
             ], rowKey: r => "release-" + r.Version.Replace('.', '-')),
         ]);
     }

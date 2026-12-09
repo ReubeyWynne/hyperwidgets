@@ -8,8 +8,11 @@ const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { 
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
 const percent = async page => {
-  const m = (await page.locator('#import-percent').innerText().catch(() => '')).match(/(\d+)%/);
-  return m ? Number(m[1]) : null;
+  const txt = await page.locator('#import-percent').innerText({ timeout: 500 }).catch(() => '');
+  const m = txt.match(/(\d+)%/);
+  if (m) return Number(m[1]);
+  const panel = await page.locator('#import-panel').innerText({ timeout: 500 }).catch(() => '');
+  return panel.includes('Imported') ? 100 : null;
 };
 
 const page = await context.newPage();

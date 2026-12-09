@@ -82,7 +82,7 @@ internal static partial class Portfolio
 
     private sealed record IndexPage(PortfolioOrigin Origin) : Page
     {
-        private const string Description = "Landscapes and quiet places, from the North Atlantic to the western highlands.";
+        private const string Description = "Coastal and highland photographs, from the North Atlantic to the western ridges.";
         public override string Title => "Fieldwork Studio";
         public override PageMetadata Metadata => PageHead(Origin, new Show(), Description, Coast);
 
@@ -91,7 +91,7 @@ internal static partial class Portfolio
                 Intro("Landscape photography", Description),
                 Picture(Coast.Image(FullWidth), "", [
                     new PictureSource("/portfolio-art/salt-and-stone-portrait.svg", Media: "(max-width: 40rem)", Width: 720, Height: 960),
-                ], ImageLoading.Eager),
+                ], fetchPriority: FetchPriority.High),
                 HeroLayout.Overlay), fullBleed: true),
             SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Lg, children: [
                 Heading(HeadingLevel.H2, "Selected work").Class("field-section-title"),
@@ -107,7 +107,7 @@ internal static partial class Portfolio
 
         protected override Widget Scaffold() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             SiteSection(Hero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
-                Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt))),
+                Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt, fetchPriority: FetchPriority.High))),
             SiteSection(Link(new Show(), Text("Back to selected work"), navigation: LinkNavigation.Document).Class("field-action")),
         ]);
     }
@@ -128,9 +128,9 @@ internal static partial class Portfolio
         .field-site {
           min-block-size: 100dvh;
           font-family: system-ui, sans-serif;
-          --hw-bg: #f4f1e9;
+          --hw-bg: #f2f3f0;
           background: var(--hw-bg);
-          color: #282e27;
+          color: #1c211e;
         }
         .field-main { flex: 1 0 auto; }
         .field-site a { color: inherit; text-underline-offset: .25em; }

@@ -37,6 +37,9 @@ public static class Kit
     /// <summary>Numbers and codes in the monospace font, with digits of equal width.</summary>
     public static Widget Mono(string text, TextStyle? style = null, string? key = null) => Text(text, style: style, key: key).Class("ui-mono");
 
+    /// <summary>Numbers in the body font with digits of equal width, so columns and counters stay aligned without a monospace font.</summary>
+    public static Widget Tabular(string text, TextStyle? style = null, string? key = null) => Text(text, style: style, key: key).Class("ui-tabular");
+
     /// <summary>A hairline rule across the parent.</summary>
     public static Widget Rule() => SizedBox().Class("ui-rule");
 
@@ -210,15 +213,31 @@ public static class Kit
                 .Class("ui-popover").Var("--ui-anchor", AnchorName(key)),
         ]);
 
-    /// <summary>A popover of actions. Each item runs its action and then closes the menu.</summary>
+    /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
     public static Widget Menu(string key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
-        Popover(key, Text(label),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                .. items.Select(item =>
-                    RawButton(Text(item.Label), item.OnPressed, Command.HidePopover(key), item.Key)
-                        .Class(item.Danger ? "ui-menu-item ui-danger" : "ui-menu-item")),
-            ]),
-            variant);
+        Column(mainAxisSize: MainAxisSize.Min, children: [
+            Button(label, variant: variant, command: Command.TogglePopover(key), key: key + "-trigger")
+                .Attr("aria-haspopup", "menu")
+                .Attr("aria-expanded", "false")
+                .Class("ui-popover-trigger")
+                .Var("--ui-anchor", AnchorName(key)),
+            Container(key: key, child:
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                    .. items.Select((item, index) =>
+                    {
+                        var control = (item.Href is not null
+                                ? Link(item.Href, Text(item.Label), item.Key, item.Navigation)
+                                : RawButton(Text(item.Label), item.OnPressed, Command.HidePopover(key), item.Key))
+                            .Class(item.Danger ? "ui-menu-item ui-danger" : "ui-menu-item");
+                        return index == 0 ? control.Attr("autofocus") : control;
+                    }),
+                ])
+                .Attr("focusgroup", "menu nomemory")
+                .Attr("aria-labelledby", key + "-trigger"))
+                .Popover()
+                .Class("ui-popover")
+                .Var("--ui-anchor", AnchorName(key)),
+        ]);
 
     /// <summary>
     /// A modal dialog with a title, a body and optional actions. Open it with <c>Button(..., command: Command.ShowModal(key))</c>.
@@ -270,11 +289,22 @@ public static class Kit
         new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, Key = key };
 }
 
-/// <summary>One action in a <see cref="Kit.Menu"/>.</summary>
-public sealed record MenuItem(string Label, Expr? OnPressed)
+/// <summary>One action or link in a <see cref="Kit.Menu"/>.</summary>
+public sealed record MenuItem(string Label, Expr? OnPressed = null)
 {
     /// <summary>Shows the item in the danger colour, for actions that delete or can't be undone.</summary>
     public bool Danger { get; init; }
 
+    /// <summary>A destination URL, turning the item into a native link instead of a command button.</summary>
+    public string? Href { get; init; }
+
+    public LinkNavigation Navigation { get; init; }
+
     public string? Key { get; init; }
+
+    public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar, string? key = null) =>
+        new(label) { Href = href, Navigation = navigation, Key = key };
+
+    public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, string? key = null) =>
+        Link(label, route.Url, navigation, key);
 }

@@ -85,7 +85,8 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 `ImageSource` when the browser should choose a resolution. `Picture` adds ordered `PictureSource`
 entries for a different crop or format. Give each crop its own intrinsic dimensions if its aspect
 ratio differs from the fallback's. Use `alt: ""` for decorative images. `ImageLoading.Auto` leaves
-the browser default in place; use `Lazy` for off-screen media. Use CSS to set the displayed size and crop.
+the browser default in place; use `Lazy` for off-screen media, and pass `FetchPriority.High` for the
+main above-the-fold image (never combined with `Lazy`). Use CSS to set the displayed size and crop.
 
 `Stack` and `Positioned` overlap widgets, for example a badge on the corner of a tile:
 

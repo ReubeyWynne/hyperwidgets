@@ -272,7 +272,7 @@ public sealed partial record ThemeData
         .With(CoreTokens.Ink, "CanvasText")
         .With(CoreTokens.Focus, "#2563eb", "#93c5fd")
         .With(CoreTokens.FontFamily, "system-ui, sans-serif")
-        .With(CoreTokens.Body, 15, FontWeight.W400)
+        .With(CoreTokens.Body, Length.Rem(0.9375), FontWeight.W400)
         .With(CoreTokens.SpaceXs, 4).With(CoreTokens.SpaceSm, 8).With(CoreTokens.SpaceMd, 16)
         .With(CoreTokens.SpaceLg, 24).With(CoreTokens.SpaceXl, 32)
         .With(CoreTokens.RadiusSm, 4).With(CoreTokens.RadiusMd, 8).With(CoreTokens.RadiusLg, 12);
@@ -328,9 +328,24 @@ internal static class ThemeCss
             sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)}\n");
         }
 
-        // Browsers before May 2024 don't know light-dark(). Every declaration that used a token would then be invalid,
-        // so these browsers get the light values instead.
-        // The block comes after the scoped themes, because their rules set the same properties.
+        // Browsers before April 2026 lack contrast-color(). Fall back first to light-dark(#fff,#000), and then to
+        // a CIE XYZ relative-colour luminance threshold where relative colours and sign() are supported.
+        var rootContrast = ContrastTokens(root);
+        var scopedContrast = scoped.Select(t => (t.Name!, Items: ContrastTokens(t))).Where(e => e.Items.Count > 0).ToList();
+        if (rootContrast.Count > 0 || scopedContrast.Count > 0)
+        {
+            sb.Append("@supports not (color:contrast-color(red)){");
+            AppendContrastFallbacks(sb, rootContrast, scopedContrast, static _ => "light-dark(#fff,#000)");
+            sb.Append("}\n");
+
+            sb.Append("@supports (not (color:contrast-color(red))) and (color:color(from red xyz x y z)) and (opacity:sign(1)){");
+            AppendContrastFallbacks(sb, rootContrast, scopedContrast, ContrastXyz);
+            sb.Append("}\n");
+        }
+
+        // Browsers before May 2024 don't know light-dark(). Give them explicit light and dark values, following
+        // prefers-color-scheme, data-theme and .hw-light / .hw-dark scopes.
+        // The block comes after the scoped themes and contrast-color fallbacks, because its rules set the same properties.
         sb.Append("@supports not (color:light-dark(#000,#fff)){:root{");
         AppendLightColours(sb, root);
         foreach (var theme in scoped)
@@ -338,6 +353,24 @@ internal static class ThemeCss
             sb.Append("}.hw-t-").Append(theme.Name).Append('{');
             AppendLightColours(sb, theme);
         }
+        sb.Append("}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){");
+        AppendDarkColours(sb, root);
+        foreach (var theme in scoped)
+        {
+            sb.Append("}html:not([data-theme=light]) .hw-t-").Append(theme.Name).Append('{');
+            AppendDarkColours(sb, theme);
+        }
+        sb.Append("}}html[data-theme=dark]{");
+        AppendDarkColours(sb, root);
+        foreach (var theme in scoped)
+        {
+            sb.Append("}html[data-theme=dark] .hw-t-").Append(theme.Name).Append('{');
+            AppendDarkColours(sb, theme);
+        }
+        sb.Append("}.hw-dark{");
+        AppendDarkColours(sb, root);
+        sb.Append("}.hw-light{");
+        AppendLightColours(sb, root);
         sb.Append("}}\n");
         sb.Append("}\n");
 
@@ -383,10 +416,77 @@ internal static class ThemeCss
         }
     }
 
+    private static List<(ColorToken Token, string Arg)> ContrastTokens(ThemeData theme)
+    {
+        var list = new List<(ColorToken, string)>();
+        foreach (var (token, (light, dark)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            if (dark is null && TryContrastArg(light, out var arg))
+                list.Add((token, arg));
+        return list;
+    }
+
+    private static bool TryContrastArg(string value, out string arg)
+    {
+        var trimmed = value.AsSpan().Trim();
+        const string prefix = "contrast-color(";
+        if (trimmed.StartsWith(prefix, StringComparison.Ordinal) && trimmed.EndsWith(')'))
+        {
+            var depth = 0;
+            for (var i = prefix.Length - 1; i < trimmed.Length; i++)
+            {
+                if (trimmed[i] == '(') depth++;
+                else if (trimmed[i] == ')')
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        if (i == trimmed.Length - 1)
+                        {
+                            arg = trimmed[prefix.Length..^1].Trim().ToString();
+                            return arg.Length > 0;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        arg = "";
+        return false;
+    }
+
+    private static void AppendContrastFallbacks(
+        StringBuilder sb,
+        List<(ColorToken Token, string Arg)> rootContrast,
+        List<(string Name, List<(ColorToken Token, string Arg)> Items)> scopedContrast,
+        Func<string, string> format)
+    {
+        if (rootContrast.Count > 0)
+        {
+            sb.Append(":root{");
+            foreach (var (token, arg) in rootContrast) Token(sb, token.Property, format(arg));
+            sb.Append('}');
+        }
+        foreach (var (name, items) in scopedContrast)
+        {
+            sb.Append(".hw-t-").Append(name).Append('{');
+            foreach (var (token, arg) in items) Token(sb, token.Property, format(arg));
+            sb.Append('}');
+        }
+    }
+
+    private static string ContrastXyz(string arg) =>
+        $"color(from {arg} xyz calc(max(0,sign(0.17913 - y)) * 0.9505) max(0,sign(0.17913 - y)) calc(max(0,sign(0.17913 - y)) * 1.089))";
+
     private static void AppendLightColours(StringBuilder sb, ThemeData theme)
     {
-        foreach (var (token, (light, _)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
-            Token(sb, token.Property, light);
+        foreach (var (token, (light, dark)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            Token(sb, token.Property, dark is null && TryContrastArg(light, out _) ? "#fff" : light);
+    }
+
+    private static void AppendDarkColours(StringBuilder sb, ThemeData theme)
+    {
+        foreach (var (token, (light, dark)) in theme.Colors.OrderBy(e => e.Key.Name, StringComparer.Ordinal))
+            Token(sb, token.Property, dark ?? (TryContrastArg(light, out _) ? "#000" : light));
     }
 
     private static void Token(StringBuilder sb, string property, string value) =>
