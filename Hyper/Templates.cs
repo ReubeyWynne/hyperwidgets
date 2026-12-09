@@ -16,10 +16,10 @@ namespace Hyper;
 public interface ITemplated
 {
     /// <summary>Evaluates the structure values and the holes for this instance.</summary>
-    void Evaluate(BuildContext context, TemplateValues values);
+    void Evaluate(TemplateValues values);
 
     /// <summary>Builds the tree with markers in place of the holes. Structure values use the real data.</summary>
-    Widget BuildMarked(BuildContext context, TemplateMarkers markers);
+    Widget BuildMarked(TemplateMarkers markers);
 }
 
 internal enum HoleKind : byte { None, String, Widget, List }
@@ -377,15 +377,15 @@ internal static class TemplateEngine
 
     public static (bool Width, bool Height) Expands(Component component, ITemplated templated, RenderContext ctx)
     {
-        var values = ctx.Shared.Values(component, templated, ctx.Build);
+        var values = ctx.Shared.Values(component, templated);
         var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.GetType());
+        var cache = For(component.TemplateType);
         if (cache.TryFindExpands(values, holeExpands, out var result)) return result;
 
         // Expansion doesn't depend on the layout context, so this key uses a fixed one.
-        var marked = templated.BuildMarked(ctx.Build, new TemplateMarkers(values, ((bool, bool)[])holeExpands.Clone()));
+        var marked = templated.BuildMarked(new TemplateMarkers(values, ((bool, bool)[])holeExpands.Clone()));
         result = marked.Expands(ctx);
-        if (cache.ExpandsCount < ctx.Build.Options.MaxTemplatesPerComponent)
+        if (cache.ExpandsCount < ctx.Request.Options.MaxTemplatesPerComponent)
             cache.AddExpands(new TemplateKey(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false), result);
         return result;
     }
@@ -397,14 +397,14 @@ internal static class TemplateEngine
         if (component.Key is not null && ctx.Root.Id is not null && component.Key != ctx.Root.Id)
             return false; // The normal renderer reports the conflict.
 
-        var values = ctx.Shared.Values(component, templated, ctx.Build);
+        var values = ctx.Shared.Values(component, templated);
         var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.GetType());
+        var cache = For(component.TemplateType);
         if (!cache.TryFind(values, holeExpands, ctx.Layout, ctx.Root, rootId is not null, out var template))
         {
             // A component whose structure values keep changing would add templates without limit, and every lookup
             // scans them. After the limit, new combinations render normally.
-            if (cache.Count >= ctx.Build.Options.MaxTemplatesPerComponent) return false;
+            if (cache.Count >= ctx.Request.Options.MaxTemplatesPerComponent) return false;
             var snapshot = ((bool, bool)[])holeExpands.Clone();
             template = Record(templated, values, snapshot, ctx, rootId is not null);
             cache.Add(new TemplateKey(values, snapshot, ctx.Layout, ctx.Root, rootId is not null), template);
@@ -414,7 +414,7 @@ internal static class TemplateEngine
 
         // Verification renders the normal way before and after the template. Data can change in between
         // (a live job's status, say), so a mismatch only counts when both normal renders agree.
-        var before = ctx.Build.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
+        var before = ctx.Request.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
 
         var o = ctx.Out;
         var start = o.Length;
@@ -452,7 +452,7 @@ internal static class TemplateEngine
     {
         try
         {
-            var marked = templated.BuildMarked(ctx.Build, new TemplateMarkers(values, holeExpands));
+            var marked = templated.BuildMarked(new TemplateMarkers(values, holeExpands));
             var shared = new RenderShared { Recording = new Recording() };
             var root = hasRootId ? ctx.Root with { Id = Markers.ForString(Markers.RootIdIndex) } : ctx.Root;
             string output;
@@ -581,7 +581,7 @@ internal static class TemplateEngine
         var at = 0;
         while (at < before.Length && at < actual.Length && before[at] == actual[at]) at++;
         throw new InvalidOperationException(
-            $"The compiled template for {component.GetType().Name} differs from normal rendering at character {at}.\n" +
+            $"The compiled template for {component.TemplateType.Name} differs from normal rendering at character {at}.\n" +
             $"Expected: …{Excerpt(before, at)}…\nActual:   …{Excerpt(actual, at)}…");
     }
 

@@ -6,7 +6,7 @@ namespace Benchmarks;
 
 partial record LambdaListPage : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.Str(0, $"{Count} rows");
         __v.List(1, Enumerable.Range(0, Count).Select(i =>
@@ -14,6 +14,6 @@ partial record LambdaListPage : global::Hyper.ITemplated
                     .On(Events.Click, new global::Hyper.Expr(global::Hyper.ClientCode.Join(["@post(", ")"], [(object)($"/rows/{i}/{(i % 3 == 0 ? "x@alert(" : "plain")}")]).Code))));
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Column(key:"lambda-rows", spacing:4, children:[Text(__m.Str(0)), .. __m.List(1)]);
 }

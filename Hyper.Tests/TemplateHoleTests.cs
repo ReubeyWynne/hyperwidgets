@@ -84,7 +84,7 @@ public sealed partial record UrlHolePage(string Url) : Page
 {
     public override string Title => "Url";
 
-    protected override Widget Build(BuildContext context) => Kit.Button("Go", onPressed: Post(Url));
+    protected override Widget Scaffold() => Kit.Button("Go", onPressed: Post(Url));
 }
 
 /// <summary>Seventy widget holes, more than one 64-bit word of flags can hold.</summary>
@@ -94,7 +94,7 @@ public sealed partial record ManyHolesPage(IReadOnlyList<Widget?> Children) : Pa
 
     public override string Title => "Holes";
 
-    protected override Widget Build(BuildContext context) => SizedBox(width: 400, height: 400, child: Row(children: [
+    protected override Widget Scaffold() => SizedBox(width: 400, height: 400, child: Row(children: [
             Container(child: Children[0]),
             Container(child: Children[1]),
             Container(child: Children[2]),
@@ -172,7 +172,7 @@ public sealed partial record ConditionalCommandPage(bool Closes) : Page
 {
     public override string Title => "Command";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         RawButton(Text("Open"), onPressed: Post("/open"), command: Closes ? Command.Close("board") : null);
 }
 
@@ -182,7 +182,7 @@ public sealed partial record HelperExprPage(int Id, string Label) : Page
 {
     public override string Title => "Expr";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         RawButton(Text(Label), onPressed: Open(new ItemRef(Id, Label)));
 
     private static Expr Open(ItemRef item) => Post($"/items/{item.Id}");

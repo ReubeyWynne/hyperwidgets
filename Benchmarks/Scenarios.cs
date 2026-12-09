@@ -9,7 +9,7 @@ public static class Scenarios
 /// <summary>A site shell like the demo's: a nav bar and a scrolling body.</summary>
 public sealed partial record AppShell(Widget Body) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Theme(Brightness.Dark, key: "nav", child: Container(
                 color: Colors.Surface,
@@ -31,7 +31,7 @@ public sealed partial record SmallPage(int Items = 10) : Page
 {
     public override string Title => "Small";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             Text("Todos", style: TextStyle.Headline),
             Row(spacing: 8, children: [
@@ -48,7 +48,7 @@ public sealed partial record TodoRow(int Number) : Component
 {
     public override string? Key => $"todo-{Number}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Container(
             padding: EdgeInsets.All(16), color: Colors.Surface, radius: 12, border: new BorderSide(Colors.Border),
             child: Row(spacing: 12, children: [
@@ -63,7 +63,7 @@ public sealed partial record TablePage(int Rows) : Page
 {
     public override string Title => "Table";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             .. Enumerable.Range(1, Rows).Select(i => new TableRow(i)),
         ]);
@@ -73,7 +73,7 @@ public sealed partial record TableRow(int Number) : Component
 {
     public override string? Key => $"row-{Number}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             SizedBox(width: 60, child: Text($"{Number}")),
             Expanded(Text($"Customer {Number}")),
@@ -88,7 +88,7 @@ public sealed record DeepPage(int Depth) : Page
 {
     public override string Title => "Deep";
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Scaffold()
     {
         Widget w = Text("Bottom");
         for (var i = 0; i < Depth; i++)
@@ -102,7 +102,7 @@ public sealed partial record TickPage(int Tick) : Page
 {
     public override string Title => "Tick";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
             Text("Progress", style: TextStyle.Headline),
             Container(key: "panel", padding: EdgeInsets.All(16), color: Colors.Surface, radius: 12, child:
@@ -123,7 +123,7 @@ public sealed partial record StatusPage(int Count) : Page
 {
     public override string Title => "Status";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             .. Enumerable.Range(0, Count).Select(i => new StatusRow(i, i % 4 == 0 ? null : i % 7 == 0 ? $"<Zoë & \"Bo\" {i}> 😀" : $"Owner {i}")),
         ]);
@@ -133,7 +133,7 @@ public sealed partial record StatusRow(int Number, string? Owner) : Component
 {
     public override string? Key => $"status-{Number}";
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var overdue = Number % 3 == 0;
         var label = overdue ? $"Item {Number} is overdue" : $"Item {Number}";
@@ -160,7 +160,7 @@ public sealed partial record ChainPage(int Count) : Page
 {
     public override string Title => "Chain";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(key: "chain-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             .. Enumerable.Range(0, Count).Select(i => new ChainRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")),
         ]).Signals("{picked: -1}", ifMissing: true);
@@ -170,7 +170,7 @@ public sealed partial record ChainRow(int Number, string Label) : Component
 {
     public override string? Key => $"chain-{Number}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             Expanded(Number % 2 == 0 ? Text(Label) : Text(Label).Class("odd")),
             Button("Pick", onPressed: Js($"$picked = {Number}"))
@@ -193,7 +193,7 @@ public sealed partial record LambdaPage(int Count) : Page
 
     public override string Title => "Lambdas";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(key: "lambda-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Text(() => $"Picked row {Rows.Picked}"),
             .. Enumerable.Range(0, Count).Select(i => new LambdaRow(i, i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}")),
@@ -204,7 +204,7 @@ public sealed partial record LambdaRow(int Number, string Label) : Component
 {
     public override string? Key => $"lambda-{Number}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             Expanded(Text(Label).ClassWhen("picked", () => LambdaPage.Rows.Picked == Number)),
             Button("Pick", onPressed: () => LambdaPage.Rows.Picked = Number),
@@ -221,7 +221,7 @@ public sealed partial record LambdaListPage(int Count) : Page
 {
     public override string Title => "Lambda list";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(key: "lambda-rows", spacing: 4, children: [
             Text($"{Count} rows"),
             .. Enumerable.Range(0, Count).Select(i =>
@@ -246,7 +246,7 @@ public sealed partial record OwnerPage(Owner Owner, int Width, bool Bold) : Page
 {
     public override string Title => "Owner";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(key: "owner", spacing: 4, children: [
             Badges.Badge(Owner, style: Bold ? TextStyle.Title : null),
             Container(width: Width, height: 4, color: Colors.Accent),

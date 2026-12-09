@@ -5,7 +5,7 @@ namespace Hyper.Nodes;
 /// Setting <see cref="MaxWidth"/> or <see cref="MaxHeight"/> bounds that axis for descendants,
 /// so scrolling or expanding widgets work inside it.
 /// </summary>
-public sealed record ConstrainedBox(Widget? Child) : Widget
+internal sealed record ConstrainedBox(Widget? Child) : Widget
 {
     public Length? MinWidth { get; init; }
     public Length? MaxWidth { get; init; }
@@ -43,7 +43,7 @@ public sealed record ConstrainedBox(Widget? Child) : Widget
 /// Lays out children horizontally and wraps them onto new lines when there is no room, like Flutter's Wrap.
 /// Children receive loose constraints and cannot use <see cref="Expanded"/>.
 /// </summary>
-public sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
+internal sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
 {
     public Space Spacing { get; init; }
     public Space RunSpacing { get; init; }
@@ -79,7 +79,7 @@ public sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
 /// A responsive CSS grid whose columns fit automatically to the available width without breakpoints.
 /// Each cell is at least <see cref="MinChildWidth"/> wide (capped at 100% so narrow viewports never overflow).
 /// </summary>
-public sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Children) : Widget
+internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Children) : Widget
 {
     public Space Spacing { get; init; }
     public Space RunSpacing { get; init; }
@@ -120,7 +120,7 @@ public sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Child
 /// Below <see cref="Breakpoint"/>, the panes stack vertically; at or above it, <see cref="Primary"/> takes
 /// the remaining width beside <see cref="Secondary"/>. The server renders one viewport-agnostic tree.
 /// </summary>
-public sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Secondary, Length SecondaryWidth) : Widget
+internal sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Secondary, Length SecondaryWidth) : Widget
 {
     public Space Spacing { get; init; }
 
@@ -130,7 +130,7 @@ public sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Seconda
     {
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("Split has an unbounded width. Inside a Row, wrap it in Expanded or a ConstrainedBox.");
-        if (!Breakpoint.BuiltIn && !ctx.Build.Options.HasBreakpoint(Breakpoint))
+        if (!Breakpoint.BuiltIn && !ctx.Request.Options.HasBreakpoint(Breakpoint))
             throw new InvalidOperationException(
                 $"The breakpoint '{Breakpoint.Name}' isn't registered. Call options.AddBreakpoint in AddHyper.");
 

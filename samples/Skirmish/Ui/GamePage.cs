@@ -14,7 +14,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     private TownView Own => S.Town(Player.TownId)!;
     private Live LiveRoute => new(Token, S.Revision);
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             new TopBar(Own.Alliance, Own.Name),
             Expanded(Split(

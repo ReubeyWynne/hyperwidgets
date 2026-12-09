@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Hyper;
 
@@ -16,12 +15,14 @@ public abstract record Widget
     public virtual string? Key { get; init; }
 
     /// <summary>The name that layout errors use in the widget path.</summary>
-    protected virtual string Name => GetType().Name;
+    protected virtual string DiagnosticName => GetType().Name;
 
-    internal string DisplayName => Name;
+    internal string DisplayName => DiagnosticName;
 
     internal void Render(RenderContext ctx)
     {
+        if (ctx.Shared.Recording is not null && !CanBakeTemplate)
+            throw new TemplateNotSupportedException("A widget in the template requires live rendering.");
         RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
     }
 
@@ -30,6 +31,13 @@ public abstract record Widget
     /// such as the attributes that <c>.Class</c> adds. A patch of the widget targets the element with this key.
     /// </summary>
     internal virtual string? RegionKey => Key;
+
+    /// <summary>The widget's declared DOM id, including an id that a decorator passes through from its child.</summary>
+    public virtual string? ElementId => Key;
+
+    /// <summary>Whether this widget can be recorded into a compiled template's static HTML.</summary>
+    /// <remarks>Return false if rendering reads request data. As a template hole, the widget still renders per request.</remarks>
+    protected virtual bool CanBakeTemplate => true;
 
     protected internal abstract void RenderCore(RenderContext ctx);
 
@@ -58,20 +66,22 @@ public abstract record Widget
 /// </summary>
 public abstract record Component : Widget
 {
-    protected abstract Widget Build(BuildContext context);
+    protected abstract Widget Build();
 
-    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this, ctx.Build);
+    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this);
 
-    internal Widget BuildFor(BuildContext context) => Build(context);
+    internal Widget BuildFor() => Build();
+
+    internal virtual Type TemplateType => GetType();
 
     protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
-        this is ITemplated templated && ctx.Build.Options.CompiledTemplates
+        this is ITemplated templated && ctx.Request.Options.CompiledTemplates
             ? TemplateEngine.Expands(this, templated, ctx)
             : Built(ctx).ExpandsCached(ctx);
 
     protected internal sealed override void RenderCore(RenderContext ctx)
     {
-        if (this is ITemplated templated && ctx.Build.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
+        if (this is ITemplated templated && ctx.Request.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
             return;
         RenderWithoutTemplate(ctx);
     }
@@ -80,10 +90,10 @@ public abstract record Component : Widget
 }
 
 /// <summary>
-/// A routable component. Returning a page from a minimal API endpoint renders it inside the
+/// An HTTP page with a scaffold composed of widgets. Returning a page from a minimal API endpoint renders it inside the
 /// layouts that the endpoint's route groups declare with <see cref="HyperEndpointExtensions.WithLayout{TBuilder}"/>.
 /// </summary>
-public abstract record Page : Component, IResult
+public abstract record Page : IResult
 {
     public abstract string Title { get; }
 
@@ -91,42 +101,31 @@ public abstract record Page : Component, IResult
     public virtual PageMetadata? Metadata => null;
 
     /// <summary>
-    /// Whether a full page load sends the page before its <see cref="Nodes.Deferred"/> sections have loaded, and then
+    /// Whether a full page load sends the page before its <see cref="Widgets.Deferred"/> sections have loaded, and then
     /// each section as it finishes. When false, the response waits for every section and sends the finished page.
     /// </summary>
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
-    /// <summary>
-    /// A handle to the element with this key inside this page. Pass it to <see cref="Patch.Widgets"/>, which then works
-    /// like <see cref="Patch.PageElements"/>, or to <see cref="Patch.Append"/>, <see cref="Patch.Prepend"/> and
-    /// <see cref="Patch.After"/>. The element renders inside the page render, so it gets the page's layouts and CSS, and
-    /// every handle of one patch shares that one render. The handle is not a real widget: rendering it throws.
-    /// </summary>
-    /// <param name="key">The key of the element in the rendered page.</param>
-    public Widget Element(string key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        return new ElementHandle(this, key) { Key = key };
-    }
+    /// <summary>Builds the widget tree for the page body.</summary>
+    protected abstract Widget Scaffold();
 
-    /// <summary>A reference to a keyed element of a page, for a patch to send from the page's render.</summary>
-    internal sealed record ElementHandle(Page Owner, string ElementKey) : Widget
-    {
-        internal override string? RegionKey => ElementKey;
-
-        protected override string Name => $"Page element '{ElementKey}'";
-
-        protected internal override void RenderCore(RenderContext ctx) =>
-            throw new InvalidOperationException($"{Name} is a handle for a patch. Pass it to Patch.Widgets, Append, Prepend or After instead of rendering it.");
-    }
-
+    internal Widget AsRenderable() => this is ITemplated template ? new CompiledScaffold(this, template) : Scaffold();
 
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
+
+    private sealed record CompiledScaffold(Page Page, ITemplated Template) : Component, ITemplated
+    {
+        internal override Type TemplateType => Page.GetType();
+        protected override string DiagnosticName => Page.GetType().Name;
+        protected override Widget Build() => Page.Scaffold();
+        void ITemplated.Evaluate(TemplateValues values) => Template.Evaluate(values);
+        Widget ITemplated.BuildMarked(TemplateMarkers markers) => Template.BuildMarked(markers);
+    }
 }
 
-/// <summary>Request information and services that a component can use while it builds.</summary>
-public sealed class BuildContext(HttpContext http)
+/// <summary>Request information for rendering HTML.</summary>
+public sealed class RenderRequest(HttpContext http)
 {
     public HttpContext Http { get; } = http;
 
@@ -148,8 +147,6 @@ public sealed class BuildContext(HttpContext http)
             return request.Path.Value ?? "/";
         }
     }
-
-    public T Service<T>() where T : notnull => Http.RequestServices.GetRequiredService<T>();
 
     /// <summary>
     /// The mode that the user picked with the theme toggle, from the <c>hw-theme</c> cookie. Use it rarely:

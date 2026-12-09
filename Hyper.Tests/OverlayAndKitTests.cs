@@ -11,7 +11,7 @@ public sealed class OverlayAndKitTests
     private sealed record WidgetPage(Widget Body) : Page
     {
         public override string Title => "Widget";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 
     private static string Html(Widget tree, IServiceProvider? services = null, string? path = null)
@@ -129,8 +129,8 @@ public sealed class OverlayAndKitTests
     public void APopoverAnchorsItsContentToItsTrigger()
     {
         var html = Html(Kit.Popover("info", Text("Info"), Text("Body")));
-        Assert.Contains("anchor-name:--ui-a-info", html);
-        Assert.Contains("position-anchor:--ui-a-info", html);
+        Assert.Contains("ui-popover-trigger", html);
+        Assert.Equal(3, html.Split("--ui-anchor:--ui-a-info", StringSplitOptions.None).Length);
         Assert.Contains("commandfor=\"info\" command=\"toggle-popover\"", html);
         Assert.Contains("popover=\"auto\"", html);
     }
@@ -163,6 +163,31 @@ public sealed class OverlayAndKitTests
         Assert.Contains("ui-label\" for=\"email-field-control\"", html);
         Assert.Contains("id=\"email-field-control\" aria-describedby=\"email-field-control-description\"", html);
         Assert.Contains("id=\"email-field-control-description\"", html);
+    }
+
+    [Fact]
+    public void AFieldKeepsTheKeyOfAControlWithModifiers()
+    {
+        var control = Kit.TextField(new Signal<string>("email"), key: "email").Class("custom");
+        var html = Html(Kit.Field("Email", control, hint: "Work address"));
+
+        Assert.Contains("for=\"email\"", html);
+        Assert.Contains("id=\"email\"", html);
+        Assert.Contains("aria-describedby=\"email-description\"", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFieldKeepsAnIdThroughDecoration(bool explicitId)
+    {
+        var bind = new Signal<string>("email");
+        var control = explicitId ? Kit.TextField(bind).Attr("id", "email") : Kit.TextField(bind, key: "email");
+        var html = Html(Kit.Field("Email", Widgets.Theme(Brightness.Dark, control.Var("--test", "1"))));
+
+        Assert.Contains("for=\"email\"", html);
+        Assert.Matches("""<input[^>]* id="email"[^>]*>""", html);
+        Assert.DoesNotContain("id=\"ui-field-email\"", html);
     }
 
     private sealed record Row(string Name, int Size);
@@ -214,13 +239,13 @@ public sealed partial record TransitionPage(string Label) : Page
 {
     public override string Title => "Transition";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Container(key: "row", child: Text(Label)).ViewTransition(Label);
 }
 
 internal sealed partial record SiteHeaderExample : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Kit.SiteHeader(Text("Studio"), [
             new("Home", new SiteRoute("/")),
             new("Café", new SiteRoute("/work/caf%C3%A9?from=nav")),

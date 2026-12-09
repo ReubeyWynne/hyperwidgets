@@ -6,13 +6,13 @@ namespace Benchmarks;
 
 partial record TodoRow : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.Str(0, $"/todos/{Number}/toggle");
         __v.Str(1, $"Todo item number {Number}");
         __v.Str(2, $"/todos/{Number}/delete");
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Container(padding:EdgeInsets.All(16), color:Colors.Surface, radius:12, border:new BorderSide(Colors.Border), child:Row(spacing:12, children:[Button("Done", onPressed:Post(__m.Str(0))), Expanded(Text(__m.Str(1))), Button("Delete", onPressed:Post(__m.Str(2)), variant:ButtonVariant.Outline)]));
 }

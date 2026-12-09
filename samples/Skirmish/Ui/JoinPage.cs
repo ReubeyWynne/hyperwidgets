@@ -11,7 +11,7 @@ public sealed partial record JoinPage : Page
     public static readonly Signal<string> TownName = new("name");
     public static readonly Signal<string> AllianceTag = new("alliance");
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Container(child: Center(Container(child:
             Card(Padding(EdgeInsets.All(16), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 18, children: [
                 SizedBox(width: 64, height: 64).Class("icon crest"),

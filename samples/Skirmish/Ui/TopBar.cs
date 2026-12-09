@@ -13,7 +13,7 @@ public sealed partial record TopBar(Alliance Alliance, string Town) : Component
 {
     public override string? Key => "topbar";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Container(padding: EdgeInsets.Symmetric(horizontal: 16, vertical: 8), child:
             // On a phone the row wraps: the crest, search and theme on the first line, and the player's numbers on
             // the second. The CSS reorders the parts, so the markup is the same at every width.

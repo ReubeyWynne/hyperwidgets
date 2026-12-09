@@ -43,8 +43,7 @@ public enum PatchOpKind
 /// Build a patch from the static factories and join patches with <c>+</c>. Whatever the order of the steps, a patch
 /// applies in four phases:
 /// <list type="number">
-/// <item>Elements of a rendered page: <see cref="PageElements"/>, <see cref="WholePage"/>, and inserts of
-/// <see cref="Page.Element"/> handles.</item>
+/// <item>Elements of a rendered page through <see cref="PageElements"/> or <see cref="WholePage"/>.</item>
 /// <item>Widget steps, in order: <see cref="Widgets"/>, <see cref="Append"/>, <see cref="Prepend"/>, <see cref="After"/> and
 /// <see cref="Remove"/>. Each widget renders alone, so nothing renders twice and nothing is compared.</item>
 /// <item>One event with all <c>Signals</c> steps, merged.</item>
@@ -90,8 +89,7 @@ public sealed partial class Patch : IResult
     /// Renders each keyed widget on its own and morphs it into the element with the same key. Nothing else renders.
     /// This is the cheapest patch: one small render and one event for each widget.
     /// </summary>
-    /// <param name="widgets">The widgets to send. Null items are skipped. A <see cref="Page.Element"/> handle is sent like
-    /// an entry of <see cref="PageElements"/>.</param>
+    /// <param name="widgets">The widgets to send. Null items are skipped.</param>
     /// <returns>The patch, or <see cref="None"/> when there are no widgets.</returns>
     /// <exception cref="ArgumentException">A widget has no key, or two widgets have the same key. The message names the
     /// widget, and for a missing key its position.</exception>
@@ -99,7 +97,7 @@ public sealed partial class Patch : IResult
 
     /// <summary>
     /// Renders the whole page inside its layouts, then sends only the elements with these keys. Datastar morphs each
-    /// one into the element with the same id. It is a cheap way to say what changed, but it costs a full page render.
+    /// one into the element with the same id. Layouts come from the endpoint handling the current request.
     /// </summary>
     /// <param name="page">The page to render.</param>
     /// <param name="keys">The keys of the elements to send.</param>
@@ -123,7 +121,7 @@ public sealed partial class Patch : IResult
     /// <summary>
     /// Renders the entire page HTML again, inside its layouts, and sends the whole <c>app</c> element. This relies on
     /// Datastar to morph it into the current DOM, which leaves unchanged elements, focus and scroll position alone.
-    /// It changes neither the title nor the URL. A page that streams its deferred sections waits for them here.
+    /// It changes neither the title nor the URL. Layouts come from the handling endpoint. Deferred sections finish before sending.
     /// </summary>
     /// <param name="page">The page to render.</param>
     public static Patch WholePage(Page page)
@@ -134,7 +132,7 @@ public sealed partial class Patch : IResult
 
     /// <summary>
     /// Renders each item and adds it at the end of the element with <paramref name="listKey"/>. The items end up in the
-    /// order given. A <see cref="Page.Element"/> handle renders inside the page render, so it gets the page's CSS.
+    /// order given.
     /// </summary>
     /// <param name="listKey">The key of the list element.</param>
     /// <param name="items">The keyed items to add. Null items are skipped.</param>
@@ -225,7 +223,7 @@ public sealed partial class Patch : IResult
         return new Patch(null, [new Step(PatchOpKind.Script, null, null, js)]);
     }
 
-    /// <summary>The patches one after the other, as one patch. The steps are copied once, into one array.</summary>
+    /// <summary>Combines patches into one patch. The fixed phase order still applies. The last event id set wins.</summary>
     /// <exception cref="InvalidOperationException">The patches name different pages.</exception>
     public static Patch Combine(IEnumerable<Patch> patches)
     {
@@ -320,7 +318,6 @@ public sealed partial class Patch : IResult
         var buffer = items.TryGetNonEnumeratedCount(out var n) ? new Step[n] : new Step[4];
         var count = 0;
         var position = 0;
-        Page? itemPage = null;
         string? firstKey = null;
         HashSet<string>? seen = null;
         var previous = target;
@@ -334,16 +331,9 @@ public sealed partial class Patch : IResult
             else if ((seen ??= [firstKey!]).Add(key) is false)
                 throw new ArgumentException($"{item.DisplayName} at position {at} has the key '{key}', which another widget in this patch already has.", nameof(items));
 
-            if (item is Page.ElementHandle handle)
-            {
-                if (itemPage is not null && !ReferenceEquals(itemPage, handle.Owner) && !itemPage.Equals(handle.Owner))
-                    throw new ArgumentException("The page elements of one patch must come from the same page.", nameof(items));
-                itemPage = handle.Owner;
-            }
-
             Step step;
             if (mode == PatchOpKind.Widget)
-                step = item is Page.ElementHandle ? new Step(PatchOpKind.PageElement, key) : new Step(PatchOpKind.Widget, key, item);
+                step = new Step(PatchOpKind.Widget, key, item);
             else if (count == 0 || mode == PatchOpKind.Append)
                 step = new Step(mode, target, item);
             else
@@ -355,15 +345,11 @@ public sealed partial class Patch : IResult
         }
         if (count == 0) return None;
         if (count != buffer.Length) Array.Resize(ref buffer, count);
-        return new Patch(itemPage, buffer);
+        return new Patch(null, buffer);
     }
 
     private static bool RendersAlone(in Step step) =>
-        step.Kind == PatchOpKind.Widget
-        || (step.Kind is PatchOpKind.Append or PatchOpKind.Prepend or PatchOpKind.After && step.Widget is not Page.ElementHandle);
-
-    private static bool IsPageInsert(in Step step) =>
-        step.Kind is PatchOpKind.Append or PatchOpKind.Prepend or PatchOpKind.After && step.Widget is Page.ElementHandle;
+        step.Kind is PatchOpKind.Widget or PatchOpKind.Append or PatchOpKind.Prepend or PatchOpKind.After;
 
     private static (string Selector, string Mode) InsertTarget(in Step step) => (SseWriter.IdSelector(step.Target!), step.Kind switch
     {
@@ -372,36 +358,9 @@ public sealed partial class Patch : IResult
         _ => "after",
     });
 
-    /// <summary>
-    /// The steps that render inside the page: the page-element steps, then the inserts of page elements. The first
-    /// <paramref name="keyCount"/> of them are plain elements.
-    /// </summary>
-    private Step[] PageSteps(out bool whole, out int keyCount)
-    {
-        whole = false;
-        keyCount = 0;
-        var inserts = 0;
-        foreach (var step in steps)
-        {
-            if (step.Kind == PatchOpKind.WholePage) whole = true;
-            else if (step.Kind == PatchOpKind.PageElement) keyCount++;
-            else if (IsPageInsert(step)) inserts++;
-        }
-        if (whole)
-        {
-            if (inserts > 0)
-                throw new InvalidOperationException("A patch that sends the whole page cannot also insert page elements. Send the page, or the elements.");
-            return [];
-        }
-        var result = new Step[keyCount + inserts];
-        int k = 0, i = keyCount;
-        foreach (var step in steps)
-        {
-            if (step.Kind == PatchOpKind.PageElement) result[k++] = step;
-            else if (IsPageInsert(step)) result[i++] = step;
-        }
-        return result;
-    }
+    private bool SendsWholePage() => steps.Any(step => step.Kind == PatchOpKind.WholePage);
+
+    private string[] PageKeys() => [.. steps.Where(step => step.Kind == PatchOpKind.PageElement).Select(step => step.Target!)];
 
     /// <summary>Renders each widget of the patch on its own, in the order of the steps.</summary>
     internal async Task<List<Fragment>> RenderWidgets(HttpContext http)
@@ -509,51 +468,23 @@ public sealed partial class Patch : IResult
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    private Task SendPageStep(SseWriter sse, Step[] pageSteps, int keyCount, int index, Fragment fragment)
+    private async Task SendAll(SseWriter sse, List<Fragment> fragments, PatchStreamStats? stats)
     {
-        if (index < keyCount) return sse.PatchElements(fragment.Html, fragment.Svg);
-        var (selector, mode) = InsertTarget(pageSteps[index]);
-        return sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
-    }
-
-    private async Task SendAll(SseWriter sse, List<Fragment> fragments, Step[] pageSteps, int keyCount, PatchStreamStats? stats)
-    {
-        var merged = viewTransition ? MergedHtml(fragments, keyCount) : null;
-        if (merged is not null)
+        var html = viewTransition ? fragments.Where(f => !f.Svg).Select(f => f.Html).ToArray() : [];
+        if (html.Length > 0)
         {
-            // Datastar morphs each top-level element of one event into the element with the same id.
+            byte[] merged = [.. html.SelectMany(bytes => bytes)];
             sse.UseViewTransition = true;
             stats?.AddPatches(merged.Length);
             await sse.PatchElements(merged);
         }
         sse.UseViewTransition = false;
-        for (var i = 0; i < fragments.Count; i++)
-            if (merged is null || i >= keyCount || fragments[i].Svg)
+        foreach (var fragment in fragments)
+            if (html.Length == 0 || fragment.Svg)
             {
-                stats?.AddPatches(fragments[i].Html.Length);
-                await SendPageStep(sse, pageSteps, keyCount, i, fragments[i]);
+                stats?.AddPatches(fragment.Html.Length);
+                await sse.PatchElements(fragment.Html, fragment.Svg);
             }
-    }
-
-    /// <summary>The HTML of the keyed elements as one event, or null when there is nothing to merge.</summary>
-    private static byte[]? MergedHtml(List<Fragment> fragments, int keyCount)
-    {
-        var html = fragments.Take(keyCount).Where(f => !f.Svg).Select(f => f.Html).ToArray();
-        return html.Length == 0 ? null : [.. html.SelectMany(h => h)];
-    }
-
-    /// <summary>
-    /// The key of the element to take from the page render. A plain element is found by its own key. An insert names
-    /// its list or sibling as the target, so the element to render is the key of its page-element handle.
-    /// </summary>
-    private static string RenderKey(in Step step) =>
-        step.Kind == PatchOpKind.PageElement ? step.Target! : step.Widget!.RegionKey!;
-
-    private string[] RenderKeys(Step[] pageSteps)
-    {
-        var keys = new string[pageSteps.Length];
-        for (var i = 0; i < keys.Length; i++) keys[i] = RenderKey(pageSteps[i]);
-        return keys;
     }
 
     /// <summary>
@@ -564,7 +495,7 @@ public sealed partial class Patch : IResult
     {
         try
         {
-            await WriteCoreAsync(http, null, null, null);
+            await WriteCoreAsync(http, null, null);
         }
         catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
         {
@@ -573,22 +504,20 @@ public sealed partial class Patch : IResult
     }
 
     /// <summary>
-    /// Writes the patch to a response that has already started, then its event id. Used by the stream pump and by
-    /// <see cref="PatchStream.Send"/>. A layout error in the page shows as the in-page error screen, because a started
+    /// Writes the patch to a response that has already started, then its event id. A layout error in the page shows as the in-page error screen, because a started
     /// response can no longer become a 500. Cancellation propagates to the caller.
     /// </summary>
     /// <param name="http">The request.</param>
     /// <param name="sse">The writer of the open response.</param>
     /// <param name="stats">Counts what this call renders and sends, or null.</param>
-    /// <param name="id">An event id that replaces <see cref="EventId"/>, or null to use it.</param>
-    internal Task WriteAsync(HttpContext http, SseWriter sse, PatchStreamStats? stats = null, string? id = null) =>
-        WriteCoreAsync(http, sse, stats, id);
+    internal Task WriteAsync(HttpContext http, SseWriter sse, PatchStreamStats? stats = null) =>
+        WriteCoreAsync(http, sse, stats);
 
     /// <summary>
     /// The one implementation of writing a patch. A null <paramref name="existing"/> writer means that the response has
     /// not started: it starts after the page and the widgets have rendered, so that an error can still become a 500.
     /// </summary>
-    private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats, string? idOverride)
+    private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
         var sse = existing;
         if (steps.Length > 0)
@@ -609,8 +538,7 @@ public sealed partial class Patch : IResult
         }
 
         sse ??= SseWriter.Start(http);
-        var eventId = idOverride ?? id;
-        if (eventId is not null) await sse.Id(eventId);
+        if (id is not null) await sse.Id(id);
     }
 
     /// <summary>
@@ -619,30 +547,29 @@ public sealed partial class Patch : IResult
     /// </summary>
     private async Task<SseWriter> WritePageAsync(HttpContext http, SseWriter? existing, List<Fragment> alone, PatchStreamStats? stats)
     {
-        var pageSteps = PageSteps(out var whole, out var keyCount);
         var sse = existing;
         var wrote = false;
         try
         {
-            if (whole)
+            if (SendsWholePage())
             {
                 // The whole app element waits for its deferred sections.
                 sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, script: null, showLayoutError: false, stats);
             }
             else if (page!.StreamSections ?? HyperOptions.For(http).StreamSections)
             {
-                sse = await StreamKeys(http, sse, alone, pageSteps, keyCount, stats);
+                sse = await StreamKeys(http, sse, alone, PageKeys(), stats);
                 wrote = true;
             }
             else
             {
                 // Render and load everything before the response starts, so that an error can still become a 500.
                 var started = Stopwatch.GetTimestamp();
-                var fragments = await PageRenderer.FragmentsAsync(page, http, RenderKeys(pageSteps));
+                var fragments = await PageRenderer.FragmentsAsync(page, http, PageKeys());
                 stats?.AddRender(Stopwatch.GetElapsedTime(started));
                 sse ??= SseWriter.Start(http);
                 sse.UseViewTransition = viewTransition;
-                await SendAll(sse, fragments, pageSteps, keyCount, stats);
+                await SendAll(sse, fragments, stats);
             }
         }
         catch (LayoutException e) when (existing is not null)
@@ -664,10 +591,9 @@ public sealed partial class Patch : IResult
     /// The page renders before the response starts, so a layout error in it still becomes a 500 on a response that has
     /// not started. A section that fails later shows its error in place, as it does on a full page load.
     /// </summary>
-    private async Task<SseWriter> StreamKeys(HttpContext http, SseWriter? existing, List<Fragment> alone, Step[] pageSteps, int keyCount, PatchStreamStats? stats)
+    private async Task<SseWriter> StreamKeys(HttpContext http, SseWriter? existing, List<Fragment> alone, string[] keys, PatchStreamStats? stats)
     {
         var started = Stopwatch.GetTimestamp();
-        var keys = RenderKeys(pageSteps);
         var capture = keys.ToHashSet();
         var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture);
         using var resolver = new Resolver(capture, http.RequestAborted);
@@ -693,7 +619,7 @@ public sealed partial class Patch : IResult
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
-            await SendAll(sse, fragments, pageSteps, keyCount, stats);
+            await SendAll(sse, fragments, stats);
             sse.UseViewTransition = false;
             await WriteAlone(sse, alone, stats);
             await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))

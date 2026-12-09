@@ -5,7 +5,7 @@ namespace Hyper.Nodes;
 /// activation and disabled behaviour without imposing visual styling. Design-system buttons and custom clickable
 /// rows build on this primitive.
 /// </summary>
-public sealed record RawButton(Widget Child) : Widget
+internal sealed record RawButton(Widget Child) : Widget
 {
     /// <summary>
     /// The action to run on click. Without one, and without a <see cref="Command"/>, the button is disabled, as in Flutter.
@@ -34,7 +34,7 @@ public sealed record RawButton(Widget Child) : Widget
 /// An unstyled native text input bound to a Datastar signal. Like Flutter's TextField, it expands to fill
 /// available width and throws if placed in an unbounded horizontal parent.
 /// </summary>
-public sealed record RawInput(Signal<string> Bind) : Widget
+internal sealed record RawInput(Signal<string> Bind) : Widget
 {
     public InputType Type { get; init; }
     public string? Placeholder { get; init; }
@@ -62,7 +62,7 @@ public sealed record RawInput(Signal<string> Bind) : Widget
 }
 
 /// <summary>An unstyled native checkbox wrapped in a label, bound to a boolean Datastar signal.</summary>
-public sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
+internal sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
 {
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -78,7 +78,7 @@ public sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
 /// Flowing inline prose with mixed formatting, code spans and inline links. Renders as a block paragraph
 /// whose children stay inline so text wraps naturally across lines.
 /// </summary>
-public sealed record RichText(IReadOnlyList<TextSpan> Spans) : Widget
+internal sealed record RichText(IReadOnlyList<TextSpan> Spans) : Widget
 {
     public TextStyle? Style { get; init; }
 
@@ -96,37 +96,6 @@ public sealed record RichText(IReadOnlyList<TextSpan> Spans) : Widget
         el.Open();
         foreach (var span in Spans) span.Write(ctx.Out);
         el.Close();
-    }
-}
-
-/// <summary>An inline piece of text inside <see cref="RichText"/>.</summary>
-public abstract record TextSpan
-{
-    internal abstract void Write(HtmlBuffer o);
-
-    internal static void WriteStyle(HtmlBuffer o, TextStyle? s)
-    {
-        if (s is null) return;
-        var has = false;
-        void Add(string name, string value)
-        {
-            o.Append(has ? ";" : " style=\"");
-            Html.AppendAttr(o.Append(name).Append(':'), value);
-            has = true;
-        }
-        if (s.Size is { } size) Add("font-size", size.Css);
-        else if (s.Role is { } role) Add("font-size", role.SizeVar);
-        if (s.Weight is { } weight) Add("font-weight", weight.Css);
-        else if (s.Role is { } role) Add("font-weight", role.WeightVar);
-        if (s.Color is { } color) Add("color", color.Css);
-        if (s.Decoration is { } decoration) Add("text-decoration", decoration switch
-        {
-            TextDecoration.Underline => "underline",
-            TextDecoration.LineThrough => "line-through",
-            TextDecoration.Overline => "overline",
-            _ => "none",
-        });
-        if (has) o.Append('"');
     }
 }
 

@@ -4,7 +4,7 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 
 | File | Contents |
 |---|---|
-| `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `BuildContext` and `LayoutException` |
+| `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `RenderRequest` and `LayoutException` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
@@ -22,9 +22,9 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
-| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest`, `PatchStream` and the SSE writer |
+| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and stream statistics |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
-| `Hyper/PatchInspection.cs` | `Patch.Ops`, `PatchOp`, `RenderAsync` and `PatchFragment`, to test a patch without a socket |
+| `Hyper/PatchInspection.cs` | Public operation inspection and internal rendering helpers for tests |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |

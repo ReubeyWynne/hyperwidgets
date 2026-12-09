@@ -167,11 +167,11 @@ public sealed class ThemeTests
     [InlineData("class")]
     [InlineData("Style")]
     public void AttributeRejectsClassAndStyle(string name) =>
-        Assert.Throws<InvalidOperationException>(() => Html(Attribute(name, "x", Text("x"))));
+        Assert.Throws<InvalidOperationException>(() => Html(Text("x").Attr(name, "x")));
 
     [Fact]
     public void ClassAddsToTheElementsOwnClasses() =>
-        Assert.Contains("class=\"w hw-fw hw-fh mine other hw-t\"", Html(Class("mine other", Text("x"))));
+        Assert.Contains("class=\"w hw-fw hw-fh mine other hw-t\"", Html(Text("x").Class("mine other")));
 
     [Fact]
     public void ThemeToggleRendersTheSameHtmlForEveryMode() =>
@@ -204,6 +204,6 @@ public sealed class ThemeTests
     {
         var http = new DefaultHttpContext();
         if (cookie is not null) http.Request.Headers.Cookie = cookie;
-        Assert.Equal(expected, new BuildContext(http).ThemeMode);
+        Assert.Equal(expected, new RenderRequest(http).ThemeMode);
     }
 }

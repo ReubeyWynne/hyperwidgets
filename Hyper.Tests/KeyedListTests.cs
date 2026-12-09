@@ -11,14 +11,14 @@ public sealed class KeyedListTests
     {
         public override string Title => "List";
 
-        protected override Widget Build(BuildContext context) =>
+        protected override Widget Scaffold() =>
             Column(key: "list", children: [.. Items.Select(i => Text(i.Text, key: i.Id))]);
     }
 
     private sealed record WidgetPage(Widget Body) : Page
     {
         public override string Title => "Widget";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 
     private static ListPage Page(params string[] ids) => new([.. ids.Select(id => (id, $"Item {id}"))]);
@@ -50,22 +50,17 @@ public sealed class KeyedListTests
     }
 
     [Fact]
-    public async Task ModifiersWriteTheSameAttributesAsNestedDecorators()
+    public async Task ChainedModifiersWriteAttributesOnTheKeyedElement()
     {
-        var nested =
-            Attribute("data-signals__ifmissing", "{_x: 0}",
-            Attribute("data-on:pointerup__window", "$_x = 0",
-            Attribute("data-on-interval__duration.250ms", "tick()",
-            Attribute("data-style:transform", "$_t",
-            Class("map", Container(key: "map", child: Text("Map")))))));
-        var chained = Container(key: "map", child: Text("Map"))
+        var widget = Container(key: "map", child: Text("Map"))
             .Class("map")
             .Signals("{_x: 0}", ifMissing: true)
             .On("pointerup", Js("$_x = 0"), EventModifiers.Window)
             .Every(TimeSpan.FromMilliseconds(250), Js("tick()"))
             .StyleFrom("transform", Js("$_t"));
 
-        Assert.Equal(await Run(new WidgetPage(nested), datastar: false), await Run(new WidgetPage(chained), datastar: false));
+        var html = await Run(new WidgetPage(widget), datastar: false);
+        Assert.Matches("""<div id="map"[^>]*class="[^"]*\bmap\b[^"]*"[^>]*data-signals__ifmissing="\{_x: 0\}"[^>]*data-on:pointerup__window="\$_x = 0"[^>]*data-on-interval__duration\.250ms="tick\(\)"[^>]*data-style:transform="\$_t"[^>]*>""", html);
     }
 
     [Fact]
@@ -85,8 +80,7 @@ public sealed class KeyedListTests
     [Fact]
     public async Task APatchAppendsAndRemovesItems()
     {
-        var page = Page("a", "b", "c");
-        var events = Events(await Run(Patch.PageElements(page) + Patch.Append("list", page.Element("c")) + Patch.Remove("old")));
+        var events = Events(await Run(Patch.Append("list", Text("c", key: "c")) + Patch.Remove("old")));
 
         Assert.Equal(2, events.Count);
         Assert.StartsWith("selector #list\nmode append\nelements <span id=\"c\"", events[0]);
@@ -97,7 +91,7 @@ public sealed class KeyedListTests
     public async Task APatchInsertsAfterASibling()
     {
         var page = Page("a", "b", "c");
-        var events = Events(await Run(Patch.PageElements(page, "list") + Patch.After("a", page.Element("b"))));
+        var events = Events(await Run(Patch.PageElements(page, "list") + Patch.After("a", Text("b", key: "b"))));
 
         Assert.Equal(2, events.Count);
         Assert.StartsWith("elements <div id=\"list\"", events[0]);

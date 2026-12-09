@@ -13,15 +13,11 @@ internal abstract record SiteWidget : Widget
         ctx.Element(tag, Key, ctx.Layout.Fill(Expands(ctx))).Class(cssClass);
 }
 
-internal sealed record SiteHeader(Widget Brand, IReadOnlyList<SiteLink> Links) : Component
-{
-    protected override Widget Build(BuildContext context) =>
-        new SiteHeaderElement(Brand, Links, Links.Count > 0 ? context.PagePath : "");
-}
-
-internal sealed record SiteHeaderElement(Widget Brand, IReadOnlyList<SiteLink> Links, string CurrentPath) : SiteWidget
+internal sealed record SiteHeader(Widget Brand, IReadOnlyList<SiteLink> Links) : SiteWidget
 {
     private static readonly LayoutContext BrandLayout = new() { BoundedHeight = false };
+
+    protected override bool CanBakeTemplate => Links.Count == 0;
 
     protected override void RenderCore(RenderContext ctx)
     {
@@ -64,7 +60,7 @@ internal sealed record SiteHeaderElement(Widget Brand, IReadOnlyList<SiteLink> L
             entry.Open();
             var href = item.Route.Url;
             var link = Link(href, Text(item.Label), navigation: LinkNavigation.Document).Class("ui-site-link");
-            if (IsCurrentPage(href, CurrentPath)) link = link.Attr("aria-current", "page");
+            if (IsCurrentPage(href, ctx.Request.PagePath)) link = link.Attr("aria-current", "page");
             RenderChild(link, ctx);
             entry.Close();
         }

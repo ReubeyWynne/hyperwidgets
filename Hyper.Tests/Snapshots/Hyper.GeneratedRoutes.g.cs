@@ -16,7 +16,7 @@ internal static class GeneratedRoutes
         switch (group)
         {
             case null:
-                endpoints.MapGet("/castle/live", (global::System.Delegate)(static (global::Routes.BoardFeed feed, [global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute(Name = "Last-Event-ID")] string? lastEventId = null, global::System.Threading.CancellationToken ct = default) => global::Hyper.Patch.Stream(global::Routes.CastleLive.Handle(new global::Routes.CastleLive(), feed, lastEventId, ct))));
+                endpoints.MapGet("/castle/live", (global::System.Delegate)(static (global::Routes.BoardFeed feed, [global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute(Name = "Last-Event-ID")] string? lastEventId = null, global::System.Threading.CancellationToken ct = default) => global::Hyper.Patch.Stream(_ => global::Routes.CastleLive.Handle(new global::Routes.CastleLive(), feed, lastEventId, ct))));
                 endpoints.MapPut("/castle/{Id}/rename", (global::System.Delegate)(static ([global::Microsoft.AspNetCore.Mvc.FromRouteAttribute(Name = "Id")] int p0, [global::Microsoft.AspNetCore.Mvc.FromQueryAttribute(Name = "name")] string? p1 = null) => global::Routes.CastlePage.Rename.Handle(new global::Routes.CastlePage.Rename(p0, p1))));
                 endpoints.MapGet("/castle/{Id}", (global::System.Delegate)(static ([global::Microsoft.AspNetCore.Mvc.FromRouteAttribute(Name = "Id")] int p0) => global::Routes.CastlePage.Show.Handle(new global::Routes.CastlePage.Show(p0))));
                 endpoints.MapDelete("/note", (global::System.Delegate)(static (global::Microsoft.AspNetCore.Http.HttpContext group) => global::Routes.DeleteNote.Handle(new global::Routes.DeleteNote(), group)));

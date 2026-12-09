@@ -41,7 +41,7 @@ The settings layout uses `Split`, which places the sidebar beside the page when 
 ```csharp
 public sealed partial record SettingsLayout(Widget Body) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Split(Breakpoint.Md, secondaryWidth: 200, spacing: Space.Xl,
             primary: Body,
             secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
@@ -78,7 +78,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
-| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Show`, `On`, `Deferred`, `Theme` |
+| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
 | Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on

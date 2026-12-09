@@ -2,14 +2,14 @@
 
 hyperwidgets lets you write Flutter-style widget trees in C#, renders them to HTML on the server, and uses [Datastar](https://data-star.dev) for interaction. It uses neither Blazor nor the official Datastar SDK. It is a toy project, so expect the API to change.
 
-A page is a record with a `Build` method, and an endpoint returns it:
+A page is a record with a `Scaffold` method. A component composes widgets in `Build()` from explicit inputs:
 
 ```csharp
 public sealed partial record HomePage(int Count) : Page
 {
     public override string Title => "Home";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(spacing: 24, children: [
             Headline("Home"),
             new CounterCard(Count),
@@ -20,7 +20,7 @@ public sealed partial record CounterCard(int Count) : Component
 {
     public override string? Key => "counter";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
             Button("−", onPressed: Post("/counter/dec"), variant: ButtonVariant.Outline),
             Mono($"{Count}", style: TextStyle.Title),
@@ -81,7 +81,7 @@ A tree that Flutter rejects also fails here. Without the `Expanded`, the text fi
 hyperwidgets has no stateful server components, no event store and no persistence layer. A handler reads the app's own state, changes it, and returns a page. A control appears only when its action is allowed, and `onPressed: null` disables a button. The import page shows one representation per state:
 
 ```csharp
-protected override Widget Build(BuildContext context) => Job.Status switch
+protected override Widget Build() => Job.Status switch
 {
     ImportStatus.Running(var percent) => Panel(
         ProgressBar(percent),
@@ -225,6 +225,7 @@ The `docs` folder explains each part in depth:
 
 - [Layout](docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
 - [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
+- [Hyper API baseline](docs/hyper-api.md) lists the public and protected signatures for Hyper.
 - [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
 - [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send`, testing and the diagnostics.
 - [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.

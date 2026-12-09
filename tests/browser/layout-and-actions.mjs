@@ -57,10 +57,16 @@ check('textfield fills row', Math.abs(field.x + field.width + 8 - addBtn.x) < 1 
 // Add a todo with Enter: list patched, input cleared via patched signal.
 const before = await page.locator('#todo-list > div').count();
 await page.fill('input.ui-field', 'Write README');
+const addResponse = page.waitForResponse(r => r.url() === base + '/todos' && r.request().method() === 'POST');
 await page.press('input.ui-field', 'Enter');
+const addEvents = await (await addResponse).text();
 await page.waitForTimeout(500);
 const after = await page.locator('#todo-list > div').count();
 check('todo added', after === before + 1, `${before} -> ${after}`);
+check('add sends one row to the existing list',
+  addEvents.includes('data: selector #todo-list\ndata: mode append') &&
+  (addEvents.match(/id="todo-\d+"/g) ?? []).length === 1 &&
+  !addEvents.includes('id="todo-list"') && addEvents.includes('id="todo-summary"'));
 check('input cleared', (await page.inputValue('input.ui-field')) === '');
 
 // Toggle the new todo: it becomes done and is hidden because showDone is false.

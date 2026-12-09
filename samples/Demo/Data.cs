@@ -14,10 +14,11 @@ public sealed class TodoStore
         lock (gate) return [.. todos];
     }
 
-    public Todo Add(string title)
+    public Todo Add(string title, out bool wasEmpty)
     {
         lock (gate)
         {
+            wasEmpty = todos.Count == 0;
             var todo = new Todo(nextId++, title, false);
             todos.Add(todo);
             return todo;
@@ -33,9 +34,9 @@ public sealed class TodoStore
         }
     }
 
-    public void Remove(int id)
+    public bool Remove(int id)
     {
-        lock (gate) todos.RemoveAll(t => t.Id == id);
+        lock (gate) return todos.RemoveAll(t => t.Id == id) != 0;
     }
 }
 

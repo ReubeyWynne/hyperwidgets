@@ -20,11 +20,11 @@ public readonly record struct PatchOp(PatchOpKind Kind, string? Target);
 /// <param name="Kind">The kind of the step that produced the HTML.</param>
 /// <param name="Target">The target of the step, as in <see cref="PatchOp.Target"/>.</param>
 /// <param name="Html">The HTML that the browser receives for the step, as text.</param>
-public sealed record PatchFragment(PatchOpKind Kind, string? Target, string Html);
+internal sealed record PatchFragment(PatchOpKind Kind, string? Target, string Html);
 
 public sealed partial class Patch
 {
-    private PatchOp[]? ops;
+    private IReadOnlyList<PatchOp>? ops;
 
     /// <summary>
     /// The steps of the patch in the order they were added, without rendering anything. Use it to test what a patch
@@ -46,14 +46,14 @@ public sealed partial class Patch
             if (ops is { } built) return built;
             var list = new PatchOp[steps.Length];
             for (var i = 0; i < list.Length; i++) list[i] = new PatchOp(steps[i].Kind, steps[i].Target);
-            return ops = list;
+            return ops = Array.AsReadOnly(list);
         }
     }
 
     /// <summary>
     /// Renders what the browser would receive for this patch, with no socket. It runs the patch against a
     /// <c>DefaultHttpContext</c> that has <paramref name="services"/> as its request services, and returns one fragment
-    /// for each step that sends HTML, in the order the patch applies them: page elements and page inserts first, then
+    /// for each step that sends HTML, in the order the patch applies them: page elements first, then
     /// widget steps. Removals, signals and scripts send no HTML, so they appear in <see cref="Ops"/> only.
     /// </summary>
     /// <remarks>
@@ -64,7 +64,7 @@ public sealed partial class Patch
     /// </remarks>
     /// <param name="services">The services of the host, as built by <c>AddHyper</c>.</param>
     /// <returns>The fragments, in the order of sending.</returns>
-    public async Task<IReadOnlyList<PatchFragment>> RenderAsync(IServiceProvider services)
+    internal async Task<IReadOnlyList<PatchFragment>> RenderAsync(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
         var http = new DefaultHttpContext { RequestServices = services };
@@ -72,19 +72,19 @@ public sealed partial class Patch
 
         if (page is not null)
         {
-            var pageSteps = PageSteps(out var whole, out _);
-            if (whole)
+            if (SendsWholePage())
             {
                 var app = await PageRenderer.AssembledAsync(page, http);
                 foreach (var step in steps)
                     if (step.Kind == PatchOpKind.WholePage)
                         result.Add(new PatchFragment(step.Kind, step.Target, Encoding.UTF8.GetString(app)));
             }
-            else if (pageSteps.Length > 0)
+            else
             {
-                var fragments = await PageRenderer.FragmentsAsync(page, http, [.. pageSteps.Select(s => s.Kind == PatchOpKind.PageElement ? s.Target! : s.Widget!.RegionKey!)]);
-                for (var i = 0; i < pageSteps.Length; i++)
-                    result.Add(new PatchFragment(pageSteps[i].Kind, pageSteps[i].Target, Encoding.UTF8.GetString(fragments[i].Html)));
+                var keys = PageKeys();
+                var fragments = await PageRenderer.FragmentsAsync(page, http, keys);
+                for (var i = 0; i < keys.Length; i++)
+                    result.Add(new PatchFragment(PatchOpKind.PageElement, keys[i], Encoding.UTF8.GetString(fragments[i].Html)));
             }
         }
 

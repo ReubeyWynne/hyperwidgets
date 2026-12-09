@@ -370,7 +370,7 @@ public sealed class RouteGeneratorTests
             "endpoints.MapGet(\"/castle/live\", (global::System.Delegate)(static (global::Routes.BoardFeed feed, " +
             "[global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute(Name = \"Last-Event-ID\")] string? lastEventId = null, " +
             "global::System.Threading.CancellationToken ct = default) => " +
-            "global::Hyper.Patch.Stream(global::Routes.CastleLive.Handle(new global::Routes.CastleLive(), feed, lastEventId, ct))));",
+            "global::Hyper.Patch.Stream(_ => global::Routes.CastleLive.Handle(new global::Routes.CastleLive(), feed, lastEventId, ct))));",
             map);
     }
 

@@ -11,7 +11,7 @@ public sealed partial class ScriptNonceTests
     private sealed record TestPage(Func<Widget> Body) : Page
     {
         public override string Title => "Test";
-        protected override Widget Build(BuildContext context) => Body();
+        protected override Widget Scaffold() => Body();
     }
 
     private static Widget Sections() => Column(children: [

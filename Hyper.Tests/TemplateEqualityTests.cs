@@ -44,7 +44,7 @@ public sealed class TemplateEqualityTests
             ["lambdas inside a list"] = (h => new LambdaListPage(7).ExecuteAsync(h), false),
             ["patch lambda-row-3"] = (h => Patch.PageElements(new LambdaListPage(7), "lambda-row-3").ExecuteAsync(h), true),
             ["record and number in widgets"] = (h => new OwnerPage(new Owner(3, "<Zoë & Bo>"), 120, true).ExecuteAsync(h), false),
-            ["append chain-8"] = (h => { var page = new ChainPage(9); return (Patch.PageElements(page) + Patch.Append("chain-list", page.Element("chain-8"))).ExecuteAsync(h); }, true),
+            ["patch chain-list"] = (h => Patch.PageElements(new ChainPage(9), "chain-list").ExecuteAsync(h), true),
         };
         // The tick page has a structure value (the bar width) and data in the same subtree.
         for (var t = 0; t < 205; t += 17)

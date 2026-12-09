@@ -14,7 +14,7 @@ namespace Hyper.Nodes
 /// The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that
 /// waited for everything. The placeholder and the content must therefore fill the same axes.
 /// </remarks>
-public sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widget Placeholder) : Widget
+internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widget Placeholder) : Widget
 {
     /// <summary>The content to show when loading fails. The default shows a short error in place of the section.</summary>
     public Func<Exception, Widget>? OnError { get; init; }
@@ -73,7 +73,7 @@ internal static class Sections
         Widget content;
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
-            timeout.CancelAfter(pending.Context.Build.Options.SectionTimeout);
+            timeout.CancelAfter(pending.Context.Request.Options.SectionTimeout);
             try
             {
                 content = await pending.Widget.Load(timeout.Token).ConfigureAwait(false);
@@ -129,7 +129,7 @@ internal static class Sections
 
     private static void Log(PendingSection pending, Exception e)
     {
-        var logger = pending.Context.Build.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
+        var logger = pending.Context.Request.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
         logger?.LogError(e, "The deferred section {Key} failed to load.", pending.Key);
     }
 

@@ -14,7 +14,7 @@ public sealed partial record FindTown(FindTownList List) : Component
     /// <summary>What the player has typed. The name starts with an underscore, so Datastar keeps it out of requests.</summary>
     public static readonly Signal<string> Query = new("_findTown");
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Dialog(DialogKey, "Find a town",
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 TextField(Query, placeholder: "Name or alliance", autocomplete: "off").Attr("autofocus"),
@@ -27,7 +27,7 @@ public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Com
 {
     public override string? Key => "find-town-list";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [.. Rows]).Class("find-list");
 
     public static FindTownList For(Snapshot s, string token) => new(RowsFor(s, token));
@@ -45,7 +45,7 @@ public sealed partial record FindTownRow(int TownId, string Town, Alliance Allia
     public static FindTownRow From(TownView town, string token) =>
         new(town.Id, town.Name, town.Alliance, TownActions.Select(town, token));
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var haystack = $"{Town} {Alliance.Tag}".ToLowerInvariant();
         var troops = Troops.Of(TownId);

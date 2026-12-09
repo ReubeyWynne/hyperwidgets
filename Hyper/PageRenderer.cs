@@ -38,7 +38,7 @@ internal static class PageRenderer
     public static Widget Compose(Page page, HttpContext http)
     {
         var layouts = http.GetEndpoint()?.Metadata.GetOrderedMetadata<LayoutMetadata>() ?? [];
-        Widget tree = page;
+        Widget tree = page.AsRenderable();
         for (var i = layouts.Count - 1; i >= 0; i--)
             tree = layouts[i].Build(tree, page);
         return tree;
@@ -79,7 +79,7 @@ internal static class PageRenderer
         var key = widget.RegionKey!;
         var capture = new HashSet<string> { key };
         var shared = new RenderShared(capture);
-        var ctx = new RenderContext { Shared = shared, Build = new BuildContext(http), Layout = LayoutContext.Patch };
+        var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http), Layout = LayoutContext.Patch };
         try
         {
             widget.Render(ctx);
@@ -124,7 +124,7 @@ internal static class PageRenderer
     public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null)
     {
         var shared = new RenderShared(capture);
-        var ctx = new RenderContext { Shared = shared, Build = new BuildContext(http) };
+        var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http) };
         try
         {
             var root = ctx.Element("div", "app", (false, false));
@@ -281,7 +281,7 @@ internal static class PageRenderer
             // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.
             http.Response.ContentType = "text/html; charset=utf-8";
             var w = new Utf8Writer(http.Response.BodyWriter);
-            var head = DocumentHead.For(HyperOptions.For(http), BuildContext.ReadThemeMode(http));
+            var head = DocumentHead.For(HyperOptions.For(http), RenderRequest.ReadThemeMode(http));
             w.WriteBytes(head.BeforeTitle);
             var title = page.Title;
             w.WriteEscaped(title, attribute: false);

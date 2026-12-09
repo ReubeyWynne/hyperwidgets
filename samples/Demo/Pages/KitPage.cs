@@ -13,7 +13,7 @@ public sealed partial record KitPage(IReadOnlyList<Release> Releases) : Page
 
     public override string Title => "Kit";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Kit"),
 

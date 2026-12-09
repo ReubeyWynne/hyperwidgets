@@ -4,7 +4,7 @@ public sealed partial record HomePage(int Count) : Page
 {
     public override string Title => "Home";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 24, children: [
             SectionTitle("Counter"),
             new CounterCard(Count),
@@ -40,7 +40,7 @@ public sealed partial record CounterCard(int Count) : Component
 {
     public override string? Key => "counter";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
             Button("−", onPressed: Send(new HomePage.Decrement()), variant: ButtonVariant.Outline).Attr("aria-label", "Decrease count"),
             SizedBox(width: 56, child: Center(Mono($"{Count}", style: TextStyle.Title))),

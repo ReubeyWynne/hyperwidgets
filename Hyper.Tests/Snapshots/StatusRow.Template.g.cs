@@ -6,7 +6,7 @@ namespace Benchmarks;
 
 partial record StatusRow : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         var overdue = Number % 3 == 0;
         var label = overdue ? $"Item {Number} is overdue" : $"Item {Number}";
@@ -19,7 +19,7 @@ partial record StatusRow : global::Hyper.ITemplated
         if (!(Owner is null) && !(Number % 5 == 0)) __v.Str(3, $"Owner: {Owner}");
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m)
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m)
     {
         var overdue = Number % 3 == 0;
         var label = overdue ? $"Item {Number} is overdue" : $"Item {Number}";

@@ -50,16 +50,18 @@ static class Server
         site.MapGet("/table/{rows:int}", (int rows) => new TablePage(rows));
         site.MapPost("/patch/small", () => Patch.PageElements(new SmallPage(10), "todo-5"));
         site.MapPost("/patch/table/{rows:int}", (int rows) => Patch.PageElements(new TablePage(rows), $"row-{rows / 2}"));
-        site.MapGet("/stream", (int ticks, int interval) => Patch.Stream(async (stream, ct) =>
-        {
-            for (var i = 0; i < ticks; i++)
-            {
-                await stream.Send(Patch.PageElements(new TickPage(i), "panel"));
-                if (interval > 0) await Task.Delay(interval, ct);
-            }
-        }));
+        site.MapGet("/stream", (int ticks, int interval) => Patch.Stream(request => Ticks(ticks, interval, request.Aborted)));
 
         app.Run();
+    }
+
+    private static async IAsyncEnumerable<Patch> Ticks(int ticks, int interval, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            yield return Patch.PageElements(new TickPage(i), "panel");
+            if (interval > 0) await Task.Delay(interval, ct);
+        }
     }
 
     private static string RenderOnce(Page page, IServiceProvider services)

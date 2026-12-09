@@ -72,7 +72,7 @@ public sealed partial record MediaSamplePage(string SrcSet, string Alt) : Page
 {
     public override string Title => "Media";
 
-    protected override Widget Build(BuildContext context) => Picture(
+    protected override Widget Scaffold() => Picture(
         new ImageSource("/wide.jpg", 800, 600, SrcSet, "100vw"),
         Alt,
         [new PictureSource("/square.avif", Type: "image/avif", Width: 480, Height: 480)]);

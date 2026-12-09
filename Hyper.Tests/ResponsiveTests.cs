@@ -120,7 +120,7 @@ public sealed partial record ResponsiveSamplePage(string Label, int MinCardWidth
 {
     public override string Title => "Responsive";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         ConstrainedBox(maxWidth: 960, child: Split(
             Breakpoint.Md,
             primary: AutoGrid(MinCardWidth, spacing: Space.Md, children: [

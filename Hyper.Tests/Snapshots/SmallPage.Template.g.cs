@@ -6,12 +6,12 @@ namespace Benchmarks;
 
 partial record SmallPage : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.List(0, Enumerable.Range(1, Items).Select(i => new TodoRow(i)));
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Column(crossAxisAlignment:CrossAxisAlignment.Stretch, spacing:16, children:[Text("Todos", style: TextStyle.Headline), Row(spacing: 8, children: [
                 Expanded(TextField(new Signal<string>("newTitle"), placeholder: "What needs doing?", onSubmit: Post("/todos"))),
                 Button("Add", onPressed: Post("/todos")),

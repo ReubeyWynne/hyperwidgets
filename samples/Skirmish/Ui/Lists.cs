@@ -10,7 +10,7 @@ public sealed partial record MarchesPanel(IReadOnlyList<MarchRow> Rows) : Compon
 {
     public override string? Key => "marches";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Panel("Marches", RowList.WithEmptyNote(List(Rows), "No marches to or from your town."));
 
     internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("march-rows", rows, spacing: 6);
@@ -36,7 +36,7 @@ public sealed partial record MarchRow(int Id, string Label, bool Incoming, long 
 {
     public override string? Key => $"march-row-{Id}";
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var arrive = ArriveMs;
         return Row(spacing: 8, children: [
@@ -53,7 +53,7 @@ public sealed partial record ReportsPanel(IReadOnlyList<ReportRow> Mine, IReadOn
 {
     public override string? Key => "reports";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Panel("Battle reports", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             Label("Yours"),
             RowList.WithEmptyNote(MineList(Mine), "You haven't fought yet."),
@@ -81,7 +81,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
 {
     public override string? Key => RowKey;
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         RawButton(
             Row(spacing: 6, children: [
                 Text(AttackerWon ? "⚔" : "⛨").Class(AttackerWon ? "won" : "held"),
@@ -104,7 +104,7 @@ public sealed partial record Leaderboard(IReadOnlyList<LeaderRow> Rows) : Compon
 {
     public override string? Key => "leaderboard";
 
-    protected override Widget Build(BuildContext context) => Panel("Most kills", List(Rows));
+    protected override Widget Build() => Panel("Most kills", List(Rows));
 
     internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("leader-rows", rows);
 
@@ -126,7 +126,7 @@ public sealed partial record LeaderRow(int Rank, int TownId, Alliance Alliance, 
 {
     public override string? Key => $"leader-{TownId}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         RawButton(
             Row(spacing: 8, children: [
                 SizedBox(width: 18, child: Text($"{Rank}", style: TextStyle.Muted)),

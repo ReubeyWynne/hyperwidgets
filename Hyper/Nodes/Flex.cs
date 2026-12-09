@@ -1,7 +1,7 @@
 namespace Hyper.Nodes;
 
 /// <summary>A Row or a Column. Both render as a CSS flex container.</summary>
-public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Widget
+internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Widget
 {
     public MainAxisAlignment MainAxisAlignment { get; init; }
     public CrossAxisAlignment CrossAxisAlignment { get; init; } = CrossAxisAlignment.Center;
@@ -11,7 +11,7 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
 
     private bool Vertical => Direction == Axis.Vertical;
 
-    protected override string Name => Vertical ? "Column" : "Row";
+    protected override string DiagnosticName => Vertical ? "Column" : "Row";
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
     {
@@ -30,7 +30,7 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
         bool stretch = CrossAxisAlignment == CrossAxisAlignment.Stretch;
 
         if (stretch && !crossBounded)
-            throw ctx.Error($"{Name} stretches its children across an unbounded {(Vertical ? "width" : "height")}.");
+            throw ctx.Error($"{DiagnosticName} stretches its children across an unbounded {(Vertical ? "width" : "height")}.");
 
         var fill = layout.Fill(Expands(ctx));
         var el = ctx.Element(Tag.Tag, Key, fill);
@@ -59,7 +59,7 @@ public sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : Wid
 }
 
 /// <summary>Makes its child fill the remaining space along the main axis of a Row or Column.</summary>
-public sealed record Expanded(Widget Child, int Flex = 1) : Widget
+internal sealed record Expanded(Widget Child, int Flex = 1) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
@@ -91,7 +91,7 @@ public sealed record Expanded(Widget Child, int Flex = 1) : Widget
 /// natural size when there is room and shrinks when space is tight. With <see cref="FlexFit.Tight"/>, it behaves
 /// like <see cref="Expanded"/>.
 /// </summary>
-public sealed record Flexible(Widget Child, int Flex = 1, FlexFit Fit = FlexFit.Loose) : Widget
+internal sealed record Flexible(Widget Child, int Flex = 1, FlexFit Fit = FlexFit.Loose) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 

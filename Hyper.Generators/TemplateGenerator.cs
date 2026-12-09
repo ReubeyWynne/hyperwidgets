@@ -52,10 +52,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
     {
         var decl = (RecordDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(decl, ct) is not INamedTypeSymbol type) return null;
-        if (!Types.DerivesFrom(type, "Hyper.Component")) return null;
+        var method = Types.DerivesFrom(type, "Hyper.Component") ? "Build"
+            : Types.DerivesFrom(type, "Hyper.Page") ? "Scaffold" : null;
+        if (method is null) return null;
 
         var build = decl.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m =>
-            m.Identifier.Text == "Build" && m.Modifiers.Any(SyntaxKind.OverrideKeyword) && m.ParameterList.Parameters.Count == 1);
+            m.Identifier.Text == method && m.Modifiers.Any(SyntaxKind.OverrideKeyword) && m.ParameterList.Parameters.Count == 0);
         if (build is null) return null; // Build may live in another part of the partial record.
 
         var span = decl.Identifier.Span;
@@ -65,7 +67,6 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         if (type.ContainingType is not null) return Skip("nested types aren't supported.");
         if (type.IsGenericType) return Skip("generic components aren't supported.");
 
-        var parameter = build.ParameterList.Parameters[0].Identifier.Text;
         var analyzer = new Analyzer(ctx.SemanticModel, ct);
         string marked;
         if (build.ExpressionBody is { } arrow) marked = analyzer.Rewrite(arrow.Expression);
@@ -80,12 +81,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         return new Result(
             $"{type.Name}.Template.g.cs", type.Name,
-            Emit(decl, type, parameter, analyzer.Evaluations, analyzer.MarkedLocals, marked), null,
+            Emit(decl, type, analyzer.Evaluations, analyzer.MarkedLocals, marked), null,
             decl.SyntaxTree.FilePath, span, lineSpan);
     }
 
     private static string Emit(
-        RecordDeclarationSyntax decl, INamedTypeSymbol type, string parameter,
+        RecordDeclarationSyntax decl, INamedTypeSymbol type,
         IReadOnlyList<string> evaluations, IReadOnlyList<string> markedLocals, string marked)
     {
         var sb = new StringBuilder();
@@ -105,14 +106,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
 
         sb.Append("partial record ").Append(type.Name).AppendLine(" : global::Hyper.ITemplated");
         sb.AppendLine("{");
-        sb.Append("    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext ").Append(parameter)
-          .AppendLine(", global::Hyper.TemplateValues __v)");
+        sb.AppendLine("    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)");
         sb.AppendLine("    {");
         foreach (var line in evaluations) sb.Append("        ").AppendLine(line);
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.Append("    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext ").Append(parameter)
-          .Append(", global::Hyper.TemplateMarkers __m)");
+        sb.Append("    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m)");
         if (markedLocals.Count == 0)
         {
             sb.AppendLine(" =>");
@@ -251,16 +250,16 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             ct.ThrowIfCancellationRequested();
             // A widget local is declared with markers in BuildMarked, so its name stays as written.
             if (e is IdentifierNameSyntax name && IsWidgetLocal(name)) return e.ToString();
-            if (!IsData(e) && !ContainsComponent(e) && !ContainsClientLambda(e)) return e.ToString();
+            if (!IsData(e) && !ContainsCustomWidget(e) && !ContainsClientLambda(e)) return e.ToString();
 
             var info = model.GetTypeInfo(e, ct);
             var type = info.Type ?? info.ConvertedType;
 
             if (e is ParenthesizedExpressionSyntax p) return $"({Rewrite(p.Expression)})";
 
-            // Every child component is a hole, even one with constant arguments, because its Build can read
-            // the BuildContext (for example the current page path) and so produce different output per request.
-            if (Types.DerivesFrom(type, "Hyper.Component"))
+            // Render custom widget types in their original context. A primitive can read the request while emitting
+            // HTML, and a child component has its own template and render inputs.
+            if (IsCustomWidget(type))
                 return Hole("Widget", e);
 
             if (Types.IsString(type) || Types.IsString(info.ConvertedType))
@@ -392,10 +391,20 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return $"({condition} ? {whenTrue} : {whenFalse})";
         }
 
-        private string RewriteInvocation(InvocationExpressionSyntax inv) =>
-            IsWidgetExtensionCall(inv, out var ma)
+        private bool IsJsLambda(ArgumentSyntax argument) =>
+            ClientTranslator.IsClientLambdaArgument(model, argument, ct)
+            && argument.Parent?.Parent is InvocationExpressionSyntax invocation
+            && ClientTranslator.ResolveClientCall(model, invocation, ct) is { Name: "Js" } method
+            && method.ContainingType.ToDisplayString() == "Hyper.Widgets";
+
+        private string RewriteInvocation(InvocationExpressionSyntax inv)
+        {
+            if (inv.ArgumentList.Arguments is [var argument] && IsJsLambda(argument))
+                return TranslateLambda((LambdaExpressionSyntax)argument.Expression);
+            return IsWidgetExtensionCall(inv, out var ma)
                 ? $"{Rewrite(ma.Expression)}.{ma.Name}({RewriteArguments(inv.ArgumentList)})"
                 : $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+        }
 
         /// <summary>
         /// A chained call such as <c>Text(Name).Class("x")</c>: an extension method on a widget. The widget it is called on
@@ -520,7 +529,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                     ? $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})"
                     : $"new global::Hyper.Expr(global::Hyper.ClientCode.Join([{string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString))}], " +
                       $"[{string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())))}]).Code)";
-                var span = argument.Expression.Span;
+                var span = IsJsLambda(argument) ? argument.Parent!.Parent!.Span : argument.Expression.Span;
                 text = text[..(span.Start - start)] + code + text[(span.End - start)..];
             }
             return text;
@@ -556,11 +565,14 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             }
         }
 
-        private bool ContainsComponent(SyntaxNode e) =>
+        private bool ContainsCustomWidget(SyntaxNode e) =>
             e.DescendantNodesAndSelf().OfType<ExpressionSyntax>().Any(x =>
                 x is BaseObjectCreationExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax
                 && !(x is IdentifierNameSyntax name && IsWidgetLocal(name))
-                && Types.DerivesFrom(model.GetTypeInfo(x, ct).Type, "Hyper.Component"));
+                && IsCustomWidget(model.GetTypeInfo(x, ct).Type));
+
+        private static bool IsCustomWidget(ITypeSymbol? type) =>
+            Types.IsWidget(type) && type?.ToDisplayString() != "Hyper.Widget";
 
         private bool IsWidgetLocal(IdentifierNameSyntax id) =>
             model.GetSymbolInfo(id, ct).Symbol is { } symbol && widgetLocals.Contains(symbol);

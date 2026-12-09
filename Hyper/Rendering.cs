@@ -10,7 +10,7 @@ namespace Hyper;
 public sealed record RenderContext
 {
     internal RenderShared Shared { get; init; } = null!;
-    public required BuildContext Build { get; init; }
+    public required RenderRequest Request { get; init; }
     public LayoutContext Layout { get; init; } = LayoutContext.Viewport;
     internal RootAttrs Root { get; init; } = RootAttrs.Empty;
 
@@ -29,12 +29,8 @@ public sealed record RenderContext
     public RenderContext Child(LayoutContext layout) => this with { Layout = layout, Root = RootAttrs.Empty };
 
     /// <summary>Adds a style to the next element that renders, for wrapper widgets that render no element.</summary>
-    public RenderContext WithRootStyle(string property, string value) =>
+    internal RenderContext WithRootStyle(string property, string value) =>
         this with { Root = Root with { Styles = Root.Styles.Add((property, value)) } };
-
-    /// <summary>Adds an attribute to the next element that renders.</summary>
-    public RenderContext WithRootAttr(string name, string? value) =>
-        this with { Root = Root with { Attrs = Root.Attrs.Add((name, value)) } };
 
     /// <summary>Adds attributes and classes to the next element that renders, in one step.</summary>
     internal RenderContext WithRootAttrs(ImmutableList<(string Name, string? Value)> attrs, ImmutableList<string> classes) =>
@@ -43,10 +39,10 @@ public sealed record RenderContext
             : this with { Root = Root with { Attrs = Root.Attrs.AddRange(attrs), Classes = Root.Classes.AddRange(classes) } };
 
     /// <summary>Adds a class to the next element that renders.</summary>
-    public RenderContext WithRootClass(string name) =>
+    internal RenderContext WithRootClass(string name) =>
         this with { Root = Root with { Classes = Root.Classes.Add(name) } };
 
-    public RenderContext WithRootId(string id)
+    internal RenderContext WithRootId(string id)
     {
         if (Root.Id is not null && Root.Id != id)
             throw Error($"Two keys ('{Root.Id}' and '{id}') apply to the same element.");
@@ -164,10 +160,10 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// Builds each component once per render. A parent asks a child whether it expands
     /// before the child renders, so the result is needed twice.
     /// </summary>
-    public Widget Built(Component component, BuildContext context)
+    public Widget Built(Component component)
     {
         if (!built.TryGetValue(component, out var widget))
-            built[component] = widget = component.BuildFor(context);
+            built[component] = widget = component.BuildFor();
         return widget;
     }
 
@@ -181,12 +177,12 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Evaluates a templated component's data once per render, because both expansion and rendering need it.</summary>
-    public TemplateValues Values(Component component, ITemplated templated, BuildContext context)
+    public TemplateValues Values(Component component, ITemplated templated)
     {
         if (!values.TryGetValue(component, out var result))
         {
             result = (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
-            templated.Evaluate(context, result);
+            templated.Evaluate(result);
             values[component] = result;
         }
         return result;

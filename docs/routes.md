@@ -195,7 +195,7 @@ public void Toggle_patches_the_row_and_the_summary()
     var patch = TodosPage.Toggle.Handle(new TodosPage.Toggle(1), store);
 
     Assert.Equal(
-        [new PatchOp(PatchOpKind.PageElement, "todo-1"), new PatchOp(PatchOpKind.PageElement, "todo-summary")],
+        [new PatchOp(PatchOpKind.Widget, "todo-1"), new PatchOp(PatchOpKind.Widget, "todo-summary")],
         patch.Ops);
 }
 

@@ -6,7 +6,7 @@ namespace Benchmarks;
 
 partial record LambdaRow : global::Hyper.ITemplated
 {
-    void global::Hyper.ITemplated.Evaluate(global::Hyper.BuildContext context, global::Hyper.TemplateValues __v)
+    void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v)
     {
         __v.Str(0, Label);
         __v.Str(1, global::Hyper.ClientCode.Join(["", " === ", ""], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number)]).Code);
@@ -15,6 +15,6 @@ partial record LambdaRow : global::Hyper.ITemplated
         __v.Str(4, global::Hyper.ClientCode.Join(["((evt.key === \"Escape\") && (", " === ", ")) && (", " = -1)"], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number), global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked")]).Code);
     }
 
-    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.BuildContext context, global::Hyper.TemplateMarkers __m) =>
+    global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>
         Row(spacing:8, children:[Expanded(Text(__m.Str(0)).ClassWhen("picked", new global::Hyper.Expr(__m.Str(1)))), Button("Pick", onPressed:new global::Hyper.Expr(__m.Str(2))), Button("Open", onPressed:new global::Hyper.Expr(__m.Str(3)))]).On(Events.KeyDown, new global::Hyper.Expr(__m.Str(4)));
 }
