@@ -12,9 +12,9 @@ public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn
     /// <summary>What to show when there are no rows.</summary>
     public Widget? Empty { get; init; }
 
-    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-    protected internal override void RenderCore(RenderContext ctx)
+    protected override void RenderCore(RenderContext ctx)
     {
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("DataList has an unbounded width. Inside a Row, wrap it in Expanded.");

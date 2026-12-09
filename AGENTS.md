@@ -4,7 +4,7 @@ Read [CLAUDE.md](CLAUDE.md) for project conventions and verification commands.
 
 ## UI composition
 
-Keep data access in page route handlers. Use a named load for independently loaded content and keep reusable component data explicit. Keep collection containers keyed and send the smallest patch for a mutation. The [page lifecycle guide](docs/pages.md) and the Todos demo show this pattern.
+Keep data access in page route handlers. Use `Deferred` for independently loaded content and keep reusable component data explicit. Keep collection containers keyed and send the smallest patch for a mutation. See [Patches and streams](docs/patches-and-streams.md) and the Todos demo.
 
 ## UI changes
 

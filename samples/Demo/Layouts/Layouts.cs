@@ -24,7 +24,7 @@ public sealed partial record SiteNav : Component
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             new NavLink("Home", new HomePage.Show()),
-            new NavLink("Todos", new TodosPage().Route),
+            new NavLink("Todos", new TodosPage.Show()),
             new NavLink("Import", new ImportPage.Show()),
             new NavLink("Kit", new KitPage.Show()),
             new NavLink("Settings", new ProfilePage(), ActivePrefix: "/settings"),
@@ -35,6 +35,8 @@ public sealed partial record SiteNav : Component
 /// <summary>A link that highlights itself when the current page matches. It computes the current link while rendering.</summary>
 public sealed record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Widget
 {
+    protected override bool CanBakeTemplate => false;
+
     protected override void RenderCore(RenderContext context)
     {
         var path = context.Request.PagePath;

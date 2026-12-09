@@ -7,7 +7,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
-    <InternalsVisibleTo Include="Hyper.UI" />
   </ItemGroup>
 
   <ItemGroup>

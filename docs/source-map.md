@@ -4,7 +4,6 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 
 | File | Contents |
 |---|---|
-| `Hyper/PageRegions.cs` | Page route, load and command attributes and the region renderer |
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `RenderRequest` and `LayoutException` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |

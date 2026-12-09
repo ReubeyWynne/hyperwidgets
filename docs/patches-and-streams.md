@@ -46,7 +46,7 @@ Two cases still depend on the parent. A flex factor from `Expanded` or `Flexible
 site.MapPost("/todos/{id:int}/rename", (int id, string title, TodoStore store) =>
 {
     store.Rename(id, title);
-    return Patch.PageElements(TodosPage.From(store), TodoItem.KeyFor(id), "todo-summary");
+    return Patch.PageElements(new TodosPage(store.All()), TodoItem.KeyFor(id), "todo-summary");
 });
 ```
 

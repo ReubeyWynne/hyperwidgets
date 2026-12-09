@@ -118,7 +118,7 @@ public static class Kit
 
     private sealed record FieldLabel(string Value, string For) : Widget
     {
-        protected internal override void RenderCore(RenderContext ctx)
+        protected override void RenderCore(RenderContext ctx)
         {
             var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For);
             label.Open();

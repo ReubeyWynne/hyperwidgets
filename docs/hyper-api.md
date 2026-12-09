@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 97 types and 901 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 93 types and 889 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -17,7 +17,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Color`](#hyper-color) (14)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
-- [`Hyper.CommandAttribute`](#hyper-commandattribute) (3)
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
@@ -58,14 +57,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Length`](#hyper-length) (21)
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
-- [`Hyper.LoadAttribute`](#hyper-loadattribute) (2)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (16)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
-- [`Hyper.PageRegion`](#hyper-pageregion) (6)
-- [`Hyper.PageRouteAttribute`](#hyper-pagerouteattribute) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Patch`](#hyper-patch) (20)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
@@ -98,7 +94,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
-- [`Hyper.Widget`](#hyper-widget) (18)
+- [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
 - [`Hyper.Widgets`](#hyper-widgets) (54)
 
@@ -316,18 +312,6 @@ public readonly record struct Hyper.Command : System.IEquatable<Hyper.Command>
     public static Hyper.Command TogglePopover(string popoverKey)
     public static bool operator ==(Hyper.Command left, Hyper.Command right)
     public static bool operator !=(Hyper.Command left, Hyper.Command right)
-```
-
-<a id="hyper-commandattribute"></a>
-
-## Hyper.CommandAttribute
-
-```csharp
-[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
-public sealed class Hyper.CommandAttribute : System.Attribute
-    public CommandAttribute(string region, string route)
-    public string Region { get; }
-    public string Route { get; }
 ```
 
 <a id="hyper-component"></a>
@@ -972,17 +956,6 @@ public enum Hyper.LinkNavigation
     Document = 1
 ```
 
-<a id="hyper-loadattribute"></a>
-
-## Hyper.LoadAttribute
-
-```csharp
-[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
-public sealed class Hyper.LoadAttribute : System.Attribute
-    public LoadAttribute(string region)
-    public string Region { get; }
-```
-
 <a id="hyper-mainaxisalignment"></a>
 
 ## Hyper.MainAxisAlignment
@@ -1067,32 +1040,6 @@ public sealed record Hyper.PageMetadata : System.IEquatable<Hyper.PageMetadata>
     public override string ToString()
     public static bool operator ==(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
     public static bool operator !=(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
-```
-
-<a id="hyper-pageregion"></a>
-
-## Hyper.PageRegion
-
-```csharp
-public sealed class Hyper.PageRegion
-    public PageRegion(string key, Hyper.IRoute refresh, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>>? load = null, Hyper.Length? height = null)
-    public string Key { get; }
-    public Hyper.Expr Command(Hyper.IRoute route)
-    public Hyper.Widget Mount(Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
-    public Hyper.Expr Refresh()
-    public Hyper.Patch Replace(Hyper.Widget content)
-```
-
-<a id="hyper-pagerouteattribute"></a>
-
-## Hyper.PageRouteAttribute
-
-```csharp
-[System.AttributeUsageAttribute(System.AttributeTargets.Class, Inherited = false)]
-public sealed class Hyper.PageRouteAttribute : System.Attribute
-    public PageRouteAttribute(string path)
-    public string? Group { get; init; }
-    public string Path { get; }
 ```
 
 <a id="hyper-parentkind"></a>
@@ -1674,7 +1621,9 @@ public sealed class Hyper.WheelEvent : Hyper.MouseEvent
 public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
     protected Widget()
     protected Widget(Hyper.Widget original)
+    protected virtual bool CanBakeTemplate { get; }
     protected virtual string DiagnosticName { get; }
+    public virtual string? ElementId { get; }
     protected virtual System.Type EqualityContract { get; }
     public virtual string? Key { get; init; }
     public abstract Hyper.Widget <Clone>$()

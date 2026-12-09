@@ -67,7 +67,8 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         var info = model.GetSymbolInfo(invocation, ct);
         // The generated IRoute implementation is absent in the semantic model. Bind the Func<Expr> overload
         // that the final compiler will see for an expression-bodied Js lambda returning Send(...).
-        if (invocation.ArgumentList.Arguments is [{ Expression: LambdaExpressionSyntax { ExpressionBody: InvocationExpressionSyntax send } }] &&
+        if (invocation.ArgumentList.Arguments is [{ Expression: ParenthesizedLambdaExpressionSyntax
+                { ParameterList.Parameters.Count: 0, ExpressionBody: InvocationExpressionSyntax send } }] &&
             RequestCandidate(model.GetSymbolInfo(send, ct)) is { } request && IsRouteSend(request) &&
             send.ArgumentList.Arguments.FirstOrDefault() is { } route &&
             IsRouteType(model.GetTypeInfo(route.Expression, ct).Type))

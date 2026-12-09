@@ -25,7 +25,7 @@ internal sealed record Attributes(Widget Child) : Widget
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override string? RegionKey => Key ?? Child.RegionKey;
-    internal override string? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
+    public override string? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx) =>
         Child.Render((key is null ? ctx : ForwardKey(ctx)).WithRootAttrs(Attrs, Classes));
@@ -53,7 +53,7 @@ internal sealed record Theme(Widget Child) : Widget
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override string? RegionKey => Key ?? Child.RegionKey;
-    internal override string? ElementId => Key ?? Child.ElementId;
+    public override string? ElementId => Key ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx)
     {

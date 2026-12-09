@@ -56,7 +56,7 @@ The runtime renders the tree once with markers in the holes and splits the outpu
 
 1. Child components and custom widget types are holes, even with constant inputs. Components use their own templates, and custom primitives render in the current layout and request context.
 2. Holes inside a branch of `? :` are only evaluated when that branch is taken.
-3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a hole that disappears from the output, and escaping that isn't character by character.
+3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a widget that opts out of static recording through `CanBakeTemplate`, a hole that disappears from the output, and escaping that isn't character by character.
 4. A `Patch.PageElements` request that needs an element inside a template renders that component normally. A request for the template's root element uses the template.
 
 ## Diagnostics and verification catch mistakes

@@ -21,6 +21,8 @@ public abstract record Widget
 
     internal void Render(RenderContext ctx)
     {
+        if (ctx.Shared.Recording is not null && !CanBakeTemplate)
+            throw new TemplateNotSupportedException("A widget in the template requires live rendering.");
         RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
     }
 
@@ -30,7 +32,12 @@ public abstract record Widget
     /// </summary>
     internal virtual string? RegionKey => Key;
 
-    internal virtual string? ElementId => Key;
+    /// <summary>The widget's declared DOM id, including an id that a decorator passes through from its child.</summary>
+    public virtual string? ElementId => Key;
+
+    /// <summary>Whether this widget can be recorded into a compiled template's static HTML.</summary>
+    /// <remarks>Return false if rendering reads request data. As a template hole, the widget still renders per request.</remarks>
+    protected virtual bool CanBakeTemplate => true;
 
     protected internal abstract void RenderCore(RenderContext ctx);
 
@@ -83,7 +90,7 @@ public abstract record Component : Widget
 }
 
 /// <summary>
-/// A routable component. Returning a page from a minimal API endpoint renders it inside the
+/// An HTTP page with a scaffold composed of widgets. Returning a page from a minimal API endpoint renders it inside the
 /// layouts that the endpoint's route groups declare with <see cref="HyperEndpointExtensions.WithLayout{TBuilder}"/>.
 /// </summary>
 public abstract record Page : IResult
@@ -100,7 +107,7 @@ public abstract record Page : IResult
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
-    /// <summary>Builds the page shell and declares which regions load independently.</summary>
+    /// <summary>Builds the widget tree for the page body.</summary>
     protected abstract Widget Scaffold();
 
     internal Widget AsRenderable() => this is ITemplated template ? new CompiledScaffold(this, template) : Scaffold();

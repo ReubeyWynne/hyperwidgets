@@ -57,8 +57,8 @@ public static class HyperEndpointExtensions
         builder.WithMetadata(new LayoutMetadata(layout));
 
     /// <summary>
-    /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet and browser scripts.
-    /// Once mapped, pages link to these assets instead of inlining them in <c>&lt;head&gt;</c>.
+    /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and head script
+    /// (<c>hyper.js</c>). Once mapped, pages link to these URLs instead of inlining them in <c>&lt;head&gt;</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper")
     {
@@ -69,7 +69,6 @@ public static class HyperEndpointExtensions
         options.AssetPrefix = clean;
         endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
-        endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
         return endpoints;
     }
 }

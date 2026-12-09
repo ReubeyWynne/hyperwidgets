@@ -77,61 +77,6 @@ public sealed partial class DeferredTests
         Slow("fast", 1, "Fast content"),
     ]);
 
-    private sealed record RefreshRoute : IRoute
-    {
-        public string Method => "GET";
-        public string Url => "/lists/_regions/items";
-    }
-
-    [Fact]
-    public async Task APageRegionFlushesItsScaffoldWhileItsDataReadIsPending()
-    {
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ready = new TaskCompletionSource<Widget>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var region = new PageRegion("items", new RefreshRoute(), ct =>
-        {
-            started.SetResult();
-            return ready.Task.WaitAsync(ct);
-        });
-
-        var http = new DefaultHttpContext { RequestAborted = TestContext.Current.CancellationToken };
-        using var body = new MemoryStream();
-        http.Response.Body = body;
-        var page = new TestPage(() => Column(children: [Text("Scaffold"), region.Mount(Text("Waiting for data"))]));
-        var response = page.ExecuteAsync(http);
-
-        try
-        {
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), http.RequestAborted);
-            var scaffold = Encoding.UTF8.GetString(body.ToArray());
-            Assert.Contains("Scaffold", scaffold);
-            Assert.Contains("Waiting for data", scaffold);
-            Assert.DoesNotContain("Loaded row", scaffold);
-        }
-        finally
-        {
-            ready.SetResult(Text("Loaded row"));
-            await response;
-        }
-
-        var complete = Encoding.UTF8.GetString(body.ToArray());
-        Assert.Contains("Loaded row", complete);
-        Assert.Contains("hyperFill(\"items-content\")", complete);
-    }
-
-    [Fact]
-    public async Task AFixedHeightRegionCanMountAndRefreshScrollableContent()
-    {
-        var region = new PageRegion("items", new RefreshRoute(), _ => Task.FromResult(Scroll(Text("First row"))), height: 100);
-        var document = await Load(new TestPage(() => region.Mount(Text("Waiting"))));
-        var refresh = await Load(region.Replace(Scroll(Text("Refreshed row"))));
-
-        Assert.Contains("hw-sy", App(document));
-        Assert.Contains("First row", App(document));
-        Assert.Contains("hw-sy", refresh);
-        Assert.Contains("Refreshed row", refresh);
-    }
-
     [Fact]
     public async Task AStreamedPageEndsTheSameAsAPageThatWaited()
     {

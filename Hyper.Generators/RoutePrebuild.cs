@@ -70,12 +70,6 @@ internal static class RoutePrebuild
         }
 
         var compilation = CSharpCompilation.Create(options.CompilationName, trees, references, options.CompilationOptions);
-        var lifecycleDiagnostics = new List<Diagnostic>();
-        var pages = PageRoutes.Generate(compilation, lifecycleDiagnostics.Add);
-        if (ReportDiagnostics(lifecycleDiagnostics)) return 1;
-        if (pages.Length > 0)
-            compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(pages, options.ParseOptions));
-
         var result = CSharpGeneratorDriver.Create([new RouteGenerator(emitEndpoints: true).AsSourceGenerator()],
                 parseOptions: options.ParseOptions)
             .RunGenerators(compilation)
@@ -85,14 +79,7 @@ internal static class RoutePrebuild
             return 1;
 
         var map = generator.GeneratedSources.FirstOrDefault(static source => source.HintName == MapHintName);
-        var text = map.SourceText;
-        if (pages.Length > 0 && text is not null)
-        {
-            // The next compiler pass must see the generated page records as ordinary source so RDG can bind them.
-            var routes = text.ToString().Replace("namespace Hyper.Generated;", "namespace Hyper.Generated\n{", StringComparison.Ordinal);
-            text = SourceText.From(routes + "\n}\n" + pages, Encoding.UTF8);
-        }
-        WriteMap(output, text);
+        WriteMap(output, map.SourceText);
         return 0;
     }
 

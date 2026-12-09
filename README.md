@@ -131,8 +131,8 @@ public sealed partial record Toggle(int Id)
 
 site.MapRoutes();                                                  // the routes that have no group; MapRoutes("name") maps a named group
 
-Button("Done", onPressed: () => Send(new Toggle(5)));    // @post("/todos/5/toggle")
-Link(new TodosPage().Route, Text("Todos"));                         // href="/todos"
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));    // @post("/todos/5/toggle")
+Link(new TodosPage.Show(), Text("Todos"));                         // href="/todos"
 ```
 
 A property that isn't in the template is a query parameter. A route can return a `Page`, a `Patch` or an `IAsyncEnumerable<Patch>` stream, and `External = true` builds URLs for a route that another server handles. [docs/routes.md](docs/routes.md) covers the binding rules, nested routes, testing and the diagnostics.
@@ -225,7 +225,6 @@ The `docs` folder explains each part in depth:
 
 - [Layout](docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
 - [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
-- [Page lifecycle](docs/pages.md) shows how to load keyed regions after the scaffold and send small command patches.
 - [Hyper API baseline](docs/hyper-api.md) lists the public and protected signatures for Hyper.
 - [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
 - [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send`, testing and the diagnostics.

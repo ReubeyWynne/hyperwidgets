@@ -348,7 +348,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return text.All(c => char.IsLetterOrDigit(c) || c == '_');
     }
 
-    internal static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
+    private static bool IsSupportedReturn(ITypeSymbol type, out bool stream)
     {
         stream = false;
         if (type is INamedTypeSymbol { IsGenericType: true } named)
@@ -376,8 +376,6 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     private static ITypeSymbol Unwrap(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
-
-    internal static bool IsRequiredRouteType(ITypeSymbol type) => Classify(type, out var nullable) is not null && !nullable;
 
     /// <summary>Returns how the type is formatted, or null when route properties can't have the type.</summary>
     private static Kind? Classify(ITypeSymbol type, out bool nullable)
@@ -600,7 +598,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return $"endpoints.{method}({Literal(template)}, (global::System.Delegate)({attributes}static ({parameters}) => {body}));";
     }
 
-    internal static string FormatParameter(IParameterSymbol parameter)
+    private static string FormatParameter(IParameterSymbol parameter)
     {
         var sb = new StringBuilder();
         foreach (var attribute in parameter.GetAttributes())
@@ -648,7 +646,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         };
     }
 
-    internal static string FormatAttribute(AttributeData attribute, string target = "")
+    private static string FormatAttribute(AttributeData attribute, string target = "")
     {
         var arguments = attribute.ConstructorArguments.Select(FormatConstant)
             .Concat(attribute.NamedArguments.Select(n => $"{n.Key} = {FormatConstant(n.Value)}"));

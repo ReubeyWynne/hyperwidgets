@@ -1,7 +1,5 @@
 # Routes
 
-For scaffold-first pages with named loads and coordinated commands, see the [page lifecycle guide](pages.md).
-
 A route is a `partial record` that describes one request. The record's properties are the route and query parameters. Hyper generates the URL and endpoint, ASP.NET Core binds those parameters, and the static `Handle` method answers the request.
 
 ```csharp
@@ -13,7 +11,7 @@ public sealed partial record Toggle(int Id)          // nested in TodosPage in s
 
 site.MapRoutes();                                        // maps the routes that have no group
 
-Button("Done", onPressed: () => Send(new Toggle(5)));   // @post("/todos/5/toggle")
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));   // @post("/todos/5/toggle")
 ```
 
 ## `[Route("VERB /template")]` marks a record as a route
@@ -159,7 +157,7 @@ a route record or a URL string.
 `Send` is an `Expr`, so it works wherever an action goes. It also works inside a translated lambda for every verb, for a route record that you declare. The source needs no `: IRoute`, because the generator adds it. There the route is a server value, so its URL goes in as a JSON literal, and the verb picks `@get`, `@post`, `@put`, `@patch` or `@delete`. A `Send` call that the translator can't bind reports `HW0002`, so a page never ships with a lambda that was skipped without warning:
 
 ```csharp
-Button("Done", onPressed: () => Send(new Toggle(todo.Id)));
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(todo.Id)));
 Container(child: feed).Init(() => Send(new CastleLive(), closeWhenRemoved: true));
 Text("Rename").On(Events.Click, () => Send(new CastlePage.Rename(castle.Id)));
 ```
@@ -194,9 +192,11 @@ A route is plain code, so a test needs no server for most checks. Call `Handle` 
 public void Toggle_patches_the_row_and_the_summary()
 {
     var store = new TodoStore();
-    var patch = Toggle.Handle(new Toggle(1), store);
+    var patch = TodosPage.Toggle.Handle(new TodosPage.Toggle(1), store);
 
-    Assert.False(patch.IsEmpty);
+    Assert.Equal(
+        [new PatchOp(PatchOpKind.Widget, "todo-1"), new PatchOp(PatchOpKind.Widget, "todo-summary")],
+        patch.Ops);
 }
 
 [Fact]
@@ -226,7 +226,7 @@ public sealed partial record Toggle(int Id)
     public static Patch Handle(Toggle route, TodoStore store) => ...;   // the old lambda's body; route.Id replaces id
 }
 
-Button("Done", onPressed: () => Send(new Toggle(todo.Id)));
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(todo.Id)));
 ```
 
 Replace `{id:int}` with `{Id}`, because the property's type is the constraint. Move each query-string parameter to a nullable or defaulted positional parameter. Then search for the old string URLs. No `Get`, `Post` or `Link` call should keep the text of a route's template.
