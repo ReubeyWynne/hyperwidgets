@@ -10,7 +10,7 @@ public sealed class PatchApiTests
     private sealed record ListPage(Func<Widget> Body) : Page
     {
         public override string Title => "List";
-        protected override Widget Build(BuildContext context) => Body();
+        protected override Widget Scaffold() => Body();
     }
 
     private static ListPage Counting(int[] builds, string cssClass = "hot") => new(() =>

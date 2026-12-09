@@ -12,7 +12,7 @@ public sealed class PatchStreamTests
     {
         public override string Title => "Test";
         public override bool? StreamSections => Stream;
-        protected override Widget Build(BuildContext context) => Body();
+        protected override Widget Scaffold() => Body();
     }
 
     private static Widget Slow(string key, int delay, string text) =>

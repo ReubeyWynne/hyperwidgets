@@ -598,7 +598,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         return $"endpoints.{method}({Literal(template)}, (global::System.Delegate)({attributes}static ({parameters}) => {body}));";
     }
 
-    private static string FormatParameter(IParameterSymbol parameter)
+    internal static string FormatParameter(IParameterSymbol parameter)
     {
         var sb = new StringBuilder();
         foreach (var attribute in parameter.GetAttributes())
@@ -646,7 +646,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         };
     }
 
-    private static string FormatAttribute(AttributeData attribute, string target = "")
+    internal static string FormatAttribute(AttributeData attribute, string target = "")
     {
         var arguments = attribute.ConstructorArguments.Select(FormatConstant)
             .Concat(attribute.NamedArguments.Select(n => $"{n.Key} = {FormatConstant(n.Value)}"));

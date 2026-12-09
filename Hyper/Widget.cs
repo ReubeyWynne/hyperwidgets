@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Hyper;
 
@@ -58,11 +57,13 @@ public abstract record Widget
 /// </summary>
 public abstract record Component : Widget
 {
-    protected abstract Widget Build(BuildContext context);
+    protected abstract Widget Build();
 
-    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this, ctx.Build);
+    private Widget Built(RenderContext ctx) => ctx.Shared.Built(this);
 
-    internal Widget BuildFor(BuildContext context) => Build(context);
+    internal Widget BuildFor() => Build();
+
+    internal virtual Type TemplateType => GetType();
 
     protected internal sealed override (bool Width, bool Height) Expands(RenderContext ctx) =>
         this is ITemplated templated && ctx.Build.Options.CompiledTemplates
@@ -83,7 +84,7 @@ public abstract record Component : Widget
 /// A routable component. Returning a page from a minimal API endpoint renders it inside the
 /// layouts that the endpoint's route groups declare with <see cref="HyperEndpointExtensions.WithLayout{TBuilder}"/>.
 /// </summary>
-public abstract record Page : Component, IResult
+public abstract record Page : IResult
 {
     public abstract string Title { get; }
 
@@ -97,10 +98,24 @@ public abstract record Page : Component, IResult
     /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
+    /// <summary>Builds the page shell and declares which regions load independently.</summary>
+    protected abstract Widget Scaffold();
+
+    internal Widget AsRenderable() => this is ITemplated template ? new CompiledScaffold(this, template) : Scaffold();
+
     public Task ExecuteAsync(HttpContext httpContext) => PageRenderer.WritePageAsync(this, httpContext);
+
+    private sealed record CompiledScaffold(Page Page, ITemplated Template) : Component, ITemplated
+    {
+        internal override Type TemplateType => Page.GetType();
+        protected override string DiagnosticName => Page.GetType().Name;
+        protected override Widget Build() => Page.Scaffold();
+        void ITemplated.Evaluate(BuildContext context, TemplateValues values) => Template.Evaluate(context, values);
+        Widget ITemplated.BuildMarked(BuildContext context, TemplateMarkers markers) => Template.BuildMarked(context, markers);
+    }
 }
 
-/// <summary>Request information and services that a component can use while it builds.</summary>
+/// <summary>Request information for rendering HTML.</summary>
 public sealed class BuildContext(HttpContext http)
 {
     public HttpContext Http { get; } = http;
@@ -123,8 +138,6 @@ public sealed class BuildContext(HttpContext http)
             return request.Path.Value ?? "/";
         }
     }
-
-    public T Service<T>() where T : notnull => Http.RequestServices.GetRequiredService<T>();
 
     /// <summary>
     /// The mode that the user picked with the theme toggle, from the <c>hw-theme</c> cookie. Use it rarely:

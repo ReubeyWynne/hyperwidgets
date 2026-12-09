@@ -84,7 +84,7 @@ public sealed partial record TownMarker(int Id, string Town, int X, int Y, Allia
 
     private static readonly IReadOnlyList<SvgNode> Sprite = [El("use", [("href", "#town-sprite")])];
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var centre = Iso.TownCentre(X, Y);
         var x = Num(centre.X - SpriteLeft);

@@ -8,7 +8,7 @@ namespace Skirmish.Ui;
 /// <summary>The side panel when nothing is selected.</summary>
 public sealed partial record WelcomePanel(TownView Own, string Token) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Panel("Your town", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Text("Select a town on the map to see its army. Drag to pan, or pinch to zoom.",
                 style: TextStyle.Muted),
@@ -22,7 +22,7 @@ public sealed partial record WelcomePanel(TownView Own, string Token) : Componen
 /// <summary>A selected town: its numbers, the attack controls when an attack is allowed, its troops and bonuses.</summary>
 public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attack) : Component
 {
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var isOwn = Town.Id == Own.Id;
         var status = isOwn ? "Your seat" : Town.IsBot ? "Held by a computer lord" : Town.Online ? "Held by a player, online" : "Held by a player, away";
@@ -48,7 +48,7 @@ public sealed partial record TownCard(TownView Town, TownView Own, Widget? Attac
 /// </summary>
 public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Token, int TargetId, Widget Forecast, bool CanPropose) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Row(spacing: 8, children: [
                 Button("Send 25%", onPressed: Allowed ? Send(new Attack(Token, TargetId, 25)) : null, variant: ButtonVariant.Outline),
@@ -74,7 +74,7 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Tok
 /// <summary>Grey bars where the scouts' report will appear, the same size as the report.</summary>
 public sealed partial record ForecastPlaceholder : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Label("Scouts are riding out…"),
@@ -91,7 +91,7 @@ public sealed partial record ForecastPlaceholder : Component
 /// </summary>
 public sealed partial record ForecastView(ForecastResult Result) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Container(padding: EdgeInsets.All(10), child:
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Label("Scouts' report"),
@@ -105,7 +105,7 @@ public sealed partial record ForecastView(ForecastResult Result) : Component
 /// <summary>One share of the army in the scouts' report: the troops it sends, the odds in words, and a bar for the odds.</summary>
 public sealed partial record ForecastLine(int Percent, long Troops, double Win) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 10, children: [
             SizedBox(width: 64, child: Text(Look.Short(Troops)).Class("tabular")),
             Expanded(SizedBox(height: 6).Class("odds").Var("--odds", Look.Percent(Win))),
@@ -126,7 +126,7 @@ public sealed partial record ForecastLine(int Percent, long Troops, double Win) 
 /// <summary>The troops at home by type, with each type's drill.</summary>
 public sealed partial record TroopTable(Army Troops, Drill Drill) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             new TroopLine("Troops at home", "Drill", "Count", true),
             .. Enum.GetValues<TroopType>().Select(t => new TroopLine(t.ToString(), $"+{8 * Drill[t]}% attack", Look.Number(Troops[t]), false)),
@@ -136,7 +136,7 @@ public sealed partial record TroopTable(Army Troops, Drill Drill) : Component
 /// <summary>One line of the troop table. The head line uses micro-labels.</summary>
 public sealed partial record TroopLine(string Type, string Drill, string Count, bool Head) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             Expanded(Head ? Label(Type) : Text(Type)),
             SizedBox(width: 100, child: Head ? Label(Drill) : Text(Drill, style: TextStyle.Muted)),

@@ -33,9 +33,9 @@ public sealed class TodoStore
         }
     }
 
-    public void Remove(int id)
+    public bool Remove(int id)
     {
-        lock (gate) todos.RemoveAll(t => t.Id == id);
+        lock (gate) return todos.RemoveAll(t => t.Id == id) != 0;
     }
 }
 

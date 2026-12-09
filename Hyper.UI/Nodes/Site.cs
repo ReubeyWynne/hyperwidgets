@@ -15,11 +15,10 @@ internal abstract record SiteWidget : Widget
 
 internal sealed record SiteHeader(Widget Brand, IReadOnlyList<SiteLink> Links) : Component
 {
-    protected override Widget Build(BuildContext context) =>
-        new SiteHeaderElement(Brand, Links, Links.Count > 0 ? context.PagePath : "");
+    protected override Widget Build() => new SiteHeaderElement(Brand, Links);
 }
 
-internal sealed record SiteHeaderElement(Widget Brand, IReadOnlyList<SiteLink> Links, string CurrentPath) : SiteWidget
+internal sealed record SiteHeaderElement(Widget Brand, IReadOnlyList<SiteLink> Links) : SiteWidget
 {
     private static readonly LayoutContext BrandLayout = new() { BoundedHeight = false };
 
@@ -64,7 +63,7 @@ internal sealed record SiteHeaderElement(Widget Brand, IReadOnlyList<SiteLink> L
             entry.Open();
             var href = item.Route.Url;
             var link = Link(href, Text(item.Label), navigation: LinkNavigation.Document).Class("ui-site-link");
-            if (IsCurrentPage(href, CurrentPath)) link = link.Attr("aria-current", "page");
+            if (IsCurrentPage(href, ctx.Build.PagePath)) link = link.Attr("aria-current", "page");
             RenderChild(link, ctx);
             entry.Close();
         }

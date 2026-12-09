@@ -9,7 +9,7 @@ public sealed class HyperOptionsTests
     private sealed record SimplePage(Widget Body) : Page
     {
         public override string Title => "Simple";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 
     private static async Task<string> Load(IServiceProvider services)

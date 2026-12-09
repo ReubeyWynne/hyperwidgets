@@ -39,7 +39,7 @@ public sealed partial record PlansPanel(IReadOnlyList<PlanRow> Rows) : Component
 {
     public override string? Key => "plans";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Panel("War plans",
             trailing: Button("Board", variant: ButtonVariant.Ghost, command: Command.ShowModal(PlanBoard.DialogKey)),
             child: RowList.WithEmptyNote(List(Rows), "No open plans. Propose one from a rival town's card."));
@@ -59,7 +59,7 @@ public sealed partial record PlanRow(string RowKey, string Target, Alliance Targ
 {
     public override string? Key => RowKey;
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var launch = LaunchAtMs;
         return RawButton(
@@ -98,7 +98,7 @@ public sealed partial record PlanBoard(PlanBoardList List) : Component
     /// <summary>The board's filter: all, open, launched, resolved, cancelled or mine.</summary>
     public static readonly Signal<string> Filter = new("_planFilter");
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Dialog(DialogKey, "War plans",
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Wrap(spacing: Space.Xs, runSpacing: Space.Xs, children: [
@@ -123,7 +123,7 @@ public sealed partial record PlanBoardList(IReadOnlyList<PlanBoardRow> Rows) : C
 {
     public override string? Key => "plan-board-list";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         RowList.WithEmptyNote(List(Rows), "Your alliance hasn't planned anything yet.").Class("find-list");
 
     internal static Widget List(IReadOnlyList<Widget?> rows) => RowList.Rows("plan-board-rows", rows);
@@ -139,7 +139,7 @@ public sealed partial record PlanBoardRow(PlanRow Row, string State) : Component
 {
     public override string? Key => $"plan-board-row-{Row.RowKey}";
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var state = State;
         var mine = Row.Mine;
@@ -155,7 +155,7 @@ public sealed partial record PlanBoardRow(PlanRow Row, string State) : Component
 /// </summary>
 public sealed partial record PlanCard(PlanView Plan, TownView Own, string Token) : Component
 {
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var id = Plan.Id;
         var isAuthor = Plan.AuthorId == Own.Id;
@@ -202,7 +202,7 @@ public sealed partial record PlanCard(PlanView Plan, TownView Own, string Token)
 /// <summary>The four steps of a plan, with the steps that it has reached filled in. A cancelled plan shows no progress.</summary>
 public sealed partial record PlanSteps(PlanState State) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 4, children: [
             Expanded(Step("Proposed", State != PlanState.Cancelled)),
             Expanded(Step("Scheduled", State is PlanState.Scheduled or PlanState.Launched or PlanState.Resolved)),
@@ -220,7 +220,7 @@ public sealed partial record PlanSteps(PlanState State) : Component
 /// <summary>One pledge on a plan.</summary>
 public sealed partial record PledgeLine(string Town, string Percent, string Troops, bool IsOwn) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             Expanded(Text(Town).Class(IsOwn ? "own-name" : "town-name")),
             SizedBox(width: 50, child: Text(Percent, style: TextStyle.Muted).Class("tabular")),

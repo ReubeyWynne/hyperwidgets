@@ -160,10 +160,10 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// Builds each component once per render. A parent asks a child whether it expands
     /// before the child renders, so the result is needed twice.
     /// </summary>
-    public Widget Built(Component component, BuildContext context)
+    public Widget Built(Component component)
     {
         if (!built.TryGetValue(component, out var widget))
-            built[component] = widget = component.BuildFor(context);
+            built[component] = widget = component.BuildFor();
         return widget;
     }
 

@@ -11,7 +11,7 @@ public sealed class OverlayAndKitTests
     private sealed record WidgetPage(Widget Body) : Page
     {
         public override string Title => "Widget";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 
     private static string Html(Widget tree, IServiceProvider? services = null, string? path = null)
@@ -225,13 +225,13 @@ public sealed partial record TransitionPage(string Label) : Page
 {
     public override string Title => "Transition";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Container(key: "row", child: Text(Label)).ViewTransition(Label);
 }
 
 internal sealed partial record SiteHeaderExample : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Kit.SiteHeader(Text("Studio"), [
             new("Home", new SiteRoute("/")),
             new("Café", new SiteRoute("/work/caf%C3%A9?from=nav")),

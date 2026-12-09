@@ -69,6 +69,8 @@ An endpoint can return a `Page` directly, and what the browser receives depends 
 
 A patch is always sent as events. Return a `Page` for a link click or a redirect to another page. Send `Patch.WholePage` to refresh the page that the viewer is already on. A stream that sent a title and URL change on every resync would put a new history entry in the browser for each one, which is why `WholePage` leaves both alone.
 
+When separate requests update the same region, a refresh can read the list before an add and arrive after the append patch. The refresh can then remove the new row from the browser until the next load, even though the row was saved. A patch's SSE event ID is a stream resume cursor. It does not order updates across requests.
+
 ## An insert takes several items and keeps their order
 
 `Append`, `Prepend` and `After` take one or more items, and the items end up in the order that you give them:
@@ -82,7 +84,7 @@ Patch.Remove(TodoItem.KeyFor(oldId), TodoItem.KeyFor(otherId))
 
 Hyper sends each later item after the previous one. A loop that inserted each item after the same sibling would reverse them.
 
-Insert items render as standalone widgets. When an item needs its page layout, use `Patch.PageElements(page, "todo-list")` to send its keyed list from the page render.
+Insert items render as standalone widgets. Give the list a stable key and keep its container mounted when it is empty. Give the empty-state message its own key so the first insert can remove that message and append just the new row. The Todos demo also patches the summary and clears the input signal. Its response size stays roughly constant as the list grows.
 
 Inserts and removals are separate events, which apply without animation. To animate a new or removed item, patch its whole list by key.
 

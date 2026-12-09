@@ -7,7 +7,7 @@ public sealed partial record TodoRow(int Number) : Component
 {
     public override string? Key => $"todo-{Number}";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 12, children: [
             Button("Done", onPressed: Post($"/todos/{Number}/toggle")),
             Expanded(Text($"Todo item number {Number}")),
@@ -34,13 +34,13 @@ Each component type keeps at most `HyperOptions.MaxTemplatesPerComponent` templa
 A `Build` can be a single expression, or a block of local variables followed by `if` and `return` statements:
 
 ```csharp
-protected override Widget Build(BuildContext context)
+protected override Widget Build()
 {
     var card = Card(Row(spacing: 12, children: [
         Button(Todo.Done ? "Undo" : "Done", onPressed: Post($"/todos/{Todo.Id}/toggle")),
         Expanded(Text(Todo.Title)),
     ]));
-    return Todo.Done ? Show(TodosPage.ShowDone, card) : card;
+    return Todo.Done ? card.Show(TodosPage.ShowDone) : card;
 }
 ```
 
@@ -54,7 +54,7 @@ The runtime renders the tree once with markers in the holes and splits the outpu
 
 ## These rules keep the output identical to normal rendering
 
-1. Every child component is a hole, even one with constant arguments, because its `Build` can read the `BuildContext`.
+1. Child components and custom widget types are holes, even with constant inputs. Components use their own templates, and custom primitives render in the current layout and request context.
 2. Holes inside a branch of `? :` are only evaluated when that branch is taken.
 3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a hole that disappears from the output, and escaping that isn't character by character.
 4. A `Patch.PageElements` request that needs an element inside a template renders that component normally. A request for the template's root element uses the template.

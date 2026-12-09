@@ -6,7 +6,7 @@ namespace Skirmish.Ui;
 /// <summary>A battle report: who fought, who won, both armies by round, and the losses on each side.</summary>
 public sealed partial record ReportCard(ReportView Report, int OwnId, string Token) : Component
 {
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var inIt = Report.AttackerId == OwnId || Report.DefenderId == OwnId;
         // Good news for the player who reads it, or for the attacker when the player wasn't in the battle.
@@ -46,7 +46,7 @@ public sealed partial record ReportCard(ReportView Report, int OwnId, string Tok
 /// <summary>One side's troops before and after the battle, by type.</summary>
 public sealed partial record LossTable(string Side, Army Start, Army Left) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 3, children: [
             Label(Side),
             .. Enum.GetValues<TroopType>().Select(t => new LossLine(
@@ -57,7 +57,7 @@ public sealed partial record LossTable(string Side, Army Start, Army Left) : Com
 /// <summary>One troop type in a loss table.</summary>
 public sealed partial record LossLine(string Type, string Change, string Lost) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(spacing: 8, children: [
             SizedBox(width: 90, child: Text(Type)),
             Expanded(Text(Change, style: TextStyle.Muted).Class("tabular")),

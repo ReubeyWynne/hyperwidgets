@@ -11,7 +11,7 @@ public sealed class PageMetadataTests
         public override string Title => "A \"title\" & <tag>";
         public override PageMetadata? Metadata => Info;
         public override bool? StreamSections => Stream;
-        protected override Widget Build(BuildContext context) =>
+        protected override Widget Scaffold() =>
             Deferred("later", _ => Task.FromResult<Widget>(Text("Loaded section")), Text("Waiting for section"));
     }
 

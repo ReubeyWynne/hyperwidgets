@@ -9,7 +9,7 @@ namespace Demo.Layouts;
 /// </summary>
 public sealed partial record SiteLayout(Widget Body) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         AppShell(
             title: Text("hyperwidgets", style: TextStyle.Title),
             navigation: new SiteNav(),
@@ -21,10 +21,10 @@ public sealed partial record SiteNav : Component
 {
     public override string? Key => "nav";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
             new NavLink("Home", new HomePage.Show()),
-            new NavLink("Todos", new TodosPage.Show()),
+            new NavLink("Todos", new TodosPage().Route),
             new NavLink("Import", new ImportPage.Show()),
             new NavLink("Kit", new KitPage.Show()),
             new NavLink("Settings", new ProfilePage(), ActivePrefix: "/settings"),
@@ -32,14 +32,14 @@ public sealed partial record SiteNav : Component
         ]);
 }
 
-/// <summary>A link that highlights itself when the current page matches. It reads the page path from BuildContext.</summary>
-public sealed partial record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Component
+/// <summary>A link that highlights itself when the current page matches. It computes the current link while rendering.</summary>
+public sealed partial record NavLink(string Label, IRoute Route, string? ActivePrefix = null) : Widget
 {
-    protected override Widget Build(BuildContext context)
+    protected override void RenderCore(RenderContext context)
     {
-        var path = context.PagePath;
-        bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix) : path == Route.Url;
-        return NavItem(Label, Route.Url, active);
+        var path = context.Build.PagePath;
+        bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix, StringComparison.Ordinal) : path == Route.Url;
+        RenderChild(NavItem(Label, Route.Url, active), ForwardKey(context));
     }
 }
 
@@ -49,7 +49,7 @@ public sealed partial record NavLink(string Label, IRoute Route, string? ActiveP
 /// </summary>
 public sealed partial record SettingsLayout(Widget Body) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Split(Breakpoint.Md, secondaryWidth: 200, spacing: Space.Xl,
             primary: Body,
             secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [

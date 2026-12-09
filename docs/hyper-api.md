@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 91 types and 866 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 95 types and 879 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,7 +10,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
-- [`Hyper.BuildContext`](#hyper-buildcontext) (6)
+- [`Hyper.BuildContext`](#hyper-buildcontext) (5)
 - [`Hyper.ClientCode`](#hyper-clientcode) (7)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
@@ -18,6 +18,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Color`](#hyper-color) (14)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
+- [`Hyper.CommandAttribute`](#hyper-commandattribute) (3)
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
@@ -58,12 +59,15 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Length`](#hyper-length) (21)
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
+- [`Hyper.LoadAttribute`](#hyper-loadattribute) (2)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Nodes.TextSpan`](#hyper-nodes-textspan) (11)
 - [`Hyper.Page`](#hyper-page) (16)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
+- [`Hyper.PageRegion`](#hyper-pageregion) (6)
+- [`Hyper.PageRouteAttribute`](#hyper-pagerouteattribute) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Patch`](#hyper-patch) (19)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -208,7 +212,6 @@ public sealed class Hyper.BuildContext
     public Hyper.HyperOptions Options { get; }
     public string PagePath { get; }
     public Hyper.ThemeMode ThemeMode { get; }
-    public T Service<T>() where T : notnull
 ```
 
 <a id="hyper-clientcode"></a>
@@ -326,6 +329,18 @@ public readonly record struct Hyper.Command : System.IEquatable<Hyper.Command>
     public static bool operator !=(Hyper.Command left, Hyper.Command right)
 ```
 
+<a id="hyper-commandattribute"></a>
+
+## Hyper.CommandAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
+public sealed class Hyper.CommandAttribute : System.Attribute
+    public CommandAttribute(string region, string route)
+    public string Region { get; }
+    public string Route { get; }
+```
+
 <a id="hyper-component"></a>
 
 ## Hyper.Component
@@ -336,7 +351,7 @@ public abstract record Hyper.Component : Hyper.Widget, System.IEquatable<Hyper.C
     protected Component(Hyper.Component original)
     protected override System.Type EqualityContract { get; }
     public override abstract Hyper.Component <Clone>$()
-    protected abstract Hyper.Widget Build(Hyper.BuildContext context)
+    protected abstract Hyper.Widget Build()
     public override bool Equals(object? obj)
     public override sealed bool Equals(Hyper.Widget? other)
     public virtual bool Equals(Hyper.Component? other)
@@ -968,6 +983,17 @@ public enum Hyper.LinkNavigation
     Document = 1
 ```
 
+<a id="hyper-loadattribute"></a>
+
+## Hyper.LoadAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
+public sealed class Hyper.LoadAttribute : System.Attribute
+    public LoadAttribute(string region)
+    public string Region { get; }
+```
+
 <a id="hyper-mainaxisalignment"></a>
 
 ## Hyper.MainAxisAlignment
@@ -1034,20 +1060,20 @@ public abstract record Hyper.Nodes.TextSpan : System.IEquatable<Hyper.Nodes.Text
 ## Hyper.Page
 
 ```csharp
-public abstract record Hyper.Page : Hyper.Component, Microsoft.AspNetCore.Http.IResult, System.IEquatable<Hyper.Page>
+public abstract record Hyper.Page : Microsoft.AspNetCore.Http.IResult, System.IEquatable<Hyper.Page>
     protected Page()
     protected Page(Hyper.Page original)
-    protected override System.Type EqualityContract { get; }
+    protected virtual System.Type EqualityContract { get; }
     public virtual Hyper.PageMetadata? Metadata { get; }
     public virtual bool? StreamSections { get; }
     public abstract string Title { get; }
-    public override abstract Hyper.Page <Clone>$()
+    public abstract Hyper.Page <Clone>$()
     public override bool Equals(object? obj)
-    public override sealed bool Equals(Hyper.Component? other)
     public virtual bool Equals(Hyper.Page? other)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext httpContext)
     public override int GetHashCode()
-    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    protected abstract Hyper.Widget Scaffold()
     public override string ToString()
     public static bool operator ==(Hyper.Page? left, Hyper.Page? right)
     public static bool operator !=(Hyper.Page? left, Hyper.Page? right)
@@ -1071,6 +1097,32 @@ public sealed record Hyper.PageMetadata : System.IEquatable<Hyper.PageMetadata>
     public override string ToString()
     public static bool operator ==(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
     public static bool operator !=(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
+```
+
+<a id="hyper-pageregion"></a>
+
+## Hyper.PageRegion
+
+```csharp
+public sealed class Hyper.PageRegion
+    public PageRegion(string key, Hyper.IRoute refresh, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>>? load = null)
+    public string Key { get; }
+    public Hyper.Expr Command(Hyper.IRoute route)
+    public Hyper.Widget Mount(Hyper.Widget placeholder)
+    public Hyper.Expr Refresh()
+    public Hyper.Patch Replace(Hyper.Widget content)
+```
+
+<a id="hyper-pagerouteattribute"></a>
+
+## Hyper.PageRouteAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Class, Inherited = false)]
+public sealed class Hyper.PageRouteAttribute : System.Attribute
+    public PageRouteAttribute(string path)
+    public string? Group { get; init; }
+    public string Path { get; }
 ```
 
 <a id="hyper-parentkind"></a>
@@ -1582,9 +1634,9 @@ public sealed class Hyper.WheelEvent : Hyper.MouseEvent
 public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
     protected Widget()
     protected Widget(Hyper.Widget original)
+    protected virtual string DiagnosticName { get; }
     protected virtual System.Type EqualityContract { get; }
     public virtual string? Key { get; init; }
-    protected virtual string DiagnosticName { get; }
     public abstract Hyper.Widget <Clone>$()
     public override bool Equals(object? obj)
     public virtual bool Equals(Hyper.Widget? other)
@@ -1698,6 +1750,6 @@ public static class Hyper.Widgets
 
 ## Generated application API
 
-The matched Hyper generator adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
+The matched Hyper generator expands [page lifecycle declarations](pages.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
 
 Page-backed patches render inside the handling endpoint's layouts. See [patches and streams](patches-and-streams.md) for phase order, stream cancellation, and replay.

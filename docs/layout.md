@@ -41,7 +41,7 @@ The settings layout uses `Split`, which places the sidebar beside the page when 
 ```csharp
 public sealed partial record SettingsLayout(Widget Body) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Split(Breakpoint.Md, secondaryWidth: 200, spacing: Space.Xl,
             primary: Body,
             secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [

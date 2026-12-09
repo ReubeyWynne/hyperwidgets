@@ -86,7 +86,7 @@ internal static partial class Portfolio
         public override string Title => "Fieldwork Studio";
         public override PageMetadata Metadata => PageHead(Origin, new Show(), Description, Coast);
 
-        protected override Widget Build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        protected override Widget Scaffold() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             SiteSection(Hero(
                 Intro("Landscape photography", Description),
                 Picture(Coast.Image(FullWidth), "", [
@@ -105,7 +105,7 @@ internal static partial class Portfolio
         public override string Title => $"{Work.Name} | Fieldwork Studio";
         public override PageMetadata Metadata => PageHead(Origin, Work.Route, Work.Description, Work);
 
-        protected override Widget Build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        protected override Widget Scaffold() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             SiteSection(Hero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
                 Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt))),
             SiteSection(Link(new Show(), Text("Back to selected work"), navigation: LinkNavigation.Document).Class("field-action")),
@@ -118,7 +118,7 @@ internal static partial class Portfolio
         public override string Title => "Contact | Fieldwork Studio";
         public override PageMetadata Metadata => PageHead(Origin, new Contact(), Description, Ridge);
 
-        protected override Widget Build(BuildContext context) => SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Lg, children: [
+        protected override Widget Scaffold() => SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Lg, children: [
             Intro("Contact", Description),
             Link("mailto:studio@example.com", Text("studio@example.com"), navigation: LinkNavigation.Document).Class("field-action"),
         ]));

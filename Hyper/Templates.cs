@@ -379,7 +379,7 @@ internal static class TemplateEngine
     {
         var values = ctx.Shared.Values(component, templated, ctx.Build);
         var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.GetType());
+        var cache = For(component.TemplateType);
         if (cache.TryFindExpands(values, holeExpands, out var result)) return result;
 
         // Expansion doesn't depend on the layout context, so this key uses a fixed one.
@@ -399,7 +399,7 @@ internal static class TemplateEngine
 
         var values = ctx.Shared.Values(component, templated, ctx.Build);
         var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.GetType());
+        var cache = For(component.TemplateType);
         if (!cache.TryFind(values, holeExpands, ctx.Layout, ctx.Root, rootId is not null, out var template))
         {
             // A component whose structure values keep changing would add templates without limit, and every lookup
@@ -581,7 +581,7 @@ internal static class TemplateEngine
         var at = 0;
         while (at < before.Length && at < actual.Length && before[at] == actual[at]) at++;
         throw new InvalidOperationException(
-            $"The compiled template for {component.GetType().Name} differs from normal rendering at character {at}.\n" +
+            $"The compiled template for {component.TemplateType.Name} differs from normal rendering at character {at}.\n" +
             $"Expected: …{Excerpt(before, at)}…\nActual:   …{Excerpt(actual, at)}…");
     }
 

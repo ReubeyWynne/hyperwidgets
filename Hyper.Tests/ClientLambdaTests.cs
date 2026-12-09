@@ -170,6 +170,6 @@ public sealed partial class ClientLambdaTests
     private sealed record WidgetPage(Widget Body) : Page
     {
         public override string Title => "Widget";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 }

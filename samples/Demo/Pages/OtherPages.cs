@@ -8,7 +8,7 @@ public sealed partial record ProfilePage : Page
 
     public override string Title => "Profile";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 16, children: [
             SectionTitle("Profile"),
             ConstrainedBox(maxWidth: 360, child: Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
@@ -27,7 +27,7 @@ public sealed partial record AboutPage : Page
 {
     public override string Title => "About";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Sm, children: [
             SectionTitle("Themes"),
             Wrap(spacing: Space.Md, runSpacing: Space.Md, children: [
@@ -62,7 +62,7 @@ public sealed partial record BrokenPage : Page
 {
     public override string Title => "Broken";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(children: [
             SectionTitle("Broken"),
             Expanded(Text("This never renders.")),

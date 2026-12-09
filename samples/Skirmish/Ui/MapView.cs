@@ -158,7 +158,7 @@ public sealed partial record MarchItem(int Id, bool Mine, bool Back, string Colo
             Math.Round(x1, 1), Math.Round(y1, 1), Math.Round(x2 - x1, 1), Math.Round(y2 - y1, 1), m.DepartMs, Math.Max(1, m.ArriveMs - m.DepartMs));
     }
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         double x = X, y = Y, dx = Dx, dy = Dy, depart = Depart, span = Span;
         return Stack(children: [
@@ -184,7 +184,7 @@ public sealed partial record MarkItem(string Id, int X, int Y, double Margin, st
 {
     public override string? Key => Id;
 
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         double a = X - Margin, b = Y - Margin, c = X + 2 + Margin, d = Y + 2 + Margin;
         return Svg(Iso.Width, Iso.Height, [

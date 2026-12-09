@@ -8,7 +8,7 @@ public sealed partial record ImportPage(ImportJob? Job) : Page
 
     public override string Title => "Import";
 
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 16, children: [
             SectionTitle("Import"),
             new ImportPanel(Job),
@@ -68,7 +68,7 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
 {
     public override string? Key => "import-panel";
 
-    protected override Widget Build(BuildContext context) => Job is null
+    protected override Widget Build() => Job is null
         ? Panel(
             Text("No import has run yet."),
             Button("Start import", onPressed: Send(new ImportPage.Start())))

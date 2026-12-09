@@ -52,5 +52,5 @@ public sealed partial record StaticValuePage : Hyper.Page
 {
     public override string Title => "Static value";
 
-    protected override Hyper.Widget Build(Hyper.BuildContext context) => Hyper.Widgets.Text(StaticTemplateValue.Current);
+    protected override Hyper.Widget Scaffold() => Hyper.Widgets.Text(StaticTemplateValue.Current);
 }

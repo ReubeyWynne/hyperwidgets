@@ -61,6 +61,6 @@ A keyword token, such as `PanelStyle`, reaches its rules through a container sty
 
 The kit's `ThemeToggle` cycles between system, light and dark in the browser alone. It sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first.
 
-A component that must know the mode on the server can read `BuildContext.ThemeMode`, but its output then differs between requests. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
+A request handler that needs the user’s theme can pass the mode as an explicit input. Renderers can read the request mode through `RenderContext.Build.ThemeMode`. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
 
 Browsers from before May 2024 don't support `light-dark()`, so the stylesheet gives them the light values.

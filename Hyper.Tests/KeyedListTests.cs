@@ -11,14 +11,14 @@ public sealed class KeyedListTests
     {
         public override string Title => "List";
 
-        protected override Widget Build(BuildContext context) =>
+        protected override Widget Scaffold() =>
             Column(key: "list", children: [.. Items.Select(i => Text(i.Text, key: i.Id))]);
     }
 
     private sealed record WidgetPage(Widget Body) : Page
     {
         public override string Title => "Widget";
-        protected override Widget Build(BuildContext context) => Body;
+        protected override Widget Scaffold() => Body;
     }
 
     private static ListPage Page(params string[] ids) => new([.. ids.Select(id => (id, $"Item {id}"))]);

@@ -51,7 +51,7 @@ public sealed class GeneratorSnapshotTests
 
             public sealed partial record Loop(int Depth) : Component
             {
-                protected override Widget Build(BuildContext context)
+                protected override Widget Build()
                 {
                     Widget w = Text("Bottom");
                     for (var i = 0; i < Depth; i++) w = Padding(EdgeInsets.All(1), w);
@@ -75,7 +75,7 @@ public sealed class GeneratorSnapshotTests
 
             public sealed partial record Late(string? Name) : Component
             {
-                protected override Widget Build(BuildContext context)
+                protected override Widget Build()
                 {
                     if (Name is null) return Text("Nobody");
                     var greeting = $"Hello, {Name}";

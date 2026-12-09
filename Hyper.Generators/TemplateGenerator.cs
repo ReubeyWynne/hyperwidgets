@@ -52,10 +52,12 @@ public sealed class TemplateGenerator : IIncrementalGenerator
     {
         var decl = (RecordDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(decl, ct) is not INamedTypeSymbol type) return null;
-        if (!Types.DerivesFrom(type, "Hyper.Component")) return null;
+        var method = Types.DerivesFrom(type, "Hyper.Component") ? "Build"
+            : Types.DerivesFrom(type, "Hyper.Page") ? "Scaffold" : null;
+        if (method is null) return null;
 
         var build = decl.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m =>
-            m.Identifier.Text == "Build" && m.Modifiers.Any(SyntaxKind.OverrideKeyword) && m.ParameterList.Parameters.Count == 1);
+            m.Identifier.Text == method && m.Modifiers.Any(SyntaxKind.OverrideKeyword) && m.ParameterList.Parameters.Count == 0);
         if (build is null) return null; // Build may live in another part of the partial record.
 
         var span = decl.Identifier.Span;
@@ -65,7 +67,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         if (type.ContainingType is not null) return Skip("nested types aren't supported.");
         if (type.IsGenericType) return Skip("generic components aren't supported.");
 
-        var parameter = build.ParameterList.Parameters[0].Identifier.Text;
+        const string parameter = "context";
         var analyzer = new Analyzer(ctx.SemanticModel, ct);
         string marked;
         if (build.ExpressionBody is { } arrow) marked = analyzer.Rewrite(arrow.Expression);
@@ -251,16 +253,16 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             ct.ThrowIfCancellationRequested();
             // A widget local is declared with markers in BuildMarked, so its name stays as written.
             if (e is IdentifierNameSyntax name && IsWidgetLocal(name)) return e.ToString();
-            if (!IsData(e) && !ContainsComponent(e) && !ContainsClientLambda(e)) return e.ToString();
+            if (!IsData(e) && !ContainsCustomWidget(e) && !ContainsClientLambda(e)) return e.ToString();
 
             var info = model.GetTypeInfo(e, ct);
             var type = info.Type ?? info.ConvertedType;
 
             if (e is ParenthesizedExpressionSyntax p) return $"({Rewrite(p.Expression)})";
 
-            // Every child component is a hole, even one with constant arguments, because its Build can read
-            // the BuildContext (for example the current page path) and so produce different output per request.
-            if (Types.DerivesFrom(type, "Hyper.Component"))
+            // Render custom widget types in their original context. A primitive can read the request while emitting
+            // HTML, and a child component has its own template and render inputs.
+            if (IsCustomWidget(type))
                 return Hole("Widget", e);
 
             if (Types.IsString(type) || Types.IsString(info.ConvertedType))
@@ -566,11 +568,14 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             }
         }
 
-        private bool ContainsComponent(SyntaxNode e) =>
+        private bool ContainsCustomWidget(SyntaxNode e) =>
             e.DescendantNodesAndSelf().OfType<ExpressionSyntax>().Any(x =>
                 x is BaseObjectCreationExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax
                 && !(x is IdentifierNameSyntax name && IsWidgetLocal(name))
-                && Types.DerivesFrom(model.GetTypeInfo(x, ct).Type, "Hyper.Component"));
+                && IsCustomWidget(model.GetTypeInfo(x, ct).Type));
+
+        private static bool IsCustomWidget(ITypeSymbol? type) =>
+            Types.IsWidget(type) && type?.ToDisplayString() != "Hyper.Widget";
 
         private bool IsWidgetLocal(IdentifierNameSyntax id) =>
             model.GetSymbolInfo(id, ct).Symbol is { } symbol && widgetLocals.Contains(symbol);

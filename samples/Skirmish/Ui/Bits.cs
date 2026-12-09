@@ -7,7 +7,7 @@ namespace Skirmish.Ui;
 /// <summary>An icon beside a micro-label over a number with digits of equal width. The icon is a mask from <see cref="Look.Icon"/>.</summary>
 public sealed partial record Stat(string Caption, string Value, string Icon) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Row(mainAxisSize: MainAxisSize.Min, spacing: 7, children: [
             SizedBox(width: 20, height: 20).Class("icon").Var("--icon", Icon),
             Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
@@ -20,7 +20,7 @@ public sealed partial record Stat(string Caption, string Value, string Icon) : C
 /// <summary>A <see cref="Stat"/> whose number reads a signal, for numbers that the live stream patches as signals.</summary>
 public sealed partial record LiveStat(string Caption, Signal<string> Value, string Icon) : Component
 {
-    protected override Widget Build(BuildContext context)
+    protected override Widget Build()
     {
         var value = Value;
         return Row(mainAxisSize: MainAxisSize.Min, spacing: 7, children: [
@@ -36,7 +36,7 @@ public sealed partial record LiveStat(string Caption, Signal<string> Value, stri
 /// <summary>An alliance's tag in its own colour. The colour is a custom property, so every alliance shares one template.</summary>
 public sealed partial record AllianceChip(Alliance Alliance) : Component
 {
-    protected override Widget Build(BuildContext context) =>
+    protected override Widget Build() =>
         Text(Alliance.Tag).Class("chip").Var("--tint", Alliance.Colour).Attr("title", Alliance.Name);
 }
 

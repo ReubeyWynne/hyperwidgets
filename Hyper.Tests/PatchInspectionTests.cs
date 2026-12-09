@@ -11,7 +11,7 @@ public sealed class PatchInspectionTests
     {
         public override string Title => "Items";
 
-        protected override Widget Build(BuildContext context) =>
+        protected override Widget Scaffold() =>
             Column(key: "list", children: [Text($"{Label} one", key: "one"), Text($"{Label} two", key: "two")]);
     }
 

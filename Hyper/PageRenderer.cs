@@ -38,7 +38,7 @@ internal static class PageRenderer
     public static Widget Compose(Page page, HttpContext http)
     {
         var layouts = http.GetEndpoint()?.Metadata.GetOrderedMetadata<LayoutMetadata>() ?? [];
-        Widget tree = page;
+        Widget tree = page.AsRenderable();
         for (var i = layouts.Count - 1; i >= 0; i--)
             tree = layouts[i].Build(tree, page);
         return tree;
@@ -435,6 +435,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
             <script{{NonceMarker}} type="module" async src="{{Html.Attr(url)}}"></script>
+            <script{{NonceMarker}} type="module">{{RegionModule}}</script>
             {{string.Concat(modules.Select(m => $"<script{NonceMarker} type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
             <body data-on:popstate__window="{{Html.Attr(PopState)}}">
             """;
@@ -448,6 +449,50 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         options.Heads[(int)mode] = head;
         return head;
     }
+
+    private const string RegionModule = """
+        import { action, actions, attribute } from 'datastar';
+        const regions = new WeakMap();
+
+        attribute({
+          name: 'hyper-region',
+          apply({ el }) {
+            const state = { read: null, write: null };
+            regions.set(el, state);
+            return () => {
+              state.read?.abort();
+              state.write?.abort();
+              regions.delete(el);
+            };
+          },
+        });
+
+        action({
+          name: 'hyperRegion',
+          async apply(ctx, id, method, url, write) {
+            const el = document.getElementById(id);
+            const state = regions.get(el);
+            if (!state || state.write) return;
+
+            state.read?.abort();
+            const controller = new AbortController();
+            const slot = write ? 'write' : 'read';
+            state[slot] = controller;
+            if (write) el.setAttribute('aria-busy', 'true');
+            try {
+              await actions[method](ctx, url, {
+                requestCancellation: controller,
+                ...(write ? { retry: 'never' } : {}),
+              });
+            } finally {
+              if (state[slot] === controller) {
+                state[slot] = null;
+                if (write) el.removeAttribute('aria-busy');
+              }
+            }
+          },
+        });
+        """;
 
     /// <summary>
     /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
