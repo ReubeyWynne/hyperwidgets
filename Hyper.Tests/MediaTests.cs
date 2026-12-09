@@ -47,6 +47,34 @@ public sealed class MediaTests
             Encoding.UTF8.GetString(shared.Captured["banner"]));
     }
 
+    [Theory]
+    [InlineData(FetchPriority.Auto, "")]
+    [InlineData(FetchPriority.High, " fetchpriority=\"high\"")]
+    [InlineData(FetchPriority.Low, " fetchpriority=\"low\"")]
+    public void ImageAndPictureEmitFetchPriorityWhenNotAuto(FetchPriority priority, string expectedAttr)
+    {
+        var image = Image(new ImageSource("/hero.jpg", 1200, 800), "Hero", fetchPriority: priority, key: "img");
+        var picture = Picture(new ImageSource("/hero.jpg", 1200, 800), "Hero",
+            [new PictureSource("/hero.avif", Type: "image/avif")], fetchPriority: priority, key: "pic");
+
+        var shared = PageRenderer.Render(Column(children: [image, picture]), new DefaultHttpContext(), new HashSet<string> { "img", "pic" });
+        using var output = shared.Out;
+
+        Assert.Equal(
+            $"<img id=\"img\" class=\"w\" src=\"/hero.jpg\" alt=\"Hero\"{expectedAttr} width=\"1200\" height=\"800\">",
+            Encoding.UTF8.GetString(shared.Captured["img"]));
+        Assert.Contains($"<img class=\"w\" src=\"/hero.jpg\" alt=\"Hero\"{expectedAttr} width=\"1200\" height=\"800\">",
+            Encoding.UTF8.GetString(shared.Captured["pic"]));
+    }
+
+    [Fact]
+    public void HighFetchPriorityRejectsLazyLoading()
+    {
+        var source = new ImageSource("/hero.jpg", 800, 600);
+        Assert.Throws<ArgumentException>(() => Image(source, "", ImageLoading.Lazy, FetchPriority.High));
+        Assert.Throws<ArgumentException>(() => Picture(source, "", [new PictureSource("/hero.avif")], ImageLoading.Lazy, FetchPriority.High));
+    }
+
     [Fact]
     public async Task CompiledPictureEscapesNewImageAttributesLikeNormalRendering()
     {
@@ -55,6 +83,7 @@ public sealed class MediaTests
         await RenderPage(new MediaSamplePage("/first.jpg 800w", ""), Hosts.Templates);
 
         Assert.Equal(expected, await RenderPage(page, Hosts.Templates));
+        Assert.Contains("fetchpriority=\"high\"", expected);
         Assert.Equal(1, TemplateEngine.For(typeof(MediaSamplePage)).Usable);
     }
 
@@ -75,5 +104,6 @@ public sealed partial record MediaSamplePage(string SrcSet, string Alt) : Page
     protected override Widget Scaffold() => Picture(
         new ImageSource("/wide.jpg", 800, 600, SrcSet, "100vw"),
         Alt,
-        [new PictureSource("/square.avif", Type: "image/avif", Width: 480, Height: 480)]);
+        [new PictureSource("/square.avif", Type: "image/avif", Width: 480, Height: 480)],
+        fetchPriority: FetchPriority.High);
 }

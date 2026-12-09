@@ -29,7 +29,7 @@ internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widg
 
         var keyed = ctx.WithRootId(Key);
         var start = ctx.Out.Length;
-        Placeholder.Render(keyed);
+        Placeholder.Render(keyed.WithRootAttrs([("aria-busy", "true")], []));
         ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
     }
 }

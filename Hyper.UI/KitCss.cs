@@ -13,10 +13,11 @@ internal static class KitCss
         .ui-compact{--ui-control-h:28px;--ui-control-px:10px;--ui-card-pad:10px}
         .ui-comfortable{--ui-control-h:40px;--ui-control-px:16px;--ui-card-pad:18px}
 
-        .ui-heading{font-family:var(--ui-font-heading);letter-spacing:-.02em;line-height:1.15}
+        .ui-heading{font-family:var(--ui-font-heading);letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
         .ui-mono{font-family:var(--ui-font-mono);font-variant-numeric:tabular-nums}
-        .ui-label{font-size:12px;font-weight:600;color:var(--ui-ink-muted);line-height:1.3}
-        @container style(--ui-label: mono){.ui-label{font-family:var(--ui-font-mono);font-size:11px;font-weight:500;
+        .ui-tabular{font-variant-numeric:tabular-nums}
+        .ui-label{font-size:var(--ui-small-size);font-weight:600;color:var(--ui-ink-muted);line-height:1.3}
+        @container style(--ui-label: mono){.ui-label{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);font-weight:500;
           letter-spacing:.06em;text-transform:uppercase}}
         .ui-rule{align-self:stretch;height:0;border-top:1px solid var(--ui-border)}
 
@@ -26,6 +27,7 @@ internal static class KitCss
           --hw-bg:var(--ui-primary);background:var(--hw-bg);color:var(--ui-on-primary);
           transition:background-color 110ms ease,border-color 110ms ease,translate 70ms ease;touch-action:manipulation}
         .ui-btn > *{align-self:center}
+        .ui-btn>.hw-t,.ui-status>.hw-t{text-box:trim-both cap alphabetic}
         .ui-btn:hover{background:color-mix(in oklab,var(--hw-bg) 86%,var(--hw-canvas))}
         .ui-btn:active:not(:disabled){translate:0 .5px}
         .ui-btn.ui-accent{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
@@ -42,7 +44,7 @@ internal static class KitCss
         @media (pointer:fine){.ui-field{font-size:inherit}}
         .ui-field::placeholder{color:var(--ui-ink-subtle)}
         .ui-field:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-1px;border-color:var(--ui-accent)}
-        .ui-field[aria-invalid=true]{border-color:var(--ui-danger)}
+        .ui-field:is([aria-invalid=true],:user-invalid){border-color:var(--ui-danger)}
         .ui-check{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
         .ui-check input{width:16px;height:16px;margin:0}
         .ui-hint{font-size:var(--ui-small-size);color:var(--ui-ink-muted)}
@@ -69,10 +71,14 @@ internal static class KitCss
         .hw-prose a{color:var(--ui-accent)}
 
         .ui-popover-trigger{anchor-name:var(--ui-anchor)}
-        .ui-popover{position-anchor:var(--ui-anchor);inset:auto;margin:4px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline;
-          min-width:max(180px,anchor-size(width));max-width:min(360px,100vw - 16px);padding:6px;
+        .ui-popover-trigger[aria-expanded=true]{background:var(--ui-surface-subtle);color:var(--hw-ink)}
+        .ui-popover{min-width:180px;max-width:min(360px,100vw - 16px);padding:6px;
           background:var(--ui-surface-raised);border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-md);
           box-shadow:0 8px 24px rgb(0 0 0/.12)}
+        @supports (position-area:block-end){
+          .ui-popover{position-anchor:var(--ui-anchor);inset:auto;margin:4px 0;position-area:block-end span-inline-end;
+            position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;min-width:max(180px,anchor-size(width))}
+        }
         .ui-menu-item{flex-direction:row;align-items:center;align-self:stretch;gap:8px;text-align:start;
           min-height:max(30px,var(--ui-hit));padding:0 10px;border-radius:var(--hw-radius-sm)}
         .ui-menu-item:hover,.ui-menu-item:focus-visible{background:var(--ui-accent-soft);outline:0}
@@ -121,7 +127,7 @@ internal static class KitCss
         .ui-shell-body{overflow-y:auto;min-height:0}
         .ui-shell-nav{inset:0 auto 0 0;margin:0;width:min(280px,85vw);height:100dvh;padding:12px 8px;gap:2px;
           align-items:stretch;overflow-y:auto;background:var(--ui-surface);border:0;border-inline-end:1px solid var(--ui-border);
-          translate:-100% 0;transition:translate 200ms ease,display 200ms allow-discrete,overlay 200ms allow-discrete}
+          translate:-100% 0;transition:translate 200ms ease,display 200ms,overlay 200ms;transition-behavior:allow-discrete}
         .ui-shell-nav:popover-open{translate:0 0}
         @starting-style{.ui-shell-nav:popover-open{translate:-100% 0}}
         .ui-shell-nav::backdrop{background:rgb(0 0 0/.3)}
@@ -165,7 +171,8 @@ internal static class KitCss
         .ui-hero-overlay{isolation:isolate;background:#17191a}
         .ui-hero-overlay::before,.ui-hero-overlay > .ui-hero-content{grid-area:1/1}
         .ui-hero-overlay::before{content:"";inline-size:100%;aspect-ratio:var(--ui-site-overlay-ratio)}
-        .ui-hero-overlay::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.68);pointer-events:none}
+        .ui-hero-overlay::after{content:"";position:absolute;inset:0;
+          background:linear-gradient(to top,rgb(0 0 0/.78) 0%,rgb(0 0 0/.58) 55%,rgb(0 0 0/.18) 100%);pointer-events:none}
         .ui-hero-overlay > .ui-hero-media{position:absolute;inset:0}
         .ui-hero-overlay .ui-hero-media :where(a,picture,img){block-size:100%}
         .ui-hero-overlay > .ui-hero-content{z-index:1;align-self:end;inline-size:100%;max-inline-size:var(--ui-site-measure);
@@ -199,8 +206,8 @@ internal static class KitCss
           .ui-dl-row{grid-template-columns:minmax(7rem,auto) minmax(0,1fr);padding:8px 0}
           .ui-dl-cell{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;padding:4px 12px}
           .ui-dl-cell.ui-end{align-items:baseline;text-align:start}
-          .ui-dl-cell::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--ui-ink-muted)}
-          @container style(--ui-label: mono){.ui-dl-cell::before{font-family:var(--ui-font-mono);font-size:11px;
+          .ui-dl-cell::before{content:attr(data-label);content:attr(data-label)/"";font-size:var(--ui-small-size);font-weight:600;color:var(--ui-ink-muted)}
+          @container style(--ui-label: mono){.ui-dl-cell::before{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);
             font-weight:500;letter-spacing:.06em;text-transform:uppercase}}
         }
 
@@ -222,7 +229,8 @@ internal static class KitCss
 /// The kit's only script. Invoker commands, popovers and CSS do everything else.
 /// A sheet closes when a swipe moves its panel out of view, and a reopened sheet starts at its open position.
 /// The keyboard on a phone covers the page without changing <c>dvh</c>, so an open sheet pads itself by its height.
-/// A link in the narrow navigation drawer closes the drawer, because the page patches in place instead of reloading.
+/// A narrow drawer locks the rest of the shell with <c>inert</c>, menus add fallback arrow-key navigation when
+/// <c>focusgroup</c> is absent, and dialogs fall back to bounding-box light dismiss when <c>closedBy</c> is absent.
 /// </summary>
 internal static class KitScript
 {
@@ -252,10 +260,127 @@ internal static class KitScript
             const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
             for (const d of document.querySelectorAll('dialog.ui-sheet[open]')) d.style.setProperty('--ui-keyboard', covered + 'px');
           });
-          document.addEventListener('click', e => {
-            const nav = e.target.closest?.('a')?.closest('.ui-shell-nav');
-            if (nav?.matches(':popover-open')) nav.hidePopover();
+          const hasFocusGroup = 'focusGroup' in HTMLElement.prototype;
+          const menuTrigger = p => p.id ? document.getElementById(p.id + '-trigger') || document.querySelector(`[commandfor="${CSS.escape(p.id)}"]`) : null;
+          const menuItems = g => [...g.querySelectorAll('button, a[href]')].filter(el => el.closest('[focusgroup]') === g && !el.disabled && el.getAttribute('aria-disabled') !== 'true');
+          const applyMenuRoles = g => {
+            g.setAttribute('role', 'menu');
+            for (const el of g.querySelectorAll('button:not([role]), a[href]:not([role])')) {
+              if (el.closest('[focusgroup]') === g) el.setAttribute('role', 'menuitem');
+            }
+          };
+          const setDrawerModal = (nav, open, moveFocus = true) => {
+            const shell = nav.closest('.ui-shell');
+            const narrow = Boolean(shell && shell.clientWidth < 900);
+            const modal = open && narrow;
+            for (const part of shell?.querySelectorAll(':scope > .ui-shell-bar, :scope > .ui-shell-main > .ui-shell-body') ?? []) part.inert = modal;
+            const btn = shell?.querySelector(':scope > .ui-shell-bar .ui-shell-menu');
+            btn?.setAttribute('aria-expanded', String(modal));
+            if (modal) {
+              nav.setAttribute('role', 'dialog');
+              nav.setAttribute('aria-modal', 'true');
+              if (moveFocus && !nav.contains(document.activeElement)) {
+                nav.querySelector('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+              }
+            } else {
+              nav.removeAttribute('role');
+              nav.removeAttribute('aria-modal');
+              if (!open && narrow && btn && (nav.contains(document.activeElement) || document.activeElement === document.body)) {
+                btn.focus({ preventScroll: true });
+              }
+            }
+          };
+          const menuGroup = t => (t.matches('[popover]') ? t.querySelector(':scope > [focusgroup~="menu"]') : null);
+          document.addEventListener('beforetoggle', e => {
+            const t = e.target;
+            if (!(t instanceof HTMLElement)) return;
+            const opening = e.newState === 'open';
+            if (t.classList.contains('ui-shell-nav')) {
+              if (opening) {
+                setDrawerModal(t, true, false);
+                requestAnimationFrame(() => { if (t.matches(':popover-open')) setDrawerModal(t, true, true); });
+              } else {
+                setDrawerModal(t, false);
+              }
+              return;
+            }
+            const group = menuGroup(t);
+            if (!group) return;
+            const trigger = menuTrigger(t);
+            trigger?.setAttribute('aria-expanded', String(opening));
+            if (opening) {
+              if (!hasFocusGroup) applyMenuRoles(group);
+              requestAnimationFrame(() => {
+                if (t.matches(':popover-open') && !group.contains(document.activeElement)) {
+                  menuItems(group)[0]?.focus({ preventScroll: true });
+                }
+              });
+            } else if (trigger && t.contains(document.activeElement)) {
+              trigger.focus({ preventScroll: true });
+            }
+          }, true);
+          document.addEventListener('toggle', e => {
+            const t = e.target;
+            if (!(t instanceof HTMLElement)) return;
+            const open = t.matches(':popover-open');
+            if (t.classList.contains('ui-shell-nav')) {
+              setDrawerModal(t, open);
+              return;
+            }
+            const group = menuGroup(t);
+            if (!group) return;
+            const trigger = menuTrigger(t);
+            trigger?.setAttribute('aria-expanded', String(open));
+            if (open) {
+              if (!hasFocusGroup) applyMenuRoles(group);
+              if (!group.contains(document.activeElement)) menuItems(group)[0]?.focus({ preventScroll: true });
+            } else if (trigger && (t.contains(document.activeElement) || document.activeElement === document.body)) {
+              trigger.focus({ preventScroll: true });
+            }
+          }, true);
+          window.addEventListener('resize', () => {
+            for (const nav of document.querySelectorAll('.ui-shell-nav:popover-open')) {
+              const shell = nav.closest('.ui-shell');
+              if (shell && shell.clientWidth >= 900) nav.hidePopover();
+            }
           });
+          document.addEventListener('click', e => {
+            const link = e.target.closest?.('a');
+            if (!link) return;
+            const nav = link.closest('.ui-shell-nav');
+            if (nav?.matches(':popover-open')) nav.hidePopover();
+            const menu = link.closest('[focusgroup~="menu"]')?.closest('[popover]');
+            if (menu?.matches(':popover-open')) menu.hidePopover();
+          });
+          if (!('closedBy' in HTMLDialogElement.prototype)) {
+            document.addEventListener('click', e => {
+              const d = e.target;
+              if (!(d instanceof HTMLDialogElement) || !d.open || d.getAttribute('closedby') !== 'any') return;
+              const r = d.getBoundingClientRect();
+              if (r.top <= e.clientY && e.clientY <= r.top + r.height && r.left <= e.clientX && e.clientX <= r.left + r.width) return;
+              d.close();
+            });
+          }
+          if (!hasFocusGroup) {
+            const initMenus = () => {
+              for (const g of document.querySelectorAll('[focusgroup~="menu"]')) applyMenuRoles(g);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMenus);
+            else initMenus();
+            document.addEventListener('keydown', e => {
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+              const group = document.activeElement?.closest?.('[focusgroup~="menu"]');
+              if (!group) return;
+              const items = menuItems(group);
+              const cur = items.indexOf(document.activeElement);
+              if (cur < 0 || items.length === 0) return;
+              const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+                : (cur + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              items[next].focus({ preventScroll: true });
+            }, true);
+          }
         })();
         """;
 }

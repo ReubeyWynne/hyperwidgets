@@ -233,8 +233,10 @@ public static class Css
            text-decoration:none;background:none;text-align:inherit}
         dialog.w:not([open]),.w[popover]:not(:popover-open){display:none}
         dialog.w,.w[popover]{position:fixed;inset:0;margin:auto;color:var(--hw-ink);background:var(--hw-canvas)}
+        dialog.w:modal{overscroll-behavior:contain}
+        dialog.w::backdrop{overflow:hidden;overscroll-behavior:contain}
         #app{height:100%}
-        @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}}
+        @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 
         """;
 
@@ -299,6 +301,7 @@ public static class Css
         button.w:focus-visible,a.w:focus-visible{outline:2px solid var(--hw-focus);outline-offset:2px}
         button.w:disabled{opacity:.45;cursor:default;pointer-events:none}
         a.w{cursor:pointer}
+        .hw-prose{text-wrap:pretty}
         .hw-prose a{color:inherit;text-decoration:underline;cursor:pointer}
         .hw-prose code{font-family:ui-monospace,monospace;font-size:.9em}
         .w.hw-mode{display:none}

@@ -63,4 +63,4 @@ The kit's `ThemeToggle` cycles between system, light and dark in the browser alo
 
 A request handler that needs the user’s theme can pass the mode as an explicit input. Renderers can read the request mode through `RenderContext.Build.ThemeMode`. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
 
-Browsers from before May 2024 don't support `light-dark()`, so the stylesheet gives them the light values.
+Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `light-dark(#fff,#000)` fallback followed by a CIE XYZ relative-colour luminance calculation where `color(from ... xyz ...)` and `sign()` are supported. Browsers before May 2024 lack `light-dark()`, so the stylesheet emits explicit light values along with dark-mode rules for `prefers-color-scheme: dark`, `html[data-theme=dark]`, `.hw-dark`, and `.hw-light`.

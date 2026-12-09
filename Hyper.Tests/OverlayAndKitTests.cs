@@ -138,9 +138,27 @@ public sealed class OverlayAndKitTests
     [Fact]
     public void MenuItemsRunTheirActionAndCloseTheMenu()
     {
-        var html = Html(Kit.Menu("more", "More", [new MenuItem("Rename", Js("rename()")), new MenuItem("Delete", null) { Danger = true }]));
+        var html = Html(Kit.Menu("more", "More", [
+            new MenuItem("Rename", Js("rename()")),
+            MenuItem.Link("Profile", "/profile"),
+            new MenuItem("Delete", null) { Danger = true },
+        ]));
+        Assert.Contains("id=\"more-trigger\"", html);
+        Assert.Contains("aria-haspopup=\"menu\"", html);
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("focusgroup=\"menu nomemory\"", html);
+        Assert.Contains("aria-labelledby=\"more-trigger\"", html);
+        Assert.Contains("autofocus", html);
         Assert.Contains("commandfor=\"more\" command=\"hide-popover\" data-on:click=\"rename()\"", html);
+        Assert.Contains("<a class=\"w hw-fw ui-menu-item\" href=\"/profile\"", html);
         Assert.Contains("ui-menu-item ui-danger", html);
+    }
+
+    [Fact]
+    public void TabularNumbersKeepTheBodyFont()
+    {
+        var html = Html(Kit.Tabular("182 kB"));
+        Assert.Contains("class=\"w hw-fw hw-fh ui-tabular hw-t\"", html);
     }
 
     [Fact]
@@ -233,6 +251,30 @@ public sealed class OverlayAndKitTests
     [Fact]
     public void AnAppShellNeedsBoundedSpace() =>
         Assert.Throws<LayoutException>(() => Html(Column(children: [Kit.AppShell(Text("T"), Text("Nav"), Text("Body"))])));
+
+    [Fact]
+    public void AnAppShellMenuButtonDescribesItsDrawerState()
+    {
+        var html = Html(Kit.AppShell(Text("T"), Text("Nav"), Text("Body")));
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("aria-controls=\"shell-nav\"", html);
+    }
+
+    [Fact]
+    public void KitStylesheetAppliesCrossBrowserSafeguardsAndPlatformEnhancements()
+    {
+        var services = Hosts.Services(o => o.UseHyperUI());
+        var css = services.Options().Stylesheet;
+
+        Assert.Contains("dialog.w:modal{overscroll-behavior:contain}", css);
+        Assert.Contains("dialog.w::backdrop{overflow:hidden;overscroll-behavior:contain}", css);
+        Assert.Contains("animation:none!important", css);
+        Assert.Contains("@supports (position-area:block-end){", css);
+        Assert.Contains("flip-block,flip-inline,flip-block flip-inline", css);
+        Assert.Contains("transition:translate 200ms ease,display 200ms,overlay 200ms;transition-behavior:allow-discrete", css);
+        Assert.Contains("content:attr(data-label)/\"\"", css);
+        Assert.Contains(".ui-field:is([aria-invalid=true],:user-invalid)", css);
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page

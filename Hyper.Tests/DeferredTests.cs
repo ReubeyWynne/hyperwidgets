@@ -191,4 +191,17 @@ public sealed partial class DeferredTests
         Assert.Contains("event: datastar-patch-elements\ndata: elements <svg id=\"drawing\"", sse);
     }
 
+    [Fact]
+    public async Task DeferredPlaceholderCarriesAriaBusyUntilReplaced()
+    {
+        var streamed = await Load(new TestPage(() => Column(children: [Slow("lazy", 1, "Ready")])));
+        var waited = await Load(new TestPage(() => Column(children: [Slow("lazy", 1, "Ready")]), Stream: false));
+
+        Assert.Contains("id=\"lazy\" class=\"w hw-t\" aria-busy=\"true\">…", streamed);
+        Assert.Contains("id=\"lazy\" class=\"w hw-t\">Ready", App(streamed));
+        Assert.Contains("id=\"lazy\" class=\"w hw-t\">Ready", App(waited));
+        Assert.DoesNotContain("aria-busy", App(streamed));
+        Assert.DoesNotContain("aria-busy", App(waited));
+    }
+
 }

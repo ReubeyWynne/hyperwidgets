@@ -18,7 +18,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 
 | Group | Widgets |
 |---|---|
-| Text | `Headline`, `Label`, `Mono`, `Rule` |
+| Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
 | Controls | `Button`, `TextField`, `Checkbox`, `Field`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
@@ -26,11 +26,11 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
 
-`Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it.
+`Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 
 ## Overlays open through invoker commands
 
-`Popover`, `Menu`, `Dialog` and `Sheet` use `popover` and `<dialog>` elements, and buttons open and close them with `commandfor` and `command`. They need no script and no round trip to the server. `Escape`, the back gesture and light dismiss work as the browser defines them:
+`Popover`, `Menu`, `Dialog` and `Sheet` use `popover` and `<dialog>` elements, and buttons open and close them with `commandfor` and `command`. They need no script for opening and closing, and `Escape` and the back gesture work as the browser defines them. A small check in `KitScript` adds bounding-box backdrop dismiss in browsers that lack `<dialog closedby="any">`, and pure-CSS `overscroll-behavior: contain` on `dialog:modal` and `dialog::backdrop` prevents scroll chaining to the page behind a modal:
 
 ```csharp
 Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("kit-sheet")),
@@ -43,11 +43,13 @@ Sheet("kit-sheet", "Filters",
     actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 ```
 
-A popover sits next to its trigger through CSS anchor positioning, and it flips when there is no room. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
+A popover sits next to its trigger through CSS anchor positioning inside `@supports (position-area: block-end)`, flipping on either or both axes when there is no room and falling back to centred placement where anchor positioning is unsupported. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
+
+`Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu nomemory"` on the item group so arrow keys, `Home`, and `End` move focus between items. Where native `focusgroup` is unsupported, `KitScript` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
 
 ## The shell and the list adapt to their container
 
-`AppShell` takes a title, the navigation, optional actions and the body. It shows the navigation as a column beside the body when it has 900 px, and as a drawer behind a menu button otherwise:
+`AppShell` takes a title, the navigation, optional actions and the body. It shows the navigation as a column beside the body when it has 900 px, and as a drawer behind a menu button otherwise. While the narrow drawer is open, `KitScript` marks the bar and body `inert`, sets `aria-expanded="true"`, and moves focus into the drawer:
 
 ```csharp
 AppShell(
@@ -57,7 +59,7 @@ AppShell(
     body: Padding(EdgeInsets.All(Space.Lg), Body));
 ```
 
-`DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden. Both widgets render the same HTML for every width.
+`DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden, while the narrow-screen `data-label` pseudo-elements use `content: attr(data-label) / ""` so screen readers do not announce labels twice. Both widgets render the same HTML for every width.
 
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
@@ -66,23 +68,23 @@ AppShell(
 `SiteHeader` displays document links in a horizontal navigation on wide screens and a native
 disclosure on narrow screens. It marks the current page. `SiteSection` and `SiteFooter` centre their
 contents on a shared measure. Use `SiteSection(child, fullBleed: true)` for an edge-to-edge section.
-`Hero` places copy beside its media by default and can overlay the copy with `HeroLayout.Overlay`.
+`Hero` places copy beside its media by default and overlays the copy with a bottom-weighted gradient scrim when using `HeroLayout.Overlay`.
 `MediaGallery` keeps its items in reading order and adds columns as space allows.
 
 Site tokens control the measure, gutters, spacing and media aspect ratios. The app chooses the fonts,
 colours, copy and imagery. See the [portfolio sample](../samples/Demo/Pages/Portfolio.cs) for both hero
-layouts, an art-directed picture and project links.
+layouts, `FetchPriority.High` on the hero image, an art-directed picture and project links.
 
 ## These rules shape every widget in the kit
 
 1. Every widget is a core primitive with a class, such as `RawButton(...).Class("ui-btn")`. The look lives in `@layer hw.components`, so an app can override any of it in `@layer hw.app` without `!important`.
-2. Controls follow the pointer, not the screen width. Under `pointer: coarse`, every control grows to a 44 px target, and text fields use at least 16 px text so that a phone doesn't zoom into them. `WithDensity` makes a subtree compact or comfortable.
-3. Text sizes are fluid. The Drafting text roles use `clamp()` with container units, so headings scale with the space that they have.
+2. Controls follow the pointer, not the screen width. Under `pointer: coarse`, every control grows to a 44 px target, and text fields use at least 16 px text so that a phone doesn't zoom into them. `WithDensity` makes a subtree compact or comfortable, and `.ui-field` styles `:user-invalid` after interaction.
+3. Text sizes are fluid and honour OS text scaling. The Drafting text roles use `clamp()` with `rem` and container units, `<meta name="text-scale" content="scale">` opts into OS text scaling, `.ui-heading` uses `text-wrap: balance`, `.hw-prose` uses `text-wrap: pretty`, and button and status labels trim leading with `text-box: trim-both cap alphabetic`.
 4. Keyword tokens switch styles through container style queries. `Tokens.LabelStyle`, `IndicatorStyle` and `PanelStyle` hold words such as `mono` or `ruled`, and rules such as `@container style(--ui-panel: ruled)` read them.
-5. Gestures are native scrolls. On a narrow screen a `Sheet` docks at the bottom inside a scroll-snap container, so a swipe down scrolls it away and closes it with the browser's own momentum. On a wide screen the same HTML is a centred dialog. The kit's script only watches the scroll position and the on-screen keyboard.
+5. Gestures are native scrolls. On a narrow screen a `Sheet` docks at the bottom inside a scroll-snap container, so a swipe down scrolls it away and closes it with the browser's own momentum. On a wide screen the same HTML is a centred dialog.
 6. The kit respects user preferences. `prefers-contrast`, `forced-colors` and `prefers-reduced-motion` each have rules.
-7. The kit depends only on Baseline web features, including invoker commands, popover, anchor positioning, `contrast-color()`, container style queries and view transitions.
+7. The kit targets Baseline Newly Available features (invoker commands, popover, container style queries, view transitions) and layers progressive-enhancement fallbacks where older engines need them (`@supports (position-area: block-end)`, `KitScript` dialog `closedby` dismiss, and `focusgroup` menu navigation).
 
 ## The browser tests check the kit on a desktop and a phone
 
-`tests/browser/kit.mjs` opens each overlay, checks its position and accessible name, and checks the drawer, the stacked data list rows and the sheet's swipe on an emulated iPhone 13. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.
+`tests/browser/kit.mjs` opens each overlay, checks its position, menu keyboard navigation, and accessible name, and checks the drawer modality, the stacked data list rows and the sheet's swipe on an emulated iPhone 13. `tests/browser/contrast.mjs` audits rendered WCAG pixel contrast, horizontal overflow, and decoded images across desktop (`1440×900`, `1366×768`) and phone (`390×844`) viewports in light, dark, and reduced-motion modes. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.

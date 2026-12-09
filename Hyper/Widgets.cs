@@ -219,8 +219,17 @@ public static class Widgets
         Link(route.Url, child, key, navigation);
 
     /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
-    public static Widget Image(ImageSource source, string alt, ImageLoading loading = ImageLoading.Auto, string? key = null) =>
-        new Nodes.Image(source, alt) { Key = key, Loading = loading };
+    public static Widget Image(
+        ImageSource source,
+        string alt,
+        ImageLoading loading = ImageLoading.Auto,
+        FetchPriority fetchPriority = FetchPriority.Auto,
+        string? key = null)
+    {
+        if (fetchPriority == FetchPriority.High && loading == ImageLoading.Lazy)
+            throw new ArgumentException("An image can't combine FetchPriority.High with ImageLoading.Lazy.", nameof(fetchPriority));
+        return new Nodes.Image(source, alt) { Key = key, Loading = loading, FetchPriority = fetchPriority };
+    }
 
     /// <summary>A native picture that tries <paramref name="sources"/> in order before using the fallback image.</summary>
     public static Widget Picture(
@@ -228,8 +237,13 @@ public static class Widgets
         string alt,
         IReadOnlyList<PictureSource> sources,
         ImageLoading loading = ImageLoading.Auto,
-        string? key = null) =>
-        new Nodes.Picture(fallback, alt, sources) { Key = key, Loading = loading };
+        FetchPriority fetchPriority = FetchPriority.Auto,
+        string? key = null)
+    {
+        if (fetchPriority == FetchPriority.High && loading == ImageLoading.Lazy)
+            throw new ArgumentException("An image can't combine FetchPriority.High with ImageLoading.Lazy.", nameof(fetchPriority));
+        return new Nodes.Picture(fallback, alt, sources) { Key = key, Loading = loading, FetchPriority = fetchPriority };
+    }
 
     /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
     public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>

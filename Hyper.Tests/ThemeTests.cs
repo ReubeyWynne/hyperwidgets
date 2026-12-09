@@ -103,7 +103,7 @@ public sealed class ThemeTests
         Assert.Contains(":root{color-scheme:light dark;--app-success:light-dark(#15803d,#4ade80);", css);
         // A token with one value needs no light-dark().
         Assert.Contains("--hw-canvas:Canvas;", css);
-        Assert.Contains("--hw-body-size:15px;--hw-body-weight:400;", css);
+        Assert.Contains("--hw-body-size:0.9375rem;--hw-body-weight:400;", css);
         Assert.Contains("--hw-space-md:16px;", css);
         // Browsers without light-dark() get the light values.
         Assert.Contains("@supports not (color:light-dark(#000,#fff)){:root{--app-success:#15803d;", css);
@@ -111,6 +111,29 @@ public sealed class ThemeTests
         Assert.Contains(".hw-dark{color-scheme:dark;color:var(--hw-ink)}", css);
         // The rules of the core use tokens only. The layout error box keeps fixed colours, so that it shows under any theme.
         Assert.DoesNotContain("#", Css.Components[..Css.Components.IndexOf(".layout-error", StringComparison.Ordinal)]);
+    }
+
+    [Fact]
+    public void ContrastAndDarkModeFallbacksCoverOlderBrowsers()
+    {
+        var promo = (Drafting.Theme with { Name = "promo" }).With(Colors.Accent, "#c2410c", "#fb923c");
+        var css = ThemeCss.Build(Drafting.Theme, [promo]);
+
+        Assert.Contains("@supports not (color:contrast-color(red)){:root{--ui-on-accent:light-dark(#fff,#000);}.hw-t-promo{--ui-on-accent:light-dark(#fff,#000);}}", css);
+        Assert.Contains("@supports (not (color:contrast-color(red))) and (color:color(from red xyz x y z)) and (opacity:sign(1)){:root{--ui-on-accent:color(from var(--ui-accent) xyz ", css);
+        Assert.Contains(".hw-t-promo{--ui-on-accent:color(from var(--ui-accent) xyz ", css);
+        Assert.Contains("@media (prefers-color-scheme:dark){:root:not([data-theme=light]){", css);
+        Assert.Contains("html:not([data-theme=light]) .hw-t-promo{", css);
+        Assert.Contains("html[data-theme=dark]{", css);
+        Assert.Contains("html[data-theme=dark] .hw-t-promo{", css);
+        Assert.Contains(".hw-dark{", css);
+        Assert.Contains(".hw-light{", css);
+
+        var legacyStart = css.IndexOf("@supports not (color:light-dark(#000,#fff))", StringComparison.Ordinal);
+        var legacyCss = css[legacyStart..];
+        Assert.Contains("--ui-on-accent:#fff;", legacyCss);
+        Assert.Contains("--ui-on-accent:#000;", legacyCss);
+        Assert.DoesNotContain("contrast-color(", legacyCss);
     }
 
     [Fact]
@@ -191,6 +214,7 @@ public sealed class ThemeTests
         var page = Encoding.UTF8.GetString(body.ToArray());
 
         Assert.Contains(html, page);
+        Assert.Contains("<meta name=\"text-scale\" content=\"scale\">", page);
         Assert.Contains($"<meta name=\"color-scheme\" content=\"{scheme}\">", page);
         Assert.Contains("window.hyperTheme", page);
     }

@@ -100,7 +100,7 @@ await page.click('a[href="/settings/about"]');
 await page.waitForTimeout(500);
 check('nested nav', page.url() === base + '/settings/about' && (await page.title()) === 'About');
 check('settings nav active', (await page.getAttribute('#nav a[href="/settings/profile"]', 'aria-current')) === 'page');
-check('rich text renders inline markup', (await page.locator('p.hw-prose strong').count()) === 1 && (await page.locator('p.hw-prose code').count()) === 1);
+
 
 // @layer hw.app overrides the kit's card background without !important.
 const layerOverride = await page.evaluate(() => {

@@ -4,7 +4,7 @@ A toy project: Flutter-style declarative widget trees in C#, rendered on the ser
 
 Read `README.md` first. It shows the main ideas in code and links to the `docs` folder, which explains the layout model, patches and streams, browser code, theming, the kit, compiled templates and hosting. Keep the README and `docs` in step when a change alters a public API or a rule.
 
-For UI work, read the [UI guidance in AGENTS.md](AGENTS.md#ui-changes) and the [linked UI guide](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb).
+For UI and browser-platform work, read [AGENTS.md](AGENTS.md) along with the [linked UI guide](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb), [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance), and [google-gemini/demolab](https://github.com/google-gemini/demolab).
 
 ## Projects
 
@@ -34,7 +34,7 @@ These came out of a long design discussion. Don't reopen them without a reason.
 - **Modern .NET only.** No .NET Framework or .NET Standard support.
 - **Browser code is C# lambdas that the generator translates at compile time.** Server values go in as JSON literals, which blocks script injection. The translator supports a small subset on purpose. Complex behaviour belongs in a Datastar plugin that a `[DatastarAttribute]` or `[DatastarAction]` partial method declares. `docs/client-code.md` has the rules.
 - **The core is unstyled, and Hyper.UI is the look.** The core names only a few tokens (`CoreTokens`) and has no buttons or fields with a look. The kit declares its own tokens and registers its CSS and script through `UseHyperUI`. Its default theme, Drafting, uses 0 to 2 px corners, hairline rules, plain labels and a teal accent. It replaced the earlier Material 3 roles.
-- **The kit depends only on Baseline web features**, including the newest ones: invoker commands, popover, anchor positioning, `contrast-color()`, container style queries and view transitions. Gestures are native scrolls, and there are no WebKit-only tricks.
+- **The kit targets Baseline Newly Available features with light progressive-enhancement fallbacks.** It uses invoker commands, popover, anchor positioning (`@supports (position-area: block-end)`), `contrast-color()` (with CIE XYZ relative-colour and `light-dark()` fallbacks), `light-dark()` (with `@media (prefers-color-scheme: dark)` and `data-theme` fallbacks), container style queries, modal `overscroll-behavior`, `<meta name="text-scale">`, and view transitions. Gestures are native scrolls, and small script fallbacks handle Safari dialog `closedby` dismiss and `focusgroup` arrow-key menu navigation without external polyfills.
 - **Live streams need HTTP/2.** The samples call `UseHttp2`, which serves HTTPS, because browsers use HTTP/2 only over TLS. A page opens its streams with `Get(url, closeWhenRemoved: true)`, which closes each stream when its element leaves the page. `docs/hosting.md` has the details.
 - **The browser resolves light and dark mode, not the server.** Widgets write theme tokens such as `var(--ui-accent)`, and each token holds both values through `light-dark()`. Don't add server-side branching on the mode: it would split templates by mode and make patches disagree with the page around them. `docs/theming.md` has the details.
 
@@ -87,6 +87,8 @@ cd Benchmarks && dotnet run -c Release -- --filter '*'               # Benchmark
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit and streams.mjs for HTTP/2
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
+cd tests/browser && npm run test:portfolio                           # checks Hero fetchpriority, responsive crops, and document navigation
+cd tests/browser && npm run test:contrast                            # checks rendered WCAG pixel contrast, overflow, and image decoding across desktop and phone widths
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step
 cd tests/browser && OUT=/some/folder node record-responsive.mjs      # records /kit narrowing to phone width, for docs/images/responsive.gif

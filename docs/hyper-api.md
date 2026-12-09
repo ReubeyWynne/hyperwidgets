@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 98 types and 927 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 931 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -36,6 +36,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.EventName<TEvent>`](#hyper-eventname-1) (10)
 - [`Hyper.Events`](#hyper-events) (11)
 - [`Hyper.Expr`](#hyper-expr) (11)
+- [`Hyper.FetchPriority`](#hyper-fetchpriority) (4)
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
 - [`Hyper.FontToken`](#hyper-fonttoken) (12)
 - [`Hyper.FontWeight`](#hyper-fontweight) (19)
@@ -611,6 +612,18 @@ public readonly record struct Hyper.Expr : System.IEquatable<Hyper.Expr>
     public static Hyper.Expr operator +(Hyper.Expr first, Hyper.Expr second)
     public static bool operator ==(Hyper.Expr left, Hyper.Expr right)
     public static bool operator !=(Hyper.Expr left, Hyper.Expr right)
+```
+
+<a id="hyper-fetchpriority"></a>
+
+## Hyper.FetchPriority
+
+```csharp
+public enum Hyper.FetchPriority
+    public FetchPriority()
+    Auto = 0
+    High = 1
+    Low = 2
 ```
 
 <a id="hyper-flexfit"></a>
@@ -1784,7 +1797,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Get(string url, bool closeWhenRemoved = false)
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, string? key = null)
-    public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, string? key = null)
+    public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, string? key = null)
     public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
     public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
     public static Hyper.Expr Js([ClientLambda] System.Action action)
@@ -1795,7 +1808,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Main(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Widget Nav(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Widget Padding(Hyper.EdgeInsets padding, Hyper.Widget child, string? key = null)
-    public static Hyper.Widget Picture(Hyper.ImageSource fallback, string alt, System.Collections.Generic.IReadOnlyList<Hyper.PictureSource> sources, Hyper.ImageLoading loading = Auto, string? key = null)
+    public static Hyper.Widget Picture(Hyper.ImageSource fallback, string alt, System.Collections.Generic.IReadOnlyList<Hyper.PictureSource> sources, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, string? key = null)
     public static Hyper.Widget Positioned(Hyper.Widget child, Hyper.Length? left = null, Hyper.Length? top = null, Hyper.Length? right = null, Hyper.Length? bottom = null, string? key = null)
     public static Hyper.Expr Post(string url)
     public static Hyper.Expr Put(string url)

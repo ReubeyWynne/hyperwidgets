@@ -31,6 +31,48 @@ for (const name of selected) {
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(await trigger.evaluate(element => element === document.activeElement));
 
+    await trigger.press('Enter');
+    await dialog.waitFor();
+    await page.mouse.click(5, 5);
+    await dialog.waitFor({ state: 'hidden' });
+
+    const menuTrigger = page.locator('#kit-menu-trigger');
+    await menuTrigger.focus();
+    await menuTrigger.press('Enter');
+    const menu = page.locator('#kit-menu');
+    await menu.waitFor();
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Duplicate');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Archive');
+    await page.keyboard.press('End');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Delete');
+    await page.keyboard.press('Home');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Duplicate');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false');
+    assert.ok(await menuTrigger.evaluate(element => element === document.activeElement));
+
+    await page.locator('button[commandfor="kit-info"]').click();
+    const popover = page.locator('#kit-info');
+    await popover.waitFor();
+    const popBox = await popover.boundingBox();
+    assert.ok(popBox && popBox.x >= 0 && popBox.y >= 0 && popBox.x + popBox.width <= 390 && popBox.y + popBox.height <= 844);
+    await page.keyboard.press('Escape');
+    await popover.waitFor({ state: 'hidden' });
+
+    const drawerBtn = page.locator('.ui-shell-menu');
+    await drawerBtn.click();
+    const drawer = page.locator('nav.ui-shell-nav');
+    await drawer.waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('main.ui-shell-body')?.inert === true), true);
+    assert.equal(await drawerBtn.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => !document.querySelector('main.ui-shell-body')?.inert), true);
+    assert.equal(await drawerBtn.getAttribute('aria-expanded'), 'false');
+
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(base + '/');
     await Promise.all([
@@ -43,9 +85,9 @@ for (const name of selected) {
     await todo.waitFor();
     const posts = [];
     page.on('request', request => {
-      if (request.method() === 'POST' && new URL(request.url()).pathname === '/todos') posts.push(request);
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/regions/todos') posts.push(request);
     });
-    await page.route('**/todos', route => route.request().method() === 'POST'
+    await page.route('**/regions/todos', route => route.request().method() === 'POST'
       ? route.fulfill({ status: 204 })
       : route.continue());
     await todo.fill('Compose a title');
@@ -54,7 +96,7 @@ for (const name of selected) {
     ));
     assert.equal(compositionWasHandled, false);
     await Promise.all([
-      page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/todos'),
+      page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/regions/todos'),
       todo.press('Enter'),
     ]);
     assert.equal(posts.length, 1);
