@@ -195,7 +195,7 @@ A component whose record is `partial` compiles into a template. The generator re
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
 
 ## Projects
 
