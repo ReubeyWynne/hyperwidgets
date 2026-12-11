@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 931 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 934 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -63,10 +63,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
-- [`Hyper.Page`](#hyper-page) (16)
+- [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (20)
+- [`Hyper.Patch`](#hyper-patch) (22)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -1047,6 +1047,7 @@ public abstract record Hyper.Page : Microsoft.AspNetCore.Http.IResult, System.IE
     protected Page(Hyper.Page original)
     protected virtual System.Type EqualityContract { get; }
     public virtual Hyper.PageMetadata? Metadata { get; }
+    public virtual int StatusCode { get; }
     public virtual bool? StreamSections { get; }
     public abstract string Title { get; }
     public abstract Hyper.Page <Clone>$()
@@ -1108,6 +1109,8 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Prepend(string listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
+    public static Hyper.Patch Redirect(Hyper.IRoute route)
+    public static Hyper.Patch Redirect(string url)
     public static Hyper.Patch Remove(params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)

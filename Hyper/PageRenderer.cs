@@ -258,6 +258,7 @@ internal static class PageRenderer
 
         RenderShared? shared = null;
         byte[]? error = null;
+        http.Response.StatusCode = page.StatusCode;
         try
         {
             shared = Render(Compose(page, http), http);
