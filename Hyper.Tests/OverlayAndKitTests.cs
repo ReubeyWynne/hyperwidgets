@@ -146,7 +146,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("id=\"more-trigger\"", html);
         Assert.Contains("aria-haspopup=\"menu\"", html);
         Assert.Contains("aria-expanded=\"false\"", html);
-        Assert.Contains("focusgroup=\"menu nomemory\"", html);
+        Assert.Contains("focusgroup=\"menu wrap nomemory\"", html);
         Assert.Contains("aria-labelledby=\"more-trigger\"", html);
         Assert.Contains("autofocus", html);
         Assert.Contains("commandfor=\"more\" command=\"hide-popover\" data-on:click=\"rename()\"", html);
