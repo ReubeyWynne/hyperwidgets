@@ -114,7 +114,7 @@ A script therefore sees the elements and signals of its own patch.
 
 ## `WithViewTransition` and `WithId` return a copy with one more setting
 
-- `.WithViewTransition()` asks Datastar to apply the elements inside one view transition. `.ViewTransition(name)` on a widget names its element, so that it slides from its old box to its new one.
+- `.WithViewTransition()` asks Datastar to apply the elements inside one view transition on the document. `.WithViewTransition(key)` runs it on the element with that key instead, with `element.startViewTransition()`, so only that subtree is captured, the element's own `overflow` clips the animation, open popovers and dialogs stay above it, and the rest of the page stays interactive. A `Region` has `WithViewTransition(patch)`, which scopes the transition to the region. A browser without element-scoped transitions applies the patch without animation. `.ViewTransition(name)` on a widget names its element, so that it slides from its old box to its new one.
 - `.WithId(id)` makes `id` the SSE event id, which Hyper writes after the patch. A browser that reconnects sends the last id it received as `Last-Event-ID`. When you add patches, the last id that was set wins.
 
 ## A `Deferred` section loads after the rest of the page

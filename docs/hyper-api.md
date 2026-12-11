@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 931 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 933 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -66,7 +66,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (16)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (20)
+- [`Hyper.Patch`](#hyper-patch) (21)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -74,7 +74,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
-- [`Hyper.Region`](#hyper-region) (29)
+- [`Hyper.Region`](#hyper-region) (30)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
@@ -1118,6 +1118,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
     public Hyper.Patch WithId(string id)
     public Hyper.Patch WithViewTransition()
+    public Hyper.Patch WithViewTransition(string? scopeKey)
     public static Hyper.Patch operator +(Hyper.Patch first, Hyper.Patch second)
 ```
 
@@ -1274,6 +1275,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
     protected Hyper.Patch Replace(Hyper.Widget content)
     public override string ToString()
+    protected Hyper.Patch WithViewTransition(Hyper.Patch patch)
     public static bool operator ==(Hyper.Region? left, Hyper.Region? right)
     public static bool operator !=(Hyper.Region? left, Hyper.Region? right)
 ```
