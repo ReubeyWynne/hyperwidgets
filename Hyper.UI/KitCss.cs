@@ -195,6 +195,7 @@ internal static class KitCss
           .ui-site-nav-disclosure{display:none}
           .ui-site-nav-wide{display:flex}
           .ui-site-nav-wide > .ui-site-links{flex-flow:row wrap;justify-content:flex-end}
+          @supports (flex-wrap:balance){.ui-site-nav-wide > .ui-site-links{flex-wrap:balance}}
           .ui-hero-split{grid-template-columns:repeat(2,minmax(0,1fr))}
         }
 
