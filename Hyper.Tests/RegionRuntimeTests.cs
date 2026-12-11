@@ -208,8 +208,12 @@ public sealed partial class RegionRuntimeTests
             PageRenderer.Render(new InfiniteHeightRegion(), Hosts.Context(Hosts.Templates)));
         Assert.Contains("Height must be finite", ex.Reason);
 
-        var html = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false));
-        Assert.Contains("Height must be finite", html);
+        var shown = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false), AuthServices(o => o.ShowLayoutErrorDetails = true));
+        Assert.Contains("Height must be finite", shown);
+
+        var hidden = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false), AuthServices());
+        Assert.DoesNotContain("Height must be finite", hidden);
+        Assert.Contains(PageRenderer.GenericLayoutError, hidden);
     }
 
     [Fact]

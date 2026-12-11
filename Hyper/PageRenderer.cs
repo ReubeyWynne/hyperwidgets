@@ -144,12 +144,29 @@ internal static class PageRenderer
         return shared;
     }
 
+    /// <summary>The text that a layout error shows when <see cref="HyperOptions.ShowLayoutErrorDetails"/> is off.</summary>
+    internal const string GenericLayoutError = "Something went wrong while rendering this page.";
+
     /// <summary>
-    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element. A page load and a
-    /// patch stream both show it, so a layout error is visible in the page and does not end the response.
+    /// The text of a layout error for this request: the rule that broke and where in a host that shows details, and a
+    /// generic message elsewhere. It logs the full error either way.
     /// </summary>
-    public static byte[] LayoutErrorHtml(LayoutException e) =>
-        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
+    internal static string LayoutErrorText(LayoutException e, HttpContext http)
+    {
+        http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Layout")
+            .LogError(e, "A layout error at {WidgetPath}.", e.WidgetPath);
+        return HyperOptions.For(http).ShowLayoutErrorDetails
+            ? $"Layout error: {e.Reason}\n\nat {e.WidgetPath}"
+            : GenericLayoutError;
+    }
+
+    /// <summary>
+    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element, or a generic message
+    /// when the host does not show details. A page load and a patch stream both show it, so a layout error is visible in
+    /// the page and does not end the response.
+    /// </summary>
+    public static byte[] LayoutErrorHtml(LayoutException e, HttpContext http) =>
+        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">{Html.Text(LayoutErrorText(e, http))}</div></div>""");
 
     /// <summary>
     /// Renders the page inside its layouts and sends the whole <c>app</c> element as one element event. This is the one
@@ -175,7 +192,7 @@ internal static class PageRenderer
         }
         catch (LayoutException e) when (showLayoutError)
         {
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try
@@ -265,7 +282,7 @@ internal static class PageRenderer
         catch (LayoutException e)
         {
             http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try

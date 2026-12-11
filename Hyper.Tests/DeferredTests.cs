@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Hyper.UI;
 using static Hyper.Widgets;
 
@@ -24,9 +25,11 @@ public sealed partial class DeferredTests
             return Text(text);
         }, Text("…"));
 
-    private static async Task<string> Load(IResult page)
+    private static async Task<string> Load(IResult page, bool details = false)
     {
         var http = new DefaultHttpContext();
+        if (details)
+            http.RequestServices = new ServiceCollection().AddHyper(o => o.ShowLayoutErrorDetails = true).BuildServiceProvider();
         var body = new MemoryStream();
         http.Response.Body = body;
         await page.ExecuteAsync(http);
@@ -136,8 +139,8 @@ public sealed partial class DeferredTests
     public async Task ContentThatFillsDifferentAxesFromItsPlaceholderIsALayoutError()
     {
         var page = new TestPage(() => Row(children: [Expanded(Deferred("grow", _ => Task.FromResult(Kit.TextField(new Signal<string>("q"))), Text("…")))]));
-        var html = App(await Load(page));
-        Assert.Contains("fills the width, but its placeholder fills neither axis", html);
+        Assert.Contains("fills the width, but its placeholder fills neither axis", App(await Load(page, details: true)));
+        Assert.DoesNotContain("placeholder fills", App(await Load(page)));
     }
 
     [Fact]
