@@ -113,7 +113,7 @@ internal static class Sections
             shared.ReleaseCaches();
             shared.Out.Dispose();
             var fallback = new RenderShared(capture);
-            new SectionError($"Layout error: {e.Reason}\n\nat {e.WidgetPath}", pending.Expands).Render(pending.Context with { Shared = fallback });
+            new SectionError(PageRenderer.LayoutErrorText(e, pending.Context.Request.Http), pending.Expands).Render(pending.Context with { Shared = fallback });
             fallback.ReleaseCaches();
             return fallback;
         }

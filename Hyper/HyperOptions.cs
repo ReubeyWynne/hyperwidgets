@@ -28,6 +28,29 @@ public sealed class HyperOptions
     /// <summary>The settings of the host that serves this request.</summary>
     public static HyperOptions For(HttpContext http) => http.RequestServices?.GetService<HyperOptions>() ?? Default;
 
+    /// <summary>How <see cref="CsrfExtensions.UseHyperCsrf"/> protects unsafe requests. The default is <see cref="CsrfMode.Origin"/>.</summary>
+    public CsrfMode Csrf
+    {
+        get;
+        set { Change(); field = value; }
+    } = CsrfMode.Origin;
+
+    private ImmutableList<string> trustedOrigins = [];
+
+    /// <summary>The origins, such as <c>https://admin.example.com</c>, that may send unsafe requests from another site.</summary>
+    public IReadOnlyList<string> TrustedOrigins => trustedOrigins;
+
+    /// <summary>Lets pages at this origin send unsafe requests to this app, even though the browser calls them cross-site.</summary>
+    public HyperOptions AddTrustedOrigin(string origin)
+    {
+        Change();
+        origin = origin.TrimEnd('/');
+        if (!trustedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) trustedOrigins = trustedOrigins.Add(origin);
+        return this;
+    }
+
+    internal bool IsTrustedOrigin(string origin) => trustedOrigins.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The URL of the Datastar script that every page loads.</summary>
     public string DatastarUrl
     {
@@ -57,6 +80,17 @@ public sealed class HyperOptions
     /// so use it in development and tests only.
     /// </summary>
     public bool VerifyTemplates
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    /// <summary>
+    /// Whether a layout error shows its reason and widget path in the page. <see cref="HyperServiceExtensions.AddHyper"/>
+    /// turns it on in the Development environment only. Otherwise the page shows a generic message, so that a response
+    /// does not reveal the widget tree. The server logs the full error either way.
+    /// </summary>
+    public bool ShowLayoutErrorDetails
     {
         get;
         set { Change(); field = value; }
@@ -309,11 +343,17 @@ public static class HyperServiceExtensions
     /// <summary>Registers this host's Hyper settings. Pages and patches read them from the request's services.</summary>
     public static IServiceCollection AddHyper(this IServiceCollection services, Action<HyperOptions>? configure = null)
     {
-        var options = new HyperOptions();
-        configure?.Invoke(options);
-        services.AddSingleton(options);
+        services.AddSingleton(sp =>
+        {
+            var options = new HyperOptions
+            {
+                ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
+            };
+            configure?.Invoke(options);
+            return options;
+        });
         // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.
-        services.AddTransient<IStartupFilter>(_ => new JsonStartupFilter(options));
+        services.AddTransient<IStartupFilter>(sp => new JsonStartupFilter(sp.GetRequiredService<HyperOptions>()));
         return services;
     }
 
