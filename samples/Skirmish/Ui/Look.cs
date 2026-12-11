@@ -140,6 +140,18 @@ public static class Look
         .ui-btn:focus-visible{outline:0;--edge:var(--ui-accent)}
         .ui-btn:focus-visible::before{inset:2px}
         .selected.ui-btn{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
+        /* Where border-shape exists, the border, background and focus outline follow the chamfer, so the ::before backing and the clip-path are not needed. */
+        @supports (border-shape: circle()){
+          .ui-btn{border:1px solid var(--edge);background:var(--fill);clip-path:none;
+            border-shape:shape(from var(--cut) 0,line to calc(100% - var(--cut)) 0,line to 100% 50%,line to calc(100% - var(--cut)) 100%,line to var(--cut) 100%,line to 0 50%,close);
+            transition:translate 70ms ease,background-color .12s ease}
+          .ui-btn::before{display:none}
+          .ui-btn:hover{background:color-mix(in oklab,var(--fill) 86%,white)}
+          .ui-btn.ui-outline:hover{background:color-mix(in oklab,var(--ui-surface-subtle) 80%,var(--sk-frame-light))}
+          .ui-btn.ui-ghost:hover{background:var(--ui-accent-soft)}
+          .ui-btn:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+          .find-row{border-shape:none;border-width:0;background:var(--fill)}
+        }
 
         .ui-field{border-color:var(--sk-frame);background:var(--ui-surface-subtle);box-shadow:inset 0 2px 4px rgb(0 0 0/.2)}
         .ui-dialog{border:1px solid var(--sk-frame);background:var(--grain),var(--ui-surface-raised);
@@ -172,7 +184,7 @@ public static class Look
         .chip::before{content:"";position:absolute;left:5px;top:50%;translate:0 -50%;width:9px;height:11px;background:var(--tint);
           mask:var(--icon-heraldry) center/contain no-repeat}
 
-        .map{position:relative;overflow:auto;overscroll-behavior:contain;cursor:grab;touch-action:pan-x pan-y;outline:none;
+        .map{position:relative;overflow:auto;overscroll-behavior:contain;scroll-axis-lock:none;cursor:grab;touch-action:pan-x pan-y;outline:none;
           scrollbar-width:thin;scrollbar-color:#5a4a30 transparent;
           background:radial-gradient(ellipse 70% 60% at 50% 45%,light-dark(#cfb98c,#13283a),light-dark(#9c7f50,#05080d) 85%)}
         .map.dragging{cursor:grabbing;user-select:none}
