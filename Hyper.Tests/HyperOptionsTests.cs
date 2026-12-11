@@ -61,6 +61,47 @@ public sealed class HyperOptionsTests
         Assert.Contains(HyperOptions.Default.DatastarUrl, Encoding.UTF8.GetString(body.ToArray()));
     }
 
+    [Fact]
+    public async Task TheHeadShowsLanguageDirectionIntegrityAndExtraElements()
+    {
+        var services = Hosts.Services(o =>
+        {
+            o.Language = "ar";
+            o.Direction = "rtl";
+            o.DatastarUrl = "/datastar.js";
+            o.DatastarIntegrity = "sha384-abc\"def";
+            o.AddHeadElement("<link rel=\"icon\" href=\"/favicon.svg\">");
+            o.AddHeadElement("<link rel=\"manifest\" href=\"/app.webmanifest\">");
+        });
+
+        var page = await Load(services);
+
+        Assert.Contains("<html lang=\"ar\" dir=\"rtl\">", page);
+        Assert.Contains("src=\"/datastar.js\" integrity=\"sha384-abc&quot;def\" crossorigin=\"anonymous\"", page);
+        var icon = page.IndexOf("<link rel=\"icon\" href=\"/favicon.svg\">", StringComparison.Ordinal);
+        Assert.True(icon > page.IndexOf("</title>", StringComparison.Ordinal));
+        Assert.True(icon < page.IndexOf("<script", StringComparison.Ordinal));
+        Assert.Contains("<link rel=\"manifest\" href=\"/app.webmanifest\">", page);
+    }
+
+    [Fact]
+    public async Task TheDefaultHeadIsEnglishWithNoIntegrityOrDirection()
+    {
+        var page = await Load(Hosts.Services(_ => { }));
+
+        Assert.Contains("<html lang=\"en\">", page);
+        Assert.DoesNotContain("integrity=", page);
+        Assert.DoesNotContain(" dir=", page);
+    }
+
+    [Fact]
+    public async Task ALanguageOfNullLeavesTheAttributeOut()
+    {
+        var page = await Load(Hosts.Services(o => o.Language = null));
+
+        Assert.Contains("<html>", page);
+    }
+
     public sealed record JsonProbe(string FirstName);
 
     /// <summary>A resolver that writes the probe's property as <c>first_name</c>, so that a host's output shows which resolvers it holds.</summary>

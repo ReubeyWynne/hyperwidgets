@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 103 types and 959 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 104 types and 980 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -46,13 +46,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (26)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (31)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
 - [`Hyper.ITemplated`](#hyper-itemplated) (2)
 - [`Hyper.ImageLoading`](#hyper-imageloading) (4)
 - [`Hyper.ImageSource`](#hyper-imagesource) (14)
+- [`Hyper.ImageToken`](#hyper-imagetoken) (12)
 - [`Hyper.InputType`](#hyper-inputtype) (15)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
@@ -69,7 +70,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (22)
+- [`Hyper.Patch`](#hyper-patch) (23)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -77,7 +78,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
-- [`Hyper.Region`](#hyper-region) (29)
+- [`Hyper.Region`](#hyper-region) (30)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
@@ -100,7 +101,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
 - [`Hyper.TextStyle`](#hyper-textstyle) (14)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
-- [`Hyper.ThemeData`](#hyper-themedata) (20)
+- [`Hyper.ThemeData`](#hyper-themedata) (22)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
@@ -773,8 +774,12 @@ public sealed class Hyper.HyperOptions
     public string? AssetPrefix { get; internal set; }
     public bool CompiledTemplates { get; set; }
     public Hyper.CsrfMode Csrf { get; set; }
+    public string? DatastarIntegrity { get; set; }
     public string DatastarUrl { get; set; }
     public static Hyper.HyperOptions Default { get; }
+    public string? Direction { get; set; }
+    public System.Collections.Generic.IReadOnlyList<string> HeadElements { get; }
+    public string? Language { get; set; }
     public int MaxTemplatesPerComponent { get; set; }
     public System.Collections.Generic.IReadOnlyList<string> Modules { get; }
     public System.TimeSpan SectionTimeout { get; set; }
@@ -788,6 +793,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddBreakpoint(Hyper.Breakpoint breakpoint)
     public Hyper.HyperOptions AddComponentCss(string css)
     public Hyper.HyperOptions AddCss(string css)
+    public Hyper.HyperOptions AddHeadElement(string html)
     public Hyper.HyperOptions AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver)
     public Hyper.HyperOptions AddModule(string url)
     public Hyper.HyperOptions AddScript(string js)
@@ -867,6 +873,26 @@ public sealed record Hyper.ImageSource : System.IEquatable<Hyper.ImageSource>
     public override string ToString()
     public static bool operator ==(Hyper.ImageSource? left, Hyper.ImageSource? right)
     public static bool operator !=(Hyper.ImageSource? left, Hyper.ImageSource? right)
+```
+
+<a id="hyper-imagetoken"></a>
+
+## Hyper.ImageToken
+
+```csharp
+public sealed record Hyper.ImageToken : Hyper.Token, System.IEquatable<Hyper.ImageToken>
+    public ImageToken(string Name)
+    protected override System.Type EqualityContract { get; }
+    public override Hyper.ImageToken <Clone>$()
+    public void Deconstruct(out string Name)
+    public bool Equals(Hyper.ImageToken? other)
+    public override bool Equals(object? obj)
+    public override sealed bool Equals(Hyper.Token? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Hyper.ImageToken? left, Hyper.ImageToken? right)
+    public static bool operator !=(Hyper.ImageToken? left, Hyper.ImageToken? right)
 ```
 
 <a id="hyper-inputtype"></a>
@@ -1170,6 +1196,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
     public Hyper.Patch WithId(string id)
     public Hyper.Patch WithViewTransition()
+    public Hyper.Patch WithViewTransition(string? scopeKey)
     public static Hyper.Patch operator +(Hyper.Patch first, Hyper.Patch second)
 ```
 
@@ -1326,6 +1353,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
     protected Hyper.Patch Replace(Hyper.Widget content)
     public override string ToString()
+    protected Hyper.Patch WithViewTransition(Hyper.Patch patch)
     public static bool operator ==(Hyper.Region? left, Hyper.Region? right)
     public static bool operator !=(Hyper.Region? left, Hyper.Region? right)
 ```
@@ -1721,6 +1749,8 @@ public sealed record Hyper.ThemeData : System.IEquatable<Hyper.ThemeData>
     public Hyper.ThemeData With(Hyper.ColorToken token, string both)
     public Hyper.ThemeData With(Hyper.ColorToken token, string light, string dark)
     public Hyper.ThemeData With(Hyper.FontToken token, string family)
+    public Hyper.ThemeData With(Hyper.ImageToken token, string both)
+    public Hyper.ThemeData With(Hyper.ImageToken token, string light, string dark)
     public Hyper.ThemeData With(Hyper.KeywordToken token, string value)
     public Hyper.ThemeData With(Hyper.LengthToken token, Hyper.Length value)
     public Hyper.ThemeData With(Hyper.TextRole role, Hyper.Length size, Hyper.FontWeight weight)
