@@ -170,6 +170,8 @@ public sealed partial record ChainRow(int Number, string Label) : Component
 {
     public override string? Key => $"chain-{Number}";
 
+    // Number is an int, so the raw code can't carry text. The benchmark keeps raw code on purpose, to measure it.
+#pragma warning disable HW0004
     protected override Widget Build() =>
         Row(spacing: 8, children: [
             Expanded(Number % 2 == 0 ? Text(Label) : Text(Label).Class("odd")),
@@ -179,6 +181,7 @@ public sealed partial record ChainRow(int Number, string Label) : Component
         ])
         .On("click", Post($"/rows/{Number}"), EventModifiers.Stop)
         .Every(TimeSpan.FromSeconds(1), Js("void 0"));
+#pragma warning restore HW0004
 }
 
 public sealed class RowSignals : ClientSignals

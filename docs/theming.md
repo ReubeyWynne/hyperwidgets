@@ -20,13 +20,15 @@ var theme = Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c");
 :root { color-scheme: light dark; --ui-accent: light-dark(#c2410c, #fb923c); /* one line per token */ }
 ```
 
-A colour token can name the token for the text on top of it, so that a `Container` with that colour also sets the text colour. `LengthToken`, `FontToken`, `KeywordToken` and `TextRole` work in the same way for sizes, font stacks, keywords and text sizes.
+A colour token can name the token for the text on top of it, so that a `Container` with that colour also sets the text colour. `ImageToken` holds a `url()` or a gradient, and `With(token, light, dark)` joins two images with `light-dark()`, so a texture can change with the mode without server-side branching. `LengthToken`, `FontToken`, `KeywordToken` and `TextRole` work in the same way for sizes, font stacks, keywords and text sizes.
 
 ## The core names only a few tokens, and a kit or an app declares the rest
 
 `CoreTokens` holds the canvas and ink colours, the focus ring, the font family, the body text role, five spacing steps and three radii. `Hyper.UI` declares its own schema in `Colors`, `TextRoles` and `Tokens`. An app can declare more, such as `new ColorToken("app-success")`, which renders as `var(--app-success)`.
 
 ## A colour value can be any CSS colour
+
+`Color.WithAlpha` writes the CSS `alpha()` function, so the result keeps the colour space of the colour it starts from.
 
 A token's value can use `contrast-color()`, `color-mix()` and relative colours, so a theme can derive colours in the browser instead of listing both modes. Drafting derives the colours that sit on the accent this way.
 

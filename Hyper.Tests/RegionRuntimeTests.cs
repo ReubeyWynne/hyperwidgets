@@ -108,8 +108,7 @@ public sealed partial class RegionRuntimeTests
         Assert.Contains("data-hyper-region=\"\"", hostEl);
         Assert.Contains("id=\"/regions/stream-gate-content\"", hostEl);
         Assert.DoesNotContain("Loaded after gate", shellSoFar);
-        Assert.DoesNotContain("<template>", shellSoFar);
-        Assert.DoesNotContain("hyperFill(\"", shellSoFar);
+        Assert.DoesNotContain("<template", shellSoFar);
 
         gate.SetResult();
         await renderTask.WaitAsync(ct);
@@ -125,7 +124,7 @@ public sealed partial class RegionRuntimeTests
 
         var full = collected.ToString();
         Assert.Contains("Loaded after gate", full);
-        Assert.Contains("hyperFill(\"/regions/stream-gate-content\")", full);
+        Assert.Contains("<template for=\"/regions/stream-gate-content\">", full);
     }
 
     [Fact]
@@ -208,8 +207,12 @@ public sealed partial class RegionRuntimeTests
             PageRenderer.Render(new InfiniteHeightRegion(), Hosts.Context(Hosts.Templates)));
         Assert.Contains("Height must be finite", ex.Reason);
 
-        var html = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false));
-        Assert.Contains("Height must be finite", html);
+        var shown = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false), AuthServices(o => o.ShowLayoutErrorDetails = true));
+        Assert.Contains("Height must be finite", shown);
+
+        var hidden = await ExecuteToString(new HostPage(new InfiniteHeightRegion(), Stream: false), AuthServices());
+        Assert.DoesNotContain("Height must be finite", hidden);
+        Assert.Contains(PageRenderer.GenericLayoutError, hidden);
     }
 
     [Fact]

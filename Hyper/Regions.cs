@@ -79,6 +79,16 @@ public abstract record Region : Widget
         return Patch.Widgets(WrapContent(content) with { Key = ContentKey });
     }
 
+    /// <summary>
+    /// Runs a patch's view transition on this region's element only, so the rest of the page stays interactive. See
+    /// <see cref="Patch.WithViewTransition(string?)"/>.
+    /// </summary>
+    protected Patch WithViewTransition(Patch patch)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        return patch.WithViewTransition(EffectiveKey);
+    }
+
     protected Expr RefreshExpr(IRoute route) => RequestExpr(route, write: false);
 
     /// <summary>Sends a write and cancels any pending refresh of this region.</summary>

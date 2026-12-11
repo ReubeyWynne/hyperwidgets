@@ -39,6 +39,6 @@ jobs:
           grep -q 'Enter the kingdom' home.html
           curl -fsS -H 'Datastar-Request: true' -H 'Content-Type: application/json' \
             --data '{"name":"Native smoke","alliance":"ASH"}' "$base/join" -o join.sse
-          grep -q "location.href = '/play/" join.sse
+          grep -q 'location.assign(&quot;/play/' join.sse
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/play/test/select/not-a-number")
           test "$status" = 400

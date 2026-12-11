@@ -86,7 +86,13 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     public RouteGenerator() : this(false) { }
 
-    internal RouteGenerator(bool emitEndpoints) => this.emitEndpoints = emitEndpoints;
+    private readonly bool exposeRoutes;
+
+    internal RouteGenerator(bool emitEndpoints, bool exposeRoutes = false)
+    {
+        this.emitEndpoints = emitEndpoints;
+        this.exposeRoutes = exposeRoutes;
+    }
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -103,7 +109,9 @@ public sealed class RouteGenerator : IIncrementalGenerator
                 spc.AddSource(route.HintName, SourceText.From(route.Source, Encoding.UTF8));
         });
 
-        context.RegisterSourceOutput(routes.Collect(), (spc, all) => EmitMap(spc, all, emitEndpoints));
+        var assemblyName = context.CompilationProvider.Select(static (compilation, _) => compilation.AssemblyName ?? "");
+        context.RegisterSourceOutput(routes.Collect().Combine(assemblyName),
+            (spc, item) => EmitMap(spc, item.Left, emitEndpoints, exposeRoutes ? item.Right : null));
     }
 
     // ---- Models. Only plain values, so that incremental caching works. ----
@@ -731,7 +739,23 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     // ---- Code for the assembly ----
 
-    private static void EmitMap(SourceProductionContext spc, ImmutableArray<RouteModel> all, bool emitEndpoints)
+    /// <summary>Turns an assembly name such as <c>Acme.Shared-Ui</c> into the identifier <c>AcmeSharedUi</c>.</summary>
+    internal static string PublicRoutesName(string assemblyName)
+    {
+        var sb = new StringBuilder();
+        var upper = true;
+        foreach (var c in assemblyName)
+        {
+            if (!char.IsLetterOrDigit(c) && c != '_') { upper = true; continue; }
+            sb.Append(upper ? char.ToUpperInvariant(c) : c);
+            upper = false;
+        }
+
+        if (sb.Length == 0 || char.IsDigit(sb[0])) sb.Insert(0, '_');
+        return sb.ToString();
+    }
+
+    private static void EmitMap(SourceProductionContext spc, ImmutableArray<RouteModel> all, bool emitEndpoints, string? exposeAssembly)
     {
         if (all.IsDefaultOrEmpty) return;
         var ordered = all.OrderBy(r => r.HintName, StringComparer.Ordinal).ToArray();
@@ -781,6 +805,20 @@ public sealed class RouteGenerator : IIncrementalGenerator
         sb.AppendLine("        return endpoints;");
         sb.AppendLine("    }");
         sb.AppendLine("}");
+        if (exposeAssembly is not null)
+        {
+            // The name carries the assembly, so a host that references several libraries never sees two methods with one name.
+            var name = PublicRoutesName(exposeAssembly);
+            sb.AppendLine();
+            sb.AppendLine("/// <summary>Lets a host map the routes of this assembly. Call <c>Map" + name + "Routes</c> on the host's builder.</summary>");
+            sb.AppendLine("public static class " + name + "Routes");
+            sb.AppendLine("{");
+            sb.AppendLine("    /// <summary>Maps the routes and lowered region endpoints of this assembly that declare <paramref name=\"group\"/>, or that have no group when it is null.</summary>");
+            sb.AppendLine("    public static global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder Map" + name + "Routes(this global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string? group = null)");
+            sb.AppendLine("        => GeneratedRoutes.MapRoutes(endpoints, group);");
+            sb.AppendLine("}");
+        }
+
         spc.AddSource("Hyper.GeneratedRoutes.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 }

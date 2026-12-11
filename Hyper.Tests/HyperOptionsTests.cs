@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization.Metadata;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -58,5 +59,83 @@ public sealed class HyperOptionsTests
         await new SimplePage(Text("x")).ExecuteAsync(http);
 
         Assert.Contains(HyperOptions.Default.DatastarUrl, Encoding.UTF8.GetString(body.ToArray()));
+    }
+
+    [Fact]
+    public async Task TheHeadShowsLanguageDirectionIntegrityAndExtraElements()
+    {
+        var services = Hosts.Services(o =>
+        {
+            o.Language = "ar";
+            o.Direction = "rtl";
+            o.DatastarUrl = "/datastar.js";
+            o.DatastarIntegrity = "sha384-abc\"def";
+            o.AddHeadElement("<link rel=\"icon\" href=\"/favicon.svg\">");
+            o.AddHeadElement("<link rel=\"manifest\" href=\"/app.webmanifest\">");
+        });
+
+        var page = await Load(services);
+
+        Assert.Contains("<html lang=\"ar\" dir=\"rtl\">", page);
+        Assert.Contains("src=\"/datastar.js\" integrity=\"sha384-abc&quot;def\" crossorigin=\"anonymous\"", page);
+        var icon = page.IndexOf("<link rel=\"icon\" href=\"/favicon.svg\">", StringComparison.Ordinal);
+        Assert.True(icon > page.IndexOf("</title>", StringComparison.Ordinal));
+        Assert.True(icon < page.IndexOf("<script", StringComparison.Ordinal));
+        Assert.Contains("<link rel=\"manifest\" href=\"/app.webmanifest\">", page);
+    }
+
+    [Fact]
+    public async Task TheDefaultHeadIsEnglishWithNoIntegrityOrDirection()
+    {
+        var page = await Load(Hosts.Services(_ => { }));
+
+        Assert.Contains("<html lang=\"en\">", page);
+        Assert.DoesNotContain("integrity=", page);
+        Assert.DoesNotContain(" dir=", page);
+    }
+
+    [Fact]
+    public async Task ALanguageOfNullLeavesTheAttributeOut()
+    {
+        var page = await Load(Hosts.Services(o => o.Language = null));
+
+        Assert.Contains("<html>", page);
+    }
+
+    public sealed record JsonProbe(string FirstName);
+
+    /// <summary>A resolver that writes the probe's property as <c>first_name</c>, so that a host's output shows which resolvers it holds.</summary>
+    private static IJsonTypeInfoResolver SnakeProbe() => new DefaultJsonTypeInfoResolver
+    {
+        Modifiers =
+        {
+            info =>
+            {
+                if (info.Type == typeof(JsonProbe))
+                    foreach (var property in info.Properties) property.Name = "first_name";
+            },
+        },
+    };
+
+    [Fact]
+    public async Task TwoHostsKeepTheirOwnJsonTypes()
+    {
+        var snake = Hosts.Services(o => o.AddJsonTypes(SnakeProbe()));
+        var plain = Hosts.Services(o => { });
+
+        async Task<string> Write(IServiceProvider services)
+        {
+            await Task.Yield();
+            HyperJson.Enter(HyperOptions.For(Hosts.Context(services)));
+            await Task.Delay(10);
+            return ClientJson.Value(new JsonProbe("Ada"));
+        }
+
+        var results = await Task.WhenAll(Task.Run(() => Write(snake)), Task.Run(() => Write(plain)), Task.Run(() => Write(snake)), Task.Run(() => Write(plain)));
+
+        Assert.Equal("{\"first_name\":\"Ada\"}", results[0]);
+        Assert.Equal("{\"firstName\":\"Ada\"}", results[1]);
+        Assert.Equal(results[0], results[2]);
+        Assert.Equal(results[1], results[3]);
     }
 }

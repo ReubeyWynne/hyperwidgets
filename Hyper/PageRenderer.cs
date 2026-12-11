@@ -144,12 +144,29 @@ internal static class PageRenderer
         return shared;
     }
 
+    /// <summary>The text that a layout error shows when <see cref="HyperOptions.ShowLayoutErrorDetails"/> is off.</summary>
+    internal const string GenericLayoutError = "Something went wrong while rendering this page.";
+
     /// <summary>
-    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element. A page load and a
-    /// patch stream both show it, so a layout error is visible in the page and does not end the response.
+    /// The text of a layout error for this request: the rule that broke and where in a host that shows details, and a
+    /// generic message elsewhere. It logs the full error either way.
     /// </summary>
-    public static byte[] LayoutErrorHtml(LayoutException e) =>
-        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
+    internal static string LayoutErrorText(LayoutException e, HttpContext http)
+    {
+        http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Layout")
+            .LogError(e, "A layout error at {WidgetPath}.", e.WidgetPath);
+        return HyperOptions.For(http).ShowLayoutErrorDetails
+            ? $"Layout error: {e.Reason}\n\nat {e.WidgetPath}"
+            : GenericLayoutError;
+    }
+
+    /// <summary>
+    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element, or a generic message
+    /// when the host does not show details. A page load and a patch stream both show it, so a layout error is visible in
+    /// the page and does not end the response.
+    /// </summary>
+    public static byte[] LayoutErrorHtml(LayoutException e, HttpContext http) =>
+        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">{Html.Text(LayoutErrorText(e, http))}</div></div>""");
 
     /// <summary>
     /// Renders the page inside its layouts and sends the whole <c>app</c> element as one element event. This is the one
@@ -160,11 +177,12 @@ internal static class PageRenderer
     /// <param name="stream">Whether to send the placeholders of deferred sections at once and each section as it loads.
     /// Otherwise every section loads first and the element goes out finished.</param>
     /// <param name="viewTransition">Whether Datastar applies the element inside a view transition.</param>
+    /// <param name="viewTransitionScope">The key of the element that the transition runs on, or null for the document.</param>
     /// <param name="script">Code to run in the browser straight after the element, before the sections, or null.</param>
     /// <param name="showLayoutError">Whether a layout error becomes the in-page error screen. Otherwise it propagates.</param>
     /// <param name="stats">Counts what this call renders and sends, or null.</param>
     /// <returns>The writer, which starts here when <paramref name="existing"/> is null.</returns>
-    public static async Task<SseWriter> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? script, bool showLayoutError, PatchStreamStats? stats)
+    public static async Task<SseWriter> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? viewTransitionScope, string? script, bool showLayoutError, PatchStreamStats? stats)
     {
         var started = Stopwatch.GetTimestamp();
         RenderShared? shared = null;
@@ -175,7 +193,7 @@ internal static class PageRenderer
         }
         catch (LayoutException e) when (showLayoutError)
         {
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try
@@ -191,6 +209,7 @@ internal static class PageRenderer
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
+            sse.ViewTransitionScope = viewTransitionScope;
             if (error is not null)
             {
                 stats?.AddPatches(error.Length);
@@ -207,6 +226,7 @@ internal static class PageRenderer
                 await sse.PatchElements(shared!.Out.Written);
             }
             sse.UseViewTransition = false;
+            sse.ViewTransitionScope = null;
             if (script is not null)
             {
                 stats?.AddPatches(0);
@@ -247,7 +267,7 @@ internal static class PageRenderer
             try
             {
                 await SendAppAsync(page, http, null, page.StreamSections ?? HyperOptions.For(http).StreamSections,
-                    viewTransition: false, script, showLayoutError: true, stats: null);
+                    viewTransition: false, viewTransitionScope: null, script, showLayoutError: true, stats: null);
             }
             catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
             {
@@ -258,6 +278,7 @@ internal static class PageRenderer
 
         RenderShared? shared = null;
         byte[]? error = null;
+        http.Response.StatusCode = page.StatusCode;
         try
         {
             shared = Render(Compose(page, http), http);
@@ -265,7 +286,7 @@ internal static class PageRenderer
         catch (LayoutException e)
         {
             http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try
@@ -291,23 +312,24 @@ internal static class PageRenderer
             w.WriteBytes(head.AfterTitleFor(nonce));
             if (error is not null) w.WriteBytes(error);
             else if (assembled is not null) w.WriteBytes(assembled);
+            else if (stream) DocumentHead.WriteWithMarkers(w, shared!.Out.Written, shared.Pending);
             else w.WriteBytes(shared!.Out.Written);
 
             if (stream)
             {
-                // The shell goes out now. Each section follows in a template, and a script moves it into its placeholder.
+                // The shell goes out now, with each placeholder between <?start> and <?end>. Each section follows in a
+                // template for that placeholder. A browser with out-of-order streaming swaps it in while it parses, and
+                // other browsers use the fallback in hyper.js.
                 await w.FlushAsync();
                 await foreach (var (section, content) in Sections.Stream(shared!.Pending, http.RequestAborted))
                 {
                     try
                     {
-                        w.WriteBytes("\n<template>"u8);
-                        w.WriteBytes(content.Out.Written);
-                        w.WriteBytes("</template><script"u8);
-                        if (nonce is not null) w.Write($" nonce=\"{nonce}\"");
-                        w.WriteBytes(">hyperFill("u8);
-                        w.Write(HyperJson.String(section.Key));
-                        w.WriteBytes(")</script>"u8);
+                        w.WriteBytes("\n<template for=\""u8);
+                        w.WriteEscaped(section.Key, attribute: true);
+                        w.WriteBytes("\">"u8);
+                        DocumentHead.WriteWithMarkers(w, content.Out.Written, content.Pending);
+                        w.WriteBytes("</template>\n"u8);
                         await w.FlushAsync();
                     }
                     finally
@@ -362,6 +384,9 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    /// <summary>The language, direction, integrity value and extra head markup that this head was built from.</summary>
+    public string Settings { get; init; } = "";
+
     public IReadOnlyList<string> Stylesheets { get; init; } = [];
 
     public AssetFile? Script { get; init; }
@@ -391,12 +416,18 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     public static DocumentHead For(HyperOptions options, ThemeMode mode)
     {
         var url = options.DatastarUrl;
+        var lang = options.Language;
+        var dir = options.Direction;
+        var integrity = options.DatastarIntegrity;
+        var extra = options.HeadElements;
+        var settings = string.Join('\u0001', [lang ?? "\u0002", dir ?? "\u0002", integrity ?? "\u0002", .. extra]);
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
+            && c.Settings == settings
             && ReferenceEquals(c.Stylesheet, css)
             && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
@@ -404,12 +435,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             && ReferenceEquals(c.Stylesheets, sheets))
             return c;
 
+        var attributes = (lang is null ? "" : $" lang=\"{Html.Attr(lang)}\"") + (dir is null ? "" : $" dir=\"{Html.Attr(dir)}\"");
         var (html, scheme) = mode switch
         {
-            ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
-            ThemeMode.Dark => ("<html lang=\"en\" data-theme=\"dark\">", "dark"),
-            _ => ("<html lang=\"en\">", "light dark"),
+            ThemeMode.Light => ($"<html{attributes} data-theme=\"light\">", "light"),
+            ThemeMode.Dark => ($"<html{attributes} data-theme=\"dark\">", "dark"),
+            _ => ($"<html{attributes}>", "light dark"),
         };
+        var sri = integrity is null ? "" : $" integrity=\"{Html.Attr(integrity)}\" crossorigin=\"anonymous\"";
         var before = $$"""
             <!doctype html>
             {{html}}
@@ -434,15 +467,15 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var regionAsset = RegionAsset;
         var regionModule = prefix is not null
             ? $"""
-              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}">
+              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}"{sri}>
               <script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>
               """
             : $"""
-              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"></script>
+              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"{sri}></script>
               <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
               """;
         var after = $$"""
-            {{styleAndScript}}
+            {{string.Concat(extra.Select(e => e + "\n"))}}{{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
             {{regionModule}}
@@ -452,6 +485,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
+            Settings = settings,
             Stylesheets = sheets,
             Script = js,
             AfterTitleText = after,
@@ -460,21 +494,49 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         return head;
     }
 
+    /// <summary>
+    /// Writes rendered HTML with each outermost placeholder between <c>&lt;?start name="key"&gt;</c> and <c>&lt;?end&gt;</c>,
+    /// which is what a <c>&lt;template for="key"&gt;</c> replaces. A browser without support parses the markers as comments.
+    /// </summary>
+    internal static void WriteWithMarkers(Utf8Writer w, ReadOnlySpan<byte> html, IEnumerable<PendingSection> pending)
+    {
+        var at = 0;
+        foreach (var p in Sections.TopLevel(pending))
+        {
+            w.WriteBytes(html[at..(p.Start)]);
+            w.WriteBytes("<?start name=\""u8);
+            w.WriteEscaped(p.Key, attribute: true);
+            w.WriteBytes("\">"u8);
+            w.WriteBytes(html[(p.Start)..(p.End)]);
+            w.WriteBytes("<?end>"u8);
+            at = p.End;
+        }
+        w.WriteBytes(html[at..]);
+    }
+
     internal static AssetFile RegionAsset { get; } =
         AssetFile.FromResource(typeof(DocumentHead).Assembly, "Hyper.Scripts.hyper-regions.js", "text/javascript; charset=utf-8");
 
     /// <summary>
-    /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
+    /// Fills streamed deferred sections in browsers without out-of-order streaming, client-only theme cycling (<c>hyperTheme</c>),
     /// and the URL that Back and Forward compare against. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
     /// is called, or inlined otherwise.
     /// </summary>
     internal const string ClientScript = """
-        window.hyperFill = (id) => {
-          const script = document.currentScript, template = script.previousElementSibling;
-          document.getElementById(id)?.replaceWith(template.content);
-          template.remove();
-          script.remove();
-        };
+        {
+          // Browsers without out-of-order streaming leave each streamed template in the page and parse the
+          // range markers as comments. Move the content into the placeholder that has the template's id.
+          const fill = () => {
+            for (const template of document.querySelectorAll('template[for]')) {
+              // The template is complete once something follows it, or once the document has been parsed.
+              if (!template.nextSibling && document.readyState === 'loading') continue;
+              document.getElementById(template.getAttribute('for'))?.replaceWith(template.content);
+              template.remove();
+            }
+          };
+          new MutationObserver(fill).observe(document, { childList: true, subtree: true });
+          document.addEventListener('DOMContentLoaded', fill);
+        }
         window.hyperTheme = {
           cycle() {
             const html = document.documentElement;
@@ -536,6 +598,9 @@ internal sealed class SseWriter(HttpResponse response)
     /// <summary>Whether Datastar applies each element patch inside a view transition.</summary>
     public bool UseViewTransition { get; set; }
 
+    /// <summary>The key of the element that a view transition runs on. Null runs it on the document. It applies only while <see cref="UseViewTransition"/> is true.</summary>
+    public string? ViewTransitionScope { get; set; }
+
     /// <summary>
     /// Sets the last event id, in a block of its own after the events that it covers. The browser keeps the id and
     /// sends it as <c>Last-Event-ID</c> when it reconnects. A block with no data dispatches no event.
@@ -561,7 +626,7 @@ internal sealed class SseWriter(HttpResponse response)
     public Task PatchElements(string html, string? selector = null, string? mode = null)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition, last: true);
+        WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition ? Transition : null, last: true);
         return w.FlushAsync();
     }
 
@@ -575,7 +640,7 @@ internal sealed class SseWriter(HttpResponse response)
         w.WriteBytes("event: datastar-patch-elements\n"u8);
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
-        if (UseViewTransition) w.WriteBytes("data: useViewTransition true\n"u8);
+        if (UseViewTransition) WriteTransition(w);
         if (svg) w.WriteBytes("data: namespace svg\n"u8);
         w.WriteBytes("data: elements "u8);
         int i;
@@ -592,12 +657,12 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, bool viewTransition, bool last)
+    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, string? transition, bool last)
     {
         w.Write("event: datastar-patch-elements\n");
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
-        if (viewTransition) w.Write("data: useViewTransition true\n");
+        if (transition is not null) w.Write(transition);
         w.Write("data: elements ");
         WriteLines(w, html);
         if (last) w.Write("\n\n");
@@ -616,13 +681,22 @@ internal sealed class SseWriter(HttpResponse response)
         w.Write(html);
     }
 
+    /// <summary>The event lines that ask Datastar for a view transition, on the scope element when there is one.</summary>
+    private string Transition => ViewTransitionScope is { } scope
+        ? $"data: useViewTransition true\ndata: viewTransitionSelector {IdSelector(scope)}\n"
+        : "data: useViewTransition true\n";
+
+    private void WriteTransition(Utf8Writer w) => w.Write(Transition);
+
     /// <summary>Removes the elements that match a CSS selector.</summary>
     public Task RemoveElements(string selector)
     {
         var w = new Utf8Writer(response.BodyWriter);
         w.Write("event: datastar-patch-elements\ndata: selector ");
         w.Write(selector);
-        w.Write(UseViewTransition ? "\ndata: mode remove\ndata: useViewTransition true\n\n" : "\ndata: mode remove\n\n");
+        w.Write("\ndata: mode remove\n");
+        if (UseViewTransition) w.Write(Transition);
+        w.Write("\n");
         return w.FlushAsync();
     }
 
