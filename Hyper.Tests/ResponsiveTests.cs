@@ -35,6 +35,27 @@ public sealed partial class ResponsiveTests
     }
 
     [Fact]
+    public void WrapAndAutoGridAddBalanceAndHairlineClassesOnlyWhenAsked()
+    {
+        var plain = Html(Wrap(children: [Text("One")]));
+        Assert.DoesNotContain("hw-balance", plain);
+        Assert.DoesNotContain("hw-hairlines", plain);
+
+        Assert.Contains("hw-balance", Html(Wrap(balance: true, children: [Text("One")])));
+        Assert.Contains("hw-hairlines", Html(Wrap(hairlines: true, children: [Text("One")])));
+        Assert.Contains("hw-hairlines", Html(AutoGrid(200, hairlines: true, children: [Text("One")])));
+    }
+
+    [Fact]
+    public void TheStylesheetGatesTheNewLayoutFeaturesBehindSupportsQueries()
+    {
+        var css = HyperOptions.Default.Stylesheet;
+        Assert.Contains("@supports (flex-wrap:balance){.hw-balance{flex-wrap:balance}}", css);
+        Assert.Contains("@supports (row-rule:1px solid red){.hw-hairlines{", css);
+        Assert.Contains("@supports named-feature(single-axis-scroll-container){", css);
+    }
+
+    [Fact]
     public void AutoGridEmitsResponsiveColumnsAndBoundsChildWidth()
     {
         var q = new Signal<string>("q");

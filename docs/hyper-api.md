@@ -1781,7 +1781,7 @@ public static class Hyper.WidgetModifiers
 ```csharp
 public static class Hyper.Widgets
     public static Hyper.Widget Align(Hyper.Alignment alignment, Hyper.Widget child, string? key = null)
-    public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), string? key = null)
+    public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), bool hairlines = false, string? key = null)
     public static Hyper.Widget Center(Hyper.Widget child, string? key = null)
     public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
@@ -1833,7 +1833,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Text(string value, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget Theme(Hyper.Brightness brightness, Hyper.Widget child, string? key = null)
     public static Hyper.Widget Theme(Hyper.ThemeData data, Hyper.Widget child, Hyper.Brightness? brightness = null, string? key = null)
-    public static Hyper.Widget Wrap(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), Hyper.MainAxisAlignment alignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Start, string? key = null)
+    public static Hyper.Widget Wrap(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), Hyper.MainAxisAlignment alignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Start, bool balance = false, bool hairlines = false, string? key = null)
 ```
 
 ## Generated application API

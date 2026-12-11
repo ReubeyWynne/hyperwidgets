@@ -94,10 +94,13 @@ public static class Widgets
         Space runSpacing = default,
         MainAxisAlignment alignment = MainAxisAlignment.Start,
         CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Start,
+        bool balance = false,
+        bool hairlines = false,
         string? key = null) =>
         new Nodes.Wrap(children)
         {
-            Spacing = spacing, RunSpacing = runSpacing, Alignment = alignment, CrossAxisAlignment = crossAxisAlignment, Key = key,
+            Spacing = spacing, RunSpacing = runSpacing, Alignment = alignment, CrossAxisAlignment = crossAxisAlignment,
+            Balance = balance, Hairlines = hairlines, Key = key,
         };
 
     public static Widget AutoGrid(
@@ -105,8 +108,9 @@ public static class Widgets
         IReadOnlyList<Widget?> children,
         Space spacing = default,
         Space runSpacing = default,
+        bool hairlines = false,
         string? key = null) =>
-        new Nodes.AutoGrid(minChildWidth, children) { Spacing = spacing, RunSpacing = runSpacing, Key = key };
+        new Nodes.AutoGrid(minChildWidth, children) { Spacing = spacing, RunSpacing = runSpacing, Hairlines = hairlines, Key = key };
 
     public static Widget Split(
         Breakpoint breakpoint,
