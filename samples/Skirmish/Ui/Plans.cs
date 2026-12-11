@@ -108,14 +108,15 @@ public sealed partial record PlanBoard(PlanBoardList List) : Component
                     FilterChip("Resolved", "resolved"),
                     FilterChip("Cancelled", "cancelled"),
                     FilterChip("Mine", "mine"),
-                ]).Attr("role", "group").Attr("aria-label", "Filter plans"),
+                ]).Attr("role", "group").Attr("aria-label", "Filter plans").Attr("focusgroup", "radiogroup wrap nomemory"),
                 List,
             ]));
 
     private static Widget FilterChip(string label, string value) =>
         Button(label, onPressed: Js(() => Filter.Value = value), variant: ButtonVariant.Outline)
             .ClassWhen("selected", () => Filter.Value == value)
-            .AttrFrom("aria-pressed", () => Filter.Value == value);
+            .AttrFrom("aria-pressed", () => Filter.Value == value)
+            .AttrFrom("focusgroupstart", () => Filter.Value == value);
 }
 
 /// <summary>The board's rows. The list is a live key, so plans change while the dialog is open.</summary>

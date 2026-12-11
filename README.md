@@ -74,7 +74,7 @@ Row(spacing: 8, children: [
 ])
 ```
 
-A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
+A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
 
 ## State lives where the app already keeps it
 

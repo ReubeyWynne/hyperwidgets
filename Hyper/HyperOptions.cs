@@ -60,6 +60,17 @@ public sealed class HyperOptions
         set { Change(); field = value; }
     }
 
+    /// <summary>
+    /// Whether a layout error shows its reason and widget path in the page. <see cref="HyperServiceExtensions.AddHyper"/>
+    /// turns it on in the Development environment only. Otherwise the page shows a generic message, so that a response
+    /// does not reveal the widget tree. The server logs the full error either way.
+    /// </summary>
+    public bool ShowLayoutErrorDetails
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
     /// <summary>Sends pages before their deferred sections have loaded. A page can override it with <see cref="Page.StreamSections"/>.</summary>
     public bool StreamSections
     {
@@ -289,8 +300,14 @@ public static class HyperServiceExtensions
     /// <summary>Registers this host's Hyper settings. Pages and patches read them from the request's services.</summary>
     public static IServiceCollection AddHyper(this IServiceCollection services, Action<HyperOptions>? configure = null)
     {
-        var options = new HyperOptions();
-        configure?.Invoke(options);
-        return services.AddSingleton(options);
+        return services.AddSingleton(sp =>
+        {
+            var options = new HyperOptions
+            {
+                ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
+            };
+            configure?.Invoke(options);
+            return options;
+        });
     }
 }
