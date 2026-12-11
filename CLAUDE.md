@@ -56,7 +56,7 @@ Open work:
 
 1. Extend the layout tests in `tests/browser/layout-lab.mjs`. They compare element bounding boxes on the demo's `/layout-lab` page with Flutter's layout rules. One known gap is marked in the file: a loose `Flexible` beside a tight sibling doesn't claim its share of the free space. They don't yet cover right-to-left text.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
-3. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
+3. Move the remaining raw `Js("...")` strings to lambdas. The `HW0004` analyser (`Hyper.Generators/RawScriptAnalyzer.cs`) already warns when `Js(string)` or `Patch.Script(string)` receives a non-constant string.
 
 Known gaps:
 
