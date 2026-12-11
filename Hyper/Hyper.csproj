@@ -2,11 +2,20 @@
 
   <PropertyGroup>
     <RootNamespace>Hyper</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <PackageId>HyperWidgets</PackageId>
+    <Description>Flutter-style declarative widget trees in C#, rendered on the server to HTML, with Datastar for interaction. Depends on HyperWidgets.Generators, so one reference wires up templates, browser lambdas, routes and regions.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generator package supplies the analyzers and the route tool. Hyper itself does not run them, and consumers receive them through this dependency. -->
+    <ProjectReference Include="..\Hyper.Generators\Hyper.Generators.csproj" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup>

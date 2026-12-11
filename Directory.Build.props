@@ -11,4 +11,36 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS8785</WarningsAsErrors>
   </PropertyGroup>
 
+  <!--
+    NuGet metadata. Only the three library projects set IsPackable to true, so the samples, tests and benchmarks
+    never produce a package. The libraries stay on net11.0 because the generator package runs its route tool on
+    the .NET 11 runtime and pins a Roslyn version that needs the .NET 11 compiler.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Hyperwidgets contributors</Authors>
+    <Copyright>Copyright (c) 2026 Hyperwidgets contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/ReubeyWynne/hyperwidgets</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ReubeyWynne/hyperwidgets</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>html;widgets;datastar;hypermedia;ssr;aspnetcore</PackageTags>
+    <!-- Reproducible builds with SourceLink, and symbol packages next to the main packages. -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- XML documentation ships with the packages. CS1591 and CS1573 stay quiet because the public surface is documented gradually. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
 </Project>
