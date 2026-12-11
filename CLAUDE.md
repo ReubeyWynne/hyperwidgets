@@ -56,7 +56,7 @@ Open work:
 
 1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
-3. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
+3. Move the remaining raw `Js("...")` strings to lambdas. The `HW0004` analyser (`Hyper.Generators/RawScriptAnalyzer.cs`) already warns when `Js(string)` or `Patch.Script(string)` receives a non-constant string.
 
 Known gaps:
 

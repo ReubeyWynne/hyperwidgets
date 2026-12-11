@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Skirmish.Game;
 using Skirmish.Ui;
 
@@ -25,7 +26,10 @@ public sealed partial record JoinGame
         if (name.Length > 24) name = name[..24];
         var alliance = World.Alliances.FirstOrDefault(a => a.Tag == signals.Get(JoinPage.AllianceTag)) ?? World.Alliances[0];
         var player = w.Join(name, alliance);
-        return Patch.Script($"location.href = '{new PlayPage(player.Token).Url}'");
+        // The URL is built by the server from a generated token, and JSON writes it as a safe string literal.
+#pragma warning disable HW0004
+        return Patch.Script($"location.href = {JsonSerializer.Serialize(new PlayPage(player.Token).Url)}");
+#pragma warning restore HW0004
     }
 }
 
