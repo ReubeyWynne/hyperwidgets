@@ -4,7 +4,7 @@ namespace Hyper.UI.Nodes;
 /// The page frame of <see cref="Kit.AppShell"/>. The shell is a size container, so its own width decides whether
 /// the navigation is a column or a drawer, and the server renders one tree for every viewport.
 /// </summary>
-public sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : Widget
+internal sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : Widget
 {
     public Widget? Actions { get; init; }
 

@@ -5,7 +5,7 @@ namespace Hyper.UI.Nodes;
 /// every cell lines up with its header. The wrapper is a size container, so the narrow form depends on the space
 /// that the list gets, not on the viewport.
 /// </summary>
-public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn<T>> Columns) : Widget
+internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn<T>> Columns) : Widget
 {
     public Func<T, string>? RowKey { get; init; }
 

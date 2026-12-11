@@ -45,6 +45,7 @@ public static class Kit
 
     // Buttons
 
+    /// <summary>A button with a text label. Pass <paramref name="onPressed"/> to run an action, or <paramref name="command"/> to open or close a popover or dialog.</summary>
     public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, string? key = null) =>
         Button(Text(label), onPressed, variant, command, key);
@@ -54,6 +55,7 @@ public static class Kit
         Command? command = null, string? key = null) =>
         throw ClientCode.NotTranslated();
 
+    /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, string? key = null) =>
         RawButton(label, onPressed, command, key).Class(ButtonClass(variant));
@@ -115,6 +117,7 @@ public static class Kit
         string? label = null, bool disabled = false, string? key = null) =>
         RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios");
 
+    /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
     public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
 
@@ -194,6 +197,10 @@ public static class Kit
         return active ? link.Attr("aria-current", "page") : link;
     }
 
+    /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
+    public static Widget NavItem(string label, IRoute route, bool active, string? key = null) =>
+        NavItem(label, route.Url, active, key);
+
     /// <summary>
     /// The page frame: a top bar, a navigation column and a scrolling body. On a container at least 900 px wide the
     /// navigation sits beside the body. On a narrower one it becomes a drawer that the menu button opens, so the
@@ -205,20 +212,24 @@ public static class Kit
     // Public sites
 
     /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
-    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links) => new SiteHeader(brand, links);
+    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links, string? key = null) =>
+        new SiteHeader(brand, links) { Key = key };
 
     /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
     public static Widget SiteSection(Widget child, bool fullBleed = false, string? key = null) =>
         new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
 
     /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
-    public static Widget Hero(Widget content, Widget media, HeroLayout layout = HeroLayout.Split) => new SiteHero(content, media, layout);
+    public static Widget Hero(Widget content, Widget media, HeroLayout layout = HeroLayout.Split, string? key = null) =>
+        new SiteHero(content, media, layout) { Key = key };
 
     /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
-    public static Widget MediaGallery(IReadOnlyList<Widget> items) => new SiteGallery(items);
+    public static Widget MediaGallery(IReadOnlyList<Widget> items, string? key = null) =>
+        new SiteGallery(items) { Key = key };
 
     /// <summary>A full-width site footer with centred content and gutters.</summary>
-    public static Widget SiteFooter(Widget child) => new SiteBand("footer", "ui-site-footer", child, FullBleed: false);
+    public static Widget SiteFooter(Widget child, string? key = null) =>
+        new SiteBand("footer", "ui-site-footer", child, FullBleed: false) { Key = key };
 
     // Overlays
 
@@ -319,8 +330,10 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
     /// <summary>A destination URL, turning the item into a native link instead of a command button.</summary>
     public string? Href { get; init; }
 
+    /// <summary>How a link item navigates. It applies only when <see cref="Href"/> is set.</summary>
     public LinkNavigation Navigation { get; init; }
 
+    /// <summary>The key of the item's element, for patches.</summary>
     public string? Key { get; init; }
 
     public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar, string? key = null) =>
