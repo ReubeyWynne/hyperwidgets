@@ -67,7 +67,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 - `Container` writes its **visual properties** (`color`, `border` and `radius`) as custom properties, such as `--hw-bg`, `--hw-fg`, `--hw-bd` and `--hw-rad`, paired with classes in `@layer hw.layout`. Component CSS from `options.AddComponentCss` goes in `@layer hw.components`, and app CSS from `options.AddCss` goes in `@layer hw.app`, so both can override them.
 - The **typed units** `Length`, `Space` and `Radius` accept pixel numbers, such as `16` or `Length.Infinity`, and theme tokens, such as `Space.Md`, `Radius.Lg` and `Radius.Full`.
 - The **responsive widgets** `ConstrainedBox`, `Wrap`, `AutoGrid`, `Flexible` and `Split` adapt to the space that they have in CSS alone. `Split` uses a container query, so it reacts to its own width and not to the window's. Compiled templates therefore never split by screen width.
-- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawCheckbox` and `RichText` give accessible HTML structure without any visual style.
+- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox` and `RichText` give accessible HTML structure without any visual style.
 
 ## The core widgets cover layout, structure and interaction
 
@@ -78,7 +78,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
-| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
+| Interaction | `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
 | Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on

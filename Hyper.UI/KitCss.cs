@@ -45,6 +45,12 @@ internal static class KitCss
         .ui-field::placeholder{color:var(--ui-ink-subtle)}
         .ui-field:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-1px;border-color:var(--ui-accent)}
         .ui-field:is([aria-invalid=true],:user-invalid){border-color:var(--ui-danger)}
+        .ui-area{padding-block:8px;resize:vertical;field-sizing:content;min-height:calc(var(--ui-control-h) * 2)}
+        .ui-select{padding-inline-end:6px}
+        .ui-field:disabled{opacity:.5;cursor:not-allowed}
+        .ui-radios{gap:2px}
+        .ui-radios label{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
+        .ui-radios input{width:16px;height:16px;margin:0}
         .ui-check{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
         .ui-check input{width:16px;height:16px;margin:0}
         .ui-hint{font-size:var(--ui-small-size);color:var(--ui-ink-muted)}

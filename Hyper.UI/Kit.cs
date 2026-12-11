@@ -94,6 +94,27 @@ public static class Kit
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 
+    /// <summary>A multi-line text input bound to a signal. It takes all of the available width.</summary>
+    public static Widget TextArea(Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null,
+        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? key = null)
+    {
+        var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area");
+        return invalid ? area.Attr("aria-invalid", "true") : area;
+    }
+
+    /// <summary>A native select bound to a signal that holds the value of the chosen option.</summary>
+    public static Widget Select(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string? name = null,
+        bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+    {
+        var select = RawSelect(bind, options, name, disabled, required, key).Class("ui-field ui-select");
+        return invalid ? select.Attr("aria-invalid", "true") : select;
+    }
+
+    /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
+    public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
+        string? label = null, bool disabled = false, string? key = null) =>
+        RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios");
+
     public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
 
