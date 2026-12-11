@@ -33,6 +33,50 @@ public sealed class HyperOptions
         set { Change(); field = value; }
     } = "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
 
+    /// <summary>
+    /// The Subresource Integrity value of the Datastar script, such as <c>sha384-...</c>, or null for none. The browser
+    /// refuses to run a script from <see cref="DatastarUrl"/> whose bytes differ from the hash, and the page adds
+    /// <c>crossorigin="anonymous"</c> so that a CDN response can be checked. Pair it with a pinned file, because a new
+    /// release of the script has a new hash.
+    /// </summary>
+    public string? DatastarIntegrity
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    /// <summary>The language of every page, written as <c>&lt;html lang&gt;</c>. The default is <c>en</c>. Set null to leave it out.</summary>
+    public string? Language
+    {
+        get;
+        set { Change(); field = value; }
+    } = "en";
+
+    /// <summary>The text direction of every page, written as <c>&lt;html dir&gt;</c>: <c>ltr</c>, <c>rtl</c> or <c>auto</c>. Null leaves it out.</summary>
+    public string? Direction
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    private ImmutableList<string> headElements = [];
+
+    /// <summary>The markup that <see cref="AddHeadElement"/> added, in order.</summary>
+    public IReadOnlyList<string> HeadElements => headElements;
+
+    /// <summary>
+    /// Adds markup to the <c>&lt;head&gt;</c> of every page, after the title and before Hyper's styles and scripts. Use it for
+    /// a favicon, a web manifest link or a meta tag. The markup is written as given, so pass only text that you wrote, never
+    /// request data. A <c>script</c> element here has no nonce, so under <see cref="HyperEndpointExtensions.UseScriptNonces"/> load code with
+    /// <see cref="AddModule"/> instead.
+    /// </summary>
+    public HyperOptions AddHeadElement(string html)
+    {
+        Change();
+        if (!headElements.Contains(html)) headElements = headElements.Add(html);
+        return this;
+    }
+
     /// <summary>Renders generated components from cached templates. Turn off to compare against normal rendering.</summary>
     public bool CompiledTemplates
     {
