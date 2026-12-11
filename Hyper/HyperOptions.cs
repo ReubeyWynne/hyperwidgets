@@ -26,6 +26,29 @@ public sealed class HyperOptions
     /// <summary>The settings of the host that serves this request.</summary>
     public static HyperOptions For(HttpContext http) => http.RequestServices?.GetService<HyperOptions>() ?? Default;
 
+    /// <summary>How <see cref="CsrfExtensions.UseHyperCsrf"/> protects unsafe requests. The default is <see cref="CsrfMode.Origin"/>.</summary>
+    public CsrfMode Csrf
+    {
+        get;
+        set { Change(); field = value; }
+    } = CsrfMode.Origin;
+
+    private ImmutableList<string> trustedOrigins = [];
+
+    /// <summary>The origins, such as <c>https://admin.example.com</c>, that may send unsafe requests from another site.</summary>
+    public IReadOnlyList<string> TrustedOrigins => trustedOrigins;
+
+    /// <summary>Lets pages at this origin send unsafe requests to this app, even though the browser calls them cross-site.</summary>
+    public HyperOptions AddTrustedOrigin(string origin)
+    {
+        Change();
+        origin = origin.TrimEnd('/');
+        if (!trustedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) trustedOrigins = trustedOrigins.Add(origin);
+        return this;
+    }
+
+    internal bool IsTrustedOrigin(string origin) => trustedOrigins.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The URL of the Datastar script that every page loads.</summary>
     public string DatastarUrl
     {

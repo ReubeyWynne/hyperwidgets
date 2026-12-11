@@ -35,6 +35,7 @@ var app = builder.Build();
 
 // A strict script policy: only the script tags that carry this response's nonce run, and no inline script does.
 app.UseScriptNonces();
+app.UseHyperCsrf();
 
 app.UseStaticFiles();
 
