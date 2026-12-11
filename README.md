@@ -45,6 +45,17 @@ site.MapPost("/counter/inc", (CounterStore counter) => Patch.PageElements(new Ho
 
 The browser receives the new `counter` element over server-sent events, and Datastar morphs it into the page. Every element in the patch gets the same layout context and CSS that it had in the full page.
 
+## Install the packages
+
+The packages target `net11.0` only. The route tool and the generators run on the .NET 11 compiler, and the generators use a Roslyn version that needs it. Version `0.1.0-preview.1` is a preview, so the API can still change.
+
+```sh
+dotnet add package HyperWidgets --prerelease      # the core, and the generators through a dependency
+dotnet add package HyperWidgets.UI --prerelease   # the styled kit
+```
+
+`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes and regions. The generator package needs no `<Import>` entry. The packages use the MIT licence in [LICENSE](LICENSE).
+
 ## The demo runs on .NET 11
 
 The demo needs the .NET 11 SDK, which `global.json` pins:
@@ -74,7 +85,7 @@ Row(spacing: 8, children: [
 ])
 ```
 
-A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
+A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
 
 ## State lives where the app already keeps it
 
@@ -195,7 +206,7 @@ A component whose record is `partial` compiles into a template. The generator re
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
 
 ## Projects
 

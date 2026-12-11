@@ -232,6 +232,29 @@ public sealed partial class Patch : IResult
         return new Patch(null, [new Step(PatchOpKind.Script, null, null, js)]);
     }
 
+    /// <summary>
+    /// Sends the browser to another page of the app. A Datastar request gets a script that calls <c>location.assign</c>,
+    /// which makes a full page load. Any other request gets a <c>303 See Other</c> response with a <c>Location</c> header.
+    /// </summary>
+    /// <param name="url">A path on this server, such as <c>/play/abc</c>. It must start with one slash.</param>
+    /// <exception cref="ArgumentException">The URL is empty, has no leading slash, starts with <c>//</c> or <c>/\</c>, or contains a control character.</exception>
+    public static Patch Redirect(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.Length == 0 || url[0] != '/' || (url.Length > 1 && url[1] is '/' or '\\') || url.Any(char.IsControl))
+            throw new ArgumentException("A redirect must go to a path on this server, such as \"/play\". It cannot be an absolute URL, start with \"//\" or contain control characters.", nameof(url));
+        return new Patch(null, [new Step(PatchOpKind.Script, null, null, new RedirectTarget(url))]);
+    }
+
+    /// <summary>Sends the browser to the page that <paramref name="route"/> names. See <see cref="Redirect(string)"/>.</summary>
+    public static Patch Redirect(IRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        return Redirect(route.Url);
+    }
+
+    private sealed record RedirectTarget(string Url);
+
     /// <summary>Combines patches into one patch. The fixed phase order still applies. The last event id set wins.</summary>
     /// <exception cref="InvalidOperationException">The patches name different pages.</exception>
     public static Patch Combine(IEnumerable<Patch> patches)
@@ -443,7 +466,7 @@ public sealed partial class Patch : IResult
         {
             if (step.Kind != PatchOpKind.Script) continue;
             events++;
-            await sse.Script((string)step.Value!);
+            await sse.Script(step.Value is RedirectTarget redirect ? $"location.assign({ClientJson.String(redirect.Url)})" : (string)step.Value!);
         }
         return (bytes, events);
     }
@@ -526,6 +549,7 @@ public sealed partial class Patch : IResult
     /// </summary>
     public async Task ExecuteAsync(HttpContext http)
     {
+        HyperJson.Enter(HyperOptions.For(http));
         try
         {
             await WriteCoreAsync(http, null, null);
@@ -553,6 +577,14 @@ public sealed partial class Patch : IResult
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
         var sse = existing;
+        if (existing is null && !PageRenderer.IsDatastarRequest(http) && Array.Find(steps, s => s.Value is RedirectTarget) is { Value: RedirectTarget target })
+        {
+            // A plain request, such as a form post without Datastar, follows a redirect response, not a script.
+            http.Response.StatusCode = StatusCodes.Status303SeeOther;
+            http.Response.Headers.Location = target.Url;
+            return;
+        }
+
         if (steps.Length > 0)
         {
             var started = Stopwatch.GetTimestamp();
@@ -609,7 +641,7 @@ public sealed partial class Patch : IResult
         catch (LayoutException e) when (existing is not null)
         {
             // The response has started, so the error cannot become a 500. Show it in the page, as a page load does.
-            var error = PageRenderer.LayoutErrorHtml(e);
+            var error = PageRenderer.LayoutErrorHtml(e, http);
             stats?.AddPatches(error.Length);
             await existing.PatchElements(error);
         }

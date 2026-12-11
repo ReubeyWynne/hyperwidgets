@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,12 +28,79 @@ public sealed class HyperOptions
     /// <summary>The settings of the host that serves this request.</summary>
     public static HyperOptions For(HttpContext http) => http.RequestServices?.GetService<HyperOptions>() ?? Default;
 
+    /// <summary>How <see cref="CsrfExtensions.UseHyperCsrf"/> protects unsafe requests. The default is <see cref="CsrfMode.Origin"/>.</summary>
+    public CsrfMode Csrf
+    {
+        get;
+        set { Change(); field = value; }
+    } = CsrfMode.Origin;
+
+    private ImmutableList<string> trustedOrigins = [];
+
+    /// <summary>The origins, such as <c>https://admin.example.com</c>, that may send unsafe requests from another site.</summary>
+    public IReadOnlyList<string> TrustedOrigins => trustedOrigins;
+
+    /// <summary>Lets pages at this origin send unsafe requests to this app, even though the browser calls them cross-site.</summary>
+    public HyperOptions AddTrustedOrigin(string origin)
+    {
+        Change();
+        origin = origin.TrimEnd('/');
+        if (!trustedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) trustedOrigins = trustedOrigins.Add(origin);
+        return this;
+    }
+
+    internal bool IsTrustedOrigin(string origin) => trustedOrigins.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The URL of the Datastar script that every page loads.</summary>
     public string DatastarUrl
     {
         get;
         set { Change(); field = value; }
     } = "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
+
+    /// <summary>
+    /// The Subresource Integrity value of the Datastar script, such as <c>sha384-...</c>, or null for none. The browser
+    /// refuses to run a script from <see cref="DatastarUrl"/> whose bytes differ from the hash, and the page adds
+    /// <c>crossorigin="anonymous"</c> so that a CDN response can be checked. Pair it with a pinned file, because a new
+    /// release of the script has a new hash.
+    /// </summary>
+    public string? DatastarIntegrity
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    /// <summary>The language of every page, written as <c>&lt;html lang&gt;</c>. The default is <c>en</c>. Set null to leave it out.</summary>
+    public string? Language
+    {
+        get;
+        set { Change(); field = value; }
+    } = "en";
+
+    /// <summary>The text direction of every page, written as <c>&lt;html dir&gt;</c>: <c>ltr</c>, <c>rtl</c> or <c>auto</c>. Null leaves it out.</summary>
+    public string? Direction
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    private ImmutableList<string> headElements = [];
+
+    /// <summary>The markup that <see cref="AddHeadElement"/> added, in order.</summary>
+    public IReadOnlyList<string> HeadElements => headElements;
+
+    /// <summary>
+    /// Adds markup to the <c>&lt;head&gt;</c> of every page, after the title and before Hyper's styles and scripts. Use it for
+    /// a favicon, a web manifest link or a meta tag. The markup is written as given, so pass only text that you wrote, never
+    /// request data. A <c>script</c> element here has no nonce, so under <see cref="HyperEndpointExtensions.UseScriptNonces"/> load code with
+    /// <see cref="AddModule"/> instead.
+    /// </summary>
+    public HyperOptions AddHeadElement(string html)
+    {
+        Change();
+        if (!headElements.Contains(html)) headElements = headElements.Add(html);
+        return this;
+    }
 
     /// <summary>Renders generated components from cached templates. Turn off to compare against normal rendering.</summary>
     public bool CompiledTemplates
@@ -55,6 +124,17 @@ public sealed class HyperOptions
     /// so use it in development and tests only.
     /// </summary>
     public bool VerifyTemplates
+    {
+        get;
+        set { Change(); field = value; }
+    }
+
+    /// <summary>
+    /// Whether a layout error shows its reason and widget path in the page. <see cref="HyperServiceExtensions.AddHyper"/>
+    /// turns it on in the Development environment only. Otherwise the page shows a generic message, so that a response
+    /// does not reveal the widget tree. The server logs the full error either way.
+    /// </summary>
+    public bool ShowLayoutErrorDetails
     {
         get;
         set { Change(); field = value; }
@@ -123,13 +203,31 @@ public sealed class HyperOptions
     /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
     /// reflection-based serialisation, so an AOT app registers a source-generated
     /// <see cref="System.Text.Json.Serialization.JsonSerializerContext"/> here. Set <c>UseStringEnumConverter = true</c>
-    /// on the context to write enums as strings. The metadata describes the program's types rather than one host, so
-    /// every host in the process shares it, and adding the same resolver twice has no effect.
+    /// on the context to write enums as strings. The metadata belongs to this host, so two hosts in one process can
+    /// register different contexts, and adding the same resolver twice has no effect.
     /// </summary>
     public HyperOptions AddJsonTypes(IJsonTypeInfoResolver resolver)
     {
-        HyperJson.Add(resolver);
+        Change();
+        lock (gate)
+        {
+            if (jsonResolvers.Contains(resolver)) return this;
+            jsonResolvers = jsonResolvers.Add(resolver);
+            json = null;
+        }
         return this;
+    }
+
+    private ImmutableList<IJsonTypeInfoResolver> jsonResolvers = [];
+    private volatile JsonSettings? json;
+
+    internal JsonSettings Json
+    {
+        get
+        {
+            if (json is { } s) return s;
+            lock (gate) return json ??= new JsonSettings(jsonResolvers);
+        }
     }
 
     private readonly Lock gate = new();
@@ -289,8 +387,30 @@ public static class HyperServiceExtensions
     /// <summary>Registers this host's Hyper settings. Pages and patches read them from the request's services.</summary>
     public static IServiceCollection AddHyper(this IServiceCollection services, Action<HyperOptions>? configure = null)
     {
-        var options = new HyperOptions();
-        configure?.Invoke(options);
-        return services.AddSingleton(options);
+        services.AddSingleton(sp =>
+        {
+            var options = new HyperOptions
+            {
+                ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
+            };
+            configure?.Invoke(options);
+            return options;
+        });
+        // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.
+        services.AddTransient<IStartupFilter>(sp => new JsonStartupFilter(sp.GetRequiredService<HyperOptions>()));
+        return services;
+    }
+
+    private sealed class JsonStartupFilter(HyperOptions options) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((http, nextMiddleware) =>
+            {
+                HyperJson.Enter(options);
+                return nextMiddleware(http);
+            });
+            next(app);
+        };
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Skirmish.Game;
 using Skirmish.Ui;
 
@@ -25,7 +26,7 @@ public sealed partial record JoinGame
         if (name.Length > 24) name = name[..24];
         var alliance = World.Alliances.FirstOrDefault(a => a.Tag == signals.Get(JoinPage.AllianceTag)) ?? World.Alliances[0];
         var player = w.Join(name, alliance);
-        return Patch.Script($"location.href = '{new PlayPage(player.Token).Url}'");
+        return Patch.Redirect(new PlayPage(player.Token));
     }
 }
 

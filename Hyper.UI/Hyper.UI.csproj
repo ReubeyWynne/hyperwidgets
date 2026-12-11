@@ -3,6 +3,9 @@
   <PropertyGroup>
     <RootNamespace>Hyper.UI</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <PackageId>HyperWidgets.UI</PackageId>
+    <Description>The styled kit for HyperWidgets: the Drafting theme, buttons, fields, overlays, the app shell and the data list.</Description>
   </PropertyGroup>
 
   <ItemGroup>

@@ -59,46 +59,54 @@ public sealed class Signals
 {
     private readonly JsonElement root;
 
-    private Signals(JsonElement root) => this.root = root;
+    private readonly HyperOptions options;
+
+    private Signals(JsonElement root, HyperOptions options)
+    {
+        this.root = root;
+        this.options = options;
+    }
 
     /// <summary>Reads a signals group that the request sent. Groups whose names start with an underscore never arrive.</summary>
     public T? Get<T>() where T : ClientSignals =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(ClientSignals.NameOf(typeof(T)), out var value)
-            ? HyperJson.Deserialize<T>(value, HyperJson.Web)
+            ? HyperJson.Deserialize<T>(value, options.Json.Web)
             : null;
 
     public T? Get<T>(string instanceKey) where T : ClientSignals
     {
         var name = ClientSignals.NameOf(typeof(T), instanceKey);
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(name, out var value)) return null;
-        var signals = HyperJson.Deserialize<T>(value, HyperJson.Web);
+        var signals = HyperJson.Deserialize<T>(value, options.Json.Web);
         signals?.SetInstanceKey(instanceKey);
         return signals;
     }
 
     public T? Get<T>(Signal<T> signal) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(signal.Name, out var value)
-            ? HyperJson.Deserialize<T>(value, HyperJson.Plain)
+            ? HyperJson.Deserialize<T>(value, options.Json.Plain)
             : default;
 
     /// <summary>Reads the request's signals. Malformed JSON gets a 400 response, because the client sent it.</summary>
     public static async ValueTask<Signals?> BindAsync(HttpContext http)
     {
         var request = http.Request;
+        var options = HyperOptions.For(http);
+        HyperJson.Enter(options);
         try
         {
             if (HttpMethods.IsGet(request.Method))
             {
                 // Datastar puts the signals of a GET request in the "datastar" query parameter.
                 var query = request.Query["datastar"].ToString();
-                if (query.Length == 0) return new Signals(default);
+                if (query.Length == 0) return new Signals(default, options);
                 using var parsed = JsonDocument.Parse(query);
-                return new Signals(parsed.RootElement.Clone());
+                return new Signals(parsed.RootElement.Clone(), options);
             }
 
-            if (request.ContentLength is 0) return new Signals(default);
+            if (request.ContentLength is 0) return new Signals(default, options);
             using var doc = await JsonDocument.ParseAsync(request.Body, cancellationToken: http.RequestAborted);
-            return new Signals(doc.RootElement.Clone());
+            return new Signals(doc.RootElement.Clone(), options);
         }
         catch (JsonException e)
         {
