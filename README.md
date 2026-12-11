@@ -85,7 +85,7 @@ Row(spacing: 8, children: [
 ])
 ```
 
-A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
+A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
 
 ## State lives where the app already keeps it
 
@@ -206,7 +206,7 @@ A component whose record is `partial` compiles into a template. The generator re
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
 
 ## Projects
 

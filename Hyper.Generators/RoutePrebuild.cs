@@ -63,6 +63,7 @@ internal static class RoutePrebuild
                     break;
                 case "A|":
                 case "T|":
+                case "P|":
                     break;
                 default:
                     throw new InvalidDataException($"Unexpected route input: {line}");
@@ -76,7 +77,7 @@ internal static class RoutePrebuild
         if (regions.Length > 0)
             compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(regions, options.ParseOptions));
 
-        var result = CSharpGeneratorDriver.Create([new RouteGenerator(emitEndpoints: true).AsSourceGenerator()],
+        var result = CSharpGeneratorDriver.Create([new RouteGenerator(emitEndpoints: true, exposeRoutes: lines.Contains("P|ExposeRoutes")).AsSourceGenerator()],
                 parseOptions: options.ParseOptions)
             .RunGenerators(compilation)
             .GetRunResult();

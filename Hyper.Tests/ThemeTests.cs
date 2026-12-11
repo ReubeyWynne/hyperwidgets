@@ -230,4 +230,35 @@ public sealed class ThemeTests
         if (cookie is not null) http.Request.Headers.Cookie = cookie;
         Assert.Equal(expected, new RenderRequest(http).ThemeMode);
     }
+
+    [Fact]
+    public void WithAlphaUsesTheAlphaFunctionAndKeepsTheOriginColourSpace()
+    {
+        Assert.Equal("alpha(from #4f46e5 / 0.4)", Color.WithAlpha(Color.Hex("#4f46e5"), 0.4).Css);
+        Assert.Equal("alpha(from var(--ui-accent) / 0.25)", Color.WithAlpha(Colors.Accent, 0.25).Css);
+    }
+
+    [Fact]
+    public void AnImageTokenJoinsALightAndADarkImageWithLightDark()
+    {
+        var texture = new ImageToken("tests-texture");
+        var css = ThemeCss.Build(
+            ThemeData.Default.With(texture, "url(/light.svg)", "linear-gradient(#000,#111)"), []);
+
+        Assert.Contains("--tests-texture:light-dark(url(/light.svg),linear-gradient(#000,#111));", css);
+        Assert.Equal("var(--tests-texture)", texture.Var);
+    }
+
+    [Fact]
+    public void AnImageTokenWithOneImageWritesItAsIs()
+    {
+        var css = ThemeCss.Build(ThemeData.Default.With(new ImageToken("tests-one"), "url(/a.svg)"), []);
+        Assert.Contains("--tests-one:url(/a.svg);", css);
+    }
+
+    [Fact]
+    public void AnImageTokenRejectsValuesThatCouldEndTheRule()
+    {
+        Assert.Throws<ArgumentException>(() => ThemeData.Default.With(new ImageToken("tests-bad"), "url(/a.svg);}", "none"));
+    }
 }

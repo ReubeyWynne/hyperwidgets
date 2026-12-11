@@ -144,12 +144,29 @@ internal static class PageRenderer
         return shared;
     }
 
+    /// <summary>The text that a layout error shows when <see cref="HyperOptions.ShowLayoutErrorDetails"/> is off.</summary>
+    internal const string GenericLayoutError = "Something went wrong while rendering this page.";
+
     /// <summary>
-    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element. A page load and a
-    /// patch stream both show it, so a layout error is visible in the page and does not end the response.
+    /// The text of a layout error for this request: the rule that broke and where in a host that shows details, and a
+    /// generic message elsewhere. It logs the full error either way.
     /// </summary>
-    public static byte[] LayoutErrorHtml(LayoutException e) =>
-        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">Layout error: {Html.Text(e.Reason)}{"\n\n"}at {Html.Text(e.WidgetPath)}</div></div>""");
+    internal static string LayoutErrorText(LayoutException e, HttpContext http)
+    {
+        http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Layout")
+            .LogError(e, "A layout error at {WidgetPath}.", e.WidgetPath);
+        return HyperOptions.For(http).ShowLayoutErrorDetails
+            ? $"Layout error: {e.Reason}\n\nat {e.WidgetPath}"
+            : GenericLayoutError;
+    }
+
+    /// <summary>
+    /// Like Flutter's red error screen: the rule that broke and where, as the <c>app</c> element, or a generic message
+    /// when the host does not show details. A page load and a patch stream both show it, so a layout error is visible in
+    /// the page and does not end the response.
+    /// </summary>
+    public static byte[] LayoutErrorHtml(LayoutException e, HttpContext http) =>
+        Encoding.UTF8.GetBytes($"""<div id="app" class="w" style="padding:24px"><div class="w layout-error">{Html.Text(LayoutErrorText(e, http))}</div></div>""");
 
     /// <summary>
     /// Renders the page inside its layouts and sends the whole <c>app</c> element as one element event. This is the one
@@ -175,7 +192,7 @@ internal static class PageRenderer
         }
         catch (LayoutException e) when (showLayoutError)
         {
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try
@@ -258,6 +275,7 @@ internal static class PageRenderer
 
         RenderShared? shared = null;
         byte[]? error = null;
+        http.Response.StatusCode = page.StatusCode;
         try
         {
             shared = Render(Compose(page, http), http);
@@ -265,7 +283,7 @@ internal static class PageRenderer
         catch (LayoutException e)
         {
             http.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            error = LayoutErrorHtml(e);
+            error = LayoutErrorHtml(e, http);
         }
 
         try
@@ -291,23 +309,24 @@ internal static class PageRenderer
             w.WriteBytes(head.AfterTitleFor(nonce));
             if (error is not null) w.WriteBytes(error);
             else if (assembled is not null) w.WriteBytes(assembled);
+            else if (stream) DocumentHead.WriteWithMarkers(w, shared!.Out.Written, shared.Pending);
             else w.WriteBytes(shared!.Out.Written);
 
             if (stream)
             {
-                // The shell goes out now. Each section follows in a template, and a script moves it into its placeholder.
+                // The shell goes out now, with each placeholder between <?start> and <?end>. Each section follows in a
+                // template for that placeholder. A browser with out-of-order streaming swaps it in while it parses, and
+                // other browsers use the fallback in hyper.js.
                 await w.FlushAsync();
                 await foreach (var (section, content) in Sections.Stream(shared!.Pending, http.RequestAborted))
                 {
                     try
                     {
-                        w.WriteBytes("\n<template>"u8);
-                        w.WriteBytes(content.Out.Written);
-                        w.WriteBytes("</template><script"u8);
-                        if (nonce is not null) w.Write($" nonce=\"{nonce}\"");
-                        w.WriteBytes(">hyperFill("u8);
-                        w.Write(HyperJson.String(section.Key));
-                        w.WriteBytes(")</script>"u8);
+                        w.WriteBytes("\n<template for=\""u8);
+                        w.WriteEscaped(section.Key, attribute: true);
+                        w.WriteBytes("\">"u8);
+                        DocumentHead.WriteWithMarkers(w, content.Out.Written, content.Pending);
+                        w.WriteBytes("</template>\n"u8);
                         await w.FlushAsync();
                     }
                     finally
@@ -460,21 +479,49 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         return head;
     }
 
+    /// <summary>
+    /// Writes rendered HTML with each outermost placeholder between <c>&lt;?start name="key"&gt;</c> and <c>&lt;?end&gt;</c>,
+    /// which is what a <c>&lt;template for="key"&gt;</c> replaces. A browser without support parses the markers as comments.
+    /// </summary>
+    internal static void WriteWithMarkers(Utf8Writer w, ReadOnlySpan<byte> html, IEnumerable<PendingSection> pending)
+    {
+        var at = 0;
+        foreach (var p in Sections.TopLevel(pending))
+        {
+            w.WriteBytes(html[at..(p.Start)]);
+            w.WriteBytes("<?start name=\""u8);
+            w.WriteEscaped(p.Key, attribute: true);
+            w.WriteBytes("\">"u8);
+            w.WriteBytes(html[(p.Start)..(p.End)]);
+            w.WriteBytes("<?end>"u8);
+            at = p.End;
+        }
+        w.WriteBytes(html[at..]);
+    }
+
     internal static AssetFile RegionAsset { get; } =
         AssetFile.FromResource(typeof(DocumentHead).Assembly, "Hyper.Scripts.hyper-regions.js", "text/javascript; charset=utf-8");
 
     /// <summary>
-    /// Handles streamed deferred sections (<c>hyperFill</c>), client-only theme cycling (<c>hyperTheme</c>),
+    /// Fills streamed deferred sections in browsers without out-of-order streaming, client-only theme cycling (<c>hyperTheme</c>),
     /// and the URL that Back and Forward compare against. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
     /// is called, or inlined otherwise.
     /// </summary>
     internal const string ClientScript = """
-        window.hyperFill = (id) => {
-          const script = document.currentScript, template = script.previousElementSibling;
-          document.getElementById(id)?.replaceWith(template.content);
-          template.remove();
-          script.remove();
-        };
+        {
+          // Browsers without out-of-order streaming leave each streamed template in the page and parse the
+          // range markers as comments. Move the content into the placeholder that has the template's id.
+          const fill = () => {
+            for (const template of document.querySelectorAll('template[for]')) {
+              // The template is complete once something follows it, or once the document has been parsed.
+              if (!template.nextSibling && document.readyState === 'loading') continue;
+              document.getElementById(template.getAttribute('for'))?.replaceWith(template.content);
+              template.remove();
+            }
+          };
+          new MutationObserver(fill).observe(document, { childList: true, subtree: true });
+          document.addEventListener('DOMContentLoaded', fill);
+        }
         window.hyperTheme = {
           cycle() {
             const html = document.documentElement;

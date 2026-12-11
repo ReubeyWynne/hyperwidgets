@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization.Metadata;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -58,5 +59,42 @@ public sealed class HyperOptionsTests
         await new SimplePage(Text("x")).ExecuteAsync(http);
 
         Assert.Contains(HyperOptions.Default.DatastarUrl, Encoding.UTF8.GetString(body.ToArray()));
+    }
+
+    public sealed record JsonProbe(string FirstName);
+
+    /// <summary>A resolver that writes the probe's property as <c>first_name</c>, so that a host's output shows which resolvers it holds.</summary>
+    private static IJsonTypeInfoResolver SnakeProbe() => new DefaultJsonTypeInfoResolver
+    {
+        Modifiers =
+        {
+            info =>
+            {
+                if (info.Type == typeof(JsonProbe))
+                    foreach (var property in info.Properties) property.Name = "first_name";
+            },
+        },
+    };
+
+    [Fact]
+    public async Task TwoHostsKeepTheirOwnJsonTypes()
+    {
+        var snake = Hosts.Services(o => o.AddJsonTypes(SnakeProbe()));
+        var plain = Hosts.Services(o => { });
+
+        async Task<string> Write(IServiceProvider services)
+        {
+            await Task.Yield();
+            HyperJson.Enter(HyperOptions.For(Hosts.Context(services)));
+            await Task.Delay(10);
+            return ClientJson.Value(new JsonProbe("Ada"));
+        }
+
+        var results = await Task.WhenAll(Task.Run(() => Write(snake)), Task.Run(() => Write(plain)), Task.Run(() => Write(snake)), Task.Run(() => Write(plain)));
+
+        Assert.Equal("{\"first_name\":\"Ada\"}", results[0]);
+        Assert.Equal("{\"firstName\":\"Ada\"}", results[1]);
+        Assert.Equal(results[0], results[2]);
+        Assert.Equal(results[1], results[3]);
     }
 }
