@@ -97,6 +97,15 @@ public abstract record Page : IResult
 {
     public abstract string Title { get; }
 
+    /// <summary>
+    /// The HTTP status code of a full page load, such as 404 for a page that says that something is missing. The default is 200.
+    /// </summary>
+    /// <remarks>
+    /// A Datastar navigation always answers 200, because the browser's fetch discards the body of a failed response and the
+    /// page would not appear. A layout error still sends 500.
+    /// </remarks>
+    public virtual int StatusCode => StatusCodes.Status200OK;
+
     /// <summary>Metadata to include in the head of a full document response.</summary>
     public virtual PageMetadata? Metadata => null;
 

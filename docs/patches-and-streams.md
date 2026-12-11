@@ -71,6 +71,27 @@ A patch is always sent as events. Return a `Page` for a link click or a redirect
 
 When separate requests update the same part of a page, a refresh can read the list before an add and arrive after the append patch. The refresh can then remove the new row from the browser until the next load, even though the row was saved. A patch's SSE event ID is a stream resume cursor. It does not order updates across requests. A `[Region]` handles this in the browser: commands abort pending reads and queue writes per mounted element; see [Regions](regions.md).
 
+## `Page.StatusCode` sets the status of a page load
+
+A page answers `200` unless it overrides `StatusCode`. A page that says that something is missing, or that the viewer may not see it, returns the matching code:
+
+```csharp
+public sealed record NotFoundPage : Page
+{
+    public override string Title => "Not found";
+    public override int StatusCode => StatusCodes.Status404NotFound;
+    protected override Widget Scaffold() => Text("Nothing lives here.");
+}
+```
+
+A Datastar navigation, such as a link click, always answers `200`. The browser's fetch drops the body of a failed response, so the page would not appear. A layout error still answers `500` on a full page load.
+
+## `Patch.Redirect` sends the browser to another page of the app
+
+`Patch.Redirect(new PlayPage(token))` and `Patch.Redirect("/play")` take a route or a path on this server. A Datastar request gets a script that calls `location.assign` with the URL as a JSON string, so a full page loads. A request without Datastar gets `303 See Other` with a `Location` header.
+
+The path must start with one slash. An absolute URL, a path that starts with `//` or `/\`, and a path with a control character throw `ArgumentException`, so a redirect cannot leave the site through user input.
+
 ## An insert takes several items and keeps their order
 
 `Append`, `Prepend` and `After` take one or more items, and the items end up in the order that you give them:
