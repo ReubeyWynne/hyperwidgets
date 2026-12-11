@@ -54,7 +54,7 @@ Every project targets `net11.0` and C# 15 through `Directory.Build.props`, and `
 
 Open work:
 
-1. Add layout tests that compare element bounding boxes against Flutter's layout rules. The Playwright scripts in `tests/browser` check a few boxes, but they aren't systematic.
+1. Extend the layout tests in `tests/browser/layout-lab.mjs`. They compare element bounding boxes on the demo's `/layout-lab` page with Flutter's layout rules. One known gap is marked in the file: a loose `Flexible` beside a tight sibling doesn't claim its share of the free space. They don't yet cover right-to-left text.
 2. Consider unions for internal types, for example the template segment kinds in `Hyper/Templates.cs`.
 3. Add an analyser that warns when `Js("...")` receives interpolated data, and move the remaining raw strings to lambdas.
 
@@ -85,6 +85,7 @@ dotnet dev-certs https --trust                                       # once: the
 cd samples/Demo && HYPER_VERIFY=1 dotnet run                       # https://localhost:5080; verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
+cd tests/browser && node layout-lab.mjs                              # bounding boxes on /layout-lab against Flutter's layout rules, at desktop and phone widths
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit and streams.mjs for HTTP/2
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && npm run test:portfolio                           # checks Hero fetchpriority, responsive crops, and document navigation
