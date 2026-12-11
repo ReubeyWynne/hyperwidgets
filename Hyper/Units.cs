@@ -175,6 +175,12 @@ public readonly record struct InputType
     public override string ToString() => Value;
 }
 
+/// <summary>One choice of a select or a radio group.</summary>
+/// <param name="Value">The text that the signal holds when the choice is picked.</param>
+/// <param name="Label">The text that the viewer sees.</param>
+/// <param name="Disabled">Whether the viewer can't pick the choice.</param>
+public sealed record ChoiceOption(string Value, string Label, bool Disabled = false);
+
 /// <summary>How a <see cref="Nodes.Flexible"/> child uses its share of a Row or Column.</summary>
 public enum FlexFit { Loose, Tight }
 

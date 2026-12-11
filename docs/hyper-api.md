@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 99 types and 934 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 100 types and 949 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,6 +10,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
+- [`Hyper.ChoiceOption`](#hyper-choiceoption) (12)
 - [`Hyper.ClientCode`](#hyper-clientcode) (7)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
@@ -102,7 +103,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
-- [`Hyper.Widgets`](#hyper-widgets) (54)
+- [`Hyper.Widgets`](#hyper-widgets) (57)
 
 <a id="hyper-alignment"></a>
 
@@ -203,6 +204,26 @@ public enum Hyper.Brightness
 public static class Hyper.Browser
     public static double Now { get; }
     public static void Open(string url, string target = "_self")
+```
+
+<a id="hyper-choiceoption"></a>
+
+## Hyper.ChoiceOption
+
+```csharp
+public sealed record Hyper.ChoiceOption : System.IEquatable<Hyper.ChoiceOption>
+    public ChoiceOption(string Value, string Label, bool Disabled = false)
+    public bool Disabled { get; init; }
+    public string Label { get; init; }
+    public string Value { get; init; }
+    public Hyper.ChoiceOption <Clone>$()
+    public void Deconstruct(out string Value, out string Label, out bool Disabled)
+    public bool Equals(Hyper.ChoiceOption? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.ChoiceOption? left, Hyper.ChoiceOption? right)
+    public static bool operator !=(Hyper.ChoiceOption? left, Hyper.ChoiceOption? right)
 ```
 
 <a id="hyper-clientcode"></a>
@@ -1818,7 +1839,10 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, string? key = null)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, string? key = null)
     public static Hyper.Widget RawDialog(string key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
-    public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, string? key = null)
+    public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
+    public static Hyper.Widget RawRadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, string? key = null)
+    public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, string? key = null)
+    public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, string? key = null)
     public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
     public static Hyper.Widget Scroll(Hyper.Widget child, Hyper.Axis direction = Vertical, string? key = null)

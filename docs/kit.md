@@ -19,12 +19,14 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Group | Widgets |
 |---|---|
 | Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
-| Controls | `Button`, `TextField`, `Checkbox`, `Field`, `ThemeToggle` |
+| Controls | `Button`, `TextField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `Hero`, `MediaGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
+
+`TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 

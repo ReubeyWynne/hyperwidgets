@@ -195,11 +195,72 @@ public static class Widgets
         string? name = null,
         string? autocomplete = null,
         Expr? onSubmit = null,
-        string? key = null) =>
+        string? key = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        string? min = null,
+        string? max = null,
+        string? step = null,
+        string? pattern = null) =>
         new Nodes.RawInput(bind)
         {
             Type = type, Placeholder = placeholder, FieldName = name, Autocomplete = autocomplete, OnSubmit = onSubmit, Key = key,
+            Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step, Pattern = pattern,
         };
+
+    /// <summary>An unstyled multi-line text input bound to a signal. It takes all of the available width.</summary>
+    public static Widget RawTextArea(
+        Signal<string> bind,
+        int rows = 3,
+        string? placeholder = null,
+        string? name = null,
+        int? maxLength = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        string? key = null) =>
+        new Nodes.RawTextArea(bind)
+        {
+            Rows = rows, Placeholder = placeholder, FieldName = name, MaxLength = maxLength,
+            Disabled = disabled, ReadOnly = readOnly, Required = required, Key = key,
+        };
+
+    /// <summary>An unstyled native select bound to a signal that holds the value of the chosen option.</summary>
+    public static Widget RawSelect(
+        Signal<string> bind,
+        IReadOnlyList<ChoiceOption> options,
+        string? name = null,
+        bool disabled = false,
+        bool required = false,
+        string? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return new Nodes.RawSelect(bind, options) { FieldName = name, Disabled = disabled, Required = required, Key = key };
+    }
+
+    /// <summary>
+    /// A column of native radio buttons that share one name and one signal. The browser moves focus between the radios
+    /// with the arrow keys and picks the focused one, so the group needs no script. The group name is required because
+    /// it is what makes the radios one group.
+    /// </summary>
+    public static Widget RawRadioGroup(
+        Signal<string> bind,
+        IReadOnlyList<ChoiceOption> options,
+        string name,
+        string? label = null,
+        bool disabled = false,
+        string? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        var group = Column(
+            crossAxisAlignment: CrossAxisAlignment.Start,
+            key: key,
+            children: [.. options.Select(o => (Widget)new Nodes.RawRadio(bind, name, o, disabled))])
+            .Attr("role", "radiogroup");
+        return label is null ? group : group.Attr("aria-label", label);
+    }
 
     /// <summary>
     /// An unstyled native dialog. Give it a key, and open it from a button with <see cref="Command.ShowModal"/>.
