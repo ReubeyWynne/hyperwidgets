@@ -40,14 +40,15 @@ public sealed partial class DeferredTests
         return Fill(document)[start..(end + "</div>".Length)];
     }
 
-    /// <summary>Does what the browser does with the streamed templates: moves each one into its placeholder.</summary>
+    /// <summary>Does what a browser with out-of-order streaming does: each template replaces the range that its markers enclose.</summary>
     private static string Fill(string document)
     {
         while (FillPattern().Match(document) is { Success: true } m)
         {
             document = document.Remove(m.Index, m.Length);
             var key = m.Groups["key"].Value;
-            var (start, end) = Element(document, key);
+            var start = document.IndexOf($"<?start name=\"{key}\">", StringComparison.Ordinal);
+            var end = document.IndexOf("<?end>", start, StringComparison.Ordinal) + "<?end>".Length;
             document = document[..start] + m.Groups["content"].Value + document[end..];
         }
         return document;
@@ -68,7 +69,7 @@ public sealed partial class DeferredTests
         throw new InvalidOperationException($"The element '{id}' isn't closed.");
     }
 
-    [GeneratedRegex("""\n<template>(?<content>.*?)</template><script>hyperFill\("(?<key>[^"]+)"\)</script>""", RegexOptions.Singleline)]
+    [GeneratedRegex("""\n<template for="(?<key>[^"]+)">(?<content>.*?)</template>\n""", RegexOptions.Singleline)]
     private static partial Regex FillPattern();
 
     private static Widget TwoSections() => Column(children: [
@@ -85,15 +86,25 @@ public sealed partial class DeferredTests
 
         Assert.Equal(App(waited), App(streamed));
         Assert.Contains("Slow content", App(streamed));
-        Assert.DoesNotContain("<template>", waited);
+        Assert.DoesNotContain("<template", waited);
+        Assert.DoesNotContain("<?start", waited);
+    }
+
+    [Fact]
+    public async Task EachPlaceholderSitsBetweenStartAndEndMarkers()
+    {
+        var html = await Load(new TestPage(TwoSections));
+        Assert.Matches("""<\?start name="slow"><span id="slow"[^>]*>…</span><\?end>""", html);
+        Assert.Matches("""<\?start name="fast"><span id="fast"[^>]*>…</span><\?end>""", html);
     }
 
     [Fact]
     public async Task SectionsArriveInTheOrderThatTheyFinish()
     {
         var html = await Load(new TestPage(TwoSections));
-        Assert.True(html.IndexOf("hyperFill(\"fast\")", StringComparison.Ordinal) < html.IndexOf("hyperFill(\"slow\")", StringComparison.Ordinal));
-        Assert.True(html.IndexOf("hyperFill(\"", StringComparison.Ordinal) > html.IndexOf("Shell", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("<template for=\"fast\">", StringComparison.Ordinal) < html.IndexOf("<template for=\"slow\">", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("<template for=", StringComparison.Ordinal) > html.IndexOf("Shell", StringComparison.Ordinal));
+        Assert.DoesNotContain("hyperFill", html[html.IndexOf("</head>", StringComparison.Ordinal)..]);
         Assert.EndsWith("</html>\n", html);
     }
 

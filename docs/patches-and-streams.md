@@ -127,11 +127,11 @@ Deferred("report", ct => reports.LoadAsync(account, ct), ReportView, placeholder
 
 These rules decide how a section reaches the browser:
 
-1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. A short inline script moves each section into its placeholder.
+1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. The shell wraps each placeholder in `<?start name="key">` and `<?end>`, and each section is a `<template for="key">`, so a browser with out-of-order streaming swaps it in while it parses, without script. Other browsers parse the markers as comments, and `hyper.js` moves the content into the placeholder.
 2. A link click and a patch that renders a page send their elements with placeholders first, then each section as a patch of its own.
 3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
 4. A section that fails, or that takes longer than `HyperOptions.SectionTimeout`, shows an error in its place. The rest of the page is unaffected.
-5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after its scripts have run.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
