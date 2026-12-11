@@ -96,7 +96,7 @@ The record and its `Handle` must be at least `internal`, because the generated e
 
 ## `MapRoutes()` maps the routes of one group
 
-The generator writes `Hyper.Generated.GeneratedRoutes.MapRoutes(this IEndpointRouteBuilder endpoints, string? group = null)`. It maps each non-external route record of the assembly whose `Group` equals the argument. The method is `internal` and belongs to the assembly, so two assemblies that both use routes never clash.
+The generator writes `Hyper.Generated.GeneratedRoutes.MapRoutes(this IEndpointRouteBuilder endpoints, string? group = null)`. It maps each non-external route record of the assembly whose `Group` equals the argument. The method is `internal` and belongs to the assembly, so two assemblies that both use routes never clash. A library can publish a public wrapper; see below.
 
 A route has no group unless it sets `Group`. `MapRoutes()` with no argument maps only the routes that have no group, so it never maps a grouped route. A group name that no route uses maps nothing.
 
@@ -112,6 +112,29 @@ Call it on a route group to give its routes the group's layout, filters and auth
 MSBuild writes the endpoint registrations into `obj/` before compiling the app, so ASP.NET Core's Request Delegate Generator can compile them for Native AOT. The pre-build helper does not start the app or ship with it.
 
 The `Hyper.Generators` NuGet package imports the build target automatically. For a source checkout, reference `Hyper.Generators.csproj` as an analyser and import `Hyper.Generators/buildTransitive/Hyper.Generators.targets` in the app project, as the [Skirmish project](../samples/Skirmish/Skirmish.csproj) does.
+
+## A host maps the routes of a referenced library
+
+`GeneratedRoutes` is `internal`, so a host can't call the one in a class library. Set `HyperExposeRoutes` in the library's project file to publish a public wrapper with a name that carries the assembly name:
+
+```xml
+<!-- Acme.Shared.Ui.csproj -->
+<PropertyGroup>
+  <HyperExposeRoutes>true</HyperExposeRoutes>
+</PropertyGroup>
+```
+
+The generator then adds `Hyper.Generated.AcmeSharedUiRoutes.MapAcmeSharedUiRoutes(this IEndpointRouteBuilder endpoints, string? group = null)`. The name drops dots, dashes and other characters that an identifier can't hold, and it starts each word with a capital letter. It maps the library's route records and lowered `[Region]` endpoints with the same rules as `MapRoutes`.
+
+```csharp
+using Hyper.Generated;
+
+site.MapRoutes();                      // the host's own ungrouped routes
+site.MapAcmeSharedUiRoutes();          // the library's ungrouped routes
+settings.MapAcmeSharedUiRoutes("settings");
+```
+
+Two libraries never clash, because each method has its own name. The library compiles its own endpoint registrations, so the Request Delegate Generator and Native AOT work as they do in the host. Apply the build target to the library as you do for an app, and give it the ASP.NET Core framework reference. A library that declares no routes gets no wrapper.
 
 ## A route group maps some routes inside another layout
 

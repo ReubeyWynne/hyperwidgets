@@ -573,6 +573,91 @@ public sealed class RouteGeneratorTests
     }
 
 
+    // ---- Libraries ----
+
+    private static (MetadataReference Reference, byte[] Image) Library(string name, string source, bool expose)
+    {
+        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(Header + source, Parse)], References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        CSharpGeneratorDriver.Create([new RouteGenerator(emitEndpoints: true, exposeRoutes: expose).AsSourceGenerator()], parseOptions: Parse)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _, TestContext.Current.CancellationToken);
+        Assert.Empty(Errors(output));
+        using var stream = new MemoryStream();
+        Assert.True(output.Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success);
+        var image = stream.ToArray();
+        return (MetadataReference.CreateFromImage(image), image);
+    }
+
+    [Fact]
+    public async Task AHostMapsTheRoutesOfTwoLibrariesThatBothDeclareRoutes()
+    {
+        var (first, firstImage) = Library("Acme.Shared-Ui", """
+            namespace One;
+            [Route("GET /one")]
+            public partial record First { public static IResult Handle(First r) => Results.Ok(); }
+            [Route("GET /one/admin", Group = "admin")]
+            public partial record FirstAdmin { public static IResult Handle(FirstAdmin r) => Results.Ok(); }
+            """, expose: true);
+        var (second, secondImage) = Library("Acme.Billing", """
+            namespace Two;
+            [Route("GET /two")]
+            public partial record Second { public static IResult Handle(Second r) => Results.Ok(); }
+            """, expose: true);
+
+        var host = CSharpCompilation.Create("Host",
+            [CSharpSyntaxTree.ParseText("""
+                using Microsoft.AspNetCore.Routing;
+                using Hyper.Generated;
+                public static class Entry
+                {
+                    public static void Map(IEndpointRouteBuilder app)
+                    {
+                        app.MapAcmeSharedUiRoutes();
+                        app.MapAcmeSharedUiRoutes("admin");
+                        app.MapAcmeBillingRoutes();
+                    }
+                }
+                """, Parse)],
+            [.. References, first, second],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        Assert.Empty(Errors(host));
+
+        using var hostImage = new MemoryStream();
+        Assert.True(host.Emit(hostImage, cancellationToken: TestContext.Current.CancellationToken).Success);
+        await using var app = WebApplication.CreateBuilder().Build();
+        var libraries = new[] { Assembly.Load(firstImage), Assembly.Load(secondImage) };
+        ResolveEventHandler resolve = (_, e) => libraries.FirstOrDefault(a => a.FullName == e.Name);
+        AppDomain.CurrentDomain.AssemblyResolve += resolve;
+        try
+        {
+            Assembly.Load(hostImage.ToArray()).GetType("Entry", throwOnError: true)!.GetMethod("Map")!.Invoke(null, [app]);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.AssemblyResolve -= resolve;
+        }
+
+        Assert.Equal(["GET /one -", "GET /one/admin -", "GET /two -"], Served(app));
+    }
+
+    [Fact]
+    public void ALibraryExposesNoPublicRoutesUnlessAskedTo()
+    {
+        var (result, _) = Run("""
+            [Route("GET /x")]
+            public partial record X { public static IResult Handle(X r) => Results.Ok(); }
+            """, emitEndpoints: true);
+        var map = result.Results.Single().GeneratedSources.Single(s => s.HintName == "Hyper.GeneratedRoutes.g.cs").SourceText.ToString();
+        Assert.DoesNotContain("public static class", map);
+    }
+
+    [Theory]
+    [InlineData("Acme.Shared-Ui", "AcmeSharedUi")]
+    [InlineData("acme.billing", "AcmeBilling")]
+    [InlineData("3d.Maps", "_3dMaps")]
+    public void PublicRoutesNameIsAnIdentifierBuiltFromTheAssemblyName(string assembly, string expected) =>
+        Assert.Equal(expected, RouteGenerator.PublicRoutesName(assembly));
+
     private static Type Route(string name) => RoundTripAssembly.Value.GetType("RoundTrip." + name, throwOnError: true)!;
 
     private static object Make(string name, params object?[] arguments) => Activator.CreateInstance(Route(name), arguments)!;
