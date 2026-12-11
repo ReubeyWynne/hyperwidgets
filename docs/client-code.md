@@ -65,9 +65,11 @@ A lambda that uses server values reads them from its closure, so the type that d
 
 ## The generator replaces each call with an interceptor
 
-Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter. `Js("...")` still takes raw code, but raw code must never contain interpolated data.
+Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter. `Js("...")` still takes raw code, but raw code must never contain interpolated data. The analyser warns with `HW0004` when `Js(string)` or `Patch.Script(string)` receives anything that isn't a constant string, such as an interpolated string with a variable in it. If the data is a number or a JSON literal that the server wrote, suppress the warning at that call with a comment that says why.
 
-`Directory.Build.props` enables the interceptors with this line, and an app outside this repository needs the same line:
+The `Hyper.Generators` package enables the interceptors for you. Its `buildTransitive/Hyper.Generators.targets` file adds `Hyper.Generated` to `InterceptorsNamespaces`, so an app that references the package needs no extra setting.
+
+An app that doesn't use the package, such as one that references the generator project as an analyzer without importing the targets file, must add the namespace itself:
 
 ```xml
 <InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
