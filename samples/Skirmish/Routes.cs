@@ -26,10 +26,7 @@ public sealed partial record JoinGame
         if (name.Length > 24) name = name[..24];
         var alliance = World.Alliances.FirstOrDefault(a => a.Tag == signals.Get(JoinPage.AllianceTag)) ?? World.Alliances[0];
         var player = w.Join(name, alliance);
-        // The URL is built by the server from a generated token, and JsonEncodedText escapes it for a string literal.
-#pragma warning disable HW0004
-        return Patch.Script($"location.href = '{JsonEncodedText.Encode(new PlayPage(player.Token).Url)}'");
-#pragma warning restore HW0004
+        return Patch.Redirect(new PlayPage(player.Token));
     }
 }
 

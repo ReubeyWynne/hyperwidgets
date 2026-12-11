@@ -249,6 +249,8 @@ public static class Css
         .hw-in{display:inline}
         .hw-row{flex-direction:row}
         .hw-wrap{flex-wrap:wrap}
+        @supports (flex-wrap:balance){.hw-balance{flex-wrap:balance}}
+        @supports (row-rule:1px solid red){.hw-hairlines{row-rule:1px solid var(--hw-rule,color-mix(in oklab,currentColor 18%,transparent));column-rule:1px solid var(--hw-rule,color-mix(in oklab,currentColor 18%,transparent))}}
         .hw-f1{flex:1 1 0}
         .hw-fa{flex:0 1 auto}
         .w:not(.hw-row,.hw-grid)>.hw-fw{align-self:stretch}
@@ -278,6 +280,7 @@ public static class Css
         .hw-pi-br{place-items:end end}
         .hw-sy{overflow-y:auto}
         .hw-sx{overflow-x:auto}
+        @supports named-feature(single-axis-scroll-container){.hw-sy{overflow:clip auto}.hw-sx{overflow:auto clip}}
         .hw-abs{position:absolute}
         .hw-bg{background:var(--hw-bg)}
         .hw-fg{color:var(--hw-fg)}

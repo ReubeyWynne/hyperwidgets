@@ -64,7 +64,7 @@ Known gaps:
 
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.
-- `HyperOptions.AddJsonTypes` adds to process-wide JSON metadata, because generated code serialises captured values without a request. Every other setting belongs to one host.
+- `HyperOptions.AddJsonTypes` belongs to one host like every other setting. Each request enters its host's JSON metadata through an `AsyncLocal` (`HyperJson.Enter`), because generated code serialises captured values without a request in its hands. Code that runs outside any request sees only Hyper's own types.
 - `ThemeData` has no way to derive a whole palette from one colour. Drafting derives the colours that sit on the accent with `contrast-color()` and `color-mix()`, but the other tokens are hand-picked.
 - `Container.radius` and spacing take raw numbers or core tokens. Only the kit's own classes use its control and card sizes.
 - Skirmish identifies a player by a token in the URL. Every panel, row and town marker is a compiled component, so `GamePage` holds only holes for them. Each town on the map is a `TownMarker` button that shows one shared SVG drawing through `<use>`.

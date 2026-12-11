@@ -50,10 +50,18 @@ internal sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
     public MainAxisAlignment Alignment { get; init; }
     public CrossAxisAlignment CrossAxisAlignment { get; init; } = CrossAxisAlignment.Start;
 
+    /// <summary>Asks the browser to even out the lines, with <c>flex-wrap: balance</c>. Browsers without it wrap as usual.</summary>
+    public bool Balance { get; init; }
+
+    /// <summary>Draws a hairline in each gap with CSS gap decorations. Browsers without them show plain gaps.</summary>
+    public bool Hairlines { get; init; }
+
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill((false, false));
         var el = ctx.Element("div", Key, fill).Class("hw-row").Class("hw-wrap");
+        if (Balance) el.Class("hw-balance");
+        if (Hairlines) el.Class("hw-hairlines");
         if (Css.AlignClass(CrossAxisAlignment) is { } align) el.Class(align);
         if (Css.JustifyClass(Alignment) is { } justify) el.Class(justify);
         if (!Spacing.IsZero || !RunSpacing.IsZero)
@@ -84,6 +92,9 @@ internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Chi
     public Space Spacing { get; init; }
     public Space RunSpacing { get; init; }
 
+    /// <summary>Draws a hairline in each gap with CSS gap decorations. Browsers without them show plain gaps.</summary>
+    public bool Hairlines { get; init; }
+
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
     protected internal override void RenderCore(RenderContext ctx)
@@ -95,6 +106,7 @@ internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Chi
         var el = ctx.Element("div", Key, fill)
             .Class("hw-grid")
             .Style("grid-template-columns", $"repeat(auto-fit,minmax(min(100%,{MinChildWidth.Css}),1fr))");
+        if (Hairlines) el.Class("hw-hairlines");
         if (!Spacing.IsZero || !RunSpacing.IsZero)
         {
             var run = RunSpacing.IsZero ? Spacing : RunSpacing;

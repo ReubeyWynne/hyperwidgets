@@ -31,7 +31,7 @@ internal sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> C
 
 namespace Hyper
 {
-/// <summary>One shape or group in an <see cref="Svg"/> drawing.</summary>
+/// <summary>One shape or group in an <c>Svg</c> drawing.</summary>
 public abstract record SvgNode
 {
     internal abstract void Write(HtmlBuffer o, RenderShared? shared);
