@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 102 types and 940 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 102 types and 941 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -45,7 +45,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (25)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (26)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -757,6 +757,7 @@ public sealed class Hyper.HyperOptions
     public int MaxTemplatesPerComponent { get; set; }
     public System.Collections.Generic.IReadOnlyList<string> Modules { get; }
     public System.TimeSpan SectionTimeout { get; set; }
+    public bool ShowLayoutErrorDetails { get; set; }
     public bool StreamSections { get; set; }
     public string Stylesheet { get; }
     public System.Collections.Generic.IReadOnlyList<string> Stylesheets { get; }
@@ -1881,6 +1882,6 @@ The .NET test suite checks this baseline against the compiled assembly. After an
 UPDATE_PUBLIC_API=1 dotnet test --project Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
 ```
 
-The matched Hyper generator expands [page lifecycle declarations](pages.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
+The matched Hyper generator lowers [`[Region]` classes](regions.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [regions](regions.md), [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
 
 Page-backed patches render inside the handling endpoint's layouts. See [patches and streams](patches-and-streams.md) for phase order, stream cancellation, and replay.

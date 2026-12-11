@@ -40,7 +40,7 @@ public sealed partial class ScriptNonceTests
         var tags = ScriptTag().Matches(html).Select(m => m.Value).ToList();
 
         Assert.Contains(tags, t => t.Contains("importmap"));
-        Assert.Contains("hyperFill(\"later\")", html);
+        Assert.Contains("<template for=\"later\">", html);
         Assert.All(tags, t => Assert.StartsWith("<script nonce=\"abc123+/=\"", t));
     }
 

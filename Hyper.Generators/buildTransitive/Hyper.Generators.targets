@@ -39,6 +39,9 @@
     </PropertyGroup>
     <Error Condition="!Exists('$(_HyperRouteToolRuntimeConfig)') or !Exists('$(_HyperRouteToolDeps)')"
            Text="The Hyper route tool runtime files are missing next to '$(_HyperRouteToolPath)'. Build Hyper.Generators or use the tool from its NuGet package." />
+    <PropertyGroup>
+      <_HyperRouteExpose Condition="'$(HyperExposeRoutes)' == 'true'">P|ExposeRoutes</_HyperRouteExpose>
+    </PropertyGroup>
     <ItemGroup>
       <_HyperRouteToolInputs Include="$(_HyperRouteToolRuntimeConfig);$(_HyperRouteToolDeps);$(_HyperRouteToolDirectory)/*.dll" />
       <_HyperRouteCompilerOption Include="A|/nostdlib;A|/target:$(OutputType);A|/out:&quot;$(AssemblyName).dll&quot;" />
@@ -52,7 +55,7 @@
     <MakeDir Directories="$(_HyperRouteDirectory)" />
     <!-- The manifest changes when files are removed or compiler options change, even if no source has a newer timestamp. -->
     <WriteLinesToFile File="$(_HyperRouteManifest)" Overwrite="true" WriteOnlyWhenDifferent="true"
-                      Lines="@(_HyperRouteCompilerOption);@(_HyperRouteToolInputs->'T|%(FullPath)');@(Compile->'S|%(FullPath)');@(ReferencePathWithRefAssemblies->'R|%(EmbedInteropTypes)|%(Aliases)|%(FullPath)');@(AddModules->'M|%(FullPath)')" />
+                      Lines="@(_HyperRouteCompilerOption);$(_HyperRouteExpose);@(_HyperRouteToolInputs->'T|%(FullPath)');@(Compile->'S|%(FullPath)');@(ReferencePathWithRefAssemblies->'R|%(EmbedInteropTypes)|%(Aliases)|%(FullPath)');@(AddModules->'M|%(FullPath)')" />
     <ItemGroup>
       <FileWrites Include="$(_HyperRouteManifest)" />
       <CustomAdditionalCompileInputs Include="$(_HyperRouteManifest)" />
