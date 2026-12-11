@@ -41,8 +41,9 @@
       <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="analyzers/dotnet/cs/" />
       <TfmSpecificPackageFile Include="$(TargetPath);$(ProjectDepsFilePath);$(ProjectRuntimeConfigFilePath)"
                               PackagePath="tools/$(TargetFramework)/" />
-      <TfmSpecificPackageFile Include="@(ReferenceCopyLocalPaths)"
-                              PackagePath="tools/$(TargetFramework)/%(ReferenceCopyLocalPaths.DestinationSubDirectory)" />
+      <!-- The tool prints English messages, so the Roslyn satellite resource folders (about 4 MB) stay out of the package. -->
+      <_RouteToolFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+      <TfmSpecificPackageFile Include="@(_RouteToolFile)" PackagePath="tools/$(TargetFramework)/" />
     </ItemGroup>
   </Target>
 
