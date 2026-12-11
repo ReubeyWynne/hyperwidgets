@@ -493,6 +493,7 @@ public sealed partial class Patch : IResult
     /// </summary>
     public async Task ExecuteAsync(HttpContext http)
     {
+        HyperJson.Enter(HyperOptions.For(http));
         try
         {
             await WriteCoreAsync(http, null, null);

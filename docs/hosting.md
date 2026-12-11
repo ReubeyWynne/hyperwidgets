@@ -34,7 +34,7 @@ site.MapRoutes();                                   // the routes that have no g
 | `AddStylesheet(url)` | Loads the app's own CSS file on every page, into `@layer hw.app`. |
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
 | `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
-| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types. |
+| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types to this host. |
 | `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default) or `Off`. |
 | `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
 | `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
@@ -42,7 +42,7 @@ site.MapRoutes();                                   // the routes that have no g
 | `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
 
-`AddJsonTypes` is the one exception to per-host settings. It adds to process-wide JSON metadata, because generated code serialises captured values without a request.
+Every setting, including `AddJsonTypes`, belongs to one host. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
 ## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
 
