@@ -27,6 +27,9 @@ builder.Services.AddHyper(options =>
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
 
+    // HYPER_CSRF=token turns on antiforgery tokens, which the browser script sends on every write.
+    if (Environment.GetEnvironmentVariable("HYPER_CSRF") == "token") options.Csrf = CsrfMode.Token;
+
     // Serve a local copy of Datastar if there is one in wwwroot, otherwise use the CDN.
     if (localDatastar) options.DatastarUrl = "/datastar.js";
 });
@@ -41,6 +44,7 @@ app.UseStaticFiles();
 
 // Serve versioned, cacheable styles.css and hyper.js instead of inlining them in every page head.
 app.MapHyperAssets();
+app.MapHyperCsrf();
 app.MapGet("/healthz", () => Results.NoContent());
 
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
