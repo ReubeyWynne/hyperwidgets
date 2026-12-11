@@ -45,6 +45,17 @@ site.MapPost("/counter/inc", (CounterStore counter) => Patch.PageElements(new Ho
 
 The browser receives the new `counter` element over server-sent events, and Datastar morphs it into the page. Every element in the patch gets the same layout context and CSS that it had in the full page.
 
+## Install the packages
+
+The packages target `net11.0` only. The route tool and the generators run on the .NET 11 compiler, and the generators use a Roslyn version that needs it. Version `0.1.0-preview.1` is a preview, so the API can still change.
+
+```sh
+dotnet add package HyperWidgets --prerelease      # the core, and the generators through a dependency
+dotnet add package HyperWidgets.UI --prerelease   # the styled kit
+```
+
+`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes and regions. The generator package needs no `<Import>` entry. The packages use the MIT licence in [LICENSE](LICENSE).
+
 ## The demo runs on .NET 11
 
 The demo needs the .NET 11 SDK, which `global.json` pins:

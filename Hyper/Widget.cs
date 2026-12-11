@@ -62,7 +62,7 @@ public abstract record Widget
 
 /// <summary>
 /// A widget that is built from other widgets, like Flutter's StatelessWidget.
-/// Override <see cref="Key"/> to make the component a patch target.
+/// Override <c>Key</c> to make the component a patch target.
 /// </summary>
 public abstract record Component : Widget
 {
