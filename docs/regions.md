@@ -50,7 +50,7 @@ Parameters on `[Load]` bind HTTP context and DI services (`HttpContext`, `HttpRe
 
 Set `LoadMode` when mounting a region:
 
-- **`RegionLoad.Stream` (default):** renders `Placeholder()` immediately in the SSR shell and streams `[Load]` output into `#<key>-content` via `hyperFill`. Set `StreamSections = false` on a `Page` to wait for all sections before sending HTML.
+- **`RegionLoad.Stream` (default):** renders `Placeholder()` immediately in the SSR shell and streams `[Load]` output into `#<key>-content` as a `<template for>` that the browser, or `hyper.js` where the browser lacks support, moves into place. Set `StreamSections = false` on a `Page` to wait for all sections before sending HTML.
 - **`RegionLoad.Lazy`:** renders `Placeholder()` with `data-hyper-load="<RefreshUrl>"` and skips `[Load]` during SSR. The browser requests `RefreshUrl` once the element mounts.
 
 ## `Height` and `Replace(Widget)`

@@ -139,7 +139,13 @@ public sealed class RenderRequest(HttpContext http)
     public HttpContext Http { get; } = http;
 
     /// <summary>The settings of the host that serves this request.</summary>
-    public HyperOptions Options { get; } = HyperOptions.For(http);
+    public HyperOptions Options { get; } = Enter(HyperOptions.For(http));
+
+    private static HyperOptions Enter(HyperOptions options)
+    {
+        HyperJson.Enter(options);
+        return options;
+    }
 
     /// <summary>
     /// The path of the page in the browser. For a Datastar action such as a POST to

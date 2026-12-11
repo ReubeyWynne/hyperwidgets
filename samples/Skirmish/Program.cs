@@ -32,6 +32,7 @@ if (File.Exists(datastar))
 
 // A strict script policy: only script tags with this response's nonce run.
 app.UseScriptNonces();
+app.UseHyperCsrf();
 
 app.UseStaticFiles();
 app.MapHyperAssets();
