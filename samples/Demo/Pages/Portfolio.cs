@@ -109,7 +109,7 @@ internal static partial class Portfolio
             SiteSection(Hero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
                 Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt, fetchPriority: FetchPriority.High))),
             SiteSection(Link(new Show(), Text("Back to selected work"), navigation: LinkNavigation.Document).Class("field-action")),
-        ]);
+        ]).Class("field-detail");
     }
 
     private sealed record ContactPage(PortfolioOrigin Origin) : Page
@@ -144,5 +144,12 @@ internal static partial class Portfolio
         .field-card:hover .field-card-title, .field-card:focus-visible .field-card-title { text-decoration: underline; }
         .field-card-title { font-size: 1.65rem; line-height: 1.15; }
         .field-action { inline-size: fit-content; }
+
+        /* A click on a card morphs only that card's image and title into the project page's hero. The cards need no names of their own. */
+        @view-transition { navigation: auto; }
+        :navigation-source img { view-transition-name: field-hero-image; }
+        :navigation-source .field-card-title { view-transition-name: field-hero-title; }
+        .field-detail img { view-transition-name: field-hero-image; }
+        .field-detail .field-title { view-transition-name: field-hero-title; }
         """;
 }

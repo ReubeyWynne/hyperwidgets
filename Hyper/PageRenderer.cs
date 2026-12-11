@@ -177,11 +177,12 @@ internal static class PageRenderer
     /// <param name="stream">Whether to send the placeholders of deferred sections at once and each section as it loads.
     /// Otherwise every section loads first and the element goes out finished.</param>
     /// <param name="viewTransition">Whether Datastar applies the element inside a view transition.</param>
+    /// <param name="viewTransitionScope">The key of the element that the transition runs on, or null for the document.</param>
     /// <param name="script">Code to run in the browser straight after the element, before the sections, or null.</param>
     /// <param name="showLayoutError">Whether a layout error becomes the in-page error screen. Otherwise it propagates.</param>
     /// <param name="stats">Counts what this call renders and sends, or null.</param>
     /// <returns>The writer, which starts here when <paramref name="existing"/> is null.</returns>
-    public static async Task<SseWriter> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? script, bool showLayoutError, PatchStreamStats? stats)
+    public static async Task<SseWriter> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? viewTransitionScope, string? script, bool showLayoutError, PatchStreamStats? stats)
     {
         var started = Stopwatch.GetTimestamp();
         RenderShared? shared = null;
@@ -208,6 +209,7 @@ internal static class PageRenderer
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
+            sse.ViewTransitionScope = viewTransitionScope;
             if (error is not null)
             {
                 stats?.AddPatches(error.Length);
@@ -224,6 +226,7 @@ internal static class PageRenderer
                 await sse.PatchElements(shared!.Out.Written);
             }
             sse.UseViewTransition = false;
+            sse.ViewTransitionScope = null;
             if (script is not null)
             {
                 stats?.AddPatches(0);
@@ -264,7 +267,7 @@ internal static class PageRenderer
             try
             {
                 await SendAppAsync(page, http, null, page.StreamSections ?? HyperOptions.For(http).StreamSections,
-                    viewTransition: false, script, showLayoutError: true, stats: null);
+                    viewTransition: false, viewTransitionScope: null, script, showLayoutError: true, stats: null);
             }
             catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
             {
@@ -275,6 +278,7 @@ internal static class PageRenderer
 
         RenderShared? shared = null;
         byte[]? error = null;
+        http.Response.StatusCode = page.StatusCode;
         try
         {
             shared = Render(Compose(page, http), http);
@@ -380,6 +384,9 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    /// <summary>The language, direction, integrity value and extra head markup that this head was built from.</summary>
+    public string Settings { get; init; } = "";
+
     public IReadOnlyList<string> Stylesheets { get; init; } = [];
 
     public AssetFile? Script { get; init; }
@@ -409,12 +416,18 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     public static DocumentHead For(HyperOptions options, ThemeMode mode)
     {
         var url = options.DatastarUrl;
+        var lang = options.Language;
+        var dir = options.Direction;
+        var integrity = options.DatastarIntegrity;
+        var extra = options.HeadElements;
+        var settings = string.Join('\u0001', [lang ?? "\u0002", dir ?? "\u0002", integrity ?? "\u0002", .. extra]);
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
+            && c.Settings == settings
             && ReferenceEquals(c.Stylesheet, css)
             && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
@@ -422,12 +435,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             && ReferenceEquals(c.Stylesheets, sheets))
             return c;
 
+        var attributes = (lang is null ? "" : $" lang=\"{Html.Attr(lang)}\"") + (dir is null ? "" : $" dir=\"{Html.Attr(dir)}\"");
         var (html, scheme) = mode switch
         {
-            ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
-            ThemeMode.Dark => ("<html lang=\"en\" data-theme=\"dark\">", "dark"),
-            _ => ("<html lang=\"en\">", "light dark"),
+            ThemeMode.Light => ($"<html{attributes} data-theme=\"light\">", "light"),
+            ThemeMode.Dark => ($"<html{attributes} data-theme=\"dark\">", "dark"),
+            _ => ($"<html{attributes}>", "light dark"),
         };
+        var sri = integrity is null ? "" : $" integrity=\"{Html.Attr(integrity)}\" crossorigin=\"anonymous\"";
         var before = $$"""
             <!doctype html>
             {{html}}
@@ -452,15 +467,15 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var regionAsset = RegionAsset;
         var regionModule = prefix is not null
             ? $"""
-              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}">
+              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}"{sri}>
               <script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>
               """
             : $"""
-              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"></script>
+              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"{sri}></script>
               <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
               """;
         var after = $$"""
-            {{styleAndScript}}
+            {{string.Concat(extra.Select(e => e + "\n"))}}{{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
             {{regionModule}}
@@ -470,6 +485,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
+            Settings = settings,
             Stylesheets = sheets,
             Script = js,
             AfterTitleText = after,
@@ -582,6 +598,9 @@ internal sealed class SseWriter(HttpResponse response)
     /// <summary>Whether Datastar applies each element patch inside a view transition.</summary>
     public bool UseViewTransition { get; set; }
 
+    /// <summary>The key of the element that a view transition runs on. Null runs it on the document. It applies only while <see cref="UseViewTransition"/> is true.</summary>
+    public string? ViewTransitionScope { get; set; }
+
     /// <summary>
     /// Sets the last event id, in a block of its own after the events that it covers. The browser keeps the id and
     /// sends it as <c>Last-Event-ID</c> when it reconnects. A block with no data dispatches no event.
@@ -607,7 +626,7 @@ internal sealed class SseWriter(HttpResponse response)
     public Task PatchElements(string html, string? selector = null, string? mode = null)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition, last: true);
+        WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition ? Transition : null, last: true);
         return w.FlushAsync();
     }
 
@@ -621,7 +640,7 @@ internal sealed class SseWriter(HttpResponse response)
         w.WriteBytes("event: datastar-patch-elements\n"u8);
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
-        if (UseViewTransition) w.WriteBytes("data: useViewTransition true\n"u8);
+        if (UseViewTransition) WriteTransition(w);
         if (svg) w.WriteBytes("data: namespace svg\n"u8);
         w.WriteBytes("data: elements "u8);
         int i;
@@ -638,12 +657,12 @@ internal sealed class SseWriter(HttpResponse response)
         return w.FlushAsync();
     }
 
-    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, bool viewTransition, bool last)
+    private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, string? transition, bool last)
     {
         w.Write("event: datastar-patch-elements\n");
         if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
         if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
-        if (viewTransition) w.Write("data: useViewTransition true\n");
+        if (transition is not null) w.Write(transition);
         w.Write("data: elements ");
         WriteLines(w, html);
         if (last) w.Write("\n\n");
@@ -662,13 +681,22 @@ internal sealed class SseWriter(HttpResponse response)
         w.Write(html);
     }
 
+    /// <summary>The event lines that ask Datastar for a view transition, on the scope element when there is one.</summary>
+    private string Transition => ViewTransitionScope is { } scope
+        ? $"data: useViewTransition true\ndata: viewTransitionSelector {IdSelector(scope)}\n"
+        : "data: useViewTransition true\n";
+
+    private void WriteTransition(Utf8Writer w) => w.Write(Transition);
+
     /// <summary>Removes the elements that match a CSS selector.</summary>
     public Task RemoveElements(string selector)
     {
         var w = new Utf8Writer(response.BodyWriter);
         w.Write("event: datastar-patch-elements\ndata: selector ");
         w.Write(selector);
-        w.Write(UseViewTransition ? "\ndata: mode remove\ndata: useViewTransition true\n\n" : "\ndata: mode remove\n\n");
+        w.Write("\ndata: mode remove\n");
+        if (UseViewTransition) w.Write(Transition);
+        w.Write("\n");
         return w.FlushAsync();
     }
 

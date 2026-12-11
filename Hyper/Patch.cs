@@ -56,15 +56,24 @@ public sealed partial class Patch : IResult
     private readonly Page? page;
     private readonly Step[] steps;
     private readonly bool viewTransition;
+    private readonly string? viewTransitionScope;
     private readonly string? id;
 
-    private Patch(Page? page, Step[] steps, bool viewTransition = false, string? id = null)
+    private Patch(Page? page, Step[] steps, bool viewTransition = false, string? id = null, string? viewTransitionScope = null)
     {
         this.page = page;
         this.steps = steps;
         this.viewTransition = viewTransition;
+        this.viewTransitionScope = viewTransitionScope;
         this.id = id;
     }
+
+    /// <summary>
+    /// The scope that two patches share. A patch with no transition leaves the other's scope as it is. Two transitions
+    /// that name different scopes can't share one, so they run on the document.
+    /// </summary>
+    private static string? MergeScope(bool firstTransition, string? first, bool secondTransition, string? second) =>
+        !firstTransition ? second : !secondTransition || first == second ? first : null;
 
     /// <summary>
     /// One step of a patch. <c>Widget</c> is the widget to render, <c>Value</c> is the payload of a signals or script step.
@@ -223,6 +232,29 @@ public sealed partial class Patch : IResult
         return new Patch(null, [new Step(PatchOpKind.Script, null, null, js)]);
     }
 
+    /// <summary>
+    /// Sends the browser to another page of the app. A Datastar request gets a script that calls <c>location.assign</c>,
+    /// which makes a full page load. Any other request gets a <c>303 See Other</c> response with a <c>Location</c> header.
+    /// </summary>
+    /// <param name="url">A path on this server, such as <c>/play/abc</c>. It must start with one slash.</param>
+    /// <exception cref="ArgumentException">The URL is empty, has no leading slash, starts with <c>//</c> or <c>/\</c>, or contains a control character.</exception>
+    public static Patch Redirect(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.Length == 0 || url[0] != '/' || (url.Length > 1 && url[1] is '/' or '\\') || url.Any(char.IsControl))
+            throw new ArgumentException("A redirect must go to a path on this server, such as \"/play\". It cannot be an absolute URL, start with \"//\" or contain control characters.", nameof(url));
+        return new Patch(null, [new Step(PatchOpKind.Script, null, null, new RedirectTarget(url))]);
+    }
+
+    /// <summary>Sends the browser to the page that <paramref name="route"/> names. See <see cref="Redirect(string)"/>.</summary>
+    public static Patch Redirect(IRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        return Redirect(route.Url);
+    }
+
+    private sealed record RedirectTarget(string Url);
+
     /// <summary>Combines patches into one patch. The fixed phase order still applies. The last event id set wins.</summary>
     /// <exception cref="InvalidOperationException">The patches name different pages.</exception>
     public static Patch Combine(IEnumerable<Patch> patches)
@@ -233,6 +265,7 @@ public sealed partial class Patch : IResult
         var count = 0;
         Page? pageOfAll = null;
         var transition = false;
+        string? scope = null;
         string? lastId = null;
         var seen = 0;
         foreach (var patch in patches)
@@ -249,6 +282,7 @@ public sealed partial class Patch : IResult
                 count = first.steps.Length;
                 pageOfAll = first.page;
                 transition = first.viewTransition;
+                scope = first.viewTransitionScope;
                 lastId = first.id;
             }
             if (count + patch.steps.Length > buffer.Length)
@@ -256,12 +290,13 @@ public sealed partial class Patch : IResult
             patch.steps.CopyTo(buffer, count);
             count += patch.steps.Length;
             pageOfAll = SamePage(pageOfAll, patch.page);
+            scope = MergeScope(transition, scope, patch.viewTransition, patch.viewTransitionScope);
             transition |= patch.viewTransition;
             lastId = patch.id ?? lastId;
         }
         if (seen <= 1) return first ?? None;
         if (count != buffer.Length) Array.Resize(ref buffer, count);
-        return new Patch(pageOfAll, buffer, transition, lastId);
+        return new Patch(pageOfAll, buffer, transition, lastId, scope);
     }
 
     /// <summary>
@@ -278,7 +313,8 @@ public sealed partial class Patch : IResult
         var merged = new Step[first.steps.Length + second.steps.Length];
         first.steps.CopyTo(merged, 0);
         second.steps.CopyTo(merged, first.steps.Length);
-        return new Patch(SamePage(first.page, second.page), merged, first.viewTransition || second.viewTransition, second.id ?? first.id);
+        return new Patch(SamePage(first.page, second.page), merged, first.viewTransition || second.viewTransition, second.id ?? first.id,
+            MergeScope(first.viewTransition, first.viewTransitionScope, second.viewTransition, second.viewTransitionScope));
     }
 
     private static Page? SamePage(Page? a, Page? b)
@@ -298,7 +334,25 @@ public sealed partial class Patch : IResult
     /// event. Inserts and removals are separate events, so they apply at once, before the transition captures the old
     /// state, and don't animate. To animate a new or removed item, patch its whole list by key instead.
     /// </remarks>
-    public Patch WithViewTransition() => viewTransition ? this : new Patch(page, steps, true, id);
+    public Patch WithViewTransition() => WithViewTransition(null);
+
+    /// <summary>
+    /// Returns a copy that runs the transition on one element instead of the document, with
+    /// <c>element.startViewTransition()</c>. Only that element's subtree is captured and animated, so the rest of the
+    /// page stays interactive, the element's own <c>overflow</c> clips the animation, and open popovers and dialogs stay
+    /// above it. Several scoped transitions can run at once.
+    /// </summary>
+    /// <param name="scopeKey">The key of the element that contains every element that should animate, or null for the document.</param>
+    /// <remarks>
+    /// A browser without element-scoped transitions applies the patch without animation, as it does for a document
+    /// transition that it can't run. Datastar chooses the scope, and falls back to the document when no element has the key.
+    /// Combining two transitions that name different scopes runs them on the document.
+    /// </remarks>
+    public Patch WithViewTransition(string? scopeKey)
+    {
+        if (scopeKey is not null) ArgumentException.ThrowIfNullOrWhiteSpace(scopeKey);
+        return viewTransition && viewTransitionScope == scopeKey ? this : new Patch(page, steps, true, id, scopeKey);
+    }
 
     /// <summary>
     /// Returns a copy with an SSE event id. A stream writes the id after the patch, and the browser sends it back as
@@ -308,7 +362,7 @@ public sealed partial class Patch : IResult
     public Patch WithId(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return new Patch(page, steps, viewTransition, id);
+        return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
     /// <summary>Builds the steps for <see cref="Widgets"/> and the three insert factories in one array.</summary>
@@ -412,7 +466,7 @@ public sealed partial class Patch : IResult
         {
             if (step.Kind != PatchOpKind.Script) continue;
             events++;
-            await sse.Script((string)step.Value!);
+            await sse.Script(step.Value is RedirectTarget redirect ? $"location.assign({ClientJson.String(redirect.Url)})" : (string)step.Value!);
         }
         return (bytes, events);
     }
@@ -475,10 +529,12 @@ public sealed partial class Patch : IResult
         {
             byte[] merged = [.. html.SelectMany(bytes => bytes)];
             sse.UseViewTransition = true;
+            sse.ViewTransitionScope = viewTransitionScope;
             stats?.AddPatches(merged.Length);
             await sse.PatchElements(merged);
         }
         sse.UseViewTransition = false;
+        sse.ViewTransitionScope = null;
         foreach (var fragment in fragments)
             if (html.Length == 0 || fragment.Svg)
             {
@@ -493,6 +549,7 @@ public sealed partial class Patch : IResult
     /// </summary>
     public async Task ExecuteAsync(HttpContext http)
     {
+        HyperJson.Enter(HyperOptions.For(http));
         try
         {
             await WriteCoreAsync(http, null, null);
@@ -520,6 +577,14 @@ public sealed partial class Patch : IResult
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
         var sse = existing;
+        if (existing is null && !PageRenderer.IsDatastarRequest(http) && Array.Find(steps, s => s.Value is RedirectTarget) is { Value: RedirectTarget target })
+        {
+            // A plain request, such as a form post without Datastar, follows a redirect response, not a script.
+            http.Response.StatusCode = StatusCodes.Status303SeeOther;
+            http.Response.Headers.Location = target.Url;
+            return;
+        }
+
         if (steps.Length > 0)
         {
             var started = Stopwatch.GetTimestamp();
@@ -554,7 +619,7 @@ public sealed partial class Patch : IResult
             if (SendsWholePage())
             {
                 // The whole app element waits for its deferred sections.
-                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, script: null, showLayoutError: false, stats);
+                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, viewTransitionScope, script: null, showLayoutError: false, stats);
             }
             else if (page!.StreamSections ?? HyperOptions.For(http).StreamSections)
             {
@@ -569,6 +634,7 @@ public sealed partial class Patch : IResult
                 stats?.AddRender(Stopwatch.GetElapsedTime(started));
                 sse ??= SseWriter.Start(http);
                 sse.UseViewTransition = viewTransition;
+                sse.ViewTransitionScope = viewTransitionScope;
                 await SendAll(sse, fragments, stats);
             }
         }
@@ -582,6 +648,7 @@ public sealed partial class Patch : IResult
 
         sse ??= SseWriter.Start(http);
         sse.UseViewTransition = false;
+        sse.ViewTransitionScope = null;
         if (!wrote) await WriteAlone(sse, alone, stats);
         return sse;
     }
@@ -619,8 +686,10 @@ public sealed partial class Patch : IResult
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
+            sse.ViewTransitionScope = viewTransitionScope;
             await SendAll(sse, fragments, stats);
             sse.UseViewTransition = false;
+            sse.ViewTransitionScope = null;
             await WriteAlone(sse, alone, stats);
             await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
             {

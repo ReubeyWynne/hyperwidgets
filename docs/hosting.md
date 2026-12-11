@@ -34,16 +34,19 @@ site.MapRoutes();                                   // the routes that have no g
 | `AddStylesheet(url)` | Loads the app's own CSS file on every page, into `@layer hw.app`. |
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
 | `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
-| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types. |
+| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types to this host. |
 | `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default), `Token` or `Off`. |
 | `CsrfHeaderName`, `CsrfTokenUrl` | The header that carries the antiforgery token (`X-CSRF-TOKEN`) and the URL that serves it (`/_hyper/csrf`). |
 | `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
 | `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
+| `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The default is none. |
+| `Language`, `Direction` | The `lang` (default `en`) and `dir` attributes of `<html>`. Null leaves an attribute out. |
+| `AddHeadElement(html)` | Adds markup, such as a favicon or manifest link, to the head of every page. |
 | `AssetPrefix` | The URL prefix of the cached assets, or null to inline them. |
 | `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
 
-`AddJsonTypes` is the one exception to per-host settings. It adds to process-wide JSON metadata, because generated code serialises captured values without a request.
+Every setting, including `AddJsonTypes`, belongs to one host. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
 ## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
 
@@ -113,6 +116,30 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 ## `MapHyperAssets` serves cacheable CSS and script
 
 `app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
+
+## The document head takes the app's language, icons and a self-hosted Datastar
+
+`options.Language` and `options.Direction` set `<html lang>` and `<html dir>` for every page. `options.AddHeadElement` writes markup after the title and before Hyper's styles and scripts, so a favicon or a web manifest needs no custom page shell:
+
+```csharp
+builder.Services.AddHyper(options =>
+{
+    options.Language = "ar";
+    options.Direction = "rtl";
+    options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");
+    options.AddHeadElement("""<link rel="manifest" href="/app.webmanifest">""");
+});
+```
+
+Hyper writes head elements as given, so pass only markup that you wrote. A `script` element there gets no nonce, so load code with `AddModule` when `UseScriptNonces` is on.
+
+Datastar comes from jsDelivr unless you change `DatastarUrl`. To serve it yourself, download the bundle for the version that you want, put it in `wwwroot/datastar.js`, and point the option at it:
+
+```csharp
+options.DatastarUrl = "/datastar.js";
+```
+
+Both samples do this when the file exists. To keep a CDN copy but refuse a changed file, set `DatastarIntegrity` to the file's hash, for example the output of `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` after the `sha384-` prefix. The hash belongs to one release, so change it with the URL.
 
 ## Pages can set search and share metadata
 
