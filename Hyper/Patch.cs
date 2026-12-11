@@ -56,15 +56,24 @@ public sealed partial class Patch : IResult
     private readonly Page? page;
     private readonly Step[] steps;
     private readonly bool viewTransition;
+    private readonly string? viewTransitionScope;
     private readonly string? id;
 
-    private Patch(Page? page, Step[] steps, bool viewTransition = false, string? id = null)
+    private Patch(Page? page, Step[] steps, bool viewTransition = false, string? id = null, string? viewTransitionScope = null)
     {
         this.page = page;
         this.steps = steps;
         this.viewTransition = viewTransition;
+        this.viewTransitionScope = viewTransitionScope;
         this.id = id;
     }
+
+    /// <summary>
+    /// The scope that two patches share. A patch with no transition leaves the other's scope as it is. Two transitions
+    /// that name different scopes can't share one, so they run on the document.
+    /// </summary>
+    private static string? MergeScope(bool firstTransition, string? first, bool secondTransition, string? second) =>
+        !firstTransition ? second : !secondTransition || first == second ? first : null;
 
     /// <summary>
     /// One step of a patch. <c>Widget</c> is the widget to render, <c>Value</c> is the payload of a signals or script step.
@@ -256,6 +265,7 @@ public sealed partial class Patch : IResult
         var count = 0;
         Page? pageOfAll = null;
         var transition = false;
+        string? scope = null;
         string? lastId = null;
         var seen = 0;
         foreach (var patch in patches)
@@ -272,6 +282,7 @@ public sealed partial class Patch : IResult
                 count = first.steps.Length;
                 pageOfAll = first.page;
                 transition = first.viewTransition;
+                scope = first.viewTransitionScope;
                 lastId = first.id;
             }
             if (count + patch.steps.Length > buffer.Length)
@@ -279,12 +290,13 @@ public sealed partial class Patch : IResult
             patch.steps.CopyTo(buffer, count);
             count += patch.steps.Length;
             pageOfAll = SamePage(pageOfAll, patch.page);
+            scope = MergeScope(transition, scope, patch.viewTransition, patch.viewTransitionScope);
             transition |= patch.viewTransition;
             lastId = patch.id ?? lastId;
         }
         if (seen <= 1) return first ?? None;
         if (count != buffer.Length) Array.Resize(ref buffer, count);
-        return new Patch(pageOfAll, buffer, transition, lastId);
+        return new Patch(pageOfAll, buffer, transition, lastId, scope);
     }
 
     /// <summary>
@@ -301,7 +313,8 @@ public sealed partial class Patch : IResult
         var merged = new Step[first.steps.Length + second.steps.Length];
         first.steps.CopyTo(merged, 0);
         second.steps.CopyTo(merged, first.steps.Length);
-        return new Patch(SamePage(first.page, second.page), merged, first.viewTransition || second.viewTransition, second.id ?? first.id);
+        return new Patch(SamePage(first.page, second.page), merged, first.viewTransition || second.viewTransition, second.id ?? first.id,
+            MergeScope(first.viewTransition, first.viewTransitionScope, second.viewTransition, second.viewTransitionScope));
     }
 
     private static Page? SamePage(Page? a, Page? b)
@@ -321,7 +334,25 @@ public sealed partial class Patch : IResult
     /// event. Inserts and removals are separate events, so they apply at once, before the transition captures the old
     /// state, and don't animate. To animate a new or removed item, patch its whole list by key instead.
     /// </remarks>
-    public Patch WithViewTransition() => viewTransition ? this : new Patch(page, steps, true, id);
+    public Patch WithViewTransition() => WithViewTransition(null);
+
+    /// <summary>
+    /// Returns a copy that runs the transition on one element instead of the document, with
+    /// <c>element.startViewTransition()</c>. Only that element's subtree is captured and animated, so the rest of the
+    /// page stays interactive, the element's own <c>overflow</c> clips the animation, and open popovers and dialogs stay
+    /// above it. Several scoped transitions can run at once.
+    /// </summary>
+    /// <param name="scopeKey">The key of the element that contains every element that should animate, or null for the document.</param>
+    /// <remarks>
+    /// A browser without element-scoped transitions applies the patch without animation, as it does for a document
+    /// transition that it can't run. Datastar chooses the scope, and falls back to the document when no element has the key.
+    /// Combining two transitions that name different scopes runs them on the document.
+    /// </remarks>
+    public Patch WithViewTransition(string? scopeKey)
+    {
+        if (scopeKey is not null) ArgumentException.ThrowIfNullOrWhiteSpace(scopeKey);
+        return viewTransition && viewTransitionScope == scopeKey ? this : new Patch(page, steps, true, id, scopeKey);
+    }
 
     /// <summary>
     /// Returns a copy with an SSE event id. A stream writes the id after the patch, and the browser sends it back as
@@ -331,7 +362,7 @@ public sealed partial class Patch : IResult
     public Patch WithId(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return new Patch(page, steps, viewTransition, id);
+        return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
     /// <summary>Builds the steps for <see cref="Widgets"/> and the three insert factories in one array.</summary>
@@ -498,10 +529,12 @@ public sealed partial class Patch : IResult
         {
             byte[] merged = [.. html.SelectMany(bytes => bytes)];
             sse.UseViewTransition = true;
+            sse.ViewTransitionScope = viewTransitionScope;
             stats?.AddPatches(merged.Length);
             await sse.PatchElements(merged);
         }
         sse.UseViewTransition = false;
+        sse.ViewTransitionScope = null;
         foreach (var fragment in fragments)
             if (html.Length == 0 || fragment.Svg)
             {
@@ -586,7 +619,7 @@ public sealed partial class Patch : IResult
             if (SendsWholePage())
             {
                 // The whole app element waits for its deferred sections.
-                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, script: null, showLayoutError: false, stats);
+                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, viewTransitionScope, script: null, showLayoutError: false, stats);
             }
             else if (page!.StreamSections ?? HyperOptions.For(http).StreamSections)
             {
@@ -601,6 +634,7 @@ public sealed partial class Patch : IResult
                 stats?.AddRender(Stopwatch.GetElapsedTime(started));
                 sse ??= SseWriter.Start(http);
                 sse.UseViewTransition = viewTransition;
+                sse.ViewTransitionScope = viewTransitionScope;
                 await SendAll(sse, fragments, stats);
             }
         }
@@ -614,6 +648,7 @@ public sealed partial class Patch : IResult
 
         sse ??= SseWriter.Start(http);
         sse.UseViewTransition = false;
+        sse.ViewTransitionScope = null;
         if (!wrote) await WriteAlone(sse, alone, stats);
         return sse;
     }
@@ -651,8 +686,10 @@ public sealed partial class Patch : IResult
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
+            sse.ViewTransitionScope = viewTransitionScope;
             await SendAll(sse, fragments, stats);
             sse.UseViewTransition = false;
+            sse.ViewTransitionScope = null;
             await WriteAlone(sse, alone, stats);
             await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
             {
