@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -123,13 +125,31 @@ public sealed class HyperOptions
     /// Adds JSON metadata for the app's own types, such as its <see cref="ClientSignals"/> groups. Native AOT turns off
     /// reflection-based serialisation, so an AOT app registers a source-generated
     /// <see cref="System.Text.Json.Serialization.JsonSerializerContext"/> here. Set <c>UseStringEnumConverter = true</c>
-    /// on the context to write enums as strings. The metadata describes the program's types rather than one host, so
-    /// every host in the process shares it, and adding the same resolver twice has no effect.
+    /// on the context to write enums as strings. The metadata belongs to this host, so two hosts in one process can
+    /// register different contexts, and adding the same resolver twice has no effect.
     /// </summary>
     public HyperOptions AddJsonTypes(IJsonTypeInfoResolver resolver)
     {
-        HyperJson.Add(resolver);
+        Change();
+        lock (gate)
+        {
+            if (jsonResolvers.Contains(resolver)) return this;
+            jsonResolvers = jsonResolvers.Add(resolver);
+            json = null;
+        }
         return this;
+    }
+
+    private ImmutableList<IJsonTypeInfoResolver> jsonResolvers = [];
+    private volatile JsonSettings? json;
+
+    internal JsonSettings Json
+    {
+        get
+        {
+            if (json is { } s) return s;
+            lock (gate) return json ??= new JsonSettings(jsonResolvers);
+        }
     }
 
     private readonly Lock gate = new();
@@ -291,6 +311,22 @@ public static class HyperServiceExtensions
     {
         var options = new HyperOptions();
         configure?.Invoke(options);
-        return services.AddSingleton(options);
+        services.AddSingleton(options);
+        // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.
+        services.AddTransient<IStartupFilter>(_ => new JsonStartupFilter(options));
+        return services;
+    }
+
+    private sealed class JsonStartupFilter(HyperOptions options) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((http, nextMiddleware) =>
+            {
+                HyperJson.Enter(options);
+                return nextMiddleware(http);
+            });
+            next(app);
+        };
     }
 }
