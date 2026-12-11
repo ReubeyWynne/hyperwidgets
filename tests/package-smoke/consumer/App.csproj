@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- A consumer that references only the packages, as an external app would. run.sh copies it outside the repository. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HyperWidgets" Version="$(HyperVersion)" />
+    <PackageReference Include="HyperWidgets.UI" Version="$(HyperVersion)" />
+  </ItemGroup>
+
+</Project>
