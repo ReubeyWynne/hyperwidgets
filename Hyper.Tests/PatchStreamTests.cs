@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
@@ -28,21 +29,23 @@ public sealed class PatchStreamTests
     private static Page BrokenPage() =>
         new TestPage(() => Wrap(children: [Expanded(Text("Bad"))]));
 
-    private static (DefaultHttpContext Http, MemoryStream Body) Context(CancellationToken aborted = default, string? lastEventId = null)
+    private static (DefaultHttpContext Http, MemoryStream Body) Context(CancellationToken aborted = default, string? lastEventId = null, bool details = false)
     {
         var http = new DefaultHttpContext();
         var body = new MemoryStream();
         http.Response.Body = body;
         http.RequestAborted = aborted;
         if (lastEventId is not null) http.Request.Headers["Last-Event-ID"] = lastEventId;
+        if (details)
+            http.RequestServices = new ServiceCollection().AddHyper(o => o.ShowLayoutErrorDetails = true).BuildServiceProvider();
         return (http, body);
     }
 
     private static string Sent(MemoryStream body) => Encoding.UTF8.GetString(body.ToArray());
 
-    private static async Task<string> Run(IResult result, CancellationToken aborted = default, string? lastEventId = null)
+    private static async Task<string> Run(IResult result, CancellationToken aborted = default, string? lastEventId = null, bool details = false)
     {
-        var (http, body) = Context(aborted, lastEventId);
+        var (http, body) = Context(aborted, lastEventId, details);
         await result.ExecuteAsync(http);
         return Sent(body);
     }
@@ -159,7 +162,7 @@ public sealed class PatchStreamTests
         var sse = await Run(Patch.Stream(_ => Feed(
             Patch.WholePage(broken).WithId("1"),
             Patch.PageElements(broken, "x").WithId("2"),
-            Patch.Widgets(Text("after", key: "after")).WithId("3"))));
+            Patch.Widgets(Text("after", key: "after")).WithId("3"))), details: true);
 
         Assert.Contains("Layout error:", sse);
         Assert.Contains("class=\"w layout-error\"", sse);
@@ -167,6 +170,17 @@ public sealed class PatchStreamTests
         Assert.True(At(sse, "id: 2\n\n") < At(sse, "id=\"after\""));
         Assert.True(At(sse, "id=\"after\"") < At(sse, "id: 3\n\n"));
         Assert.Equal(2, CountOf(sse, "Layout error:"));
+    }
+
+    [Fact]
+    public async Task ALayoutErrorHidesItsDetailsUnlessTheHostShowsThem()
+    {
+        var sse = await Run(Patch.Stream(_ => Feed(Patch.WholePage(BrokenPage()).WithId("1"))));
+
+        Assert.Contains("class=\"w layout-error\"", sse);
+        Assert.Contains(PageRenderer.GenericLayoutError, sse);
+        Assert.DoesNotContain("Layout error:", sse);
+        Assert.DoesNotContain("Expanded", sse);
     }
 
     [Fact]
@@ -208,6 +222,7 @@ public sealed class PatchStreamTests
     {
         var (http, body) = Context();
         http.Request.Headers["Datastar-Request"] = "true";
+        http.RequestServices = new ServiceCollection().AddHyper(o => o.ShowLayoutErrorDetails = true).BuildServiceProvider();
         await BrokenPage().ExecuteAsync(http);
         var sse = Sent(body);
 

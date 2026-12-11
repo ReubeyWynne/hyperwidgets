@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 100 types and 949 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 103 types and 959 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -22,6 +22,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
+- [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (2)
+- [`Hyper.CsrfMode`](#hyper-csrfmode) (3)
 - [`Hyper.Css`](#hyper-css) (5)
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
@@ -44,7 +46,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (22)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (26)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -86,6 +88,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Signal<T>`](#hyper-signal-1) (14)
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
 - [`Hyper.Signals`](#hyper-signals) (4)
+- [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
 - [`Hyper.Space`](#hyper-space) (18)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
@@ -407,6 +410,27 @@ public enum Hyper.CrossAxisAlignment
     End = 1
     Start = 0
     Stretch = 3
+```
+
+<a id="hyper-csrfextensions"></a>
+
+## Hyper.CsrfExtensions
+
+```csharp
+public static class Hyper.CsrfExtensions
+    public static TBuilder SkipCsrf<TBuilder>(this TBuilder builder) where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
+    public static Microsoft.AspNetCore.Builder.IApplicationBuilder UseHyperCsrf(this Microsoft.AspNetCore.Builder.IApplicationBuilder app)
+```
+
+<a id="hyper-csrfmode"></a>
+
+## Hyper.CsrfMode
+
+```csharp
+public enum Hyper.CsrfMode
+    public CsrfMode()
+    Off = 0
+    Origin = 1
 ```
 
 <a id="hyper-css"></a>
@@ -748,15 +772,18 @@ public sealed class Hyper.HyperOptions
     public HyperOptions()
     public string? AssetPrefix { get; internal set; }
     public bool CompiledTemplates { get; set; }
+    public Hyper.CsrfMode Csrf { get; set; }
     public string DatastarUrl { get; set; }
     public static Hyper.HyperOptions Default { get; }
     public int MaxTemplatesPerComponent { get; set; }
     public System.Collections.Generic.IReadOnlyList<string> Modules { get; }
     public System.TimeSpan SectionTimeout { get; set; }
+    public bool ShowLayoutErrorDetails { get; set; }
     public bool StreamSections { get; set; }
     public string Stylesheet { get; }
     public System.Collections.Generic.IReadOnlyList<string> Stylesheets { get; }
     public Hyper.ThemeData Theme { get; set; }
+    public System.Collections.Generic.IReadOnlyList<string> TrustedOrigins { get; }
     public bool VerifyTemplates { get; set; }
     public Hyper.HyperOptions AddBreakpoint(Hyper.Breakpoint breakpoint)
     public Hyper.HyperOptions AddComponentCss(string css)
@@ -766,6 +793,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddScript(string js)
     public Hyper.HyperOptions AddStylesheet(string url)
     public Hyper.HyperOptions AddTheme(Hyper.ThemeData scoped)
+    public Hyper.HyperOptions AddTrustedOrigin(string origin)
     public static Hyper.HyperOptions For(Microsoft.AspNetCore.Http.HttpContext http)
 ```
 
@@ -1458,6 +1486,16 @@ public sealed class Hyper.Signals
     public T? Get<T>(string instanceKey) where T : Hyper.ClientSignals
 ```
 
+<a id="hyper-skipcsrfattribute"></a>
+
+## Hyper.SkipCsrfAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, AllowMultiple = false)]
+public sealed class Hyper.SkipCsrfAttribute : System.Attribute
+    public SkipCsrfAttribute()
+```
+
 <a id="hyper-space"></a>
 
 ## Hyper.Space
@@ -1871,6 +1909,6 @@ The .NET test suite checks this baseline against the compiled assembly. After an
 UPDATE_PUBLIC_API=1 dotnet test --project Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
 ```
 
-The matched Hyper generator expands [page lifecycle declarations](pages.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
+The matched Hyper generator lowers [`[Region]` classes](regions.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [regions](regions.md), [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.
 
 Page-backed patches render inside the handling endpoint's layouts. See [patches and streams](patches-and-streams.md) for phase order, stream cancellation, and replay.

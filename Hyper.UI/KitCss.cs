@@ -374,14 +374,17 @@ internal static class KitScript
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMenus);
             else initMenus();
             document.addEventListener('keydown', e => {
-              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-              const group = document.activeElement?.closest?.('[focusgroup~="menu"]');
+              if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+              const group = document.activeElement?.closest?.('[focusgroup]');
               if (!group) return;
+              const isMenu = group.getAttribute('focusgroup').split(/\s+/).includes('menu');
+              if (isMenu && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
               const items = menuItems(group);
               const cur = items.indexOf(document.activeElement);
               if (cur < 0 || items.length === 0) return;
+              const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
               const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
-                : (cur + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+                : (cur + (back ? -1 : 1) + items.length) % items.length;
               e.preventDefault();
               e.stopImmediatePropagation();
               items[next].focus({ preventScroll: true });

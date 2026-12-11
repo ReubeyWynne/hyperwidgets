@@ -253,7 +253,7 @@ public static class Kit
                         return index == 0 ? control.Attr("autofocus") : control;
                     }),
                 ])
-                .Attr("focusgroup", "menu nomemory")
+                .Attr("focusgroup", "menu wrap nomemory")
                 .Attr("aria-labelledby", key + "-trigger"))
                 .Popover()
                 .Class("ui-popover")

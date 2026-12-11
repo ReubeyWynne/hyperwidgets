@@ -15,6 +15,7 @@ builder.Services.AddHyper(options =>
 
 var app = builder.Build();
 app.UseScriptNonces();
+app.UseHyperCsrf();
 app.MapHyperAssets();
 
 var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
@@ -33,13 +34,15 @@ site.MapRoutes();                                   // the routes that have no g
 | `AddStylesheet(url)` | Loads the app's own CSS file on every page, into `@layer hw.app`. |
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
 | `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
-| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types. |
+| `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types to this host. |
+| `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default) or `Off`. |
+| `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
 | `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
 | `AssetPrefix` | The URL prefix of the cached assets, or null to inline them. |
 | `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
 
-`AddJsonTypes` is the one exception to per-host settings. It adds to process-wide JSON metadata, because generated code serialises captured values without a request.
+Every setting, including `AddJsonTypes`, belongs to one host. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
 ## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
 
@@ -53,6 +56,36 @@ Browsers use HTTP/2 only over TLS. They don't support HTTP/2 over plain TCP, whi
 Kestrel uses the .NET development certificate when no other certificate is configured. Run `dotnet dev-certs https --trust` once to create and trust it. A deployed app configures a real certificate in the `Kestrel` section of its settings, or runs behind a proxy that speaks HTTP/2 to browsers. h2c is useful only between such a proxy and Kestrel.
 
 Hyper logs one message for each host when a stream runs over HTTP/1.1, so that a missing HTTPS setup shows in the log. The browser tests in `tests/browser/streams.mjs` check that the demo serves HTTP/2, that a link click closes the old page's stream, and that eight tabs can each hold a stream.
+
+## `UseHyperCsrf` refuses writes that another site sent
+
+Datastar actions such as `Post`, `Put`, `Delete` and `Send`, and every `[Region]` command, send the browser's cookies. An app with cookie authentication is therefore open to cross-site request forgery unless something checks where a write came from. `app.UseHyperCsrf()` adds that check as middleware. Call it once, after the routing that `WebApplication` adds by default, so that it can see each endpoint's metadata.
+
+In `Origin` mode, the default, the middleware lets `GET`, `HEAD`, `OPTIONS` and `TRACE` through and checks every other method:
+
+1. A request with a `Sec-Fetch-Site` header passes when the value is `same-origin` or `none`, and gets status 403 when it is `same-site` or `cross-site`.
+2. A request without that header, from an older browser, passes when its `Origin` header names the request's own scheme, host and port, and gets status 403 otherwise. The origin `null` is refused.
+3. A request with neither header passes. Browsers send `Origin` on every cross-site write, so a request without it can't carry a victim's cookies. Examples are `curl` and a server-to-server call.
+
+The check protects cookies and other credentials that a browser sends by itself. It does nothing for credentials that a script adds, such as a bearer token, because another site can't make the browser add those.
+
+Two settings change the check:
+
+```csharp
+builder.Services.AddHyper(options =>
+{
+    options.Csrf = CsrfMode.Origin;                          // or CsrfMode.Off behind a proxy that already checks
+    options.AddTrustedOrigin("https://admin.example.com");   // may write from another site
+});
+```
+
+`[SkipCsrf]` on a route's `Handle` method, or `.SkipCsrf()` on a mapped endpoint, exempts that one endpoint, for example a webhook that another service calls:
+
+```csharp
+site.MapPost("/webhooks/payment", (PaymentEvent e) => Results.Ok()).SkipCsrf();
+```
+
+A request that a trusted origin sends passes only when it carries that origin in its `Origin` header. Antiforgery tokens, with a request header that the generated actions send, aren't part of this check yet.
 
 ## `UseScriptNonces` sends a strict script policy
 

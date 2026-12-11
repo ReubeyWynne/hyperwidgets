@@ -516,6 +516,7 @@ public sealed partial class Patch : IResult
     /// </summary>
     public async Task ExecuteAsync(HttpContext http)
     {
+        HyperJson.Enter(HyperOptions.For(http));
         try
         {
             await WriteCoreAsync(http, null, null);
@@ -606,7 +607,7 @@ public sealed partial class Patch : IResult
         catch (LayoutException e) when (existing is not null)
         {
             // The response has started, so the error cannot become a 500. Show it in the page, as a page load does.
-            var error = PageRenderer.LayoutErrorHtml(e);
+            var error = PageRenderer.LayoutErrorHtml(e, http);
             stats?.AddPatches(error.Length);
             await existing.PatchElements(error);
         }
