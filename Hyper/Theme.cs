@@ -53,13 +53,14 @@ public readonly partial record struct Color
     public static Color ContrastWith(Color background) => new($"contrast-color({background.Css})");
 
     /// <summary>
-    /// The same colour with a different opacity from 0 to 1, with CSS relative colour syntax. It works on tokens.
+    /// The same colour with a different opacity from 0 to 1, with the CSS <c>alpha()</c> function. The result stays
+    /// in the colour space of the original colour. It works on tokens.
     /// </summary>
     public static Color WithAlpha(Color color, double alpha)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(alpha);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(alpha, 1);
-        return new($"oklch(from {color.Css} l c h / {alpha.ToString(CultureInfo.InvariantCulture)})");
+        return new($"alpha(from {color.Css} / {alpha.ToString(CultureInfo.InvariantCulture)})");
     }
 
     public override string ToString() => Css;
@@ -126,6 +127,13 @@ public sealed record FontToken(string Name) : Token(Name);
 /// choices that CSS container style queries read, for example <c>@container style(--ui-label: mono)</c>.
 /// </summary>
 public sealed record KeywordToken(string Name) : Token(Name);
+
+/// <summary>
+/// A token that holds a CSS image, such as a <c>url()</c> or a gradient. A theme can give it one image or a light and a
+/// dark image, which the stylesheet joins with <c>light-dark()</c>. Read it with <see cref="Var"/> in a
+/// <c>background-image</c> or a <c>mask-image</c>.
+/// </summary>
+public sealed record ImageToken(string Name) : Token(Name);
 
 /// <summary>
 /// A text role, such as a headline or a body text. Each one renders as a pair of custom properties,
@@ -251,6 +259,16 @@ public sealed partial record ThemeData
     public ThemeData With(FontToken token, string family) => this with { Values = Values.SetItem(token, family) };
 
     public ThemeData With(KeywordToken token, string value) => this with { Values = Values.SetItem(token, value) };
+
+    /// <summary>Gives an image token one image for both modes.</summary>
+    public ThemeData With(ImageToken token, string both) => this with { Values = Values.SetItem(token, both) };
+
+    /// <summary>
+    /// Gives an image token a light and a dark image. The browser picks one with <c>light-dark()</c>, which accepts
+    /// <c>url()</c> and gradients, so the server never branches on the mode.
+    /// </summary>
+    public ThemeData With(ImageToken token, string light, string dark) =>
+        this with { Values = Values.SetItem(token, $"light-dark({ThemeCss.Checked(light)},{ThemeCss.Checked(dark)})") };
 
     public ThemeData With(TextRole role, Length size, FontWeight weight) =>
         this with { Text = Text.SetItem(role, new TextValue(size, weight)) };

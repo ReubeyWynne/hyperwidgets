@@ -35,8 +35,8 @@ internal static class KitCss
         .ui-btn.ui-outline:hover{background:var(--ui-surface-subtle)}
         .ui-btn.ui-ghost{--hw-bg:transparent;color:var(--ui-ink-muted)}
         .ui-btn.ui-ghost:hover{background:var(--ui-surface-subtle);color:var(--hw-ink)}
-        .ui-btn.ui-danger{--hw-bg:transparent;color:var(--ui-danger);border-color:color-mix(in oklab,var(--ui-danger) 40%,transparent)}
-        .ui-btn.ui-danger:hover{background:color-mix(in oklab,var(--ui-danger) 10%,transparent);border-color:var(--ui-danger)}
+        .ui-btn.ui-danger{--hw-bg:transparent;color:var(--ui-danger);border-color:color-mix(in oklab,var(--ui-danger) 40%,transparent);border-color:alpha(from var(--ui-danger) / .4)}
+        .ui-btn.ui-danger:hover{background:color-mix(in oklab,var(--ui-danger) 10%,transparent);background:alpha(from var(--ui-danger) / .1);border-color:var(--ui-danger)}
         .ui-btn:disabled{opacity:.4}
 
         .ui-field{min-height:max(var(--ui-control-h),var(--ui-hit));padding:0 10px;border:1px solid var(--ui-border-strong);
