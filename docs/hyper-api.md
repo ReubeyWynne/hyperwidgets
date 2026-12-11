@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 104 types and 980 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 104 types and 984 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -22,8 +22,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
-- [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (2)
-- [`Hyper.CsrfMode`](#hyper-csrfmode) (3)
+- [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (3)
+- [`Hyper.CsrfMode`](#hyper-csrfmode) (4)
 - [`Hyper.Css`](#hyper-css) (5)
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
@@ -46,7 +46,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (31)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (33)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -419,6 +419,7 @@ public enum Hyper.CrossAxisAlignment
 
 ```csharp
 public static class Hyper.CsrfExtensions
+    public static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapHyperCsrf(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints)
     public static TBuilder SkipCsrf<TBuilder>(this TBuilder builder) where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
     public static Microsoft.AspNetCore.Builder.IApplicationBuilder UseHyperCsrf(this Microsoft.AspNetCore.Builder.IApplicationBuilder app)
 ```
@@ -432,6 +433,7 @@ public enum Hyper.CsrfMode
     public CsrfMode()
     Off = 0
     Origin = 1
+    Token = 2
 ```
 
 <a id="hyper-css"></a>
@@ -774,6 +776,8 @@ public sealed class Hyper.HyperOptions
     public string? AssetPrefix { get; internal set; }
     public bool CompiledTemplates { get; set; }
     public Hyper.CsrfMode Csrf { get; set; }
+    public string CsrfHeaderName { get; set; }
+    public string CsrfTokenUrl { get; set; }
     public string? DatastarIntegrity { get; set; }
     public string DatastarUrl { get; set; }
     public static Hyper.HyperOptions Default { get; }

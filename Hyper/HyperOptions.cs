@@ -35,6 +35,20 @@ public sealed class HyperOptions
         set { Change(); field = value; }
     } = CsrfMode.Origin;
 
+    /// <summary>The request header that carries the antiforgery token in <see cref="CsrfMode.Token"/> mode.</summary>
+    public string CsrfHeaderName
+    {
+        get;
+        set { Change(); field = value; }
+    } = "X-CSRF-TOKEN";
+
+    /// <summary>The URL where the browser script fetches the antiforgery token. <see cref="CsrfExtensions.MapHyperCsrf"/> maps it.</summary>
+    public string CsrfTokenUrl
+    {
+        get;
+        set { Change(); field = value; }
+    } = "/_hyper/csrf";
+
     private ImmutableList<string> trustedOrigins = [];
 
     /// <summary>The origins, such as <c>https://admin.example.com</c>, that may send unsafe requests from another site.</summary>
@@ -365,13 +379,34 @@ public sealed class HyperOptions
         return this;
     }
 
+    /// <summary>The script that adds the antiforgery token to the unsafe requests that Datastar sends.</summary>
+    private string CsrfScript => Csrf != CsrfMode.Token ? "" : """
+        (() => {
+          const send = window.fetch.bind(window), header = __HEADER__, url = __URL__;
+          let token;
+          const load = () => token ??= send(url, { credentials: 'same-origin', cache: 'no-store' })
+            .then(r => r.ok ? r.text() : Promise.reject(new Error('csrf token ' + r.status)))
+            .catch(e => { token = undefined; throw e; });
+          window.fetch = async (input, init) => {
+            const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+            const target = new URL(input instanceof Request ? input.url : String(input), location.href);
+            if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || target.origin !== location.origin)
+              return send(input, init);
+            const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+            headers.set(header, await load());
+            return send(input, { ...init, headers });
+          };
+        })();
+
+        """.Replace("__HEADER__", HyperJson.String(CsrfHeaderName)).Replace("__URL__", HyperJson.String(CsrfTokenUrl));
+
     internal AssetFile ClientScriptAsset
     {
         get
         {
             if (clientScriptAsset is { } asset) return asset;
             lock (gate)
-                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + extraScript, "text/javascript; charset=utf-8");
+                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + CsrfScript + extraScript, "text/javascript; charset=utf-8");
         }
     }
 
@@ -387,6 +422,13 @@ public static class HyperServiceExtensions
     /// <summary>Registers this host's Hyper settings. Pages and patches read them from the request's services.</summary>
     public static IServiceCollection AddHyper(this IServiceCollection services, Action<HyperOptions>? configure = null)
     {
+        // Antiforgery is registered always because the settings are built lazily. Only Token mode uses it.
+        services.AddAntiforgery();
+        services.AddOptions<Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions>()
+            .Configure<HyperOptions>((antiforgery, options) =>
+            {
+                if (options.Csrf == CsrfMode.Token) antiforgery.HeaderName = options.CsrfHeaderName;
+            });
         services.AddSingleton(sp =>
         {
             var options = new HyperOptions

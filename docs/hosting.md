@@ -35,7 +35,8 @@ site.MapRoutes();                                   // the routes that have no g
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |
 | `AddBreakpoint(breakpoint)` | Registers a custom container-query breakpoint for `Split`. |
 | `AddJsonTypes(resolver)` | Adds source-generated JSON metadata for the app's own types to this host. |
-| `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default) or `Off`. |
+| `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default), `Token` or `Off`. |
+| `CsrfHeaderName`, `CsrfTokenUrl` | The header that carries the antiforgery token (`X-CSRF-TOKEN`) and the URL that serves it (`/_hyper/csrf`). |
 | `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
 | `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
 | `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The default is none. |
@@ -88,7 +89,17 @@ builder.Services.AddHyper(options =>
 site.MapPost("/webhooks/payment", (PaymentEvent e) => Results.Ok()).SkipCsrf();
 ```
 
-A request that a trusted origin sends passes only when it carries that origin in its `Origin` header. Antiforgery tokens, with a request header that the generated actions send, aren't part of this check yet.
+A request that a trusted origin sends passes only when it carries that origin in its `Origin` header.
+
+### `Token` mode checks ASP.NET Core's antiforgery token
+
+Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHyperAssets()`. `AddHyper` registers `IAntiforgery`, so a host that already configures `AddAntiforgery` keeps its cookie settings, and Hyper only sets `HeaderName` from `CsrfHeaderName`.
+
+1. `hyper.js` replaces `window.fetch` with a wrapper. The wrapper adds the header to every same-origin request that isn't `GET`, `HEAD` or `OPTIONS`, so `Post`, `Put`, `Delete`, `Send` and `[Region]` commands all carry it.
+2. The wrapper fetches the token from `CsrfTokenUrl` on the first write and keeps it in memory. The response has `Cache-Control: no-store`, and another site can't read it, because the browser's same-origin policy hides the response of a cross-site request.
+3. The middleware calls `IAntiforgery.ValidateRequestAsync` for every unsafe request and answers status 400 when the token or the cookie is missing or wrong.
+
+Pages never embed the token, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar must add the token itself, because the wrapper only changes `fetch`. The demo turns Token mode on when `HYPER_CSRF=token`.
 
 ## `UseScriptNonces` sends a strict script policy
 
