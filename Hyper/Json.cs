@@ -10,16 +10,21 @@ namespace Hyper;
 /// <summary>
 /// The JSON settings for server values in the browser, signals in requests and patched signals. Hyper's own context
 /// covers strings, numbers and other primitives. An app adds a context for its own types, such as its
-/// <see cref="ClientSignals"/> groups, with <see cref="HyperOptions.AddJsonTypes"/>. Without that context the app needs
+/// <see cref="ClientSignals"/> groups, with <see cref="HyperOptions.AddJsonTypes"/>, and each host keeps its own. Without that context the app needs
 /// reflection-based serialisation, which Native AOT and trimming turn off.
 /// </summary>
 internal static class HyperJson
 {
-    private static readonly Lock gate = new();
-    private static ImmutableList<IJsonTypeInfoResolver> resolvers = [];
-    private static Settings? settings;
+    private static readonly AsyncLocal<HyperOptions?> ambient = new();
 
-    private sealed record Settings(JsonSerializerOptions Client, JsonSerializerOptions Web, JsonSerializerOptions Plain);
+    /// <summary>
+    /// Makes a host's JSON metadata the one that this request, and every task that it starts, uses. Generated code and
+    /// widget builders serialise values without a request in their hands, so they read the host from here. Each request
+    /// runs in its own execution context, so entering a host never changes another request's metadata.
+    /// </summary>
+    public static void Enter(HyperOptions options) => ambient.Value = options;
+
+    private static JsonSettings Current => (ambient.Value ?? HyperOptions.Default).Json;
 
     /// <summary>The options for server values in Datastar expressions: camelCase names and enums as strings.</summary>
     public static JsonSerializerOptions Client => Current.Client;
@@ -29,16 +34,6 @@ internal static class HyperJson
 
     /// <summary>The options for single signals and for patched signals, which keep names as they are.</summary>
     public static JsonSerializerOptions Plain => Current.Plain;
-
-    public static void Add(IJsonTypeInfoResolver resolver)
-    {
-        lock (gate)
-        {
-            if (resolvers.Contains(resolver)) return;
-            resolvers = resolvers.Add(resolver);
-            settings = null;
-        }
-    }
 
     /// <summary>A string as a JSON literal.</summary>
     public static string String(string value) => JsonSerializer.Serialize(value, HyperJsonContext.Default.String);
@@ -64,35 +59,34 @@ internal static class HyperJson
         }
     }
 
-    private static Settings Current
-    {
-        get
-        {
-            if (settings is { } s) return s;
-            lock (gate) return settings ??= Build(resolvers);
-        }
-    }
+}
 
-    private static Settings Build(ImmutableList<IJsonTypeInfoResolver> app)
+/// <summary>The JSON options of one host: Hyper's own metadata after the app's contexts and, when it is on, reflection.</summary>
+internal sealed class JsonSettings
+{
+    public JsonSettings(ImmutableList<IJsonTypeInfoResolver> app)
     {
         // The app's contexts come first, so that they can change how Hyper writes a primitive.
         IJsonTypeInfoResolver[] chain = [.. app, HyperJsonContext.Default, .. Reflection() is { } r ? [r] : Array.Empty<IJsonTypeInfoResolver>()];
 
-        var client = new JsonSerializerOptions
+        Client = new JsonSerializerOptions
         {
             PropertyNamingPolicy = new CamelNames(),
             DictionaryKeyPolicy = null,
             TypeInfoResolver = JsonTypeInfoResolver.Combine(chain),
         };
-        if (StringEnums() is { } enums) client.Converters.Add(enums);
-        var web = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
-        var plain = new JsonSerializerOptions { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
+        if (StringEnums() is { } enums) Client.Converters.Add(enums);
+        Web = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
+        Plain = new JsonSerializerOptions { TypeInfoResolver = JsonTypeInfoResolver.Combine(chain) };
 
-        client.MakeReadOnly();
-        web.MakeReadOnly();
-        plain.MakeReadOnly();
-        return new(client, web, plain);
+        Client.MakeReadOnly();
+        Web.MakeReadOnly();
+        Plain.MakeReadOnly();
     }
+
+    public JsonSerializerOptions Client { get; }
+    public JsonSerializerOptions Web { get; }
+    public JsonSerializerOptions Plain { get; }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is used only when it is on, and Native AOT and trimming turn it off.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Reflection is used only when it is on, and Native AOT and trimming turn it off.")]

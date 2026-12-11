@@ -35,8 +35,8 @@ internal static class KitCss
         .ui-btn.ui-outline:hover{background:var(--ui-surface-subtle)}
         .ui-btn.ui-ghost{--hw-bg:transparent;color:var(--ui-ink-muted)}
         .ui-btn.ui-ghost:hover{background:var(--ui-surface-subtle);color:var(--hw-ink)}
-        .ui-btn.ui-danger{--hw-bg:transparent;color:var(--ui-danger);border-color:color-mix(in oklab,var(--ui-danger) 40%,transparent)}
-        .ui-btn.ui-danger:hover{background:color-mix(in oklab,var(--ui-danger) 10%,transparent);border-color:var(--ui-danger)}
+        .ui-btn.ui-danger{--hw-bg:transparent;color:var(--ui-danger);border-color:color-mix(in oklab,var(--ui-danger) 40%,transparent);border-color:alpha(from var(--ui-danger) / .4)}
+        .ui-btn.ui-danger:hover{background:color-mix(in oklab,var(--ui-danger) 10%,transparent);background:alpha(from var(--ui-danger) / .1);border-color:var(--ui-danger)}
         .ui-btn:disabled{opacity:.4}
 
         .ui-field{min-height:max(var(--ui-control-h),var(--ui-hit));padding:0 10px;border:1px solid var(--ui-border-strong);
@@ -45,6 +45,12 @@ internal static class KitCss
         .ui-field::placeholder{color:var(--ui-ink-subtle)}
         .ui-field:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-1px;border-color:var(--ui-accent)}
         .ui-field:is([aria-invalid=true],:user-invalid){border-color:var(--ui-danger)}
+        .ui-area{padding-block:8px;resize:vertical;field-sizing:content;min-height:calc(var(--ui-control-h) * 2)}
+        .ui-select{padding-inline-end:6px}
+        .ui-field:disabled{opacity:.5;cursor:not-allowed}
+        .ui-radios{gap:2px}
+        .ui-radios label{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
+        .ui-radios input{width:16px;height:16px;margin:0}
         .ui-check{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
         .ui-check input{width:16px;height:16px;margin:0}
         .ui-hint{font-size:var(--ui-small-size);color:var(--ui-ink-muted)}
@@ -369,14 +375,17 @@ internal static class KitScript
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMenus);
             else initMenus();
             document.addEventListener('keydown', e => {
-              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-              const group = document.activeElement?.closest?.('[focusgroup~="menu"]');
+              if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+              const group = document.activeElement?.closest?.('[focusgroup]');
               if (!group) return;
+              const isMenu = group.getAttribute('focusgroup').split(/\s+/).includes('menu');
+              if (isMenu && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
               const items = menuItems(group);
               const cur = items.indexOf(document.activeElement);
               if (cur < 0 || items.length === 0) return;
+              const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
               const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
-                : (cur + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+                : (cur + (back ? -1 : 1) + items.length) % items.length;
               e.preventDefault();
               e.stopImmediatePropagation();
               items[next].focus({ preventScroll: true });

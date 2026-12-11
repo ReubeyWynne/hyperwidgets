@@ -41,6 +41,13 @@ internal sealed record RawInput(Signal<string> Bind) : Widget
     public string? FieldName { get; init; }
     public string? Autocomplete { get; init; }
     public Expr? OnSubmit { get; init; }
+    public bool Disabled { get; init; }
+    public bool ReadOnly { get; init; }
+    public bool Required { get; init; }
+    public string? Min { get; init; }
+    public string? Max { get; init; }
+    public string? Step { get; init; }
+    public string? Pattern { get; init; }
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -55,9 +62,87 @@ internal sealed record RawInput(Signal<string> Bind) : Widget
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Autocomplete is not null) el.Attr("autocomplete", Autocomplete);
+        if (Min is not null) el.Attr("min", Min);
+        if (Max is not null) el.Attr("max", Max);
+        if (Step is not null) el.Attr("step", Step);
+        if (Pattern is not null) el.Attr("pattern", Pattern);
+        if (Disabled) el.Attr("disabled");
+        if (ReadOnly) el.Attr("readonly");
+        if (Required) el.Attr("required");
         if (OnSubmit is { } submit)
             el.Attr("data-on:keydown", $"if (evt.key === 'Enter' && !evt.isComposing && evt.keyCode !== 229 && !evt.defaultPrevented) {{ evt.preventDefault(); {submit.Code} }}");
         el.OpenVoid();
+    }
+}
+
+/// <summary>An unstyled native multi-line text input bound to a Datastar signal. It fills the available width.</summary>
+internal sealed record RawTextArea(Signal<string> Bind) : Widget
+{
+    public int Rows { get; init; } = 3;
+    public string? Placeholder { get; init; }
+    public string? FieldName { get; init; }
+    public int? MaxLength { get; init; }
+    public bool Disabled { get; init; }
+    public bool ReadOnly { get; init; }
+    public bool Required { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.BoundedWidth)
+            throw ctx.Error("RawTextArea has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
+
+        var el = ctx.Element("textarea", Key, ctx.Layout.Fill(Expands(ctx)))
+            .Attr("rows", Rows.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Attr($"data-bind:{Bind.AttrSuffix}");
+        if (Placeholder is not null) el.Attr("placeholder", Placeholder);
+        if (FieldName is not null) el.Attr("name", FieldName);
+        if (MaxLength is { } max) el.Attr("maxlength", max.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (Disabled) el.Attr("disabled");
+        if (ReadOnly) el.Attr("readonly");
+        if (Required) el.Attr("required");
+        el.Open();
+        el.Close();
+    }
+}
+
+/// <summary>An unstyled native select bound to a Datastar signal. It fills the available width.</summary>
+internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption> Options) : Widget
+{
+    public string? FieldName { get; init; }
+    public bool Disabled { get; init; }
+    public bool Required { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.BoundedWidth)
+            throw ctx.Error("RawSelect has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
+
+        var el = ctx.Element("select", Key, ctx.Layout.Fill(Expands(ctx))).Attr($"data-bind:{Bind.AttrSuffix}");
+        if (FieldName is not null) el.Attr("name", FieldName);
+        if (Disabled) el.Attr("disabled");
+        if (Required) el.Attr("required");
+        el.Open();
+        foreach (var option in Options)
+            ctx.Out.Append($"<option value=\"{Html.Attr(option.Value)}\"{(option.Disabled ? " disabled" : "")}>{Html.Text(option.Label)}</option>");
+        el.Close();
+    }
+}
+
+/// <summary>An unstyled native radio button wrapped in a label. Every radio of a group shares one name and one signal.</summary>
+internal sealed record RawRadio(Signal<string> Bind, string GroupName, ChoiceOption Choice, bool GroupDisabled) : Widget
+{
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
+        label.Open();
+        var disabled = GroupDisabled || Choice.Disabled ? " disabled" : "";
+        ctx.Out.Append($"<input type=\"radio\" name=\"{Html.Attr(GroupName)}\" value=\"{Html.Attr(Choice.Value)}\" data-bind:{Bind.AttrSuffix}{disabled}>");
+        new Text { Value = Choice.Label }.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
+        label.Close();
     }
 }
 

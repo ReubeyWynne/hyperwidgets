@@ -24,6 +24,9 @@ public static class Look
     /// <summary>The faint glint inside a frame.</summary>
     public static ColorToken FrameLight { get; } = new("sk-frame-light");
 
+    /// <summary>Faint paper grain over panels and the page. An image token, so a theme can give it a light and a dark texture.</summary>
+    public static ImageToken GrainImage { get; } = new("grain");
+
     /// <summary>The game's own theme, built on the core defaults rather than the kit's Drafting theme.</summary>
     public static ThemeData Theme { get; } = ThemeData.Default
         // Surfaces and ink: parchment by day, ebony by night.
@@ -46,6 +49,7 @@ public static class Look
         .With(Crimson, "#8e2219", "#a8301f")
         .With(Frame, "#7a5a32", "#8f7040")
         .With(FrameLight, "#b08a52", "#c9a35a")
+        .With(GrainImage, Grain)
         // Status.
         .With(Colors.Success, "#3d6b22", "#a5cf6f")
         .With(Colors.Warning, "#9a5a06", "#f0a83a")
@@ -94,7 +98,7 @@ public static class Look
     /// <summary>Faint paper grain over panels and the page, drawn by an SVG turbulence filter.</summary>
     private const string Grain = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-    public static string Css { get; } = Fonts + ":root{" + IconProperties() + "--grain:" + Grain + "}\n" + Kit + Game;
+    public static string Css { get; } = Fonts + ":root{" + IconProperties() + "}\n" + Kit + Game;
 
     private const string Fonts = """
         @font-face{font-family:Cinzel;src:url(/fonts/cinzel.woff2) format('woff2');font-weight:400 900;font-display:swap}
@@ -136,10 +140,23 @@ public static class Look
         .ui-btn:focus-visible{outline:0;--edge:var(--ui-accent)}
         .ui-btn:focus-visible::before{inset:2px}
         .selected.ui-btn{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
+        /* Where border-shape exists, the border, background and focus outline follow the chamfer, so the ::before backing and the clip-path are not needed. */
+        @supports (border-shape: circle()){
+          .ui-btn{border:1px solid var(--edge);background:var(--fill);clip-path:none;
+            border-shape:shape(from var(--cut) 0,line to calc(100% - var(--cut)) 0,line to 100% 50%,line to calc(100% - var(--cut)) 100%,line to var(--cut) 100%,line to 0 50%,close);
+            transition:translate 70ms ease,background-color .12s ease}
+          .ui-btn::before{display:none}
+          .ui-btn:hover{background:color-mix(in oklab,var(--fill) 86%,white)}
+          .ui-btn.ui-outline:hover{background:color-mix(in oklab,var(--ui-surface-subtle) 80%,var(--sk-frame-light))}
+          .ui-btn.ui-ghost:hover{background:var(--ui-accent-soft)}
+          .ui-btn:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+          .find-row{border-shape:none;border-width:0;background:var(--fill)}
+        }
 
         .ui-field{border-color:var(--sk-frame);background:var(--ui-surface-subtle);box-shadow:inset 0 2px 4px rgb(0 0 0/.2)}
         .ui-dialog{border:1px solid var(--sk-frame);background:var(--grain),var(--ui-surface-raised);
-          box-shadow:inset 0 0 0 3px var(--ui-surface-raised),inset 0 0 0 4px color-mix(in oklab,var(--sk-frame) 55%,transparent),0 24px 64px rgb(0 0 0/.5)}
+          box-shadow:inset 0 0 0 3px var(--ui-surface-raised),inset 0 0 0 4px color-mix(in oklab,var(--sk-frame) 55%,transparent),0 24px 64px rgb(0 0 0/.5);
+          box-shadow:inset 0 0 0 3px var(--ui-surface-raised),inset 0 0 0 4px alpha(from var(--sk-frame) / .55),0 24px 64px rgb(0 0 0/.5)}
         .ui-dialog::backdrop{background:rgb(8 6 4/.55)}
         .ui-overlay-head .ui-heading{font-size:18px;color:var(--ui-accent);text-transform:uppercase}
         .ui-status{font-weight:600}
@@ -162,12 +179,12 @@ public static class Look
         .side-scroll{scrollbar-width:thin;scrollbar-color:var(--sk-frame) transparent}
 
         .chip{position:relative;padding:1px 7px 1px 18px;border:1px solid var(--tint);border-radius:2px;
-          background:color-mix(in oklab,var(--tint) 16%,transparent);color:color-mix(in oklab,var(--tint) 70%,var(--ui-ink));
+          background:color-mix(in oklab,var(--tint) 16%,transparent);background:alpha(from var(--tint) / .16);color:color-mix(in oklab,var(--tint) 70%,var(--ui-ink));
           font:700 11px/16px var(--ui-font-heading);letter-spacing:.08em;white-space:nowrap}
         .chip::before{content:"";position:absolute;left:5px;top:50%;translate:0 -50%;width:9px;height:11px;background:var(--tint);
           mask:var(--icon-heraldry) center/contain no-repeat}
 
-        .map{position:relative;overflow:auto;overscroll-behavior:contain;cursor:grab;touch-action:pan-x pan-y;outline:none;
+        .map{position:relative;overflow:auto;overscroll-behavior:contain;scroll-axis-lock:none;cursor:grab;touch-action:pan-x pan-y;outline:none;
           scrollbar-width:thin;scrollbar-color:#5a4a30 transparent;
           background:radial-gradient(ellipse 70% 60% at 50% 45%,light-dark(#cfb98c,#13283a),light-dark(#9c7f50,#05080d) 85%)}
         .map.dragging{cursor:grabbing;user-select:none}
@@ -220,7 +237,7 @@ public static class Look
         .plan-target{fill:none;stroke-width:2.5;stroke-dasharray:2 5;stroke-linecap:round}
 
         .step-bar{background:var(--ui-border);border-radius:1px}
-        .step-bar.reached{background:linear-gradient(180deg,var(--sk-frame-light),var(--ui-accent));box-shadow:0 0 6px color-mix(in oklab,var(--ui-accent) 50%,transparent)}
+        .step-bar.reached{background:linear-gradient(180deg,var(--sk-frame-light),var(--ui-accent));box-shadow:0 0 6px color-mix(in oklab,var(--ui-accent) 50%,transparent);box-shadow:0 0 6px alpha(from var(--ui-accent) / .5)}
         .own-name{color:var(--ui-accent);font-weight:700}
         .launch-countdown{color:var(--ui-warning);font-weight:700}
         .good{color:var(--ui-success);font-weight:700}
@@ -231,13 +248,13 @@ public static class Look
         .held{color:var(--ui-danger)}
         .row-button{cursor:pointer;border-radius:3px;padding:2px 6px;margin-inline:-6px}
         .row-button:hover{background:var(--ui-accent-soft)}
-        .row-button.own{background:color-mix(in oklab,var(--ui-accent) 14%,transparent);box-shadow:inset 2px 0 0 var(--ui-accent)}
+        .row-button.own{background:color-mix(in oklab,var(--ui-accent) 14%,transparent);background:alpha(from var(--ui-accent) / .14);box-shadow:inset 2px 0 0 var(--ui-accent)}
         .chart{width:100%;height:auto}
         .chart-frame{fill:none;stroke:var(--ui-border)}
         .chart-line{fill:none;stroke-width:2}
         .chart-line.dashed{stroke-dasharray:5 3}
         .odds{border-radius:3px;background:linear-gradient(90deg,var(--ui-success) var(--odds),color-mix(in oklab,var(--ui-danger) 35%,var(--ui-border)) var(--odds))}
-        .forecast{border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);background:color-mix(in oklab,var(--ui-canvas) 35%,transparent);box-shadow:inset 0 2px 6px rgb(0 0 0/.18)}
+        .forecast{border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);background:color-mix(in oklab,var(--ui-canvas) 35%,transparent);background:alpha(from var(--ui-canvas) / .35);box-shadow:inset 0 2px 6px rgb(0 0 0/.18)}
         .skeleton{background:linear-gradient(90deg,var(--ui-border),var(--ui-surface),var(--ui-border));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:2px}
         .skeleton.short{width:70%}
         @keyframes shimmer{to{background-position:-200% 0}}

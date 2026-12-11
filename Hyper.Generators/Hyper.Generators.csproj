@@ -5,6 +5,11 @@
     so the compiler must run on .NET and be at least as new as the Roslyn package used here.
   -->
   <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>HyperWidgets.Generators</PackageId>
+    <Description>Source generators and the route prebuild tool for HyperWidgets: compiled templates, browser lambdas, typed routes and regions. Referenced by the HyperWidgets package.</Description>
+    <!-- The package holds no lib assembly, so a symbol package would be empty and fail with NU5017. -->
+    <IncludeSymbols>false</IncludeSymbols>
     <OutputType>Exe</OutputType>
     <UseAppHost>false</UseAppHost>
     <ShouldBeValidatedAsExecutableReference>false</ShouldBeValidatedAsExecutableReference>
@@ -28,7 +33,7 @@
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
-    <None Update="buildTransitive/Hyper.Generators.targets" Pack="true" PackagePath="buildTransitive/Hyper.Generators.targets" />
+    <None Update="buildTransitive/Hyper.Generators.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
   </ItemGroup>
 
   <Target Name="PackRouteTool" DependsOnTargets="ResolveReferences">
@@ -36,8 +41,9 @@
       <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="analyzers/dotnet/cs/" />
       <TfmSpecificPackageFile Include="$(TargetPath);$(ProjectDepsFilePath);$(ProjectRuntimeConfigFilePath)"
                               PackagePath="tools/$(TargetFramework)/" />
-      <TfmSpecificPackageFile Include="@(ReferenceCopyLocalPaths)"
-                              PackagePath="tools/$(TargetFramework)/%(ReferenceCopyLocalPaths.DestinationSubDirectory)" />
+      <!-- The tool prints English messages, so the Roslyn satellite resource folders (about 4 MB) stay out of the package. -->
+      <_RouteToolFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+      <TfmSpecificPackageFile Include="@(_RouteToolFile)" PackagePath="tools/$(TargetFramework)/" />
     </ItemGroup>
   </Target>
 

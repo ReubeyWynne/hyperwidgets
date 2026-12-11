@@ -21,7 +21,7 @@ Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
 
 1. Every widget element gets the class `w`, which makes the element a flex column that does not shrink or stretch by default. Structural properties such as `flex`, `flex-direction`, `align-items`, `justify-content`, `align-self`, `display: grid`, `place-items` and `overflow` live as short utility classes in `@layer hw.layout`.
 2. Wrapper widgets such as `Expanded`, `Flexible`, `Positioned`, `Show` and `On` render no element. They add classes, styles or attributes to the element that their child renders, so they don't break the chain of flex containers.
-3. The renderer throws a `LayoutException` for a tree that Flutter also rejects. Examples are an `Expanded` inside a scrolling `Column` or `Wrap`, and a text input in a `Row` without `Expanded` or `Flexible`. The page shows the error where the widget would be, and the demo's `/broken` page shows one.
+3. The renderer throws a `LayoutException` for a tree that Flutter also rejects. Examples are an `Expanded` inside a scrolling `Column` or `Wrap`, and a text input in a `Row` without `Expanded` or `Flexible`. The page shows the error where the widget would be, and the demo's `/broken` page shows one. The error shows its reason and widget path only in the Development environment, or when `ShowLayoutErrorDetails` is on in `AddHyper`. Elsewhere the page shows a generic message, and the server logs the full error.
 4. An element's fill classes say what it fills, `hw-fw` for its width and `hw-fh` for its height, and the parent's CSS decides how: a stretch across a column, a share of a row, or a whole grid cell. A Stack places its children with its own CSS too. An element therefore renders the same alone as inside its parent, which lets a patch render one widget without the page. A flex factor from `Expanded` or `Flexible` is the one class that belongs to the parent.
 5. `Patch.PageElements` renders the whole page again inside its layouts and sends only the keyed elements, so a partial gets the same CSS that it had in the full page in every case.
 6. Layouts come from route-group metadata, and nested groups nest their layouts.
@@ -67,7 +67,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 - `Container` writes its **visual properties** (`color`, `border` and `radius`) as custom properties, such as `--hw-bg`, `--hw-fg`, `--hw-bd` and `--hw-rad`, paired with classes in `@layer hw.layout`. Component CSS from `options.AddComponentCss` goes in `@layer hw.components`, and app CSS from `options.AddCss` goes in `@layer hw.app`, so both can override them.
 - The **typed units** `Length`, `Space` and `Radius` accept pixel numbers, such as `16` or `Length.Infinity`, and theme tokens, such as `Space.Md`, `Radius.Lg` and `Radius.Full`.
 - The **responsive widgets** `ConstrainedBox`, `Wrap`, `AutoGrid`, `Flexible` and `Split` adapt to the space that they have in CSS alone. `Split` uses a container query, so it reacts to its own width and not to the window's. Compiled templates therefore never split by screen width. `Wrap` takes `balance: true` to even out its lines with `flex-wrap: balance`, and `Wrap` and `AutoGrid` take `hairlines: true` to draw a rule in each gap with CSS gap decorations. A browser without those features shows the ordinary layout. A `Scroll` uses `overflow: auto clip` or `overflow: clip auto` where the browser has single-axis scroll containers, so a horizontal scroller no longer turns into a vertical one and vertical `position: sticky` inside it keeps working.
-- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawCheckbox` and `RichText` give accessible HTML structure without any visual style.
+- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox` and `RichText` give accessible HTML structure without any visual style.
 
 ## The core widgets cover layout, structure and interaction
 
@@ -78,7 +78,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
 | Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
-| Interaction | `RawButton`, `RawInput`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
+| Interaction | `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawDialog`, `Deferred`, `Theme` |
 | Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on

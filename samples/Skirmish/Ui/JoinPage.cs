@@ -25,8 +25,9 @@ public sealed partial record JoinPage : Page
                             .Class("alliance-pick")
                             .Var("--tint", a.Colour)
                             .Attr("title", a.Name)
-                            .ClassWhen("selected", () => AllianceTag.Value == a.Tag)),
-                ]),
+                            .ClassWhen("selected", () => AllianceTag.Value == a.Tag)
+                            .AttrFrom("focusgroupstart", () => AllianceTag.Value == a.Tag)),
+                ]).Attr("focusgroup", "radiogroup wrap nomemory").Attr("role", "group").Attr("aria-label", "Your alliance"),
                 Button("Enter the kingdom", onPressed: Send(new JoinGame())),
                 Row(mainAxisAlignment: MainAxisAlignment.End, children: [ThemeToggle()]),
             ]))).Class("title-card")).Class("title-wrap"))).Class("title-screen")

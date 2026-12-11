@@ -105,6 +105,32 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public async Task AScopedViewTransitionNamesTheElementThatItRunsOn()
+    {
+        var page = new WidgetPage(Container(key: "a", child: Text("x")));
+        var sse = await Run(Patch.PageElements(page, "a").WithViewTransition("list"), Hosts.Templates);
+        Assert.Contains("data: useViewTransition true\ndata: viewTransitionSelector #list\n", sse);
+
+        var plain = await Run(Patch.PageElements(page, "a").WithViewTransition(), Hosts.Templates);
+        Assert.DoesNotContain("viewTransitionSelector", plain);
+    }
+
+    [Fact]
+    public async Task CombinedTransitionsKeepASharedScopeAndOtherwiseUseTheDocument()
+    {
+        var page = new WidgetPage(Column(children: [Text("a", key: "a"), Text("b", key: "b")]));
+        var a = Patch.PageElements(page, "a").WithViewTransition("one");
+        var b = Patch.PageElements(page, "b").WithViewTransition("one");
+        var c = Patch.PageElements(page, "b").WithViewTransition("two");
+
+        Assert.Contains("viewTransitionSelector #one", await Run(a + b, Hosts.Templates));
+        Assert.Contains("viewTransitionSelector #one", await Run(a + Patch.Remove("z"), Hosts.Templates));
+        var mixed = await Run(a + c, Hosts.Templates);
+        Assert.Contains("useViewTransition true", mixed);
+        Assert.DoesNotContain("viewTransitionSelector", mixed);
+    }
+
+    [Fact]
     public async Task AViewTransitionSendsTheKeyedElementsAsOneEvent()
     {
         var page = new WidgetPage(Column(children: [Text("a", key: "a"), Text("b", key: "b"), Text("c", key: "c")]));
@@ -146,7 +172,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("id=\"more-trigger\"", html);
         Assert.Contains("aria-haspopup=\"menu\"", html);
         Assert.Contains("aria-expanded=\"false\"", html);
-        Assert.Contains("focusgroup=\"menu nomemory\"", html);
+        Assert.Contains("focusgroup=\"menu wrap nomemory\"", html);
         Assert.Contains("aria-labelledby=\"more-trigger\"", html);
         Assert.Contains("autofocus", html);
         Assert.Contains("commandfor=\"more\" command=\"hide-popover\" data-on:click=\"rename()\"", html);

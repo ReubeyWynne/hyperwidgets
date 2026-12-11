@@ -19,12 +19,14 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Group | Widgets |
 |---|---|
 | Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
-| Controls | `Button`, `TextField`, `Checkbox`, `Field`, `ThemeToggle` |
+| Controls | `Button`, `TextField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `Hero`, `MediaGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
+
+`TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 
@@ -45,7 +47,7 @@ Sheet("kit-sheet", "Filters",
 
 A popover sits next to its trigger through CSS anchor positioning inside `@supports (position-area: block-end)`, flipping on either or both axes when there is no room and falling back to centred placement where anchor positioning is unsupported. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
 
-`Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu nomemory"` on the item group so arrow keys, `Home`, and `End` move focus between items. Where native `focusgroup` is unsupported, `KitScript` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
+`Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `KitScript` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
 
 ## The shell and the list adapt to their container
 

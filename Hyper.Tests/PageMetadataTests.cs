@@ -50,7 +50,7 @@ public sealed class PageMetadataTests
         Assert.Contains("<meta property=\"og:image\" content=\"https://site.example/&quot;image&quot;.png\">", head);
         Assert.Contains("<script nonce=\"first\" type=\"importmap\">", head);
         Assert.Contains("Loaded section", html);
-        Assert.Equal(stream, html.Contains("<template>", StringComparison.Ordinal));
+        Assert.Equal(stream, html.Contains("<template for=", StringComparison.Ordinal));
     }
 
     [Fact]
