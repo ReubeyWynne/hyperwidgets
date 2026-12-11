@@ -71,6 +71,27 @@ A patch is always sent as events. Return a `Page` for a link click or a redirect
 
 When separate requests update the same part of a page, a refresh can read the list before an add and arrive after the append patch. The refresh can then remove the new row from the browser until the next load, even though the row was saved. A patch's SSE event ID is a stream resume cursor. It does not order updates across requests. A `[Region]` handles this in the browser: commands abort pending reads and queue writes per mounted element; see [Regions](regions.md).
 
+## `Page.StatusCode` sets the status of a page load
+
+A page answers `200` unless it overrides `StatusCode`. A page that says that something is missing, or that the viewer may not see it, returns the matching code:
+
+```csharp
+public sealed record NotFoundPage : Page
+{
+    public override string Title => "Not found";
+    public override int StatusCode => StatusCodes.Status404NotFound;
+    protected override Widget Scaffold() => Text("Nothing lives here.");
+}
+```
+
+A Datastar navigation, such as a link click, always answers `200`. The browser's fetch drops the body of a failed response, so the page would not appear. A layout error still answers `500` on a full page load.
+
+## `Patch.Redirect` sends the browser to another page of the app
+
+`Patch.Redirect(new PlayPage(token))` and `Patch.Redirect("/play")` take a route or a path on this server. A Datastar request gets a script that calls `location.assign` with the URL as a JSON string, so a full page loads. A request without Datastar gets `303 See Other` with a `Location` header.
+
+The path must start with one slash. An absolute URL, a path that starts with `//` or `/\`, and a path with a control character throw `ArgumentException`, so a redirect cannot leave the site through user input.
+
 ## An insert takes several items and keeps their order
 
 `Append`, `Prepend` and `After` take one or more items, and the items end up in the order that you give them:
@@ -127,11 +148,11 @@ Deferred("report", ct => reports.LoadAsync(account, ct), ReportView, placeholder
 
 These rules decide how a section reaches the browser:
 
-1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. A short inline script moves each section into its placeholder.
+1. A full page load writes the page with its placeholders and flushes it. The response stays open, and each section follows as soon as it has loaded, in whatever order the sections finish. The shell wraps each placeholder in `<?start name="key">` and `<?end>`, and each section is a `<template for="key">`, so a browser with out-of-order streaming swaps it in while it parses, without script. Other browsers parse the markers as comments, and `hyper.js` moves the content into the placeholder.
 2. A link click and a patch that renders a page send their elements with placeholders first, then each section as a patch of its own.
 3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
 4. A section that fails, or that takes longer than `HyperOptions.SectionTimeout`, shows an error in its place. The rest of the page is unaffected.
-5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after its scripts have run.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
