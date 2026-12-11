@@ -381,6 +381,9 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
 {
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    /// <summary>The language, direction, integrity value and extra head markup that this head was built from.</summary>
+    public string Settings { get; init; } = "";
+
     public IReadOnlyList<string> Stylesheets { get; init; } = [];
 
     public AssetFile? Script { get; init; }
@@ -410,12 +413,18 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     public static DocumentHead For(HyperOptions options, ThemeMode mode)
     {
         var url = options.DatastarUrl;
+        var lang = options.Language;
+        var dir = options.Direction;
+        var integrity = options.DatastarIntegrity;
+        var extra = options.HeadElements;
+        var settings = string.Join('\u0001', [lang ?? "\u0002", dir ?? "\u0002", integrity ?? "\u0002", .. extra]);
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
+            && c.Settings == settings
             && ReferenceEquals(c.Stylesheet, css)
             && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
@@ -423,12 +432,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             && ReferenceEquals(c.Stylesheets, sheets))
             return c;
 
+        var attributes = (lang is null ? "" : $" lang=\"{Html.Attr(lang)}\"") + (dir is null ? "" : $" dir=\"{Html.Attr(dir)}\"");
         var (html, scheme) = mode switch
         {
-            ThemeMode.Light => ("<html lang=\"en\" data-theme=\"light\">", "light"),
-            ThemeMode.Dark => ("<html lang=\"en\" data-theme=\"dark\">", "dark"),
-            _ => ("<html lang=\"en\">", "light dark"),
+            ThemeMode.Light => ($"<html{attributes} data-theme=\"light\">", "light"),
+            ThemeMode.Dark => ($"<html{attributes} data-theme=\"dark\">", "dark"),
+            _ => ($"<html{attributes}>", "light dark"),
         };
+        var sri = integrity is null ? "" : $" integrity=\"{Html.Attr(integrity)}\" crossorigin=\"anonymous\"";
         var before = $$"""
             <!doctype html>
             {{html}}
@@ -453,15 +464,15 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var regionAsset = RegionAsset;
         var regionModule = prefix is not null
             ? $"""
-              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}">
+              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}"{sri}>
               <script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>
               """
             : $"""
-              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"></script>
+              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"{sri}></script>
               <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
               """;
         var after = $$"""
-            {{styleAndScript}}
+            {{string.Concat(extra.Select(e => e + "\n"))}}{{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
             {{regionModule}}
@@ -471,6 +482,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
+            Settings = settings,
             Stylesheets = sheets,
             Script = js,
             AfterTitleText = after,

@@ -38,6 +38,9 @@ site.MapRoutes();                                   // the routes that have no g
 | `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default) or `Off`. |
 | `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
 | `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
+| `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The default is none. |
+| `Language`, `Direction` | The `lang` (default `en`) and `dir` attributes of `<html>`. Null leaves an attribute out. |
+| `AddHeadElement(html)` | Adds markup, such as a favicon or manifest link, to the head of every page. |
 | `AssetPrefix` | The URL prefix of the cached assets, or null to inline them. |
 | `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
@@ -102,6 +105,30 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 ## `MapHyperAssets` serves cacheable CSS and script
 
 `app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
+
+## The document head takes the app's language, icons and a self-hosted Datastar
+
+`options.Language` and `options.Direction` set `<html lang>` and `<html dir>` for every page. `options.AddHeadElement` writes markup after the title and before Hyper's styles and scripts, so a favicon or a web manifest needs no custom page shell:
+
+```csharp
+builder.Services.AddHyper(options =>
+{
+    options.Language = "ar";
+    options.Direction = "rtl";
+    options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");
+    options.AddHeadElement("""<link rel="manifest" href="/app.webmanifest">""");
+});
+```
+
+Hyper writes head elements as given, so pass only markup that you wrote. A `script` element there gets no nonce, so load code with `AddModule` when `UseScriptNonces` is on.
+
+Datastar comes from jsDelivr unless you change `DatastarUrl`. To serve it yourself, download the bundle for the version that you want, put it in `wwwroot/datastar.js`, and point the option at it:
+
+```csharp
+options.DatastarUrl = "/datastar.js";
+```
+
+Both samples do this when the file exists. To keep a CDN copy but refuse a changed file, set `DatastarIntegrity` to the file's hash, for example the output of `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` after the `sha384-` prefix. The hash belongs to one release, so change it with the URL.
 
 ## Pages can set search and share metadata
 
