@@ -776,9 +776,9 @@ public sealed class Hyper.HyperOptions
     public string? AssetPrefix { get; internal set; }
     public bool CompiledTemplates { get; set; }
     public Hyper.CsrfMode Csrf { get; set; }
-    public string? DatastarIntegrity { get; set; }
     public string CsrfHeaderName { get; set; }
     public string CsrfTokenUrl { get; set; }
+    public string? DatastarIntegrity { get; set; }
     public string DatastarUrl { get; set; }
     public static Hyper.HyperOptions Default { get; }
     public string? Direction { get; set; }
