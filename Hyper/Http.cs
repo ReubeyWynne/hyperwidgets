@@ -68,9 +68,11 @@ public static class HyperEndpointExtensions
     /// <summary>
     /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and browser scripts
     /// (<c>hyper.js</c> and <c>hyper-regions.js</c>). Once mapped, pages link to these URLs instead of inlining them
-    /// in <c>&lt;head&gt;</c>.
+    /// in <c>&lt;head&gt;</c>. Hyper does not ship Datastar. Pass <paramref name="datastarFile"/>, the path of a Datastar
+    /// bundle that the app provides, to serve it at <c>datastar.js</c> under the prefix and load it from there with its
+    /// integrity hash. Otherwise pages load <see cref="HyperOptions.DatastarUrl"/>, which is a CDN link by default.
     /// </summary>
-    public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper")
+    public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper", string? datastarFile = null)
     {
         var clean = "/" + prefix.Trim('/');
         if (clean == "/") clean = "";
@@ -80,6 +82,16 @@ public static class HyperEndpointExtensions
         endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
+        if (datastarFile is not null)
+        {
+            if (!File.Exists(datastarFile))
+                throw new FileNotFoundException("MapHyperAssets can't find the Datastar bundle that it was given.", datastarFile);
+            var bytes = File.ReadAllBytes(datastarFile);
+            var asset = AssetFile.Create(Encoding.UTF8.GetString(bytes), "text/javascript; charset=utf-8");
+            options.DatastarUrl = $"{clean}/datastar.js?v={asset.Hash}";
+            options.DatastarIntegrity ??= "sha384-" + Convert.ToBase64String(SHA384.HashData(bytes));
+            endpoints.MapGet($"{clean}/datastar.js", asset.WriteAsync);
+        }
         return endpoints;
     }
 }

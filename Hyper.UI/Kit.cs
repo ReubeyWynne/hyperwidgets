@@ -60,6 +60,10 @@ public static class Kit
         Command? command = null, string? key = null) =>
         RawButton(label, onPressed, command, key).Class(ButtonClass(variant));
 
+    /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields.</summary>
+    public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, string? key = null) =>
+        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant));
+
     private static string ButtonClass(ButtonVariant variant) => variant switch
     {
         ButtonVariant.Accent => "ui-btn ui-accent",
@@ -90,11 +94,46 @@ public static class Kit
 
     /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
     public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null,
-        InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, string? key = null)
+        InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, string? key = null,
+        bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null,
+        string? min = null, string? max = null, string? step = null)
     {
-        var input = RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key).Class("ui-field");
+        var input = RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key, disabled, readOnly, required, min, max, step, pattern)
+            .Class("ui-field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
+
+    /// <summary>
+    /// A number, date or time input. The signal's type picks the input: <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>
+    /// and <c>decimal</c> give a number, <c>DateOnly</c> a date, <c>TimeOnly</c> a time and <c>DateTime</c> a date with a time.
+    /// See <see cref="Widgets.RawValueInput{T}"/> for the rules about initial values.
+    /// </summary>
+    public static Widget InputField<T>(Signal<T> bind, string? name = null, Expr? onSubmit = null, bool disabled = false,
+        bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null,
+        bool invalid = false, string? key = null)
+    {
+        var input = RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step).Class("ui-field");
+        return invalid ? input.Attr("aria-invalid", "true") : input;
+    }
+
+    /// <summary>
+    /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
+    /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
+    /// </summary>
+    public static Widget FileField(Signal<UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null,
+        bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+    {
+        var input = RawFileInput(bind, accept, multiple, name, disabled, required, key).Class("ui-field ui-file");
+        return invalid ? input.Attr("aria-invalid", "true") : input;
+    }
+
+    /// <summary>
+    /// A form whose fields the browser validates before it runs <paramref name="onSubmit"/>. Put a <see cref="SubmitButton"/>
+    /// inside it. Enter in a field submits it too. Show the server's verdict with <see cref="Field"/>'s <c>error</c>, and
+    /// send the form's own state back as a patch, as every other action does.
+    /// </summary>
+    public static Widget Form(IReadOnlyList<Widget?> children, Expr onSubmit, Space spacing = default, string? key = null) =>
+        RawForm(children, onSubmit, spacing: spacing.IsZero ? Space.Md : spacing, key: key);
 
     /// <summary>A multi-line text input bound to a signal. It takes all of the available width.</summary>
     public static Widget TextArea(Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null,
@@ -315,10 +354,12 @@ public static class Kit
     /// <summary>
     /// Rows of data in aligned columns. On a container narrower than 40 rem, each row reflows into a card that
     /// labels each value with its column header. It keeps table semantics through ARIA roles in both forms.
+    /// Pass <paramref name="maxHeight"/> to scroll the rows under a pinned header. A wide list then scrolls sideways
+    /// too, and a column marked <see cref="DataColumn{T}.Sticky"/> stays at the start edge.
     /// </summary>
     public static Widget DataList<T>(IReadOnlyList<T> rows, IReadOnlyList<DataColumn<T>> columns,
-        Func<T, string>? rowKey = null, Widget? empty = null, string? key = null) =>
-        new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, Key = key };
+        Func<T, string>? rowKey = null, Widget? empty = null, Length? maxHeight = null, string? key = null) =>
+        new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, MaxHeight = maxHeight, Key = key };
 }
 
 /// <summary>One action or link in a <see cref="Kit.Menu"/>.</summary>

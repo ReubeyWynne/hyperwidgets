@@ -93,6 +93,70 @@ public sealed class FormControlTests
     }
 
     [Fact]
+    public void ASignalsTypePicksTheInputType()
+    {
+        Assert.Contains("type=\"number\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<int>("n"), min: "1")])));
+        Assert.Contains("type=\"number\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<decimal>("n"), step: "0.01")])));
+        Assert.Contains("type=\"date\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<DateOnly>("d"), min: "2026-01-01")])));
+        Assert.Contains("type=\"time\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<TimeOnly>("t"))])));
+        Assert.Contains("type=\"datetime-local\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<DateTime>("dt"))])));
+        Assert.Contains("type=\"range\"", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<int>("r"), type: InputType.Range, min: "0", max: "10")])));
+        Assert.Contains("data-bind:due-date", Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RawValueInput(new Signal<DateOnly>("dueDate"))])));
+        Assert.Throws<ArgumentException>(() => RawValueInput(new Signal<Guid>("g")));
+    }
+
+    [Fact]
+    public async Task TypedSignalsAndFilesReadBackFromARequest()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            "{\"n\":3,\"d\":\"2026-12-19\",\"t\":\"13:45\",\"dt\":\"2026-12-19T13:45\",\"f\":[{\"name\":\"a.txt\",\"contents\":\"aGVsbG8=\",\"mime\":\"text/plain\"}]}"));
+        context.Request.ContentLength = context.Request.Body.Length;
+        var signals = (await Signals.BindAsync(context))!;
+
+        Assert.Equal(3, signals.Get(new Signal<int>("n")));
+        Assert.Equal(new DateOnly(2026, 12, 19), signals.Get(new Signal<DateOnly>("d")));
+        Assert.Equal(new TimeOnly(13, 45), signals.Get(new Signal<TimeOnly>("t")));
+        Assert.Equal(new DateTime(2026, 12, 19, 13, 45, 0), signals.Get(new Signal<DateTime>("dt")));
+        var file = Assert.Single(signals.Get(new Signal<UploadedFile[]>("f"))!);
+        Assert.Equal("a.txt", file.Name);
+        Assert.Equal("text/plain", file.Mime);
+        Assert.Equal("hello", Encoding.UTF8.GetString(file.ReadBytes()));
+    }
+
+    [Fact]
+    public void AFileInputTakesTheBrowsersFileAttributes()
+    {
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            RawFileInput(new Signal<UploadedFile[]>("files"), accept: "image/*,.pdf", multiple: true, name: "photos", required: true),
+        ]));
+
+        Assert.Contains("type=\"file\"", html);
+        Assert.Contains("data-bind:files", html);
+        Assert.Contains("accept=\"image/*,.pdf\"", html);
+        Assert.Contains("multiple", html);
+        Assert.Contains("name=\"photos\"", html);
+        Assert.Contains("required", html);
+        Assert.Throws<LayoutException>(() => Html(Row(children: [RawFileInput(new Signal<UploadedFile[]>("files"))])));
+    }
+
+    [Fact]
+    public void AFormRunsItsActionOnlyAfterTheBrowserValidatesIt()
+    {
+        var html = Html(RawForm([RawInput(Bio, required: true), RawButton(Text("Save"), submit: true)], new Expr("@post('/save')")));
+
+        Assert.Contains("<form", html);
+        Assert.Contains("data-on:submit__prevent=\"@post(&#39;/save&#39;)\"", html.Replace("'", "&#39;"));
+        Assert.Contains("type=\"submit\"", html);
+        Assert.DoesNotContain("disabled", html);
+
+        var idle = Html(RawButton(Text("Idle")));
+        Assert.Contains("type=\"button\"", idle);
+        Assert.Contains("disabled", idle);
+    }
+
+    [Fact]
     public void ARadioGroupNeedsAName() =>
         Assert.Throws<ArgumentException>(() => RawRadioGroup(Plan, Plans, ""));
 }

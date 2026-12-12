@@ -47,6 +47,8 @@ internal static class KitCss
         .ui-field:is([aria-invalid=true],:user-invalid){border-color:var(--ui-danger)}
         .ui-area{padding-block:8px;resize:vertical;field-sizing:content;min-height:calc(var(--ui-control-h) * 2)}
         .ui-select{padding-inline-end:6px}
+        .ui-file{padding-inline-start:4px;font-size:var(--ui-small-size)}
+        .ui-file::file-selector-button{margin-inline-end:10px;padding:3px 10px;border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle);color:inherit;font:inherit;cursor:pointer}
         .ui-field:disabled{opacity:.5;cursor:not-allowed}
         .ui-radios{gap:2px}
         .ui-radios label{gap:8px;min-height:max(24px,var(--ui-hit));cursor:pointer;accent-color:var(--ui-accent)}
@@ -207,6 +209,14 @@ internal static class KitCss
         .ui-dl-cell{padding:8px 12px;min-width:0}
         .ui-dl-cell.ui-end{align-items:flex-end;text-align:end}
         .ui-dl-head{border-bottom-color:var(--ui-border-strong)}
+        .ui-dl-scroll{overflow:auto;overscroll-behavior:contain}
+        @container (min-width:40rem){
+          .ui-dl-scroll .ui-dl{min-width:max-content}
+          .ui-dl-scroll .ui-dl-head{position:sticky;top:0;z-index:2;background:var(--ui-surface)}
+          .ui-dl-cell.ui-sticky{position:sticky;inset-inline-start:0;z-index:1;background:var(--ui-surface)}
+          .ui-dl-row:not(.ui-dl-head):hover > .ui-dl-cell.ui-sticky{background:var(--ui-surface-subtle)}
+          .ui-dl-head > .ui-dl-cell.ui-sticky{z-index:3}
+        }
         @container (max-width:40rem){
           .ui-dl{grid-template-columns:minmax(0,1fr)}
           .ui-dl-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -15,15 +15,18 @@ internal sealed record RawButton(Widget Child) : Widget
     /// <summary>An invoker command that the browser runs on click, such as opening a dialog. It runs after <see cref="OnPressed"/>.</summary>
     public Command? Command { get; init; }
 
+    /// <summary>Makes the button submit its form, so the browser checks the form's fields first. It needs no action of its own.</summary>
+    public bool Submit { get; init; }
+
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("button", Key, fill).Attr("type", "button");
+        var el = ctx.Element("button", Key, fill).Attr("type", Submit ? "submit" : "button");
         if (Command is { } command) el.Attr("commandfor", command.Target).Attr("command", command.Name);
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
-        else if (Command is null) el.Attr("disabled");
+        else if (Command is null && !Submit) el.Attr("disabled");
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();
@@ -71,6 +74,35 @@ internal sealed record RawInput(Signal<string> Bind) : Widget
         if (Required) el.Attr("required");
         if (OnSubmit is { } submit)
             el.Attr("data-on:keydown", $"if (evt.key === 'Enter' && !evt.isComposing && evt.keyCode !== 229 && !evt.defaultPrevented) {{ evt.preventDefault(); {submit.Code} }}");
+        el.OpenVoid();
+    }
+}
+
+/// <summary>
+/// An unstyled native file input bound to a Datastar signal. The signal holds the chosen files, read in the browser.
+/// It fills the available width.
+/// </summary>
+internal sealed record RawFileInput(Signal<UploadedFile[]> Bind) : Widget
+{
+    public string? FieldName { get; init; }
+    public string? Accept { get; init; }
+    public bool Multiple { get; init; }
+    public bool Disabled { get; init; }
+    public bool Required { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (!ctx.Layout.BoundedWidth)
+            throw ctx.Error("RawFileInput has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
+
+        var el = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx))).Attr("type", "file").Attr($"data-bind:{Bind.AttrSuffix}");
+        if (FieldName is not null) el.Attr("name", FieldName);
+        if (Accept is not null) el.Attr("accept", Accept);
+        if (Multiple) el.Attr("multiple");
+        if (Disabled) el.Attr("disabled");
+        if (Required) el.Attr("required");
         el.OpenVoid();
     }
 }

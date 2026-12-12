@@ -252,6 +252,22 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void ADataListScrollsUnderAPinnedHeaderOnlyWhenItHasAMaxHeight()
+    {
+        Row[] rows = [new("a", 1)];
+        DataColumn<Row>[] columns = [new("Name", r => Text(r.Name)) { Sticky = true }, new("Size", r => Text($"{r.Size}"))];
+
+        var plain = Html(Kit.DataList(rows, [new("Name", r => Text(r.Name)), columns[1]]));
+        Assert.DoesNotContain("ui-dl-scroll", plain);
+        Assert.DoesNotContain("ui-sticky", plain);
+
+        var scrolling = Html(Kit.DataList(rows, columns, maxHeight: 240));
+        Assert.Contains("ui-dl-scroll", scrolling);
+        Assert.Contains("max-height:240px", scrolling);
+        Assert.Equal(2, scrolling.Split("ui-sticky").Length - 1);
+    }
+
+    [Fact]
     public void ATemplatedHeaderMarksCurrentDocumentLinksOnEachRequest()
     {
         var page = new SiteHeaderExample();

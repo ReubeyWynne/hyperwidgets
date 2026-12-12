@@ -28,5 +28,11 @@ public sealed record DataColumn<T>(string Header, Func<T, Widget> Cell)
 
     /// <summary>Aligns the cell to the end of the column, for numbers. In the narrow card form, every value aligns to the start.</summary>
     public bool AlignEnd { get; init; }
+
+    /// <summary>
+    /// Keeps the column in view at the start edge while the list scrolls sideways. Use it on the first column of a
+    /// list that has a <c>maxHeight</c> or is wider than its container. In the narrow card form, it has no effect.
+    /// </summary>
+    public bool Sticky { get; init; }
 }
 

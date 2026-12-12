@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hyper;
 
@@ -14,6 +17,13 @@ public enum CsrfMode
     /// and, when a browser doesn't send that header, compares <c>Origin</c> with the request's own origin.
     /// </summary>
     Origin,
+
+    /// <summary>
+    /// Requires ASP.NET Core's antiforgery token on every unsafe request. The browser script that every page runs fetches
+    /// the token from <see cref="HyperOptions.CsrfTokenUrl"/> once and sends it in <see cref="HyperOptions.CsrfHeaderName"/>.
+    /// Pages never embed the token, so cached pages and patches stay the same for every viewer.
+    /// </summary>
+    Token,
 }
 
 /// <summary>Marks an endpoint handler method that <see cref="CsrfExtensions.UseHyperCsrf"/> must not check.</summary>
@@ -30,7 +40,22 @@ public static class CsrfExtensions
     public static IApplicationBuilder UseHyperCsrf(this IApplicationBuilder app) =>
         app.Use(async (http, next) =>
         {
-            if (CsrfCheck.Allows(http, HyperOptions.For(http)))
+            var options = HyperOptions.For(http);
+            if (options.Csrf == CsrfMode.Token)
+            {
+                if (await CsrfCheck.TokenIsValid(http, options))
+                {
+                    await next(http);
+                    return;
+                }
+
+                http.Response.StatusCode = StatusCodes.Status400BadRequest;
+                http.Response.ContentType = "text/plain; charset=utf-8";
+                await http.Response.WriteAsync("The request had no valid antiforgery token, so Hyper refused it.");
+                return;
+            }
+
+            if (CsrfCheck.Allows(http, options))
             {
                 await next(http);
                 return;
@@ -40,6 +65,22 @@ public static class CsrfExtensions
             http.Response.ContentType = "text/plain; charset=utf-8";
             await http.Response.WriteAsync("The browser says that another site sent this request, so Hyper refused it.");
         });
+
+    /// <summary>
+    /// Maps the endpoint where the browser script fetches the antiforgery token, at <see cref="HyperOptions.CsrfTokenUrl"/>.
+    /// Call it when <see cref="HyperOptions.Csrf"/> is <see cref="CsrfMode.Token"/>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapHyperCsrf(this IEndpointRouteBuilder endpoints)
+    {
+        var options = endpoints.ServiceProvider.GetService<HyperOptions>()
+            ?? throw new InvalidOperationException("Call builder.Services.AddHyper() before MapHyperCsrf.");
+        endpoints.MapGet(options.CsrfTokenUrl, (HttpContext http, IAntiforgery antiforgery) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken ?? "", "text/plain");
+        }).DisableAntiforgery();
+        return endpoints;
+    }
 
     /// <summary>Exempts this endpoint from the CSRF check, for example a webhook that another service calls.</summary>
     public static TBuilder SkipCsrf<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder =>
@@ -64,6 +105,26 @@ internal static class CsrfCheck
         // and a client that sends neither header, such as curl, can't carry a victim's cookies.
         if (origin.Length == 0) return true;
         return trusted || IsSameOrigin(http.Request, origin);
+    }
+
+    public static async Task<bool> TokenIsValid(HttpContext http, HyperOptions options)
+    {
+        if (IsSafe(http.Request.Method)) return true;
+        var metadata = http.GetEndpoint()?.Metadata;
+        if (metadata?.GetMetadata<SkipCsrfAttribute>() is not null) return true;
+        if (metadata?.GetMetadata<IAntiforgeryMetadata>() is { RequiresValidation: false }) return true;
+
+        var antiforgery = http.RequestServices.GetService<IAntiforgery>()
+            ?? throw new InvalidOperationException("CsrfMode.Token needs the antiforgery services, which AddHyper registers when Csrf is Token.");
+        try
+        {
+            await antiforgery.ValidateRequestAsync(http);
+            return true;
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return false;
+        }
     }
 
     private static bool IsSafe(string method) =>
