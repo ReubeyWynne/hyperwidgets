@@ -1,3 +1,5 @@
+// Start the demo in the Development environment first: cd samples/Demo && ASPNETCORE_ENVIRONMENT=Development dotnet run
+// The /broken check needs the detailed layout error, which the demo shows only in Development.
 import { chromium } from 'playwright-core';
 
 const base = process.env.BASE_URL ?? 'https://localhost:5080';
@@ -151,7 +153,9 @@ check('back adds no history entry', await page.evaluate(() => history.length) ==
 
 // Broken page shows the layout error.
 await page.goto(base + '/broken');
-check('layout error shown', (await page.locator('.layout-error').innerText()).includes('Expanded is inside a Column'));
+const layoutError = await page.locator('.layout-error').innerText();
+check('layout error shown', layoutError.includes('Expanded is inside a Column'),
+  layoutError.includes('Layout error') ? layoutError : 'The demo is not running in Development. Start it with ASPNETCORE_ENVIRONMENT=Development.');
 await page.screenshot({ path: '/tmp/pwtest/broken.png' });
 
 check('no console errors', errors.length === 0, errors.join(' | '));

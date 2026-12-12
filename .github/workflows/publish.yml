@@ -1,0 +1,45 @@
+name: Publish to NuGet
+
+# Push a tag such as v0.1.0 or v1.0.0-preview.1 to publish. The tag, without its v, becomes the package version.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Pack and push the three packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The environment holds the NUGET_API_KEY secret and can require a reviewer before the push.
+    environment: nuget
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Test the code that the tag points at
+        run: |
+          dotnet build HyperWidgets.slnx --configuration Release
+          dotnet test --solution HyperWidgets.slnx --configuration Release --no-build
+      - name: Pack and consume the packages
+        run: tests/package-smoke/run.sh
+      - name: Pack
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for project in Hyper.Generators Hyper Hyper.UI; do
+            dotnet pack "$project" --configuration Release --output artifacts -p:Version="$version" --nologo
+          done
+      - name: Push the packages and their symbols
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          # The generator package goes first, because HyperWidgets depends on it.
+          dotnet nuget push "artifacts/HyperWidgets.Generators.*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push "artifacts/HyperWidgets.[0-9]*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push "artifacts/HyperWidgets.UI.*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

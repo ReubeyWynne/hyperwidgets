@@ -82,7 +82,7 @@ dotnet build HyperWidgets.slnx
 dotnet test                                                          # templated output must equal normal output; generated code must match the snapshots
 UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites Hyper.Tests/Snapshots after an intended generator change
 dotnet dev-certs https --trust                                       # once: the samples listen on HTTPS, so that browsers use HTTP/2
-cd samples/Demo && HYPER_VERIFY=1 dotnet run                       # https://localhost:5080; verification compares templates with normal rendering
+cd samples/Demo && ASPNETCORE_ENVIRONMENT=Development dotnet run                     # https://localhost:5080; verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && node layout-lab.mjs                              # bounding boxes on /layout-lab against Flutter's layout rules, at desktop and phone widths
