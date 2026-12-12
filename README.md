@@ -54,7 +54,7 @@ dotnet add package HyperWidgets --prerelease      # the core, and the generators
 dotnet add package HyperWidgets.UI --prerelease   # the styled kit
 ```
 
-`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes and regions. The generator package needs no `<Import>` entry. The packages use the MIT licence in [LICENSE](LICENSE).
+`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes and regions. The generator package needs no `<Import>` entry. The packages use the MIT licence in [LICENSE](https://github.com/ReubeyWynne/hyperwidgets/blob/main/LICENSE).
 
 ## The demo runs on .NET 11
 
@@ -85,7 +85,7 @@ Row(spacing: 8, children: [
 ])
 ```
 
-A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](docs/layout.md) has the rules, the CSS layers and the responsive widgets.
+A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) has the rules, the CSS layers and the responsive widgets.
 
 ## State lives where the app already keeps it
 
@@ -107,7 +107,7 @@ protected override Widget Build() => Job.Status switch
 };
 ```
 
-A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
+A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
 
 ## Browser code is written as C# lambdas
 
@@ -127,7 +127,7 @@ Container(key: "map", child: world)
 Text(() => $"Hello, {DisplayName.Value}");                          // "Hello, " + $displayName
 ```
 
-The translator supports a small subset of C# on purpose, and anything outside it is a compile error. Behaviour that needs more belongs in a Datastar plugin, which a partial method declares in C#. [docs/client-code.md](docs/client-code.md) lists what translates, how `InstanceKey` gives each repeated signal group its own name, and how to write a plugin.
+The translator supports a small subset of C# on purpose, and anything outside it is a compile error. Behaviour that needs more belongs in a Datastar plugin, which a partial method declares in C#. [docs/client-code.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) lists what translates, how `InstanceKey` gives each repeated signal group its own name, and how to write a plugin.
 
 ## Routes are records that build their own URL and endpoint
 
@@ -146,13 +146,13 @@ Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));    // @post("/to
 Link(new TodosPage.Show(), Text("Todos"));                         // href="/todos"
 ```
 
-A property that isn't in the template is a query parameter. A route can return a `Page`, a `Patch` or an `IAsyncEnumerable<Patch>` stream, and `External = true` builds URLs for a route that another server handles. [docs/routes.md](docs/routes.md) covers the binding rules, nested routes, testing and the diagnostics.
+A property that isn't in the template is a query parameter. A route can return a `Page`, a `Patch` or an `IAsyncEnumerable<Patch>` stream, and `External = true` builds URLs for a route that another server handles. [docs/routes.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers the binding rules, nested routes, testing and the diagnostics.
 
 ## Kit
 
 `Hyper.UI` is an optional kit on top of the unstyled core. It adds buttons, fields, cards, panels, navigation, popovers, menus, dialogs, sheets, an app shell and a data list, styled by a default theme called Drafting. Drafting uses square corners, hairline rules, plain labels and a teal accent.
 
-![The /kit page: a popover, a menu, a dialog with an email field, a sheet, and the theme toggle switching to dark mode](docs/images/kit.gif)
+![The /kit page: a popover, a menu, a dialog with an email field, a sheet, and the theme toggle switching to dark mode](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/kit.gif)
 
 The recording above is the demo's `/kit` page. Every overlay in it opens through HTML invoker commands, so none of them needs a script or a round trip to the server:
 
@@ -185,9 +185,9 @@ DataList(Releases, [
 
 The kit adapts to the space and the pointer, not to a server-side guess about the device. The server renders the same HTML for every width, and CSS container queries do the rest. In the recording below, the same page narrows from 1100 px to 390 px:
 
-![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list stacks and labels each row’s fields, and the sheet docks at the bottom](docs/images/responsive.gif)
+![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list stacks and labels each row’s fields, and the sheet docks at the bottom](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/responsive.gif)
 
-At phone width, the shell's navigation becomes a drawer, the data list stacks and labels each row’s fields, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](docs/kit.md) has the kit's rules and its full widget list.
+At phone width, the shell's navigation becomes a drawer, the data list stacks and labels each row’s fields, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) has the kit's rules and its full widget list.
 
 An app registers the kit and its theme in `AddHyper`. A theme can change any token, and the browser derives the colours that sit on the accent:
 
@@ -196,17 +196,17 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c")));
 ```
 
-The browser picks the light or dark value of each token through `light-dark()`, so the server never branches on the mode. [docs/theming.md](docs/theming.md) explains tokens, scoped themes and the theme toggle.
+The browser picks the light or dark value of each token through `light-dark()`, so the server never branches on the mode. [docs/theming.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) explains tokens, scoped themes and the theme toggle.
 
 ## Compiled templates make rendering about three times as fast
 
 A component whose record is `partial` compiles into a template. The generator renders the static parts once and stores them as UTF-8 text, and each request fills in only the holes that depend on data. Nothing changes in the code that you write. On the benchmark's todo page, templates render about 2.7 times as fast as normal rendering and cut allocations from 58 KB to 21 KB.
 
-`options.VerifyTemplates = true` renders every templated component both ways and throws if the outputs differ. [docs/templates.md](docs/templates.md) explains which `Build` methods compile and how the generator keeps the output identical.
+`options.VerifyTemplates = true` renders every templated component both ways and throws if the outputs differ. [docs/templates.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) explains which `Build` methods compile and how the generator keeps the output identical.
 
 ## Each host configures Hyper with `AddHyper`
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
+Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
 
 ## Projects
 
@@ -234,15 +234,15 @@ cd tests/browser && npm install && npm test   # needs the demo running on port 5
 
 The `docs` folder explains each part in depth:
 
-- [Layout](docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
-- [Patches and streams](docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
-- [Hyper API baseline](docs/hyper-api.md) lists the public and protected signatures for Hyper.
-- [Hyper.UI API baseline](docs/hyper-ui-api.md) lists the same for the kit.
-- [Browser code in C#](docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
-- [Routes](docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send` and testing.
-- [Regions](docs/regions.md) covers reusable `[Region]` components with their own `[Load]` and `[Command]` endpoints.
-- [Theming](docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
-- [The kit](docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
-- [Compiled templates](docs/templates.md) covers how components compile and what keeps the output identical.
-- [Hosting](docs/hosting.md) covers `AddHyper`, HTTP/2, the content security policy, cached assets and Native AOT.
-- [Source files](docs/source-map.md) lists which file in `Hyper` and `Hyper.UI` holds which type.
+- [Layout](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
+- [Patches and streams](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
+- [Hyper API baseline](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-api.md) lists the public and protected signatures for Hyper.
+- [Hyper.UI API baseline](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-ui-api.md) lists the same for the kit.
+- [Browser code in C#](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
+- [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send` and testing.
+- [Regions](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/regions.md) covers reusable `[Region]` components with their own `[Load]` and `[Command]` endpoints.
+- [Theming](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
+- [The kit](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
+- [Compiled templates](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) covers how components compile and what keeps the output identical.
+- [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, the content security policy, cached assets and Native AOT.
+- [Source files](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) lists which file in `Hyper` and `Hyper.UI` holds which type.
