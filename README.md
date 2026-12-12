@@ -1,10 +1,73 @@
+![HyperWidgets icon](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/assets/icon.png)
+
 # hyperwidgets
 
-hyperwidgets lets you write Flutter-style widget trees in C#, renders them to HTML on the server, and uses [Datastar](https://data-star.dev) for interaction. It uses neither Blazor nor the official Datastar SDK. It is a toy project, so expect the API to change.
+Flutter-style declarative widget trees in C#, rendered on the server to semantic HTML5, with [Datastar](https://data-star.dev) for interaction. Neither Blazor nor the official Datastar SDK.
 
-A page is a record with a `Scaffold` method. A component composes widgets in `Build()` from explicit inputs:
+[![HyperWidgets on NuGet](https://img.shields.io/nuget/vpre/HyperWidgets?label=HyperWidgets&logo=nuget)](https://www.nuget.org/packages/HyperWidgets)
+[![HyperWidgets.UI on NuGet](https://img.shields.io/nuget/vpre/HyperWidgets.UI?label=HyperWidgets.UI&logo=nuget)](https://www.nuget.org/packages/HyperWidgets.UI)
+[![Build](https://github.com/ReubeyWynne/hyperwidgets/actions/workflows/build.yml/badge.svg)](https://github.com/ReubeyWynne/hyperwidgets/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/ReubeyWynne/hyperwidgets/blob/main/LICENSE)
+[![.NET 11 Native AOT](https://img.shields.io/badge/.NET-11%20Native%20AOT-512BD4)](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md)
+
+[Live demo and docs](https://hyperwidgets.fly.dev) | [Quick start](#quick-start) | [Packages](#packages) | [Documentation](#documentation)
+
+![hyperwidgets showcase: docs site, Skirmish game, and adaptive mobile layout](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/showcase.png)
+
+> **Preview release (`0.1.0-preview.1`)**
+>
+> All packages target `net11.0` only because the source generators and route prebuild tool run on the .NET 11 compiler and Roslyn 5.12. Expect breaking API changes across preview releases while the surface settles.
+
+## Why hyperwidgets
+
+- **Server state only.** Route handlers read your store or database, mutate state, and return a page or targeted `Patch` over Server-Sent Events (SSE). There are no stateful server components, circuits, or ViewState trees.
+- **Semantic HTML5 by default.** Primitives such as `Main`, `Nav`, `Article`, `Heading`, `Form`, `RawTable`, and `DataList` emit native HTML landmarks, tables, controls, and `<dialog>` / popover elements instead of nested `<div>` wrappers.
+- **Flutter layout rules on the server.** Parents pass `LayoutContext` axis bounds down the widget tree. Unconstrained flex widgets fail immediately with `LayoutException` rather than breaking silently in CSS.
+- **Compile-time generators and Native AOT.** `partial` components compile to baked UTF-8 templates, typed C# lambdas translate into Datastar expressions, and `[Route]` / `[Region]` records generate endpoints and URL builders without runtime reflection.
+
+## Quick start
+
+Install the core package and the optional UI kit:
+
+```sh
+dotnet add package HyperWidgets --prerelease
+dotnet add package HyperWidgets.UI --prerelease
+```
+
+`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes, and regions.
+
+A page is a `partial record` returning a widget tree from `Scaffold()`. Components compose explicit inputs in `Build()` and identify patch targets with `Key`:
 
 ```csharp
+using Hyper;
+using Hyper.UI;
+using static Hyper.Widgets;
+using static Hyper.UI.Kit;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<CounterStore>();
+builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
+
+var app = builder.Build();
+app.UseScriptNonces();
+app.UseHyperCsrf();
+app.MapHyperAssets();
+
+app.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
+app.MapPost("/counter/dec", (CounterStore counter) =>
+    Patch.PageElements(new HomePage(counter.Add(-1)), "counter"));
+app.MapPost("/counter/inc", (CounterStore counter) =>
+    Patch.PageElements(new HomePage(counter.Add(1)), "counter"));
+
+app.Run();
+
+public sealed class CounterStore
+{
+    private int count;
+    public int Value => Volatile.Read(ref count);
+    public int Add(int delta) => Interlocked.Add(ref count, delta);
+}
+
 public sealed partial record HomePage(int Count) : Page
 {
     public override string Title => "Home";
@@ -29,54 +92,11 @@ public sealed partial record CounterCard(int Count) : Component
 }
 ```
 
-An action changes the server's state and returns the new representation. `Patch.PageElements` renders the whole page again inside its layouts, then sends only the elements with the named keys:
+When the browser clicks a button, the server re-renders `HomePage` with the updated count, selects only the keyed `"counter"` element via `Patch.PageElements`, and sends an SSE fragment that Datastar morphs into the page. Every patched element inherits the same layout context and CSS it had on the initial document load.
 
-```csharp
-builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
+## Layout and semantic primitives
 
-var app = builder.Build();
-app.UseScriptNonces();
-app.MapHyperAssets();
-
-var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
-site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
-site.MapPost("/counter/inc", (CounterStore counter) => Patch.PageElements(new HomePage(counter.Add(1)), "counter"));
-```
-
-The browser receives the new `counter` element over server-sent events, and Datastar morphs it into the page. Every element in the patch gets the same layout context and CSS that it had in the full page.
-
-## Install the packages
-
-The packages target `net11.0` only. The route tool and the generators run on the .NET 11 compiler, and the generators use a Roslyn version that needs it. Version `0.1.0-preview.1` is a preview, so the API can still change.
-
-```sh
-dotnet add package HyperWidgets --prerelease      # the core, and the generators through a dependency
-dotnet add package HyperWidgets.UI --prerelease   # the styled kit
-```
-
-`HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes and regions. The generator package needs no `<Import>` entry. The packages use the MIT licence in [LICENSE](https://github.com/ReubeyWynne/hyperwidgets/blob/main/LICENSE).
-
-## The demo runs on .NET 11
-
-The demo needs the .NET 11 SDK, which `global.json` pins:
-
-```sh
-dotnet dev-certs https --trust   # once, for the development certificate
-cd samples/Demo
-dotnet run                       # https://localhost:5080
-```
-
-The demo listens on HTTPS, so that browsers use HTTP/2 and every tab's live stream shares one connection.
-
-The demo has a counter, a todo list, a streaming import with a cancel button, nested settings layouts, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a deliberate layout error on `/broken`. It loads Datastar 1.0.2 from jsDelivr, or a local copy if you put `datastar.js` in `samples/Demo/wwwroot`.
-
-The [Fieldwork Studio portfolio](https://localhost:5080/portfolio) shows the public-site kit outside `AppShell`.
-It uses a different hero crop on phones, a gallery, and project pages with their own share previews.
-Set `Portfolio:PublicOrigin` to the deployed site's origin to change the sample's canonical and share URLs.
-
-## Widgets follow Flutter's layout rules
-
-Each parent passes a `LayoutContext` to its children, which says whether each axis is bounded and whether the child must fill it. The renderer turns that context into CSS classes, so a `Row`, `Expanded` or `Stack` behaves the way that it does in Flutter:
+Each parent passes a `LayoutContext` down to its children, stating whether horizontal and vertical axes are bounded and whether the child must fill them:
 
 ```csharp
 Row(spacing: 8, children: [
@@ -85,53 +105,44 @@ Row(spacing: 8, children: [
 ])
 ```
 
-A tree that Flutter rejects also fails here. Without the `Expanded`, the text field above has no bounded width, so the renderer throws a `LayoutException` and the page shows the error in place during development. In production the page shows a generic message instead. [docs/layout.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) has the rules, the CSS layers and the responsive widgets.
+Without `Expanded`, the unconstrained text field has no bounded width, so the renderer throws `LayoutException` and displays the failure inline during development (or a generic error in production). Core widgets map directly to HTML5 landmarks and tables (`Main`, `Header`, `Nav`, `Article`, `Section`, `RawTable`) styled into ordered `@layer hw.*` stylesheets.
 
-## State lives where the app already keeps it
+Read [docs/layout.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) (also on [hyperwidgets.fly.dev/docs/layout](https://hyperwidgets.fly.dev/docs/layout)) for constraint rules, responsive splits, and semantic primitives.
 
-hyperwidgets has no stateful server components, no event store and no persistence layer. A handler reads the app's own state, changes it, and returns a page. A control appears only when its action is allowed, and `onPressed: null` disables a button. The import page shows one representation per state:
+## Patches, deferred sections, and live streams
+
+Your handlers control exact patch granularity:
+
+- **`Patch.PageElements`** re-renders a full page inside its layout chain and sends only named element keys.
+- **`Patch.Widgets`** re-renders standalone keyed widgets directly without rendering the enclosing page.
+- **`Patch.Append`, `Patch.Prepend`, `Patch.After`, `Patch.Remove`** mutate keyed lists cleanly.
+- **`Deferred`** renders a placeholder immediately and streams slow data as each async task finishes.
+- **`Patch.Stream`** pushes server events over long-lived HTTP/2 connections.
+
+A component stays stateless and returns the UI that belongs to the server's current state:
 
 ```csharp
 protected override Widget Build() => Job.Status switch
 {
-    ImportStatus.Running(var percent) => Panel(
+    ImportStatus.Running(var percent) => Panel("Import", Column(spacing: 12, children: [
         ProgressBar(percent),
-        Text($"Importing… {percent}%"),
-        Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Outline))
-        .Init(Get($"/imports/{Job.Id}/progress")),
+        Text($"Importing... {percent}%"),
+        Button("Cancel", onPressed: Post($"/imports/{Job.Id}/cancel"), variant: ButtonVariant.Outline),
+    ])).Init(Get($"/imports/{Job.Id}/progress")),
 
-    ImportStatus.Completed(var rows) => Panel(
+    ImportStatus.Completed(var rows) => Panel("Import", Column(spacing: 12, children: [
         Text($"Imported {rows:N0} rows."),
-        Button("Import again", onPressed: Post("/imports"))),
+        Button("Import again", onPressed: Post("/imports")),
+    ])),
     // ...
 };
 ```
 
-A patch can also append or remove one item of a keyed list, stream sections that load slowly, or keep a page live over one stream. [docs/patches-and-streams.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, patches of widgets that render alone, and live pages as streams of patches that the app chooses.
+See [docs/patches-and-streams.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md).
 
-## Browser code is written as C# lambdas
+## Typed routes and reusable regions
 
-A source generator translates each lambda into a Datastar expression at compile time. Server values go into the expression as JSON literals, so they can't break out of a string or add code:
-
-```csharp
-[SignalName("_camera")]
-public sealed class Camera : ClientSignals { public double Zoom { get; set; } = 0.9; }
-
-static readonly Camera Cam = new();
-
-Container(key: "map", child: world)
-    .Signals(Cam, ifMissing: true)                                   // data-signals:_camera__ifmissing='{"zoom":0.9}'
-    .On(Events.Wheel, e => Cam.Zoom *= e.DeltaY < 0 ? 1.15 : 0.87)   // $_camera.zoom *= (evt.deltaY < 0) ? 1.15 : 0.87
-    .Show(() => Cam.Zoom > 0.5);
-
-Text(() => $"Hello, {DisplayName.Value}");                          // "Hello, " + $displayName
-```
-
-The translator supports a small subset of C# on purpose, and anything outside it is a compile error. Behaviour that needs more belongs in a Datastar plugin, which a partial method declares in C#. [docs/client-code.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) lists what translates, how `InstanceKey` gives each repeated signal group its own name, and how to write a plugin.
-
-## Routes are records that build their own URL and endpoint
-
-A `partial record` with `[Route("VERB /template")]` and a static `Handle` method is a route. A generator writes the endpoint, the request binding and the URL builder, so the template appears once:
+Mark a `partial record` with `[Route("VERB /template")]` and a static `Handle` method. The generator and prebuild tool emit both the ASP.NET Core endpoint binding and type-safe URL builders, mapped with `using Hyper.Generated;`:
 
 ```csharp
 [Route("POST /todos/{Id}/toggle")]
@@ -140,21 +151,58 @@ public sealed partial record Toggle(int Id)
     public static Patch Handle(Toggle route, TodoStore store) => ...;
 }
 
-site.MapRoutes();                                                  // the routes that have no group; MapRoutes("name") maps a named group
+site.MapRoutes();
 
-Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));    // @post("/todos/5/toggle")
-Link(new TodosPage.Show(), Text("Todos"));                         // href="/todos"
+Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));
+Link(new TodosPage.Show(), Text("Todos"));
 ```
 
-A property that isn't in the template is a query parameter. A route can return a `Page`, a `Patch` or an `IAsyncEnumerable<Patch>` stream, and `External = true` builds URLs for a route that another server handles. [docs/routes.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers the binding rules, nested routes, testing and the diagnostics.
+For reusable self-contained fragments such as counters, filterable tables, or validated forms, annotate a `partial record` component with `[Region("/regions/...")]`, `[Load]`, and `[Command]` methods:
 
-## Kit
+```csharp
+[Region("/regions/counter")]
+public sealed partial record CounterRegion : Region
+{
+    [Load]
+    public Widget Load(CounterStore store) => ...;
 
-`Hyper.UI` is an optional kit on top of the unstyled core. It adds buttons, fields, cards, panels, navigation, popovers, menus, dialogs, sheets, an app shell and a data list, styled by a default theme called Drafting. Drafting uses square corners, hairline rules, plain labels and a teal accent.
+    [Command("POST /inc")]
+    public Patch Increment(CounterStore store) =>
+        Patch.Widgets(BuildCounter(store.Add(1)));
+}
+```
 
-![The /kit page: a popover, a menu, a dialog with an email field, a sheet, and the theme toggle switching to dark mode](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/kit.gif)
+See [docs/routes.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) and [docs/regions.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/regions.md).
 
-The recording above is the demo's `/kit` page. Every overlay in it opens through HTML invoker commands, so none of them needs a script or a round trip to the server:
+## Browser code in typed C# lambdas
+
+Client interactivity stays in strongly typed C# lambdas that compile into Datastar expressions at build time. Server values serialise as JSON literals so interpolated data cannot escape expressions:
+
+```csharp
+[SignalName("_camera")]
+public sealed class Camera : ClientSignals { public double Zoom { get; set; } = 0.9; }
+
+static readonly Camera Cam = new();
+
+Container(key: "map", child: world)
+    .Signals(Cam, ifMissing: true)
+    .On(Events.Wheel, e => Cam.Zoom *= e.DeltaY < 0 ? 1.15 : 0.87)
+    .Show(() => Cam.Zoom > 0.5);
+
+Text(() => $"Hello, {DisplayName.Value}");
+```
+
+Anything outside the supported C# expression subset triggers a compile error (`HW0002` / `HW0003`), keeping unsafe inline strings behind explicit `[Js]` plugins (`HW0004`). See [docs/client-code.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md).
+
+## Hyper.UI kit and adaptive CSS
+
+`HyperWidgets.UI` layers a styled design system onto the core widgets without requiring server-side viewport detection. The default `Drafting.Theme` uses hairline borders, square corners, plain sentence-case labels, and a teal accent, with automatic `light-dark()` colour selection in CSS.
+
+It provides buttons, typed form controls (`Form`, `InputField`, `FileField`, `Select`, `RadioGroup`, `TextArea`), native HTML invoker overlays (`Menu`, `Dialog`, `Sheet`, `Popover`), `AppShell`, public-site helpers (`SiteHero`, `SiteGallery`), and `DataList` (backed by native `<table>` and CSS subgrid).
+
+![Hyper.UI kit gallery in desktop light mode](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/site-kit-desktop.png)
+
+Overlays open via HTML invoker commands with zero round trips or custom JS handlers:
 
 ```csharp
 Panel("Overlays", Wrap(spacing: Space.Sm, children: [
@@ -173,76 +221,115 @@ Dialog("kit-dialog", "Invite a teammate",
     ]),
 ```
 
-The data list is a native `table` that CSS lays out as a grid with subgrid rows, and each column is a lambda over the row:
+Tables use `DataList` with native `<table>` semantics, subgrid alignment, and optional sticky columns:
 
 ```csharp
 DataList(Releases, [
-    new DataColumn<Release>("Version", r => Mono(r.Version)) { Width = ColumnWidth.Auto },
+    new DataColumn<Release>("Version", r => Mono(r.Version)) { Width = ColumnWidth.Auto, Sticky = true },
     new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
     new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText)),
 ], rowKey: r => "release-" + r.Version.Replace('.', '-'))
 ```
 
-The kit adapts to the space and the pointer, not to a server-side guess about the device. The server renders the same HTML for every width, and CSS container queries do the rest. In the recording below, the same page narrows from 1100 px to 390 px:
+The server emits identical HTML for desktop and mobile. CSS container queries fold `AppShell` navigation into a drawer, stack `DataList` columns with per-cell field labels, dock `Sheet` panels to the bottom with swipe-to-dismiss, and expand coarse-pointer touch targets to 44 px.
 
-![The /kit page narrowing to phone width: the navigation becomes a drawer behind a menu button, the data list stacks and labels each row’s fields, and the sheet docks at the bottom](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/responsive.gif)
+![Hyper.UI adapting to mobile container width](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/site-mobile.png)
 
-At phone width, the shell's navigation becomes a drawer, the data list stacks and labels each row’s fields, and the sheet docks at the bottom, where a swipe down closes it. Every control also grows to a 44 px target under a coarse pointer. [docs/kit.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) has the kit's rules and its full widget list.
-
-An app registers the kit and its theme in `AddHyper`. A theme can change any token, and the browser derives the colours that sit on the accent:
+Customise tokens per host or per subtree using `With`:
 
 ```csharp
 builder.Services.AddHyper(options =>
     options.UseHyperUI(Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c")));
 ```
 
-The browser picks the light or dark value of each token through `light-dark()`, so the server never branches on the mode. [docs/theming.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) explains tokens, scoped themes and the theme toggle.
+See [docs/kit.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) and [docs/theming.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md).
 
-## Compiled templates make rendering about three times as fast
+## Performance and Native AOT
 
-A component whose record is `partial` compiles into a template. The generator renders the static parts once and stores them as UTF-8 text, and each request fills in only the holes that depend on data. Nothing changes in the code that you write. On the benchmark's todo page, templates render about 2.7 times as fast as normal rendering and cut allocations from 58 KB to 21 KB.
+### Compiled UTF-8 templates
 
-`options.VerifyTemplates = true` renders every templated component both ways and throws if the outputs differ. [docs/templates.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) explains which `Build` methods compile and how the generator keeps the output identical.
+Marking components as `partial` lets the template generator bake static HTML fragments into UTF-8 bytes at compile time while filling only dynamic data holes on each request. Setting `options.VerifyTemplates = true` renders every templated component both ways during development and throws on any mismatch.
 
-## Each host configures Hyper with `AddHyper`
+BenchmarkDotNet and `wrk` measurements on `SmallPage` (10-item todo page, 1 core server / 1 core `wrk`):
 
-Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. `UseHyperCsrf` refuses unsafe requests that another site sent. `UseScriptNonces` sends a strict `Content-Security-Policy` with a fresh nonce on every response. `UseHttp2` serves the app over HTTPS, where browsers use HTTP/2. The demo publishes with Native AOT without warnings. [docs/hosting.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers the options, HTTP/2, the content security policy, cached assets and Native AOT.
+| Mode | Throughput (1 core `wrk`) | Allocated per render | Relative speedup |
+|---|---|---|---|
+| Normal rendering | ~11,000 req/s | 58 KB | 1.0x |
+| Compiled UTF-8 templates | 37,500 to 41,200 req/s | 21 KB | ~2.7x |
+| Unrendered static bytes (ceiling) | 54,000 to 66,000 req/s | Baseline | Reference |
 
-## Projects
+### Live HTTP/2 multiplayer fan-out
 
-The solution has these projects:
+`samples/Skirmish` stress-tests live multi-player SSE broadcasting over HTTP/2 (`1` stream per tab patching only changed tiles, marches, and battle logs). Under 900 concurrent HTTP/2 streams on the load generator, the server holds ~0.4 GB RAM, ~90% of 1 core, and p95 fan-out latency under 230 ms (compared with ~1.1 GB and ~1.8 s using whole-page caching and diffing).
+
+![Skirmish isometric war table demo](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/skirmish.png)
+
+### Hosting and Native AOT
+
+Built-in ASP.NET Core integration provides strict CSP script nonces (`UseScriptNonces`), Origin/token CSRF protection (`UseHyperCsrf`), HTTP/2 server configuration (`UseHttp2`), and Native AOT publishing:
+
+```sh
+dotnet publish samples/Site/Site.csproj -c Release -r linux-x64 -p:PublishAot=true
+```
+
+See [docs/templates.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) and [docs/hosting.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md).
+
+## Packages
+
+| Package | Version | Purpose |
+|---|---|---|
+| [`HyperWidgets`](https://www.nuget.org/packages/HyperWidgets) | `0.1.0-preview.1` | Core widgets, Flutter constraint layout, rendering, SSE `Patch` API, streams, CSRF, CSP nonces, HTTP/2 helpers |
+| [`HyperWidgets.UI`](https://www.nuget.org/packages/HyperWidgets.UI) | `0.1.0-preview.1` | `Drafting.Theme`, design tokens, forms, native invoker overlays, `AppShell`, `DataList`, and public-site kit |
+| [`HyperWidgets.Generators`](https://www.nuget.org/packages/HyperWidgets.Generators) | `0.1.0-preview.1` | Source generators and prebuild tool for UTF-8 templates, browser lambdas, `[Route]` records, and `[Region]` components (pulled automatically by `HyperWidgets`) |
+
+All packages use the MIT licence in [LICENSE](https://github.com/ReubeyWynne/hyperwidgets/blob/main/LICENSE).
+
+## Repository layout and running locally
+
+Requires the .NET 11 SDK pinned in [`global.json`](https://github.com/ReubeyWynne/hyperwidgets/blob/main/global.json).
 
 | Project | Contents |
 |---|---|
-| `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, HTTP integration and the SSE writer |
-| `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
-| `Hyper.Generators` | The source generators for compiled templates, for translating lambdas into Datastar expressions and for typed routes |
-| `samples/Demo` | The demo app described above |
-| `Benchmarks` | BenchmarkDotNet render benchmarks and a server for load tests |
-| `Hyper.Tests` | xUnit tests for template output, generated code snapshots and theming |
-| `tests/browser` | Playwright scripts that drive the demo and the game in Chrome |
+| `Hyper` | Unstyled core library (`HyperWidgets`) |
+| `Hyper.UI` | Styled component kit and `Drafting` theme (`HyperWidgets.UI`) |
+| `Hyper.Generators` | Roslyn source generators and route prebuild tool (`HyperWidgets.Generators`) |
+| `samples/Site` | Public documentation portal, interactive workbench, forms, streams, and benchmark explorer |
+| `samples/Demo` | Feature showcase, Fieldwork Studio portfolio (`/portfolio`), and browser-test fixture |
+| `samples/Skirmish` | Real-time isometric strategy game streaming HTTP/2 patches per connected tab |
+| `Benchmarks` | BenchmarkDotNet render suites and HTTP load server |
+| `Hyper.Tests` | xUnit suites for template output equivalence, snapshots, routes, regions, semantics, and public API baselines |
+| `tests/browser` | Playwright contrast, overflow, decoded-image, semantics, and functional verification scripts |
+| `tests/package-smoke` | Offline NuGet feed packing and consumer build verification |
+| `tests/load` | HTTP/2 SSE load generator and fan-out latency probe for Skirmish |
 
-These commands build and test everything:
+Run the public docs site, demo fixtures, or test suites locally:
 
 ```sh
+dotnet dev-certs https --trust                 # once, for local HTTP/2 HTTPS certificates
 dotnet build HyperWidgets.slnx
-dotnet test
-cd tests/browser && npm install && npm test   # needs the demo running on port 5080
+dotnet test --solution HyperWidgets.slnx
+
+dotnet run --project samples/Site/Site.csproj         # https://localhost:5085
+dotnet run --project samples/Demo/Demo.csproj         # https://localhost:5080
+dotnet run --project samples/Skirmish/Skirmish.csproj # https://localhost:5090
+
+cd tests/browser && npm install && npm run test:site  # Playwright checks against samples/Site
 ```
+
+The samples serve `wwwroot/datastar.js` if present locally (git-ignored) and otherwise load Datastar 1.0.2 from jsDelivr.
 
 ## Documentation
 
-The `docs` folder explains each part in depth:
+Browse the interactive docs at [hyperwidgets.fly.dev/docs](https://hyperwidgets.fly.dev/docs) or read the Markdown guides in `docs/`:
 
-- [Layout](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) covers the constraint model, the design rules, the CSS layers and the responsive widgets.
-- [Patches and streams](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections and live pages.
-- [Hyper API baseline](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-api.md) lists the public and protected signatures for Hyper.
-- [Hyper.UI API baseline](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-ui-api.md) lists the same for the kit.
-- [Browser code in C#](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) covers the lambda translator, signal groups and Datastar plugins.
-- [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers route records, `Handle`, `MapRoutes()`, `Send` and testing.
-- [Regions](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/regions.md) covers reusable `[Region]` components with their own `[Load]` and `[Command]` endpoints.
-- [Theming](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) covers tokens, `ThemeData`, scoped themes and light and dark mode.
-- [The kit](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) covers `Hyper.UI`, its rules and its widgets.
-- [Compiled templates](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) covers how components compile and what keeps the output identical.
-- [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, the content security policy, cached assets and Native AOT.
-- [Source files](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) lists which file in `Hyper` and `Hyper.UI` holds which type.
+- [Layout](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) covers constraint propagation, design rules, CSS layers, and responsive widgets.
+- [Patches and streams](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, and `Patch.Stream`.
+- [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers `[Route]` records, parameter binding, `MapRoutes()`, `Send`, and testing.
+- [Regions](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/regions.md) covers reusable `[Region]` blocks with `[Load]` and `[Command]` endpoints.
+- [Browser code](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) covers C# lambda compilation, `ClientSignals`, `InstanceKey`, and Datastar plugins.
+- [The kit](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) covers `Hyper.UI` widgets, forms, tables, and HTML invoker overlays.
+- [Theming](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) covers tokens, `ThemeData`, scoped themes, and CSS `light-dark()`.
+- [Compiled templates](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) covers UTF-8 static template baking and development parity checks.
+- [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, script nonces, CSRF modes, cached assets, Fly.io deployment, and Native AOT.
+- [Source map](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) indexes every source file in `Hyper` and `Hyper.UI`.
+- [Hyper API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-api.md) and [Hyper.UI API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-ui-api.md) hold the public API baselines.

@@ -19,12 +19,17 @@ done
 
 echo "== Check the package layout"
 require() { unzip -l "$1" | grep -q " $2\$" || { echo "missing $2 in $(basename "$1")"; exit 1; }; }
+require_nuspec() { unzip -p "$1" "$2.nuspec" | grep -q "$3" || { echo "missing $3 in $2.nuspec"; exit 1; }; }
 generators="$feed/HyperWidgets.Generators.$version.nupkg"
 require "$generators" "analyzers/dotnet/cs/Hyper.Generators.dll"
 require "$generators" "buildTransitive/HyperWidgets.Generators.targets"
 require "$generators" "tools/net11.0/Hyper.Generators.dll"
 require "$generators" "tools/net11.0/Hyper.Generators.runtimeconfig.json"
 require "$generators" "tools/net11.0/Microsoft.CodeAnalysis.CSharp.dll"
+require "$generators" "README.md"
+require "$generators" "icon.png"
+require_nuspec "$generators" "HyperWidgets.Generators" "<icon>icon.png</icon>"
+require_nuspec "$generators" "HyperWidgets.Generators" "<readme>README.md</readme>"
 if unzip -l "$generators" | grep -q "resources.dll"; then echo "satellite resource assemblies are packed"; exit 1; fi
 size_kb=$(( $(stat -c %s "$generators") / 1024 ))
 echo "HyperWidgets.Generators is $size_kb KB (limit $max_generator_kb KB)"
@@ -32,10 +37,15 @@ echo "HyperWidgets.Generators is $size_kb KB (limit $max_generator_kb KB)"
 unzip -p "$feed/HyperWidgets.$version.nupkg" HyperWidgets.nuspec | grep -q 'dependency id="HyperWidgets.Generators"' \
   || { echo "HyperWidgets does not depend on HyperWidgets.Generators"; exit 1; }
 for package in HyperWidgets HyperWidgets.UI; do
-  require "$feed/$package.$version.nupkg" "README.md"
-  require "$feed/$package.$version.nupkg" "lib/net11.0/${package/HyperWidgets/Hyper}.dll"
+  nupkg="$feed/$package.$version.nupkg"
+  require "$nupkg" "README.md"
+  require "$nupkg" "icon.png"
+  require_nuspec "$nupkg" "$package" "<icon>icon.png</icon>"
+  require_nuspec "$nupkg" "$package" "<readme>README.md</readme>"
+  require "$nupkg" "lib/net11.0/${package/HyperWidgets/Hyper}.dll"
 done
 require "$feed/HyperWidgets.$version.nupkg" "lib/net11.0/Hyper.xml"
+require "$feed/HyperWidgets.UI.$version.nupkg" "lib/net11.0/Hyper.UI.xml"
 
 echo "== Restore and build the consumer"
 mkdir -p "$app"

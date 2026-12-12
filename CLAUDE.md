@@ -13,7 +13,8 @@ For UI and browser-platform work, read [AGENTS.md](AGENTS.md) along with the [li
 | `Hyper` | The unstyled core: widgets, layout constraints, tokens, rendering, templates, the immutable `Patch` API, streams, HTTP integration and the SSE writer |
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, the translation of lambdas into Datastar expressions, typed routes (`RouteGenerator.cs`) and region lowering (`RegionLowering.cs`, `RegionDesignTimeGenerator.cs`) |
-| `samples/Demo` | A demo app: counter, todos region, shared releases region, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, and a page with a layout error |
+| `samples/Site` | Public docs and interactive workbench app (`https://localhost:5085` and Fly.io): embeds `docs/*.md` into semantic widgets beside live interactive Region demos, kit gallery, forms demo, streams playground and benchmarks |
+| `samples/Demo` | A demo and browser-test fixture app: counter, todos region, shared releases region, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, `/portfolio`, and a page with a layout error |
 | `samples/Skirmish` | A multiplayer game on an isometric map, with its own War Table theme in `Ui/Look.cs` that sets every kit token and restyles the kit in `@layer hw.app`: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template and route code, route and region generator and runtime tests, and theming |
@@ -82,11 +83,14 @@ dotnet build HyperWidgets.slnx
 dotnet test                                                          # templated output must equal normal output; generated code must match the snapshots
 UPDATE_SNAPSHOTS=1 dotnet test                                       # rewrites Hyper.Tests/Snapshots after an intended generator change
 dotnet dev-certs https --trust                                       # once: the samples listen on HTTPS, so that browsers use HTTP/2
+cd samples/Site && ASPNETCORE_ENVIRONMENT=Development dotnet run                     # https://localhost:5085; public docs and interactive workbench
+cd samples/Site && dotnet publish -c Release -r linux-x64 -p:PublishAot=true       # Native AOT build for Fly.io
 cd samples/Demo && ASPNETCORE_ENVIRONMENT=Development dotnet run                     # https://localhost:5080; verification compares templates with normal rendering
 cd Benchmarks && dotnet run -c Release -- --filter '*'               # BenchmarkDotNet; pin with taskset for stable numbers
 cd Benchmarks && dotnet run -c Release -- serve                      # the server for load tests with the scripts in Benchmarks/scripts
 cd tests/browser && node layout-lab.mjs                              # bounding boxes on /layout-lab against Flutter's layout rules, at desktop and phone widths
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit and streams.mjs for HTTP/2
+cd tests/browser && npm run test:site                                # checks samples/Site functional flows, light/dark contrast, overflow, and decoded images
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && npm run test:portfolio                           # checks the hero fetchpriority, responsive crops, and document navigation
 cd tests/browser && npm run test:contrast                            # checks rendered WCAG pixel contrast, overflow, and image decoding across desktop and phone widths
@@ -98,7 +102,7 @@ cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 tests/load/load.sh tabs16 jit --players 14 --tabs 16 --duration 30                   # a fresh Skirmish on cores 0-1 and the load on cores 2-3; use aot for the published build
 ```
 
-The browser tests expect a freshly started demo, because the counter and the todo list keep their state in memory. The demo serves a local `samples/Demo/wwwroot/datastar.js` if one exists (it's git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
+The browser tests expect freshly started sample apps, because the counters, todos and game rooms keep their state in memory. Each sample serves a local `wwwroot/datastar.js` if one exists (git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
 
 ## Writing style
 

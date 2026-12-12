@@ -4,6 +4,7 @@
     <RootNamespace>Hyper</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>HyperWidgets</PackageId>
     <Description>Flutter-style declarative widget trees in C#, rendered on the server to HTML, with Datastar for interaction. Depends on HyperWidgets.Generators, so one reference wires up templates, browser lambdas, routes and regions.</Description>
   </PropertyGroup>
@@ -19,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="/" Visible="false" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Scripts/hyper-regions.js" LogicalName="Hyper.Scripts.hyper-regions.js" />
   </ItemGroup>
