@@ -27,6 +27,7 @@ public sealed partial record SiteNav : Component
             new NavLink("Todos", new TodosPage()),
             new NavLink("Import", new ImportPage.Show()),
             new NavLink("Kit", new KitPage.Show()),
+            new NavLink("Forms", new FormsPage()),
             new NavLink("Settings", new ProfilePage(), ActivePrefix: "/settings"),
             new NavLink("Broken", new BrokenPage()),
         ]);

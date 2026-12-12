@@ -193,8 +193,23 @@ public static class Widgets
     public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
     public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
-    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null) =>
-        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key };
+    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null, bool submit = false) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit };
+
+    /// <summary>
+    /// An unstyled native form. When the viewer submits it with a <see cref="RawButton"/> that has <c>submit: true</c>,
+    /// or with Enter in a field, the browser first checks the fields' <c>required</c>, <c>min</c>, <c>max</c>,
+    /// <c>step</c> and <c>pattern</c> rules and shows its own messages. Only a valid form runs <paramref name="onSubmit"/>,
+    /// such as <c>Post("/save")</c>, which sends the signals. The page never reloads.
+    /// </summary>
+    public static Widget RawForm(
+        IReadOnlyList<Widget?> children,
+        Expr onSubmit,
+        CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Stretch,
+        Space spacing = default,
+        string? key = null) =>
+        Column(children, crossAxisAlignment: crossAxisAlignment, mainAxisSize: MainAxisSize.Min, spacing: spacing, tag: SemanticTag.Form, key: key)
+            .Attr("data-on:submit__prevent", onSubmit);
 
     public static Widget RawInput(
         Signal<string> bind,
@@ -215,6 +230,60 @@ public static class Widgets
         {
             Type = type, Placeholder = placeholder, FieldName = name, Autocomplete = autocomplete, OnSubmit = onSubmit, Key = key,
             Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step, Pattern = pattern,
+        };
+
+    /// <summary>
+    /// An unstyled input whose signal holds a number, a date or a time. The signal's type picks the input type:
+    /// <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c> and <c>decimal</c> give <c>number</c>, <c>DateOnly</c> gives
+    /// <c>date</c>, <c>TimeOnly</c> gives <c>time</c>, and <c>DateTime</c> gives <c>datetime-local</c>. Pass
+    /// <paramref name="type"/> to choose another, such as <see cref="InputType.Range"/> for a number. A number input
+    /// sends a number only when the signal starts with one, so give it an initial value. An empty date or time sends an
+    /// empty string, which a typed signal can't read, so give those an initial value as well. <paramref name="min"/>,
+    /// <paramref name="max"/> and <paramref name="step"/> take the text that the browser expects, such as <c>"2026-01-31"</c>.
+    /// </summary>
+    public static Widget RawValueInput<T>(
+        Signal<T> bind,
+        string? name = null,
+        Expr? onSubmit = null,
+        string? key = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        string? min = null,
+        string? max = null,
+        string? step = null,
+        InputType type = default)
+    {
+        ArgumentNullException.ThrowIfNull(bind);
+        var inferred = typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T) == typeof(float)
+            || typeof(T) == typeof(double) || typeof(T) == typeof(decimal) ? InputType.Number
+            : typeof(T) == typeof(DateOnly) ? InputType.Date
+            : typeof(T) == typeof(TimeOnly) ? InputType.Time
+            : typeof(T) == typeof(DateTime) ? InputType.DateTimeLocal
+            : throw new ArgumentException($"A signal of {typeof(T)} has no matching input type. Use int, long, float, double, decimal, DateOnly, TimeOnly or DateTime.", nameof(bind));
+        return new Nodes.RawInput(new Signal<string>(bind.Name))
+        {
+            Type = type == default ? inferred : type, FieldName = name, OnSubmit = onSubmit, Key = key,
+            Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step,
+        };
+    }
+
+    /// <summary>
+    /// An unstyled file input. The browser reads the chosen files, and the signal holds them as <see cref="UploadedFile"/>
+    /// values with base64 contents, so an endpoint reads them from the signals like any other value.
+    /// <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
+    /// </summary>
+    public static Widget RawFileInput(
+        Signal<UploadedFile[]> bind,
+        string? accept = null,
+        bool multiple = false,
+        string? name = null,
+        bool disabled = false,
+        bool required = false,
+        string? key = null) =>
+        new Nodes.RawFileInput(bind)
+        {
+            Accept = accept, Multiple = multiple, FieldName = name, Disabled = disabled, Required = required, Key = key,
         };
 
     /// <summary>An unstyled multi-line text input bound to a signal. It takes all of the available width.</summary>

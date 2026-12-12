@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test hyper-regions.test.mjs && node layout-and-actions.mjs && node layout-lab.mjs && node import.mjs && node theme.mjs && node kit.mjs && node streams.mjs && node regions.mjs",
+    "test": "node --test hyper-regions.test.mjs && node layout-and-actions.mjs && node layout-lab.mjs && node import.mjs && node theme.mjs && node kit.mjs && node forms.mjs && node streams.mjs && node regions.mjs",
     "test:regions-unit": "node --test hyper-regions.test.mjs",
     "test:semantics": "node semantics.mjs",
     "test:layout": "node layout-lab.mjs",
