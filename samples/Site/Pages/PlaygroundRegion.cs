@@ -74,15 +74,18 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
 
     [Command("POST /inc")]
     public Patch Increment(PlaygroundStore store) =>
-        WithViewTransition(Patch.Widgets(new PlaygroundCounterCard(store.Add(1), Actions.Decrement(), Actions.Increment(), Actions.Reset())));
+        Patch.Widgets(new PlaygroundCounterCard(store.Add(1), Actions.Decrement(), Actions.Increment(), Actions.Reset()))
+            .WithViewTransition(this);
 
     [Command("POST /dec")]
     public Patch Decrement(PlaygroundStore store) =>
-        WithViewTransition(Patch.Widgets(new PlaygroundCounterCard(store.Add(-1), Actions.Decrement(), Actions.Increment(), Actions.Reset())));
+        Patch.Widgets(new PlaygroundCounterCard(store.Add(-1), Actions.Decrement(), Actions.Increment(), Actions.Reset()))
+            .WithViewTransition(this);
 
     [Command("POST /reset")]
     public Patch Reset(PlaygroundStore store) =>
-        WithViewTransition(Patch.Widgets(new PlaygroundCounterCard(store.Reset(), Actions.Decrement(), Actions.Increment(), Actions.Reset())));
+        Patch.Widgets(new PlaygroundCounterCard(store.Reset(), Actions.Decrement(), Actions.Increment(), Actions.Reset()))
+            .WithViewTransition(this);
 
     private Widget TabButton(string label, string? tab, bool selected) =>
         Button(label, onPressed: Actions.Refresh(this with { Tab = tab }),
@@ -155,12 +158,13 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
     private const string PatchCode = """
         [Command("POST /inc")]
         public Patch Increment(PlaygroundStore store) =>
-            WithViewTransition(Patch.Widgets(
+            Patch.Widgets(
                 new PlaygroundCounterCard(
                     store.Add(1),
                     Actions.Decrement(),
                     Actions.Increment(),
-                    Actions.Reset())));
+                    Actions.Reset()))
+                .WithViewTransition(this);
 
         public sealed partial record PlaygroundCounterCard(
             int Count, Expr Dec, Expr Inc, Expr Reset) : Component
