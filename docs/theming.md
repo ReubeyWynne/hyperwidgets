@@ -30,6 +30,8 @@ A colour token can name the token for the text on top of it, so that a `Containe
 
 `Color.WithAlpha` writes the CSS `alpha()` function, so the result keeps the colour space of the colour it starts from.
 
+An app that restyles a kit control in `@layer hw.app` can undo a property with `revert-layer`, which falls back to the value that the kit's own layer gives. Skirmish's `.find-row` does this for the four properties that its `.ui-btn` rule sets. `revert-rule` does not fit that job, because it only ignores the rule that contains it, so the other rule in the same layer would still apply.
+
 A token's value can use `contrast-color()`, `color-mix()` and relative colours, so a theme can derive colours in the browser instead of listing both modes. Drafting derives the colours that sit on the accent this way.
 
 A fixed colour in widget code goes through `Color.Hex("#4f46e5")`, which checks the value. `Color.Mix`, `Color.WithAlpha` and `Color.ContrastWith` derive a colour in the browser, so they work on tokens too:

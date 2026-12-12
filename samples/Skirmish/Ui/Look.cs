@@ -259,7 +259,9 @@ public static class Look
         .skeleton.short{width:70%}
         @keyframes shimmer{to{background-position:-200% 0}}
         .find-list{max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain}
-        .find-row{justify-content:stretch;text-align:start;text-transform:none;clip-path:none;padding:0 10px;font-family:var(--hw-font-family);font-weight:500;letter-spacing:0}
+        /* revert-layer drops this layer's .ui-btn values for the four properties and falls back to the kit's own button.
+           revert-rule would not do that: it only ignores this one rule, so the .ui-btn rule above would still win. */
+        .find-row{justify-content:stretch;text-align:start;text-transform:revert-layer;clip-path:revert-layer;padding:0 10px;font-family:revert-layer;font-weight:500;letter-spacing:revert-layer}
         .find-row > *{flex:1}
         .topbar-row > .player-strip{flex:1;justify-content:flex-end}
         .sheet-handle{display:none}
