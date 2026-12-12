@@ -162,7 +162,7 @@ public sealed partial record TodosDemoRegion : Region
     public Patch Toggle(int id, TodosDemoStore store)
     {
         var todo = store.Toggle(id);
-        return todo is null ? Patch.None : WithViewTransition(Patch.Widgets(Item(todo), new DemoTodoSummary(store.All())));
+        return todo is null ? Patch.None : Patch.Widgets(Item(todo), new DemoTodoSummary(store.All())).WithViewTransition(this);
     }
 
     [Command("POST /{id}/delete")]

@@ -334,7 +334,7 @@ public sealed partial class Patch : IResult
     /// event. Inserts and removals are separate events, so they apply at once, before the transition captures the old
     /// state, and don't animate. To animate a new or removed item, patch its whole list by key instead.
     /// </remarks>
-    public Patch WithViewTransition() => WithViewTransition(null);
+    public Patch WithViewTransition() => WithViewTransition((string?)null);
 
     /// <summary>
     /// Returns a copy that runs the transition on one element instead of the document, with
@@ -352,6 +352,17 @@ public sealed partial class Patch : IResult
     {
         if (scopeKey is not null) ArgumentException.ThrowIfNullOrWhiteSpace(scopeKey);
         return viewTransition && viewTransitionScope == scopeKey ? this : new Patch(page, steps, true, id, scopeKey);
+    }
+
+    /// <summary>
+    /// Returns a copy that runs the transition on a region's element only, so the rest of the page stays interactive.
+    /// Chain it from a region's handler as <c>patch.WithViewTransition(this)</c>. See <see cref="WithViewTransition(string?)"/>.
+    /// </summary>
+    /// <param name="region">The region whose element contains every element that should animate.</param>
+    public Patch WithViewTransition(Region region)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        return WithViewTransition(region.EffectiveKey);
     }
 
     /// <summary>
