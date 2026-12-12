@@ -22,7 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Controls | `Button`, `TextField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
-| Public sites | `SiteHeader`, `SiteSection`, `Hero`, `MediaGallery`, `SiteFooter` |
+| Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
 
@@ -70,8 +70,8 @@ AppShell(
 `SiteHeader` displays document links in a horizontal navigation on wide screens and a native
 disclosure on narrow screens. It marks the current page. `SiteSection` and `SiteFooter` centre their
 contents on a shared measure. Use `SiteSection(child, fullBleed: true)` for an edge-to-edge section.
-`Hero` places copy beside its media by default and overlays the copy with a bottom-weighted gradient scrim when using `HeroLayout.Overlay`.
-`MediaGallery` keeps its items in reading order and adds columns as space allows.
+`SiteHero` places copy beside its media by default and overlays the copy with a bottom-weighted gradient scrim when using `SiteHeroLayout.Overlay`.
+`SiteGallery` keeps its items in reading order and adds columns as space allows.
 
 Site tokens control the measure, gutters, spacing and media aspect ratios. The app chooses the fonts,
 colours, copy and imagery. See the [portfolio sample](../samples/Demo/Pages/Portfolio.cs) for both hero

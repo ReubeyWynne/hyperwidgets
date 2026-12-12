@@ -88,7 +88,7 @@ cd Benchmarks && dotnet run -c Release -- serve                      # the serve
 cd tests/browser && node layout-lab.mjs                              # bounding boxes on /layout-lab against Flutter's layout rules, at desktop and phone widths
 cd tests/browser && npm install && npm test                          # needs Chrome; set CHROME_PATH if it isn't /usr/bin/google-chrome; includes kit.mjs for /kit and streams.mjs for HTTP/2
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
-cd tests/browser && npm run test:portfolio                           # checks Hero fetchpriority, responsive crops, and document navigation
+cd tests/browser && npm run test:portfolio                           # checks the hero fetchpriority, responsive crops, and document navigation
 cd tests/browser && npm run test:contrast                            # checks rendered WCAG pixel contrast, overflow, and image decoding across desktop and phone widths
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step

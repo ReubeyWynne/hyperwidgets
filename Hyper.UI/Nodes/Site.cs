@@ -103,11 +103,11 @@ internal sealed record SiteBand(string Tag, string CssClass, Widget Child, bool 
     }
 }
 
-internal sealed record SiteHero(Widget Content, Widget Media, HeroLayout Layout) : SiteWidget
+internal sealed record SiteHero(Widget Content, Widget Media, SiteHeroLayout Layout) : SiteWidget
 {
     protected override void RenderCore(RenderContext ctx)
     {
-        var hero = SiteElement(ctx, "div", "ui-hero").Class(Layout == HeroLayout.Overlay ? "ui-hero-overlay" : "ui-hero-split");
+        var hero = SiteElement(ctx, "div", "ui-hero").Class(Layout == SiteHeroLayout.Overlay ? "ui-hero-overlay" : "ui-hero-split");
         hero.Open();
         var content = ctx.Child(ContentLayout);
         var copy = content.Element("div", null, (false, false)).Class("ui-hero-content");

@@ -10,10 +10,10 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (13)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HeroLayout`](#hyper-ui-herolayout) (3)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (32)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
+- [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
@@ -121,17 +121,6 @@ public static class Hyper.UI.Drafting
     public static Hyper.ThemeData Theme { get; }
 ```
 
-<a id="hyper-ui-herolayout"></a>
-
-## Hyper.UI.HeroLayout
-
-```csharp
-public enum Hyper.UI.HeroLayout
-    public HeroLayout()
-    Overlay = 1
-    Split = 0
-```
-
 <a id="hyper-ui-hyperuioptions"></a>
 
 ## Hyper.UI.HyperUIOptions
@@ -157,9 +146,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Dialog(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, string? key = null)
-    public static Hyper.Widget Hero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.HeroLayout layout = Split, string? key = null)
     public static Hyper.Widget Label(string text, string? key = null)
-    public static Hyper.Widget MediaGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, string? key = null)
     public static Hyper.Widget Menu(string key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, string? key = null)
@@ -171,7 +158,9 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, string? key = null)
     public static Hyper.Widget Sheet(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, string? key = null)
+    public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, string? key = null)
     public static Hyper.Widget SiteHeader(Hyper.Widget brand, System.Collections.Generic.IReadOnlyList<Hyper.UI.SiteLink> links, string? key = null)
+    public static Hyper.Widget SiteHero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.SiteHeroLayout layout = Split, string? key = null)
     public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, string? key = null)
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, string? key = null)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, string? key = null)
@@ -204,6 +193,17 @@ public sealed record Hyper.UI.MenuItem : System.IEquatable<Hyper.UI.MenuItem>
     public override string ToString()
     public static bool operator ==(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
     public static bool operator !=(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
+```
+
+<a id="hyper-ui-siteherolayout"></a>
+
+## Hyper.UI.SiteHeroLayout
+
+```csharp
+public enum Hyper.UI.SiteHeroLayout
+    public SiteHeroLayout()
+    Overlay = 1
+    Split = 0
 ```
 
 <a id="hyper-ui-sitelink"></a>

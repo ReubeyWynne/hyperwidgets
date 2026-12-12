@@ -13,7 +13,7 @@ public enum Status { Neutral, Success, Warning, Danger }
 public enum Density { Compact, Default, Comfortable }
 
 /// <summary>Places hero content beside or over its media.</summary>
-public enum HeroLayout { Split, Overlay }
+public enum SiteHeroLayout { Split, Overlay }
 
 /// <summary>A labelled document link in a site header.</summary>
 public sealed record SiteLink(string Label, IRoute Route);
@@ -220,11 +220,11 @@ public static class Kit
         new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
 
     /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
-    public static Widget Hero(Widget content, Widget media, HeroLayout layout = HeroLayout.Split, string? key = null) =>
+    public static Widget SiteHero(Widget content, Widget media, SiteHeroLayout layout = SiteHeroLayout.Split, string? key = null) =>
         new SiteHero(content, media, layout) { Key = key };
 
     /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
-    public static Widget MediaGallery(IReadOnlyList<Widget> items, string? key = null) =>
+    public static Widget SiteGallery(IReadOnlyList<Widget> items, string? key = null) =>
         new SiteGallery(items) { Key = key };
 
     /// <summary>A full-width site footer with centred content and gutters.</summary>
