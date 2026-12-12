@@ -1,17 +1,17 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 16 types and 156 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 16 types and 161 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.UI.ButtonVariant`](#hyper-ui-buttonvariant) (6)
 - [`Hyper.UI.Colors`](#hyper-ui-colors) (18)
 - [`Hyper.UI.ColumnWidth`](#hyper-ui-columnwidth) (10)
-- [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (13)
+- [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (32)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
@@ -89,6 +89,7 @@ public sealed record Hyper.UI.DataColumn<T> : System.IEquatable<Hyper.UI.DataCol
     public bool AlignEnd { get; init; }
     public System.Func<T, Hyper.Widget> Cell { get; init; }
     public string Header { get; init; }
+    public bool Sticky { get; init; }
     public Hyper.UI.ColumnWidth Width { get; init; }
     public Hyper.UI.DataColumn<T> <Clone>$()
     public void Deconstruct(out string Header, out System.Func<T, Hyper.Widget> Cell)
@@ -142,10 +143,13 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, string? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, string? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, string? key = null)
-    public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, string? key = null)
+    public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, string? key = null)
     public static Hyper.Widget Dialog(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
+    public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+    public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), string? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, string? key = null)
+    public static Hyper.Widget InputField<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, bool invalid = false, string? key = null)
     public static Hyper.Widget Label(string text, string? key = null)
     public static Hyper.Widget Menu(string key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, string? key = null)
@@ -163,9 +167,10 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget SiteHero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.SiteHeroLayout layout = Split, string? key = null)
     public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, string? key = null)
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, string? key = null)
+    public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, string? key = null)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, string? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? key = null)
-    public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null)
+    public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, string? key = null)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
