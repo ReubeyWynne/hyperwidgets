@@ -4,7 +4,9 @@
     <RootNamespace>Hyper.UI</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>HyperWidgets.UI</PackageId>
+    <PackageTags>$(PackageTags);ui;components;design-system;css</PackageTags>
     <Description>The styled kit for HyperWidgets: the Drafting theme, buttons, fields, overlays, the app shell and the data list.</Description>
   </PropertyGroup>
 
@@ -14,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" Visible="false" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

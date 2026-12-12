@@ -5,6 +5,7 @@ obj/
 .vscode/
 .idea/
 samples/Demo/wwwroot/datastar.js
+samples/Site/wwwroot/datastar.js
 BenchmarkDotNet.Artifacts/
 .bdn/
 node_modules/

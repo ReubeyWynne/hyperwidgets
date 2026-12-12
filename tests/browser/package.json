@@ -8,7 +8,8 @@
     "test:semantics": "node semantics.mjs",
     "test:layout": "node layout-lab.mjs",
     "test:portfolio": "node portfolio.mjs",
-    "test:contrast": "node contrast.mjs"
+    "test:contrast": "node contrast.mjs",
+    "test:site": "node site.mjs"
   },
   "dependencies": {
     "playwright-core": "^1"

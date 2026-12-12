@@ -22,8 +22,9 @@
     <Authors>Hyperwidgets contributors</Authors>
     <Copyright>Copyright (c) 2026 Hyperwidgets contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/ReubeyWynne/hyperwidgets</PackageProjectUrl>
+    <PackageProjectUrl>https://hyperwidgets.fly.dev</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ReubeyWynne/hyperwidgets</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>html;widgets;datastar;hypermedia;ssr;aspnetcore</PackageTags>
@@ -34,13 +35,12 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <!-- XML documentation ships with the packages. CS1591 and CS1573 stay quiet because the public surface is documented gradually. -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Hyper and Hyper.UI enable GenerateDocumentationFile individually so executable samples do not hit MSB3030 under Native AOT. CS1591 and CS1573 stay quiet while the public surface is documented gradually. -->
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
 </Project>
