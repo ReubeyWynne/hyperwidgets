@@ -13,7 +13,10 @@ jobs:
     name: Pack and push the three packages
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The environment holds the NUGET_API_KEY secret and can require a reviewer before the push.
+    permissions:
+      contents: read
+      id-token: write
+    # Matches the Environment field in the nuget.org Trusted Publishing policy, holds NUGET_USER, and can require a reviewer before the push.
     environment: nuget
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -35,9 +38,14 @@ jobs:
           for project in Hyper.Generators Hyper Hyper.UI; do
             dotnet pack "$project" --configuration Release --output artifacts -p:Version="$version" --nologo
           done
+      - name: Log in to NuGet with Trusted Publishing
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER || vars.NUGET_USER }}
       - name: Push the packages and their symbols
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           # The generator package goes first, because HyperWidgets depends on it.
           dotnet nuget push "artifacts/HyperWidgets.Generators.*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
