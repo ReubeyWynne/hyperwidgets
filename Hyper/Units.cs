@@ -146,6 +146,13 @@ public readonly record struct SemanticTag
     public static SemanticTag OrderedList { get; } = new("ol");
     public static SemanticTag ListItem { get; } = new("li");
     public static SemanticTag Form { get; } = new("form");
+    public static SemanticTag Table { get; } = new("table");
+    public static SemanticTag TableHead { get; } = new("thead");
+    public static SemanticTag TableBody { get; } = new("tbody");
+    public static SemanticTag TableFoot { get; } = new("tfoot");
+    public static SemanticTag TableRow { get; } = new("tr");
+    public static SemanticTag TableHeaderCell { get; } = new("th");
+    public static SemanticTag TableCell { get; } = new("td");
 
     public override string ToString() => Tag;
 }

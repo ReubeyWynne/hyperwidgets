@@ -18,6 +18,31 @@ public sealed partial class SemanticsTests
     }
 
     [Fact]
+    public void RawTableRendersNativeTableElements()
+    {
+        var html = Html(RawTable(
+            headers: [Text("Name"), Text("Size")],
+            rows: [[Text("a"), Text("1")], [Text("b"), Text("2")]],
+            rowKeys: ["row-a", null],
+            caption: "Files"));
+
+        Assert.Contains("<table", html);
+        Assert.Contains("<caption", html);
+        Assert.Contains("<thead", html);
+        Assert.Equal(2, html.Split("scope=\"col\"").Length - 1);
+        Assert.Equal(4, html.Split("<td").Length - 1);
+        Assert.Contains("<tr id=\"row-a\"", html);
+        Assert.Matches("<tbody[^>]*><tr id=\"row-a\"", html);
+        Assert.DoesNotContain("role=", html);
+    }
+
+    [Fact]
+    public void RawTableRejectsARowOfTheWrongLength()
+    {
+        Assert.ThrowsAny<Exception>(() => Html(RawTable(headers: [Text("A"), Text("B")], rows: [[Text("only")]])));
+    }
+
+    [Fact]
     public void SemanticLandmarksAndHeadingsRenderNativeTags()
     {
         var html = Html(Column(children: [

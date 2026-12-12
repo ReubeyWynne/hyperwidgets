@@ -211,6 +211,20 @@ public static class Widgets
         Column(children, crossAxisAlignment: crossAxisAlignment, mainAxisSize: MainAxisSize.Min, spacing: spacing, tag: SemanticTag.Form, key: key)
             .Attr("data-on:submit__prevent", onSubmit);
 
+    /// <summary>
+    /// An unstyled native table: <c>table</c>, <c>thead</c>, <c>tbody</c>, <c>tr</c>, <c>th scope="col"</c> and <c>td</c>.
+    /// Each entry of <paramref name="rows"/> is one row of cells, in the order of <paramref name="headers"/>.
+    /// A row's key, when <paramref name="rowKeys"/> gives one, becomes the id of its <c>tr</c>, so that a patch can
+    /// target the row. The table keeps the browser's own table layout and has no look.
+    /// </summary>
+    public static Widget RawTable(
+        IReadOnlyList<Widget?> headers,
+        IReadOnlyList<IReadOnlyList<Widget?>> rows,
+        IReadOnlyList<string?>? rowKeys = null,
+        string? caption = null,
+        string? key = null) =>
+        new Nodes.RawTable(headers, rows) { RowKeys = rowKeys, Caption = caption, Key = key };
+
     public static Widget RawInput(
         Signal<string> bind,
         InputType type = default,
