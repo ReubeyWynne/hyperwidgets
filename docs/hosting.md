@@ -133,7 +133,13 @@ builder.Services.AddHyper(options =>
 
 Hyper writes head elements as given, so pass only markup that you wrote. A `script` element there gets no nonce, so load code with `AddModule` when `UseScriptNonces` is on.
 
-Datastar comes from jsDelivr unless you change `DatastarUrl`. To serve it yourself, download the bundle for the version that you want, put it in `wwwroot/datastar.js`, and point the option at it:
+Hyper does not ship or redistribute Datastar. Pages load it from jsDelivr unless you change `DatastarUrl`, which can name any CDN link. To serve a bundle that you provide, download the version that you want and pass its path to `MapHyperAssets`:
+
+```csharp
+app.MapHyperAssets(datastarFile: "datastar.js");
+```
+
+Hyper then serves the file at `/_hyper/datastar.js?v=<hash>` with the same caching as its other assets, points `DatastarUrl` there, and sets `DatastarIntegrity` to the SHA-384 hash of the file unless you set it. A missing file stops the app at start-up. To use your own static file route instead, put the bundle in `wwwroot/datastar.js` and point the option at it:
 
 ```csharp
 options.DatastarUrl = "/datastar.js";
