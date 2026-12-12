@@ -87,15 +87,15 @@ internal static partial class Portfolio
         public override PageMetadata Metadata => PageHead(Origin, new Show(), Description, Coast);
 
         protected override Widget Scaffold() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            SiteSection(Hero(
+            SiteSection(SiteHero(
                 Intro("Landscape photography", Description),
                 Picture(Coast.Image(FullWidth), "", [
                     new PictureSource("/portfolio-art/salt-and-stone-portrait.svg", Media: "(max-width: 40rem)", Width: 720, Height: 960),
                 ], fetchPriority: FetchPriority.High),
-                HeroLayout.Overlay), fullBleed: true),
+                SiteHeroLayout.Overlay), fullBleed: true),
             SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Lg, children: [
                 Heading(HeadingLevel.H2, "Selected work").Class("field-section-title"),
-                MediaGallery(Array.ConvertAll(Projects, CaptionedProject)),
+                SiteGallery(Array.ConvertAll(Projects, CaptionedProject)),
             ])),
         ]);
     }
@@ -106,7 +106,7 @@ internal static partial class Portfolio
         public override PageMetadata Metadata => PageHead(Origin, Work.Route, Work.Description, Work);
 
         protected override Widget Scaffold() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            SiteSection(Hero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
+            SiteSection(SiteHero(Intro(Work.Name, $"{Work.Place}. {Work.Description}"),
                 Image(Work.Image("(min-width: 70rem) 35rem, (min-width: 56rem) 48vw, 94vw"), Work.Alt, fetchPriority: FetchPriority.High))),
             SiteSection(Link(new Show(), Text("Back to selected work"), navigation: LinkNavigation.Document).Class("field-action")),
         ]).Class("field-detail");

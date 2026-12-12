@@ -13,20 +13,32 @@ public sealed class PublicApiTests
         const string separator = "## Generated application API";
         var baseline = File.ReadAllText(path).ReplaceLineEndings("\n");
         var expected = baseline[..baseline.IndexOf(separator, StringComparison.Ordinal)];
-        var actual = Generate();
+        var actual = Generate(typeof(Widget).Assembly, "Hyper");
         if (Environment.GetEnvironmentVariable("UPDATE_PUBLIC_API") == "1")
             File.WriteAllText(path, actual + baseline[expected.Length..]);
         else
             Assert.Equal(expected, actual);
     }
 
-    private static string Generate()
+    [Fact]
+    public void KitSignaturesMatchTheBaseline()
     {
-        var assemblyPath = typeof(Widget).Assembly.Location;
+        var path = Path.Combine(Repo.Root, "docs", "hyper-ui-api.md");
+        var actual = Generate(typeof(Hyper.UI.Kit).Assembly, "Hyper.UI");
+        if (Environment.GetEnvironmentVariable("UPDATE_PUBLIC_API") == "1")
+            File.WriteAllText(path, actual);
+        else
+            Assert.Equal(File.ReadAllText(path).ReplaceLineEndings("\n"), actual);
+    }
+
+    private static string Generate(System.Reflection.Assembly source, string name)
+    {
+        var assemblyPath = source.Location;
+        var assemblyFile = Path.GetFileName(assemblyPath);
         var reference = MetadataReference.CreateFromFile(assemblyPath);
         var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
-        var compilation = CSharpCompilation.Create("HyperApiBaseline",
-            references: paths.Where(p => Path.GetFileName(p) != "Hyper.dll")
+        var compilation = CSharpCompilation.Create(name + "ApiBaseline",
+            references: paths.Where(p => Path.GetFileName(p) != assemblyFile)
                 .Select(p => MetadataReference.CreateFromFile(p)).Append(reference),
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, metadataImportOptions: MetadataImportOptions.All));
         var assembly = (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(reference)!;
@@ -41,8 +53,8 @@ public sealed class PublicApiTests
             .ToArray();
 
         var text = new StringBuilder();
-        text.AppendLine("# Hyper API baseline").AppendLine();
-        text.AppendLine($"Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes {types.Length} types and {types.Sum(t => t.Members.Length)} declared members, including compiler-generated record members. Inherited members appear under their declaring type.").AppendLine();
+        text.AppendLine($"# {name} API baseline").AppendLine();
+        text.AppendLine($"Public and protected signatures in the Release build of `{assemblyFile}` for `net11.0`. Includes {types.Length} types and {types.Sum(t => t.Members.Length)} declared members, including compiler-generated record members. Inherited members appear under their declaring type.").AppendLine();
         text.AppendLine("## Type index").AppendLine();
         foreach (var (type, members) in types)
             text.AppendLine($"- [`{TypeHeading(type)}`](#{Anchor(type)}) ({members.Length})");
@@ -103,9 +115,9 @@ public sealed class PublicApiTests
             var invoke = t.DelegateInvokeMethod!;
             return $"{Access(t)} delegate {invoke.ReturnType.ToDisplayString(typeFormat)} {t.ToDisplayString(typeFormat)}({string.Join(", ", invoke.Parameters.Select(p => p.ToDisplayString(memberFormat)))});";
         }
-        var recordStruct = t.IsValueType && t.ContainingNamespace.ToDisplayString() == "Hyper"
+        var recordStruct = t.IsValueType && t.ContainingNamespace.ToDisplayString() is "Hyper" or "Hyper.UI"
             && t.Name is "Alignment" or "Breakpoint" or "Color" or "Command" or "EdgeInsets" or "Expr" or "FontWeight"
-                or "InputType" or "Length" or "PatchOp" or "Radius" or "SemanticTag" or "Space";
+                or "ColumnWidth" or "InputType" or "Length" or "PatchOp" or "Radius" or "SemanticTag" or "Space";
         var kind = t.TypeKind == TypeKind.Enum ? "enum" : t.TypeKind == TypeKind.Interface ? "interface" : (t.IsRecord || recordStruct)
             ? (t.IsValueType ? "record struct" : "record") : t.IsValueType ? "struct" : "class";
         var modifiers = t.IsStatic ? " static" : t.IsAbstract && t.TypeKind == TypeKind.Class ? " abstract"

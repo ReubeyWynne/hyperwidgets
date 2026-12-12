@@ -1,0 +1,312 @@
+# Hyper.UI API baseline
+
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 16 types and 161 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+
+## Type index
+
+- [`Hyper.UI.ButtonVariant`](#hyper-ui-buttonvariant) (6)
+- [`Hyper.UI.Colors`](#hyper-ui-colors) (18)
+- [`Hyper.UI.ColumnWidth`](#hyper-ui-columnwidth) (10)
+- [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
+- [`Hyper.UI.Density`](#hyper-ui-density) (4)
+- [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
+- [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
+- [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
+- [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
+- [`Hyper.UI.Status`](#hyper-ui-status) (5)
+- [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
+- [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
+- [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
+- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
+
+<a id="hyper-ui-buttonvariant"></a>
+
+## Hyper.UI.ButtonVariant
+
+```csharp
+public enum Hyper.UI.ButtonVariant
+    public ButtonVariant()
+    Accent = 1
+    Danger = 4
+    Ghost = 3
+    Outline = 2
+    Primary = 0
+```
+
+<a id="hyper-ui-colors"></a>
+
+## Hyper.UI.Colors
+
+```csharp
+public static class Hyper.UI.Colors
+    public static Hyper.ColorToken Accent { get; }
+    public static Hyper.ColorToken AccentSoft { get; }
+    public static Hyper.ColorToken Border { get; }
+    public static Hyper.ColorToken BorderStrong { get; }
+    public static Hyper.ColorToken Canvas { get; }
+    public static Hyper.ColorToken Danger { get; }
+    public static Hyper.ColorToken Focus { get; }
+    public static Hyper.ColorToken Ink { get; }
+    public static Hyper.ColorToken InkMuted { get; }
+    public static Hyper.ColorToken InkSubtle { get; }
+    public static Hyper.ColorToken OnAccent { get; }
+    public static Hyper.ColorToken OnPrimary { get; }
+    public static Hyper.ColorToken Primary { get; }
+    public static Hyper.ColorToken Success { get; }
+    public static Hyper.ColorToken Surface { get; }
+    public static Hyper.ColorToken SurfaceRaised { get; }
+    public static Hyper.ColorToken SurfaceSubtle { get; }
+    public static Hyper.ColorToken Warning { get; }
+```
+
+<a id="hyper-ui-columnwidth"></a>
+
+## Hyper.UI.ColumnWidth
+
+```csharp
+public readonly record struct Hyper.UI.ColumnWidth : System.IEquatable<Hyper.UI.ColumnWidth>
+    public ColumnWidth()
+    public static Hyper.UI.ColumnWidth Auto { get; }
+    public bool Equals(Hyper.UI.ColumnWidth other)
+    public override bool Equals(object obj)
+    public static Hyper.UI.ColumnWidth Fixed(Hyper.Length width)
+    public static Hyper.UI.ColumnWidth Flex(double share = 1)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.ColumnWidth left, Hyper.UI.ColumnWidth right)
+    public static bool operator !=(Hyper.UI.ColumnWidth left, Hyper.UI.ColumnWidth right)
+```
+
+<a id="hyper-ui-datacolumn-1"></a>
+
+## Hyper.UI.DataColumn<T>
+
+```csharp
+public sealed record Hyper.UI.DataColumn<T> : System.IEquatable<Hyper.UI.DataColumn<T>>
+    public DataColumn(string Header, System.Func<T, Hyper.Widget> Cell)
+    public bool AlignEnd { get; init; }
+    public System.Func<T, Hyper.Widget> Cell { get; init; }
+    public string Header { get; init; }
+    public bool Sticky { get; init; }
+    public Hyper.UI.ColumnWidth Width { get; init; }
+    public Hyper.UI.DataColumn<T> <Clone>$()
+    public void Deconstruct(out string Header, out System.Func<T, Hyper.Widget> Cell)
+    public bool Equals(Hyper.UI.DataColumn<T>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.DataColumn<T>? left, Hyper.UI.DataColumn<T>? right)
+    public static bool operator !=(Hyper.UI.DataColumn<T>? left, Hyper.UI.DataColumn<T>? right)
+```
+
+<a id="hyper-ui-density"></a>
+
+## Hyper.UI.Density
+
+```csharp
+public enum Hyper.UI.Density
+    public Density()
+    Comfortable = 2
+    Compact = 0
+    Default = 1
+```
+
+<a id="hyper-ui-drafting"></a>
+
+## Hyper.UI.Drafting
+
+```csharp
+public static class Hyper.UI.Drafting
+    public static Hyper.ThemeData Theme { get; }
+```
+
+<a id="hyper-ui-hyperuioptions"></a>
+
+## Hyper.UI.HyperUIOptions
+
+```csharp
+public static class Hyper.UI.HyperUIOptions
+    public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
+```
+
+<a id="hyper-ui-kit"></a>
+
+## Hyper.UI.Kit
+
+```csharp
+public static class Hyper.UI.Kit
+    public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, string key = "shell")
+    public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, string? key = null)
+    public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, string? key = null)
+    public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, string? key = null)
+    public static Hyper.Widget Card(Hyper.Widget child, string? key = null)
+    public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, string? key = null)
+    public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, string? key = null)
+    public static Hyper.Widget Dialog(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
+    public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+    public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), string? key = null)
+    public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, string? key = null)
+    public static Hyper.Widget InputField<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, bool invalid = false, string? key = null)
+    public static Hyper.Widget Label(string text, string? key = null)
+    public static Hyper.Widget Menu(string key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
+    public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, string? key = null)
+    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, string? key = null)
+    public static Hyper.Widget NavItem(string label, string href, bool active, string? key = null)
+    public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, string? key = null)
+    public static Hyper.Widget Popover(string key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
+    public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, string? key = null)
+    public static Hyper.Widget Rule()
+    public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+    public static Hyper.Widget Sheet(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget SiteFooter(Hyper.Widget child, string? key = null)
+    public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, string? key = null)
+    public static Hyper.Widget SiteHeader(Hyper.Widget brand, System.Collections.Generic.IReadOnlyList<Hyper.UI.SiteLink> links, string? key = null)
+    public static Hyper.Widget SiteHero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.SiteHeroLayout layout = Split, string? key = null)
+    public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, string? key = null)
+    public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, string? key = null)
+    public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, string? key = null)
+    public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, string? key = null)
+    public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? key = null)
+    public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
+    public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, string? key = null)
+    public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
+```
+
+<a id="hyper-ui-menuitem"></a>
+
+## Hyper.UI.MenuItem
+
+```csharp
+public sealed record Hyper.UI.MenuItem : System.IEquatable<Hyper.UI.MenuItem>
+    public MenuItem(string Label, Hyper.Expr? OnPressed = null)
+    public bool Danger { get; init; }
+    public string? Href { get; init; }
+    public string? Key { get; init; }
+    public string Label { get; init; }
+    public Hyper.LinkNavigation Navigation { get; init; }
+    public Hyper.Expr? OnPressed { get; init; }
+    public Hyper.UI.MenuItem <Clone>$()
+    public void Deconstruct(out string Label, out Hyper.Expr? OnPressed)
+    public bool Equals(Hyper.UI.MenuItem? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public static Hyper.UI.MenuItem Link(string label, Hyper.IRoute route, Hyper.LinkNavigation navigation = Datastar, string? key = null)
+    public static Hyper.UI.MenuItem Link(string label, string href, Hyper.LinkNavigation navigation = Datastar, string? key = null)
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
+    public static bool operator !=(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
+```
+
+<a id="hyper-ui-siteherolayout"></a>
+
+## Hyper.UI.SiteHeroLayout
+
+```csharp
+public enum Hyper.UI.SiteHeroLayout
+    public SiteHeroLayout()
+    Overlay = 1
+    Split = 0
+```
+
+<a id="hyper-ui-sitelink"></a>
+
+## Hyper.UI.SiteLink
+
+```csharp
+public sealed record Hyper.UI.SiteLink : System.IEquatable<Hyper.UI.SiteLink>
+    public SiteLink(string Label, Hyper.IRoute Route)
+    public string Label { get; init; }
+    public Hyper.IRoute Route { get; init; }
+    public Hyper.UI.SiteLink <Clone>$()
+    public void Deconstruct(out string Label, out Hyper.IRoute Route)
+    public bool Equals(Hyper.UI.SiteLink? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
+    public static bool operator !=(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
+```
+
+<a id="hyper-ui-status"></a>
+
+## Hyper.UI.Status
+
+```csharp
+public enum Hyper.UI.Status
+    public Status()
+    Danger = 3
+    Neutral = 0
+    Success = 1
+    Warning = 2
+```
+
+<a id="hyper-ui-textroles"></a>
+
+## Hyper.UI.TextRoles
+
+```csharp
+public static class Hyper.UI.TextRoles
+    public static Hyper.TextRole Body { get; }
+    public static Hyper.TextRole Display { get; }
+    public static Hyper.TextRole Headline { get; }
+    public static Hyper.TextRole Small { get; }
+    public static Hyper.TextRole Title { get; }
+```
+
+<a id="hyper-ui-textstyles"></a>
+
+## Hyper.UI.TextStyles
+
+```csharp
+public static class Hyper.UI.TextStyles
+    public static Hyper.TextStyle get_Body()
+    public static Hyper.TextStyle get_Display()
+    public static Hyper.TextStyle get_Headline()
+    public static Hyper.TextStyle get_Muted()
+    public static Hyper.TextStyle get_Small()
+    public static Hyper.TextStyle get_Title()
+```
+
+<a id="hyper-ui-textstyles-extension(hyper-textstyle)"></a>
+
+## Hyper.UI.TextStyles.extension(Hyper.TextStyle)
+
+```csharp
+public static class Hyper.UI.TextStyles.extension(Hyper.TextStyle)
+    public static Hyper.TextStyle Body { get; }
+    public static Hyper.TextStyle Display { get; }
+    public static Hyper.TextStyle Headline { get; }
+    public static Hyper.TextStyle Muted { get; }
+    public static Hyper.TextStyle Small { get; }
+    public static Hyper.TextStyle Title { get; }
+```
+
+<a id="hyper-ui-tokens"></a>
+
+## Hyper.UI.Tokens
+
+```csharp
+public static class Hyper.UI.Tokens
+    public static Hyper.LengthToken CardPadding { get; }
+    public static Hyper.LengthToken ControlHeight { get; }
+    public static Hyper.LengthToken ControlPadding { get; }
+    public static Hyper.FontToken Heading { get; }
+    public static Hyper.KeywordToken IndicatorStyle { get; }
+    public static Hyper.KeywordToken LabelStyle { get; }
+    public static Hyper.FontToken Mono { get; }
+    public static Hyper.KeywordToken PanelStyle { get; }
+    public static Hyper.FontToken Sans { get; }
+    public static Hyper.LengthToken SiteGalleryMinimum { get; }
+    public static Hyper.KeywordToken SiteGalleryRatio { get; }
+    public static Hyper.LengthToken SiteGap { get; }
+    public static Hyper.LengthToken SiteGutter { get; }
+    public static Hyper.KeywordToken SiteHeroRatio { get; }
+    public static Hyper.LengthToken SiteMeasure { get; }
+    public static Hyper.KeywordToken SiteOverlayRatio { get; }
+    public static Hyper.LengthToken SiteSectionPadding { get; }
+    public static Hyper.LengthToken TouchTarget { get; }
+```
+
