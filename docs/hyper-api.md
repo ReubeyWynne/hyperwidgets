@@ -753,7 +753,7 @@ public enum Hyper.HeadingLevel
 
 ```csharp
 public static class Hyper.HyperEndpointExtensions
-    public static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapHyperAssets(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix = "/_hyper")
+    public static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapHyperAssets(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix = "/_hyper", string? datastarFile = null)
     public static TBuilder WithLayout<TBuilder>(this TBuilder builder, Hyper.LayoutBuilder layout) where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
 ```
 
