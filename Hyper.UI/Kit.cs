@@ -304,10 +304,12 @@ public static class Kit
     /// <summary>
     /// Rows of data in aligned columns. On a container narrower than 40 rem, each row reflows into a card that
     /// labels each value with its column header. It keeps table semantics through ARIA roles in both forms.
+    /// Pass <paramref name="maxHeight"/> to scroll the rows under a pinned header. A wide list then scrolls sideways
+    /// too, and a column marked <see cref="DataColumn{T}.Sticky"/> stays at the start edge.
     /// </summary>
     public static Widget DataList<T>(IReadOnlyList<T> rows, IReadOnlyList<DataColumn<T>> columns,
-        Func<T, string>? rowKey = null, Widget? empty = null, string? key = null) =>
-        new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, Key = key };
+        Func<T, string>? rowKey = null, Widget? empty = null, Length? maxHeight = null, string? key = null) =>
+        new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, MaxHeight = maxHeight, Key = key };
 }
 
 /// <summary>One action or link in a <see cref="Kit.Menu"/>.</summary>

@@ -12,6 +12,12 @@ public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn
     /// <summary>What to show when there are no rows.</summary>
     public Widget? Empty { get; init; }
 
+    /// <summary>
+    /// Makes the list a scroll region of this height, with the header row pinned to its top edge. A list that is wider
+    /// than its container scrolls sideways in the same region, and a sticky column stays at the start edge.
+    /// </summary>
+    public Length? MaxHeight { get; init; }
+
     protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
     protected override void RenderCore(RenderContext ctx)
@@ -22,6 +28,7 @@ public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn
 
         var fill = ctx.Layout.Fill(Expands(ctx));
         var wrap = ctx.Element("div", Key, fill).Class("ui-dl-wrap").Class("hw-cq");
+        if (MaxHeight is { } maxHeight) wrap.Class("ui-dl-scroll").Style("max-height", maxHeight.Css);
         wrap.Open();
 
         var inner = ctx.Child(ctx.Layout.SingleChild(fill));
@@ -46,6 +53,7 @@ public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn
         {
             var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell").Attr("role", "columnheader");
             if (column.AlignEnd) cell.Class("ui-end");
+            if (column.Sticky) cell.Class("ui-sticky");
             cell.Open();
             RenderChild(Kit.Label(column.Header), contentContext);
             cell.Close();
@@ -61,6 +69,7 @@ public sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn
                 var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell")
                     .Attr("role", "cell").Attr("data-label", column.Header);
                 if (column.AlignEnd) cell.Class("ui-end");
+                if (column.Sticky) cell.Class("ui-sticky");
                 cell.Open();
                 RenderChild(column.Cell(item), contentContext);
                 cell.Close();

@@ -63,6 +63,10 @@ AppShell(
 
 `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden, while the narrow-screen `data-label` pseudo-elements use `content: attr(data-label) / ""` so screen readers do not announce labels twice. Both widgets render the same HTML for every width.
 
+`DataList` takes `maxHeight` to become a scroll region with the header row pinned to its top edge. A column marked `Sticky = true` stays at the start edge while a wide list scrolls sideways. One scroller handles both axes, so no browser needs single-axis scrolling for this. Below 40 rem, the card form replaces both. The demo's `/releases` page shows it.
+
+Two other CSS Wrapped 2026 features need no kit code. A popover that is anchored to an element with a `translate` or `transform` follows the element in Chromium 158 without any kit code. A browser without that behaviour places the popover from the untransformed box. A header that hides on scroll with `@container scroll-state()` would need the page's scroller to be a `scroll-state` container, and the kit does not know which element scrolls, so `SiteHeader` has no auto-hide option.
+
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
 ## The public-site kit uses normal document flow

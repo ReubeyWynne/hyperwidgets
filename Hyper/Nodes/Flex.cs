@@ -9,6 +9,9 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
     public Space Spacing { get; init; }
     public SemanticTag Tag { get; init; }
 
+    /// <summary>Draws a hairline in each gap with CSS gap decorations. Browsers without them show plain gaps.</summary>
+    public bool Hairlines { get; init; }
+
     private bool Vertical => Direction == Axis.Vertical;
 
     protected override string DiagnosticName => Vertical ? "Column" : "Row";
@@ -35,6 +38,7 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
         var fill = layout.Fill(Expands(ctx));
         var el = ctx.Element(Tag.Tag, Key, fill);
         if (!Vertical) el.Class("hw-row");
+        if (Hairlines) el.Class("hw-hairlines");
         if (Css.AlignClass(CrossAxisAlignment) is { } align) el.Class(align);
         if (Css.JustifyClass(MainAxisAlignment) is { } justify) el.Class(justify);
         if (!Spacing.IsZero) el.Style("gap", Spacing.Css);

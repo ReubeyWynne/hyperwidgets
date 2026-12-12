@@ -16,6 +16,7 @@ public static class Widgets
         MainAxisSize mainAxisSize = MainAxisSize.Max,
         Space spacing = default,
         SemanticTag tag = default,
+        bool hairlines = false,
         string? key = null) =>
         new Nodes.Flex(Axis.Vertical, children)
         {
@@ -24,6 +25,7 @@ public static class Widgets
             MainAxisSize = mainAxisSize,
             Spacing = spacing,
             Tag = tag,
+            Hairlines = hairlines,
             Key = key,
         };
 
@@ -34,6 +36,7 @@ public static class Widgets
         MainAxisSize mainAxisSize = MainAxisSize.Max,
         Space spacing = default,
         SemanticTag tag = default,
+        bool hairlines = false,
         string? key = null) =>
         new Nodes.Flex(Axis.Horizontal, children)
         {
@@ -42,6 +45,7 @@ public static class Widgets
             MainAxisSize = mainAxisSize,
             Spacing = spacing,
             Tag = tag,
+            Hairlines = hairlines,
             Key = key,
         };
 

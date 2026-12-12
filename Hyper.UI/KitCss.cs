@@ -207,6 +207,14 @@ internal static class KitCss
         .ui-dl-cell{padding:8px 12px;min-width:0}
         .ui-dl-cell.ui-end{align-items:flex-end;text-align:end}
         .ui-dl-head{border-bottom-color:var(--ui-border-strong)}
+        .ui-dl-scroll{overflow:auto;overscroll-behavior:contain}
+        @container (min-width:40rem){
+          .ui-dl-scroll .ui-dl{min-width:max-content}
+          .ui-dl-scroll .ui-dl-head{position:sticky;top:0;z-index:2;background:var(--ui-surface)}
+          .ui-dl-cell.ui-sticky{position:sticky;inset-inline-start:0;z-index:1;background:var(--ui-surface)}
+          .ui-dl-row:not(.ui-dl-head):hover > .ui-dl-cell.ui-sticky{background:var(--ui-surface-subtle)}
+          .ui-dl-head > .ui-dl-cell.ui-sticky{z-index:3}
+        }
         @container (max-width:40rem){
           .ui-dl{grid-template-columns:minmax(0,1fr)}
           .ui-dl-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
