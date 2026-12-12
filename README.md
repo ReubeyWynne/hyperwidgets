@@ -173,7 +173,7 @@ Dialog("kit-dialog", "Invite a teammate",
     ]),
 ```
 
-The data list is a grid with subgrid rows, and each column is a lambda over the row:
+The data list is a native `table` that CSS lays out as a grid with subgrid rows, and each column is a lambda over the row:
 
 ```csharp
 DataList(Releases, [

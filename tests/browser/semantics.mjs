@@ -16,6 +16,20 @@ for (const name of selected) {
     await page.goto(base + '/kit');
     await page.getByRole('columnheader', { name: 'Version', exact: true }).waitFor();
 
+    // The data list is native table markup that CSS lays out as a grid. Each engine must still expose the table roles.
+    const list = page.locator('#kit-releases table.ui-dl');
+    assert.equal(await list.evaluate(element => element.tagName), 'TABLE');
+    assert.equal(await list.locator('> thead > tr > th[scope="col"]').count() > 0, true);
+    assert.equal(await list.locator('> tbody > tr > td').count() > 0, true);
+    assert.match(await list.evaluate(element => getComputedStyle(element).display), /grid/);
+    const roleTable = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Version', exact: true }) });
+    assert.equal(await roleTable.count(), 1);
+    assert.ok(await roleTable.getByRole('rowgroup').count() >= 2);
+    assert.ok(await roleTable.getByRole('row').count() >= 2);
+    assert.ok(await roleTable.getByRole('cell').count() >= 1);
+    assert.ok(await roleTable.getByRole('columnheader').count() >= 2);
+
+
     const trigger = page.getByRole('button', { name: 'Dialog', exact: true });
     await trigger.focus();
     await trigger.press('Enter');

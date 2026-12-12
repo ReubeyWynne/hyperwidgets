@@ -1,8 +1,10 @@
 namespace Hyper.UI.Nodes;
 
 /// <summary>
-/// The rows and columns of <see cref="Kit.DataList{T}"/>. The list is a grid, and each row is a subgrid of it, so
-/// every cell lines up with its header. The wrapper is a size container, so the narrow form depends on the space
+/// The rows and columns of <see cref="Kit.DataList{T}"/>. The list is a native <c>table</c> that CSS turns into a grid,
+/// and each row is a subgrid of it, so every cell lines up with its header. The row groups use <c>display: contents</c>,
+/// and every element also carries its ARIA role, because browsers can drop the table semantics of a table whose
+/// display isn't a table value. The wrapper is a size container, so the narrow form depends on the space
 /// that the list gets, not on the viewport.
 /// </summary>
 internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColumn<T>> Columns) : Widget
@@ -39,7 +41,7 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
             return;
         }
 
-        var table = inner.Element("div", null, (true, false)).Class("ui-dl").Attr("role", "table")
+        var table = inner.Element("table", null, (true, false)).Class("ui-dl").Attr("role", "table")
             .Style("--ui-dl-cols", string.Join(' ', Columns.Select(c => c.Width.Css)));
         table.Open();
 
@@ -47,11 +49,14 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
         var cellContext = ctx.Child(new LayoutContext { Parent = ParentKind.Grid, BoundedWidth = true, BoundedHeight = false });
         var contentContext = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
 
-        var head = rowContext.Element("div", null, (true, false)).Class("ui-dl-row").Class("ui-dl-head").Attr("role", "row");
+        var thead = rowContext.Element("thead", null, (false, false)).Class("ui-dl-group").Attr("role", "rowgroup");
+        thead.Open();
+        var head = rowContext.Element("tr", null, (true, false)).Class("ui-dl-row").Class("ui-dl-head").Attr("role", "row");
         head.Open();
         foreach (var column in Columns)
         {
-            var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell").Attr("role", "columnheader");
+            var cell = cellContext.Element("th", null, (false, false)).Class("ui-dl-cell")
+                .Attr("scope", "col").Attr("role", "columnheader");
             if (column.AlignEnd) cell.Class("ui-end");
             if (column.Sticky) cell.Class("ui-sticky");
             cell.Open();
@@ -59,14 +64,17 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
             cell.Close();
         }
         head.Close();
+        thead.Close();
 
+        var tbody = rowContext.Element("tbody", null, (false, false)).Class("ui-dl-group").Attr("role", "rowgroup");
+        tbody.Open();
         foreach (var item in Rows)
         {
-            var row = rowContext.Element("div", RowKey?.Invoke(item), (true, false)).Class("ui-dl-row").Attr("role", "row");
+            var row = rowContext.Element("tr", RowKey?.Invoke(item), (true, false)).Class("ui-dl-row").Attr("role", "row");
             row.Open();
             foreach (var column in Columns)
             {
-                var cell = cellContext.Element("div", null, (false, false)).Class("ui-dl-cell")
+                var cell = cellContext.Element("td", null, (false, false)).Class("ui-dl-cell")
                     .Attr("role", "cell").Attr("data-label", column.Header);
                 if (column.AlignEnd) cell.Class("ui-end");
                 if (column.Sticky) cell.Class("ui-sticky");
@@ -76,6 +84,7 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
             }
             row.Close();
         }
+        tbody.Close();
 
         table.Close();
         wrap.Close();

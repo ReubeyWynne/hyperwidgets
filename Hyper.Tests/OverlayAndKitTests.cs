@@ -244,7 +244,14 @@ public sealed class OverlayAndKitTests
             [new("Name", r => Text(r.Name)) { Width = ColumnWidth.Flex(1) }, new("Size", r => Text($"{r.Size}")) { AlignEnd = true }],
             rowKey: r => "row-" + r.Name));
 
+        Assert.Contains("<table", html);
+        Assert.Contains("<thead", html);
+        Assert.Contains("<tbody", html);
+        Assert.Contains("<th", html);
+        Assert.Contains("<td", html);
+        Assert.DoesNotContain("<div role=", html);
         Assert.Contains("role=\"table\"", html);
+        Assert.Contains("role=\"rowgroup\"", html);
         Assert.Contains("--ui-dl-cols:minmax(0,1fr) minmax(max-content,auto)", html);
         Assert.Contains("id=\"row-a\"", html);
         Assert.Contains("role=\"cell\" data-label=\"Size\"", html);

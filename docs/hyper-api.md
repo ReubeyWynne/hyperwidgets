@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 105 types and 1007 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 105 types and 1015 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -85,7 +85,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.RenderRequest`](#hyper-renderrequest) (5)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
-- [`Hyper.SemanticTag`](#hyper-semantictag) (20)
+- [`Hyper.SemanticTag`](#hyper-semantictag) (27)
 - [`Hyper.Signal<T>`](#hyper-signal-1) (14)
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
 - [`Hyper.Signals`](#hyper-signals) (4)
@@ -108,7 +108,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
-- [`Hyper.Widgets`](#hyper-widgets) (60)
+- [`Hyper.Widgets`](#hyper-widgets) (61)
 
 <a id="hyper-alignment"></a>
 
@@ -1471,6 +1471,13 @@ public readonly record struct Hyper.SemanticTag : System.IEquatable<Hyper.Semant
     public static Hyper.SemanticTag Nav { get; }
     public static Hyper.SemanticTag OrderedList { get; }
     public static Hyper.SemanticTag Section { get; }
+    public static Hyper.SemanticTag Table { get; }
+    public static Hyper.SemanticTag TableBody { get; }
+    public static Hyper.SemanticTag TableCell { get; }
+    public static Hyper.SemanticTag TableFoot { get; }
+    public static Hyper.SemanticTag TableHead { get; }
+    public static Hyper.SemanticTag TableHeaderCell { get; }
+    public static Hyper.SemanticTag TableRow { get; }
     public string Tag { get; }
     public static Hyper.SemanticTag UnorderedList { get; }
     public bool Equals(Hyper.SemanticTag other)
@@ -1945,6 +1952,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawRadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, string? key = null)
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, string? key = null)
+    public static Hyper.Widget RawTable(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Hyper.Widget?>> rows, System.Collections.Generic.IReadOnlyList<string?>? rowKeys = null, string? caption = null, string? key = null)
     public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, string? key = null)
     public static Hyper.Widget RawValueInput<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, Hyper.InputType type = default(Hyper.InputType))
     public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, string? key = null)

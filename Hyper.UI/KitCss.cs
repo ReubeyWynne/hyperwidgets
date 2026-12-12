@@ -202,11 +202,12 @@ internal static class KitCss
         }
 
         .ui-dl-wrap{align-self:stretch}
-        .ui-dl{display:grid;grid-template-columns:var(--ui-dl-cols);align-self:stretch}
+        .ui-dl{display:grid;grid-template-columns:var(--ui-dl-cols);align-self:stretch;width:100%;border-collapse:collapse}
+        .ui-dl-group{display:contents}
         .ui-dl-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;
           border-bottom:1px solid var(--ui-border)}
         .ui-dl-row:not(.ui-dl-head):hover{background:var(--ui-surface-subtle)}
-        .ui-dl-cell{padding:8px 12px;min-width:0}
+        .ui-dl-cell{padding:8px 12px;min-width:0;text-align:start;font-weight:inherit;vertical-align:baseline}
         .ui-dl-cell.ui-end{align-items:flex-end;text-align:end}
         .ui-dl-head{border-bottom-color:var(--ui-border-strong)}
         .ui-dl-scroll{overflow:auto;overscroll-behavior:contain}
