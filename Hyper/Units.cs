@@ -171,6 +171,13 @@ public readonly record struct InputType
     public static InputType Url { get; } = new("url");
     public static InputType Tel { get; } = new("tel");
     public static InputType Number { get; } = new("number");
+    public static InputType Date { get; } = new("date");
+    public static InputType Time { get; } = new("time");
+    public static InputType DateTimeLocal { get; } = new("datetime-local");
+    public static InputType Month { get; } = new("month");
+    public static InputType Week { get; } = new("week");
+    public static InputType Color { get; } = new("color");
+    public static InputType Range { get; } = new("range");
 
     public override string ToString() => Value;
 }

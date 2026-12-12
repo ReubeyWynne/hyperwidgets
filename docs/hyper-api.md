@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 104 types and 984 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 105 types and 1007 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -54,7 +54,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ImageLoading`](#hyper-imageloading) (4)
 - [`Hyper.ImageSource`](#hyper-imagesource) (14)
 - [`Hyper.ImageToken`](#hyper-imagetoken) (12)
-- [`Hyper.InputType`](#hyper-inputtype) (15)
+- [`Hyper.InputType`](#hyper-inputtype) (22)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
@@ -104,10 +104,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeData`](#hyper-themedata) (22)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
+- [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
-- [`Hyper.Widgets`](#hyper-widgets) (57)
+- [`Hyper.Widgets`](#hyper-widgets) (60)
 
 <a id="hyper-alignment"></a>
 
@@ -906,14 +907,21 @@ public sealed record Hyper.ImageToken : Hyper.Token, System.IEquatable<Hyper.Ima
 ```csharp
 public readonly record struct Hyper.InputType : System.IEquatable<Hyper.InputType>
     public InputType()
+    public static Hyper.InputType Color { get; }
+    public static Hyper.InputType Date { get; }
+    public static Hyper.InputType DateTimeLocal { get; }
     public static Hyper.InputType Email { get; }
+    public static Hyper.InputType Month { get; }
     public static Hyper.InputType Number { get; }
     public static Hyper.InputType Password { get; }
+    public static Hyper.InputType Range { get; }
     public static Hyper.InputType Search { get; }
     public static Hyper.InputType Tel { get; }
     public static Hyper.InputType Text { get; }
+    public static Hyper.InputType Time { get; }
     public static Hyper.InputType Url { get; }
     public string Value { get; }
+    public static Hyper.InputType Week { get; }
     public bool Equals(Hyper.InputType other)
     public override bool Equals(object obj)
     public override int GetHashCode()
@@ -1797,6 +1805,27 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
 ```
 
+<a id="hyper-uploadedfile"></a>
+
+## Hyper.UploadedFile
+
+```csharp
+public sealed record Hyper.UploadedFile : System.IEquatable<Hyper.UploadedFile>
+    public UploadedFile(string Name, string Contents, string Mime)
+    public string Contents { get; init; }
+    public string Mime { get; init; }
+    public string Name { get; init; }
+    public Hyper.UploadedFile <Clone>$()
+    public void Deconstruct(out string Name, out string Contents, out string Mime)
+    public bool Equals(Hyper.UploadedFile? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public byte[] ReadBytes()
+    public override string ToString()
+    public static bool operator ==(Hyper.UploadedFile? left, Hyper.UploadedFile? right)
+    public static bool operator !=(Hyper.UploadedFile? left, Hyper.UploadedFile? right)
+```
+
 <a id="hyper-wheelevent"></a>
 
 ## Hyper.WheelEvent
@@ -1880,7 +1909,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), bool hairlines = false, string? key = null)
     public static Hyper.Widget Center(Hyper.Widget child, string? key = null)
     public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
-    public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
+    public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, string? key = null)
     public static Hyper.Widget ConstrainedBox(Hyper.Widget? child = null, Hyper.Length? minWidth = null, Hyper.Length? maxWidth = null, Hyper.Length? minHeight = null, Hyper.Length? maxHeight = null, string? key = null)
     public static Hyper.Widget Container(Hyper.Widget? child = null, Hyper.Length? width = null, Hyper.Length? height = null, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Radius? radius = null, Hyper.BorderSide? border = null, Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
     public static Hyper.Widget Deferred(string key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
@@ -1908,15 +1937,18 @@ public static class Hyper.Widgets
     public static Hyper.Widget Positioned(Hyper.Widget child, Hyper.Length? left = null, Hyper.Length? top = null, Hyper.Length? right = null, Hyper.Length? bottom = null, string? key = null)
     public static Hyper.Expr Post(string url)
     public static Hyper.Expr Put(string url)
-    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, string? key = null)
+    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, string? key = null, bool submit = false)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, string? key = null)
     public static Hyper.Widget RawDialog(string key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
+    public static Hyper.Widget RawFileInput(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, string? key = null)
+    public static Hyper.Widget RawForm(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.CrossAxisAlignment crossAxisAlignment = Stretch, Hyper.Space spacing = default(Hyper.Space), string? key = null)
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawRadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, string? key = null)
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, string? key = null)
     public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, string? key = null)
+    public static Hyper.Widget RawValueInput<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, Hyper.InputType type = default(Hyper.InputType))
     public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, string? key = null)
-    public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), string? key = null)
+    public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, string? key = null)
     public static Hyper.Widget Scroll(Hyper.Widget child, Hyper.Axis direction = Vertical, string? key = null)
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false)

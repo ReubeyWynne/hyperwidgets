@@ -44,6 +44,9 @@ public sealed partial class ResponsiveTests
         Assert.Contains("hw-balance", Html(Wrap(balance: true, children: [Text("One")])));
         Assert.Contains("hw-hairlines", Html(Wrap(hairlines: true, children: [Text("One")])));
         Assert.Contains("hw-hairlines", Html(AutoGrid(200, hairlines: true, children: [Text("One")])));
+        Assert.Contains("hw-hairlines", Html(Column(hairlines: true, spacing: 8, children: [Text("One"), Text("Two")])));
+        Assert.Contains("hw-hairlines", Html(Row(hairlines: true, spacing: 8, children: [Text("One"), Text("Two")])));
+        Assert.DoesNotContain("hw-hairlines", Html(Row(children: [Text("One")])));
     }
 
     [Fact]

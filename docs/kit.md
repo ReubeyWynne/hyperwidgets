@@ -19,14 +19,22 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Group | Widgets |
 |---|---|
 | Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
-| Controls | `Button`, `TextField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `ThemeToggle` |
+| Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `Hero`, `MediaGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>` |
 
-`TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`.
+`TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
+
+## Typed inputs, files and forms
+
+`InputField` (and `RawValueInput` in the core) binds a number, a date or a time. The signal's type picks the input: `int`, `long`, `float`, `double` and `decimal` give `type="number"`, `DateOnly` gives `date`, `TimeOnly` gives `time` and `DateTime` gives `datetime-local`. `InputType` also names `Month`, `Week`, `Color` and `Range`. Give the signal an initial value, for example with `.Signals("{quantity: 1}", ifMissing: true)`, because Datastar sends a number only when the signal starts as one, and an empty date arrives as an empty string that a typed signal can't read.
+
+`FileField` (`RawFileInput` in the core) binds a `Signal<UploadedFile[]>`. The browser reads each file and Datastar sends its name, media type and base64 contents with the signals, so a command reads `signals.Get(Attachment)` and calls `ReadBytes()`. Because the bytes travel inside the JSON body, this suits small files such as avatars and documents. Large uploads need an endpoint of their own.
+
+`Form` wraps fields in a native `<form>`, and `SubmitButton` submits it. The browser checks `required`, `min`, `max`, `step`, `pattern` and `maxlength` first and shows its own messages, so `onSubmit` (usually a `Post`) runs only for a valid form and the page never reloads. Enter inside a field submits the form as well. The server still checks every value, and it reports a problem the way it reports everything else: it patches a `Field` with its `error` text, or any other widget. The demo's `/forms` page shows a form with a number, a date, a text area and a file.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 
@@ -62,6 +70,10 @@ AppShell(
 ```
 
 `DataList` is a grid with subgrid rows, which turns into one card per row below 40 rem. The column headers stay in the accessibility tree when they are hidden, while the narrow-screen `data-label` pseudo-elements use `content: attr(data-label) / ""` so screen readers do not announce labels twice. Both widgets render the same HTML for every width.
+
+`DataList` takes `maxHeight` to become a scroll region with the header row pinned to its top edge. A column marked `Sticky = true` stays at the start edge while a wide list scrolls sideways. One scroller handles both axes, so no browser needs single-axis scrolling for this. Below 40 rem, the card form replaces both. The demo's `/releases` page shows it.
+
+Two other CSS Wrapped 2026 features need no kit code. A popover that is anchored to an element with a `translate` or `transform` follows the element in Chromium 158 without any kit code. A browser without that behaviour places the popover from the untransformed box. A header that hides on scroll with `@container scroll-state()` would need the page's scroller to be a `scroll-state` container, and the kit does not know which element scrolls, so `SiteHeader` has no auto-hide option.
 
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
