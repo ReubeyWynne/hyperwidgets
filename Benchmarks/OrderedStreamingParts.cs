@@ -253,3 +253,14 @@ static class Cases
             $"pooled bytes still rented={pool.Live / 1024} KiB, handler returned after {abortedAt:N0} ms");
     }
 }
+
+/// <summary>A page with links to the articles, so that a browser test can navigate to one with Datastar.</summary>
+sealed record ArticleLinksPage : Page
+{
+    public override string Title => "Articles";
+
+    protected override Widget Scaffold() =>
+        Column(spacing: 8, children: [
+            .. new[] { "buffered", "deferred-all", "chain-10" }.Select(v => Link($"/article/{v}?sections=300&latency=20", Text(v))),
+        ]);
+}

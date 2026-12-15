@@ -72,12 +72,12 @@ At 128 KiB/s every variant needs 6.9 to 7.4 seconds, because the client is the l
 
 - The fragment `#s150` ended in view after the article had loaded.
 - A load with scripts off showed all 300 sections and no placeholders.
+- A click on a link from another page, with Datastar 1.0.2 loaded from its CDN, replaced the page with the article, set the URL and title, and left no placeholders. This covers `buffered`, `deferred-all` and `chain-10`.
 - A Datastar request (the `Datastar-Request` header) returned every section. `deferred-all` sent 302 element events and `chain-10` sent 32, against 2 for `buffered`. The `ordered-w` prototype ignores the header and returns a document.
 
 ## What this does not cover
 
 - **Firefox and WebKit** were not run. The no-script result depends on the browser's own out-of-order streaming, because Hyper's fallback for other browsers is a script. A browser with neither would show placeholders only.
-- **A real Datastar page** was not driven in a browser. Issue #91, which loads API member details with Datastar, was still open in PR #100 when this investigation ran.
 - **Layout shift** from a placeholder that is shorter than its content was not measured.
 - **Network effects** such as TCP buffering and HTTP/2 flow control are not in the pipe model, which only reproduces the 64 KiB write limit.
 

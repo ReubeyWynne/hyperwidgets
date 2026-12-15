@@ -52,6 +52,22 @@ for (const variant of variants) {
     row.datastarEvents = events;
     row.datastarSections = (text.match(/\[end \d{4}\]/g) ?? []).length;
   }
+  
+  // A click on a link from another page is a real Datastar navigation: the article replaces the page's app element.
+  if (variant !== 'ordered-w4') {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const page = await context.newPage();
+    await page.goto(`${base}/articles`);
+    await page.getByRole('link', { name: variant, exact: true }).click();
+    await page.waitForFunction(n => (document.body.innerText.match(/\[end \d{4}\]/g) ?? []).length >= n, sections, { timeout: 30000 });
+    row.datastarNavigation = {
+      sections: await present(page),
+      placeholders: await page.evaluate(() => (document.body.innerText.match(/Loading/g) ?? []).length),
+      url: new URL(page.url()).pathname,
+      title: await page.title(),
+    };
+    await context.close();
+  }
   console.log(JSON.stringify(row));
 }
 await browser.close();

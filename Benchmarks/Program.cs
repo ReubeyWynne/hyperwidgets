@@ -55,6 +55,8 @@ static class Server
         site.MapPost("/patch/table/{rows:int}", (int rows) => Patch.PageElements(new TablePage(rows), $"row-{rows / 2}"));
         site.MapGet("/stream", (int ticks, int interval) => Patch.Stream(request => Ticks(ticks, interval, request.Aborted)));
 
+        app.MapGet("/articles", () => new ArticleLinksPage());
+
         // Long articles for the ordered streaming checks in tests/browser: /article/{variant}?sections=300&latency=20
         app.MapGet("/article/{variant}", async (string variant, HttpContext http, int sections = 300, int latency = 20) =>
         {
