@@ -13,10 +13,14 @@ public sealed partial record LazyPage(string Query = "", int Delay = 0) : Page
 
     public override string Title => "Lazy column";
 
-    private static Widget NumberRow(int n) =>
-        Container(key: $"number-{n}", height: 48, child: Row(crossAxisAlignment: CrossAxisAlignment.Center, children: [
-            Mono($"{n:N0}"), Text($"  {(n % 2 == 0 ? "even" : "odd")}"),
+    /// <summary>One row of the lazy and virtual lists, with a control so that tests can check keyboard focus.</summary>
+    internal static Widget NumberRow(int n) =>
+        Container(key: $"number-{n}", height: RowHeight, child: Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
+            Mono($"{n:N0}"), Expanded(Text(n % 2 == 0 ? "even" : "odd")),
+            Button("Star", Js("$_stars++"), variant: ButtonVariant.Ghost, key: $"star-{n}"),
         ]));
+
+    public const int RowHeight = 48;
 
     private static LazyColumn<int> Define(string query, int delay) =>
         new("numbers", NumberRow, cursor => new More(cursor, query, delay))
@@ -32,7 +36,7 @@ public sealed partial record LazyPage(string Query = "", int Delay = 0) : Page
             ]),
             Text($"Filter: {(Query == "" ? "all" : Query)}", key: "lazy-query"),
             Define(Query, Delay).First(Batch(Query, 0), Query),
-        ]);
+        ]).Signals("{_stars: 0}", ifMissing: true);
 
     private Widget Filter(string query, string label) =>
         Button(label, () => Send(new FilterRoute(query, Delay)), ButtonVariant.Outline, key: $"filter-{query}");

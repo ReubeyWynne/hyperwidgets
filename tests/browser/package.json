@@ -10,6 +10,8 @@
     "test:portfolio": "node portfolio.mjs",
     "test:intersect": "node intersect.mjs",
     "test:lazy": "node lazy.mjs",
+    "test:virtual": "node virtual.mjs",
+    "bench:virtual": "node virtual-bench.mjs",
     "test:contrast": "node contrast.mjs",
     "test:site": "node site.mjs"
   },

@@ -23,6 +23,7 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Ui.AppTheme);
     options.AddTheme(Ui.Promo);
     options.AddCss(Portfolio.Css);
+    options.AddModule("/virtual.js");
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";

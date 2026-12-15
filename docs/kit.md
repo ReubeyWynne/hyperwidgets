@@ -107,7 +107,7 @@ These rules decide how a lazy column behaves:
 3. **A failed load keeps the button.** Datastar doesn't retry an error response. The user presses the button again, or scrolls it out of view and back in.
 4. **Keyboard focus moves to the new button.** When a keyboard press loaded the batch, focus goes to the next button without scrolling, or to the list after the last batch. A load that the user didn't press leaves focus alone.
 5. **Row keys are the app's choice.** Rows need keys only when the app patches them later.
-6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit.
+6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit. The [virtual column experiment](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/experiments/virtual-column.md) measures a list that unmounts distant rows, and records why the kit doesn't offer one yet.
 
 ## The public-site kit uses normal document flow
 
