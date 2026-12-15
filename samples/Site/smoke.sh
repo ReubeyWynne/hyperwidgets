@@ -27,7 +27,11 @@ done
 curl "${curl_args[@]}" "$base/docs/hyper-api" -o "$tmp/hyper-api.html"
 grep -Fq 'id="hyper-patch"' "$tmp/hyper-api.html"
 grep -Fq 'site-api-summary' "$tmp/hyper-api.html"
-grep -Fq 'site-api-details' "$tmp/hyper-api.html"
+grep -Fq 'data-on-intersect__once' "$tmp/hyper-api.html"
+
+curl "${curl_args[@]}" "$base/docs/hyper-api?type=hyper-alignment" -o "$tmp/hyper-api-type.html"
+grep -Fq 'site-api-details' "$tmp/hyper-api-type.html"
+grep -Fq 'id="hyper-alignment--deconstruct-double-double"' "$tmp/hyper-api-type.html"
 
 curl "${curl_args[@]}" "$base/docs/hyper-ui-api" -o "$tmp/hyper-ui-api.html"
 grep -Fq 'Hyper.UI.Kit' "$tmp/hyper-ui-api.html"
