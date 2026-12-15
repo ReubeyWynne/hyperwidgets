@@ -113,7 +113,10 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 .Class("site-doc-prose");
 
             var sidebar = RenderSidebar(api, filtered);
-            mainContent = Split(Breakpoint.Md, primary: typeList, secondary: sidebar, secondaryWidth: Length.Rem(15), spacing: Space.Xl);
+            mainContent = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                new CompactOutline($"Types ({filtered.Count})", SidebarGroups(api, filtered)),
+                Split(Breakpoint.Md, primary: typeList, secondary: sidebar, secondaryWidth: Length.Rem(15), spacing: Space.Xl),
+            ]);
         }
 
         return Column(key: ExplorerKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
@@ -129,7 +132,13 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         ]);
     }
 
-    private static Widget RenderSidebar(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered)
+    private static Widget RenderSidebar(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            Label($"Types ({filtered.Count})"),
+            SidebarGroups(api, filtered),
+        ]).Class("site-toc-wrap");
+
+    private static Widget SidebarGroups(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered)
     {
         var byCategory = filtered.GroupBy(t => t.Category, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
@@ -147,11 +156,8 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
             ]).Class("site-toc-group"));
         }
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
-            Label($"Types ({filtered.Count})"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: groups)
-                .Class("site-toc"),
-        ]).Class("site-toc-wrap");
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: groups)
+            .Class("site-toc");
     }
 
     private static Widget RenderType(ApiTypeDoc type, bool showBoilerplate)
