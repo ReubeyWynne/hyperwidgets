@@ -9,11 +9,14 @@ using Microsoft.AspNetCore.Routing;
 // Modes:
 //   serve [url]                              a server for load tests
 //   sse <url> <conns> <ticks> <intervalMs>   opens SSE streams and counts patches
+//   ordered [sections] [latencyMs] [KiB/s] [runs] [variant prefix]
+//                                            ordered HTML streaming against buffering, on a slow client
 //   anything else                            BenchmarkDotNet, for example: --filter '*PageBenchmarks*'
 var mode = args.FirstOrDefault();
 switch (mode)
 {
     case "serve": Server.Run(args.Length > 1 ? args[1] : "http://localhost:5090"); break;
+    case "ordered": await OrderedStreaming.Run(args); break;
     case "sse": await SseClient.Run(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4])); break;
     default: BenchmarkSwitcher.FromAssembly(typeof(PageBenchmarks).Assembly).Run(args); break;
 }
@@ -51,6 +54,15 @@ static class Server
         site.MapPost("/patch/small", () => Patch.PageElements(new SmallPage(10), "todo-5"));
         site.MapPost("/patch/table/{rows:int}", (int rows) => Patch.PageElements(new TablePage(rows), $"row-{rows / 2}"));
         site.MapGet("/stream", (int ticks, int interval) => Patch.Stream(request => Ticks(ticks, interval, request.Aborted)));
+
+        // Long articles for the ordered streaming checks in tests/browser: /article/{variant}?sections=300&latency=20
+        app.MapGet("/article/{variant}", async (string variant, HttpContext http, int sections = 300, int latency = 20) =>
+        {
+            var article = new Article(sections, latency) { T0 = System.Diagnostics.Stopwatch.GetTimestamp() };
+            var v = OrderedStreaming.Variants(article).First(v => v.Name == variant);
+            var page = await v.Page(article);
+            await (v.Execute?.Invoke(page, http) ?? page.ExecuteAsync(http));
+        });
 
         app.Run();
     }
