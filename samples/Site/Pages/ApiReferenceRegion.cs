@@ -4,7 +4,7 @@ using Site.Docs;
 namespace Site.Pages;
 
 [Region("/regions/api-ref/{Slug}")]
-public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, string? Cat = null, bool ShowBoilerplate = false) : Region
+public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, string? Cat = null, bool ShowBoilerplate = false, string? Expand = null) : Region
 {
     public static readonly Signal<string> QuerySignal = new("apiFilterQuery");
 
@@ -30,6 +30,15 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         var raw = signals.Get(QuerySignal)?.Trim();
         var query = string.IsNullOrEmpty(raw) ? null : raw;
         return Patch.Widgets(RenderExplorer(api, query, Cat, ShowBoilerplate));
+    }
+
+    [Command("POST /types/{typeId}")]
+    public Patch Details(string typeId)
+    {
+        var api = ApiReference.Load(Slug) ?? throw new InvalidOperationException($"Unknown API slug '{Slug}'.");
+        return api.FindType(typeId) is { } type
+            ? Patch.Widgets(RenderDetails(type, ShowBoilerplate))
+            : Patch.None;
     }
 
     [Command("POST /clear")]
@@ -101,7 +110,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         {
             var typeWidgets = new List<Widget>(filtered.Count + 2);
             foreach (var type in filtered)
-                typeWidgets.Add(RenderType(type, showBoilerplate));
+                typeWidgets.Add(RenderType(type, showBoilerplate, expanded: string.Equals(type.AnchorId, Expand, StringComparison.Ordinal)));
 
             if (activeCat is null && string.IsNullOrWhiteSpace(query) && api.TrailingBlocks.Count > 0)
             {
@@ -154,7 +163,12 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         ]).Class("site-toc-wrap");
     }
 
-    private static Widget RenderType(ApiTypeDoc type, bool showBoilerplate)
+    private static string DetailsKey(ApiTypeDoc type) => $"{type.AnchorId}-details";
+
+    private string TypeUrl(ApiTypeDoc type, string? fragment = null) =>
+        $"/docs/{Slug}?type={Uri.EscapeDataString(type.AnchorId)}#{fragment ?? type.AnchorId}";
+
+    private Widget RenderType(ApiTypeDoc type, bool showBoilerplate, bool expanded)
     {
         var primary = type.PrimaryMembers;
         var boilerplate = type.BoilerplateMembers;
@@ -185,10 +199,35 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         if (!string.IsNullOrWhiteSpace(type.Summary))
             children.Add(DocMarkdown.RenderInlineMarkdown(type.Summary).Class("site-api-summary"));
 
+        children.Add(expanded ? RenderDetails(type, showBoilerplate) : RenderPlaceholder(type));
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: children)
+            .Class("site-api-type");
+    }
+
+    /// <summary>
+    /// Stands in for a type's members until the placeholder scrolls into view. The link loads the
+    /// same details without JavaScript, and it retries a request that failed.
+    /// </summary>
+    private Widget RenderPlaceholder(ApiTypeDoc type) =>
+        Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
+            Text("Members load when this section comes into view.", style: TextStyle.Muted),
+            Link(TypeUrl(type, DetailsKey(type)), Text("Open full details"), navigation: LinkNavigation.Document)
+                .Class("site-anchor"),
+        ])
+            .Class("site-api-lazy")
+            .Attr("data-on-intersect__once", Actions.Details(type.AnchorId));
+
+    private Widget RenderDetails(ApiTypeDoc type, bool showBoilerplate)
+    {
+        var primary = type.PrimaryMembers;
+        var boilerplate = type.BoilerplateMembers;
+        var children = new List<Widget>();
+
         if (!string.IsNullOrWhiteSpace(type.Remarks))
             children.Add(DocMarkdown.RenderInlineMarkdown(type.Remarks).Class("site-api-remarks"));
 
-        children.Add(new CodeBlock(type.Code, "csharp", ShowCopy: true, Title: type.ShortName));
+        children.Add(new CodeBlock(type.Declaration, "csharp", ShowCopy: true, Title: type.ShortName));
 
         if (primary.Count > 0)
         {
@@ -198,29 +237,61 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 foreach (var member in primary)
                 {
                     if (!string.Equals(member.Kind, kind, StringComparison.Ordinal)) continue;
-                    rows.Add(RenderMemberRow(member));
+                    rows.Add(RenderMemberRow(member, type, TypeUrl(type, member.AnchorId)));
                 }
             }
             children.Add(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: rows).Class("site-api-members"));
         }
 
         if (boilerplate.Count > 0)
-            children.Add(new ApiBoilerplateDetails(boilerplate, showBoilerplate));
+            children.Add(new ApiBoilerplateDetails(boilerplate, showBoilerplate, type, TypeUrl(type)));
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: children)
-            .Class("site-api-type");
+        return Column(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: children)
+            .Class("site-api-details-body");
     }
 
-    internal static Widget RenderMemberRow(ApiMemberDoc member) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
+    internal static Widget RenderMemberRow(ApiMemberDoc member, ApiTypeDoc type, string memberUrl)
+    {
+        var guide = GuideSectionFor(type, member);
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Text(member.Kind).Class("site-api-kind"),
                 CodeBlock.HighlightInline(member.Signature, "csharp"),
+                Link(memberUrl, Text("#"), navigation: LinkNavigation.Document)
+                    .Class("site-anchor")
+                    .Attr("aria-label", $"Link to {type.ShortName}.{member.Name}"),
             ]),
             !string.IsNullOrWhiteSpace(member.Summary)
                 ? DocMarkdown.RenderInlineMarkdown(member.Summary).Class("site-api-member-summary")
                 : null,
-        ]).Class("site-api-member-row");
+            guide is not null && type.GuideSlug is not null
+                ? Link($"/docs/{type.GuideSlug}#{guide.Id}", Text($"Guide: {guide.Title}"), navigation: LinkNavigation.Document)
+                    .Class("site-anchor site-api-member-guide")
+                : null,
+        ]).Class("site-api-member-row").Attr("id", member.AnchorId);
+    }
+
+    /// <summary>Finds a heading in the type's guide that names the member, so common operations link to a worked explanation.</summary>
+    private static DocHeading? GuideSectionFor(ApiTypeDoc type, ApiMemberDoc member)
+    {
+        if (type.GuideSlug is null || member.Name.Length < 4 || member.Kind is "Constructor" or "Operator" or "Enum value")
+            return null;
+
+        var headings = GuideHeadings.GetOrAdd(type.GuideSlug, slug => DocCatalog.Load(slug)?.Outline ?? []);
+        foreach (var heading in headings)
+        {
+            if (heading.Level < 2) continue;
+            var at = heading.Title.IndexOf(member.Name, StringComparison.Ordinal);
+            if (at < 0) continue;
+            var before = at == 0 || !char.IsLetterOrDigit(heading.Title[at - 1]);
+            var afterAt = at + member.Name.Length;
+            var after = afterAt >= heading.Title.Length || !char.IsLetterOrDigit(heading.Title[afterAt]);
+            if (before && after) return heading;
+        }
+        return null;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<DocHeading>> GuideHeadings = new(StringComparer.Ordinal);
 
     private static Widget Metric(string value, string label, string note, bool useMono) =>
         Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
@@ -230,7 +301,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         ])).Class("site-metric");
 }
 
-internal sealed record ApiBoilerplateDetails(IReadOnlyList<ApiMemberDoc> Members, bool Open) : Widget
+internal sealed record ApiBoilerplateDetails(IReadOnlyList<ApiMemberDoc> Members, bool Open, ApiTypeDoc Type, string TypeUrl) : Widget
 {
     protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -249,7 +320,7 @@ internal sealed record ApiBoilerplateDetails(IReadOnlyList<ApiMemberDoc> Members
         var list = innerCtx.Element("div", null, (true, false)).Class("site-api-members");
         list.Open();
         foreach (var member in Members)
-            RenderChild(ApiReferenceRegion.RenderMemberRow(member), innerCtx);
+            RenderChild(ApiReferenceRegion.RenderMemberRow(member, Type, TypeUrl[..TypeUrl.IndexOf('#')] + "#" + member.AnchorId), innerCtx);
         list.Close();
 
         details.Close();

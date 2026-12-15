@@ -396,6 +396,27 @@ async function runFunctionalChecks() {
     await page.locator('#api-explorer-hyper-api').getByText(/^Showing all /).waitFor();
     record(true, 'functional: /docs/hyper-api XML summaries, boilerplate toggle, filter and clear work');
 
+    // 4b. Lazy type details and member links
+    const initialHtml = await (await page.context().request.get(base + '/docs/hyper-api')).text();
+    const lazyCount = (initialHtml.match(/data-on-intersect__once/g) ?? []).length;
+    const typeIds = [...initialHtml.matchAll(/<h2[^>]* id="(hyper-[^"]+)"/g)].map(m => m[1]);
+    const lastType = typeIds.at(-1);
+    await page.goto(base + '/docs/hyper-api#' + lastType, { waitUntil: 'load' });
+    await page.locator('#' + lastType + '-details .site-api-members').waitFor();
+    const loadedAfterJump = await page.locator('.site-api-details-body').count();
+    record(lazyCount > 60 && loadedAfterJump < 8 && initialHtml.length < 400_000,
+      `lazy: ${lazyCount} sections, ${initialHtml.length} initial bytes, ${loadedAfterJump} loaded after a jump to ${lastType}`);
+
+    await page.goto(base + '/docs/hyper-api#hyper-patch--widgets-ienumerable-widget', { waitUntil: 'load' });
+    await page.locator('#hyper-patch--widgets-ienumerable-widget').waitFor();
+    await page.waitForFunction(() => {
+      const top = document.getElementById('hyper-patch--widgets-ienumerable-widget')?.getBoundingClientRect().top;
+      return top !== undefined && top >= 0 && top < innerHeight / 2;
+    });
+    await page.goto(base + '/docs/hyper-api?type=hyper-patch#hyper-patch--withviewtransition-region', { waitUntil: 'load' });
+    await page.locator('#hyper-patch--withviewtransition-region').waitFor();
+    record(true, 'functional: member links resolve from a bare fragment and from ?type= after reload');
+
     // 5. Layout lab interactive probes
     await page.goto(base + '/layout', { waitUntil: 'load' });
     await page.getByRole('button', { name: 'SpaceBetween', exact: true }).click();
