@@ -26,6 +26,18 @@ public enum EventModifiers
     Outside = 64,
 }
 
+/// <summary>Which crossing of the viewport edge runs an <see cref="WidgetModifiers.OnIntersect(Widget, Expr, IntersectEdge, int, bool)"/> action.</summary>
+public enum IntersectEdge
+{
+    /// <summary>Runs when the element starts to overlap the viewport, or the scroll container that clips it.</summary>
+    Enter,
+    /// <summary>
+    /// Runs when the element stops overlapping it. The browser also reports an element that starts outside the
+    /// viewport, so this action runs once at once for such an element.
+    /// </summary>
+    Exit,
+}
+
 /// <summary>
 /// Chainable methods that add Datastar attributes, other attributes and classes to a widget's element. Each call on
 /// the result of another call adds to the same attribute wrapper, so a chain stays one wrapper:
@@ -79,6 +91,32 @@ public static class WidgetModifiers
     /// <summary>Runs an action when an event fires on the element: <c>data-on:event</c>.</summary>
     public static Widget On(this Widget child, string @event, Expr action, EventModifiers modifiers = EventModifiers.None) =>
         Node(child).Add("data-on:" + @event + Suffix(modifiers), action.Code);
+
+    /// <summary>
+    /// Runs an action when the element enters or leaves the viewport: <c>data-on-intersect</c>. Datastar watches the
+    /// element with one <c>IntersectionObserver</c>, which also sees the clipping of a scrolling ancestor.
+    /// </summary>
+    /// <param name="action">The action to run, such as a <c>Get</c> request for the next batch of a list.</param>
+    /// <param name="edge">Whether the action runs on entry or on exit.</param>
+    /// <param name="thresholdPercent">
+    /// How much of the element must be visible before it counts as entering, from 0 (any overlap) to 100 (all of it).
+    /// Datastar reads whole percentages only, so this is an integer. An exit action needs 0, because the browser
+    /// reports an element as leaving only when no part of it remains visible.
+    /// </param>
+    /// <param name="once">Stops watching after the first run, for the lifetime of this element.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="thresholdPercent"/> is outside 0 to 100.</exception>
+    /// <exception cref="ArgumentException"><paramref name="edge"/> is <see cref="IntersectEdge.Exit"/> with a threshold above 0.</exception>
+    public static Widget OnIntersect(this Widget child, Expr action, IntersectEdge edge = IntersectEdge.Enter, int thresholdPercent = 0,
+        bool once = false)
+    {
+        if (thresholdPercent is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(thresholdPercent), thresholdPercent, "A threshold is a percentage from 0 to 100.");
+        if (edge == IntersectEdge.Exit && thresholdPercent != 0)
+            throw new ArgumentException("An exit action can't have a threshold, because the browser reports an exit only when no part of the element is visible.", nameof(thresholdPercent));
+        var name = "data-on-intersect" + (edge == IntersectEdge.Exit ? "__exit" : "") + (once ? "__once" : "")
+            + (thresholdPercent > 0 ? "__threshold." + thresholdPercent.ToString(CultureInfo.InvariantCulture) : "");
+        return Node(child).Add(name, action.Code);
+    }
 
     /// <summary>Runs an action at a fixed interval while the element is on the page: <c>data-on-interval</c>.</summary>
     public static Widget Every(this Widget child, TimeSpan interval, Expr action) =>
@@ -155,6 +193,9 @@ public static class WidgetModifiers
     public static Widget Every(this Widget child, TimeSpan interval, [ClientLambda] Action action) => throw ClientCode.NotTranslated();
 
     public static Widget Init(this Widget child, [ClientLambda] Action action) => throw ClientCode.NotTranslated();
+
+    public static Widget OnIntersect(this Widget child, [ClientLambda] Action action, IntersectEdge edge = IntersectEdge.Enter,
+        int thresholdPercent = 0, bool once = false) => throw ClientCode.NotTranslated();
 
     public static Widget Show(this Widget child, [ClientLambda] Func<bool> when) => throw ClientCode.NotTranslated();
 

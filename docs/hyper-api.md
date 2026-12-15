@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 105 types and 1015 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 106 types and 1020 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -55,6 +55,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ImageSource`](#hyper-imagesource) (14)
 - [`Hyper.ImageToken`](#hyper-imagetoken) (12)
 - [`Hyper.InputType`](#hyper-inputtype) (22)
+- [`Hyper.IntersectEdge`](#hyper-intersectedge) (3)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
@@ -107,7 +108,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (28)
 - [`Hyper.Widgets`](#hyper-widgets) (61)
 
 <a id="hyper-alignment"></a>
@@ -928,6 +929,17 @@ public readonly record struct Hyper.InputType : System.IEquatable<Hyper.InputTyp
     public override string ToString()
     public static bool operator ==(Hyper.InputType left, Hyper.InputType right)
     public static bool operator !=(Hyper.InputType left, Hyper.InputType right)
+```
+
+<a id="hyper-intersectedge"></a>
+
+## Hyper.IntersectEdge
+
+```csharp
+public enum Hyper.IntersectEdge
+    public IntersectEdge()
+    Enter = 0
+    Exit = 1
 ```
 
 <a id="hyper-keyboardevent"></a>
@@ -1893,6 +1905,8 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, Hyper.Expr action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action<TEvent> action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
+    public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
+    public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
     public static Hyper.Widget Show(this Hyper.Widget child, Hyper.Expr when)
     public static Hyper.Widget Show(this Hyper.Widget child, [ClientLambda] System.Func<bool> when)
