@@ -186,7 +186,7 @@ public static class DocSearch
     {
         var items = new List<IndexEntry>
         {
-            new("Overview", "/", "Playground", "Interactive workbench, measured performance and guide directory.", "Playground",
+            new("Overview", "/", "Playground", "Interactive workbench, task-based links and guide directory.", "Playground",
                 "overview workbench counter region table overlays scoped theme browser lambdas", "", null, 3),
             new("Showcase", "/showcase", "Playground", "Sample apps built with hyperwidgets: Skirmish multiplayer war game, Fieldwork Studio portfolio and feature demos.", "Playground",
                 "showcase skirmish portfolio fieldwork gallery demos multiplayer apps", "", null, 3),
