@@ -1,3 +1,4 @@
+using Site.Docs;
 namespace Site.Pages;
 
 public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
@@ -76,6 +77,11 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                         .Show(() => LastAction.Value != "")
                         .Signals("{kitGalleryAction: ''}", ifMissing: true),
                 ]),
+            ])),
+
+            Panel("Dialog and menu source", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                SourceExamples.KitDialog.Build(),
+                SourceExamples.KitMenu.Build(),
             ])),
 
             Dialog("kit-dialog", "Invite a teammate",
