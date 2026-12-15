@@ -32,13 +32,17 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         return Patch.Widgets(RenderExplorer(api, query, Cat, ShowBoilerplate));
     }
 
-    [Command("POST /types/{typeId}")]
-    public Patch Details(string typeId)
+    [Route("GET /api-details/{Slug}/{TypeId}")]
+    public sealed partial record ReadDetails(string Slug, string TypeId, bool ShowGenerated = false)
     {
-        var api = ApiReference.Load(Slug) ?? throw new InvalidOperationException($"Unknown API slug '{Slug}'.");
-        return api.FindType(typeId) is { } type
-            ? Patch.Widgets(RenderDetails(type, ShowBoilerplate))
-            : Patch.None;
+        public static Patch Handle(ReadDetails route)
+        {
+            if (route.Slug is not ("hyper-api" or "hyper-ui-api")) return Patch.None;
+            if (ApiReference.Load(route.Slug)?.FindType(route.TypeId) is not { } type) return Patch.None;
+
+            var explorer = new ApiReferenceRegion(route.Slug);
+            return Patch.Widgets(explorer.RenderDetails(type, route.ShowGenerated));
+        }
     }
 
     [Command("POST /clear")]
@@ -122,7 +126,10 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 .Class("site-doc-prose");
 
             var sidebar = RenderSidebar(api, filtered);
-            mainContent = Split(Breakpoint.Md, primary: typeList, secondary: sidebar, secondaryWidth: Length.Rem(15), spacing: Space.Xl);
+            mainContent = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                new CompactOutline($"Types ({filtered.Count})", SidebarGroups(api, filtered)),
+                Split(Breakpoint.Md, primary: typeList, secondary: sidebar, secondaryWidth: Length.Rem(15), spacing: Space.Xl),
+            ]);
         }
 
         return Column(key: ExplorerKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
@@ -138,7 +145,13 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         ]);
     }
 
-    private static Widget RenderSidebar(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered)
+    private static Widget RenderSidebar(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            Label($"Types ({filtered.Count})"),
+            SidebarGroups(api, filtered),
+        ]).Class("site-toc-wrap");
+
+    private static Widget SidebarGroups(ApiAssemblyDoc api, IReadOnlyList<ApiTypeDoc> filtered)
     {
         var byCategory = filtered.GroupBy(t => t.Category, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
@@ -156,11 +169,8 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
             ]).Class("site-toc-group"));
         }
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
-            Label($"Types ({filtered.Count})"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: groups)
-                .Class("site-toc"),
-        ]).Class("site-toc-wrap");
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: groups)
+            .Class("site-toc");
     }
 
     private static string DetailsKey(ApiTypeDoc type) => $"{type.AnchorId}-details";
@@ -199,7 +209,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         if (!string.IsNullOrWhiteSpace(type.Summary))
             children.Add(DocMarkdown.RenderInlineMarkdown(type.Summary).Class("site-api-summary"));
 
-        children.Add(expanded ? RenderDetails(type, showBoilerplate) : RenderPlaceholder(type));
+        children.Add(expanded ? RenderDetails(type, showBoilerplate) : RenderPlaceholder(type, showBoilerplate));
 
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: children)
             .Class("site-api-type");
@@ -209,14 +219,14 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     /// Stands in for a type's members until the placeholder scrolls into view. The link loads the
     /// same details without JavaScript, and it retries a request that failed.
     /// </summary>
-    private Widget RenderPlaceholder(ApiTypeDoc type) =>
+    private Widget RenderPlaceholder(ApiTypeDoc type, bool showBoilerplate) =>
         Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
             Text("Members load when this section comes into view.", style: TextStyle.Muted),
             Link(TypeUrl(type, DetailsKey(type)), Text("Open full details"), navigation: LinkNavigation.Document)
                 .Class("site-anchor"),
         ])
             .Class("site-api-lazy")
-            .Attr("data-on-intersect__once", Actions.Details(type.AnchorId));
+            .Attr("data-on-intersect__once", Send(new ReadDetails(Slug, type.AnchorId, showBoilerplate), closeWhenRemoved: true));
 
     private Widget RenderDetails(ApiTypeDoc type, bool showBoilerplate)
     {

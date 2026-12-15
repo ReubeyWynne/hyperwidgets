@@ -1,6 +1,6 @@
 # Getting started
 
-Build a server-rendered Hyperwidgets app in C# with targeted Server-Sent Events (SSE) patches, Flutter-style layout constraints, and the `Hyper.UI` Drafting kit.
+Build and run a counter app whose buttons update the page through server-sent events (SSE) patches.
 
 ## Prerequisites
 

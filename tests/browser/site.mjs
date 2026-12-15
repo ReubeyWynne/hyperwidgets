@@ -380,6 +380,27 @@ async function runFunctionalChecks() {
     record(true, 'functional: search modal auto-focuses, highlights matches, supports keyboard navigation, and /search works');
 
     // 4. API explorer XML docs, boilerplate disclosure & filtering
+    const detailRequests = '**/api-details/**';
+    let releaseDetails;
+    const gate = new Promise(resolve => { releaseDetails = resolve; });
+    await page.route(detailRequests, async route => {
+      await gate;
+      await route.continue().catch(() => {});
+    });
+    try {
+      const pending = page.waitForRequest(request =>
+        request.method() === 'GET' && request.url().includes('/api-details/'));
+      await page.goto(base + '/docs/hyper-api', { waitUntil: 'load' });
+      await pending;
+      await page.getByRole('button', { name: 'Show record boilerplate', exact: true }).click();
+      await page.getByRole('button', { name: 'Hide record boilerplate', exact: true }).waitFor();
+      record(true, 'functional: a pending member request does not block explorer refresh');
+    } finally {
+      releaseDetails();
+      await page.unroute(detailRequests);
+    }
+    await page.locator('details.site-api-details[open]').first().waitFor();
+
     await page.goto(base + '/docs/hyper-api', { waitUntil: 'load' });
     await page.locator('#hyper-patch').waitFor();
     await page.locator('.site-api-summary').first().waitFor();

@@ -216,6 +216,13 @@ public static class SiteUi
         .site-footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--ui-border)}
         .site-shot{display:block;inline-size:100%;max-inline-size:100%;block-size:auto;border:1px solid var(--ui-border);border-radius:var(--hw-radius-md)}
         .site-body-pad{padding:var(--hw-space-lg)}
+        .site-body-inner:has(.site-doc-wide){max-width:none !important}
+        .site-outline-compact{display:none;border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);background:var(--ui-surface-subtle);padding:8px 12px}
+        .site-outline-compact > summary{display:list-item;cursor:pointer;font-weight:500;color:var(--hw-ink);list-style-position:inside;min-block-size:var(--ui-hit)}
+        .site-outline-compact > summary > .hw-t{display:inline}
+        .site-outline-compact[open] > summary{margin-bottom:8px}
+        .site-outline-compact > .site-toc{max-block-size:min(50dvh,24rem);overflow-y:auto}
+        .site-back-outline{display:none}
         .site-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
         @container (max-width:640px){
@@ -227,6 +234,14 @@ public static class SiteUi
           .site-actions-row,.ui-shell-actions{gap:4px}
           .site-body-pad{padding:var(--hw-space-md)}
           .site-toc-wrap{position:static;max-block-size:none}
+        }
+        @container (max-width:719px){
+          .site-outline-compact,.site-doc-wide:has(#doc-outline) .site-back-outline{display:block}
+          .site-toc-wrap{display:none}
+        }
+        @container (max-width:420px){
+          .site-brand-name,.site-search-trigger .hw-t{display:none}
+          .ui-shell-bar .ui-btn{padding-inline:4px}
         }
 
         @media (prefers-reduced-motion:reduce){

@@ -60,6 +60,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
     private Widget BuildScaffold()
     {
         var (prev, next) = DocCatalog.Neighbours(Doc.Entry.Slug);
+        var isApi = Doc.Entry.Slug is "hyper-api" or "hyper-ui-api";
         var groupLabel = Doc.Entry.Group == DocGroup.Reference ? "Reference" : "Guides";
 
         Widget body;
@@ -71,12 +72,16 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
         {
             var article = DocMarkdown.RenderDocument(Doc);
             var docBody = Doc.Outline.Count > 1
-                ? Split(Breakpoint.Md, primary: article, secondary: OutlinePanel(Doc.Outline), secondaryWidth: Length.Rem(14), spacing: Space.Xl)
+                ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                    new CompactOutline("On this page", OutlineLinks(Doc.Outline)),
+                    Split(Breakpoint.Md, primary: article, secondary: OutlinePanel(Doc.Outline), secondaryWidth: Length.Rem(14), spacing: Space.Xl),
+                ])
                 : article;
             var live = LiveEmbed(Doc.Entry.Slug);
-            body = live is not null
-                ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [live, docBody])
-                : docBody;
+            body = live is null ? docBody
+                : Doc.Entry.Slug == "getting-started"
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [docBody, live])
+                    : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [live, docBody]);
         }
 
         string metaSummary;
@@ -93,16 +98,9 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
                     Text(groupLabel),
                 ]).Class("site-breadcrumbs"),
                 Heading(HeadingLevel.H1, Doc.Entry.Title, style: TextStyle.Display).Class("ui-heading"),
-                Text(Doc.Entry.Summary, style: TextStyle.Muted),
-            ]),
-            Row(spacing: 12, children: [
+                isApi ? Text(Doc.Entry.Summary, style: TextStyle.Muted) : null,
                 Tabular(metaSummary, style: TextStyle.Muted),
-                Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                    new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
-                    Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
-                        .Class("site-meta-action"),
-                ]),
-            ]).Class("site-doc-meta"),
+            ]),
             body,
             Rule(),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -114,11 +112,18 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
                         ? Link(new Show(next.Slug), Text($"Next: {next.Title}")).Class("ui-btn ui-outline")
                         : null,
                 ]),
-                Link($"https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/{Doc.Entry.Slug}.md",
-                    Text("Edit this page on GitHub"),
-                    navigation: LinkNavigation.Document).Class("ui-btn ui-ghost"),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Link("#doc-outline", Text("Back to outline"), navigation: LinkNavigation.Document)
+                        .Class("ui-btn ui-ghost site-back-outline"),
+                    new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
+                    Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
+                        .Class("site-meta-action"),
+                    Link($"https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/{Doc.Entry.Slug}.md",
+                        Text("Edit this page on GitHub"),
+                        navigation: LinkNavigation.Document).Class("site-meta-action"),
+                ]),
             ]).Class("site-doc-footer"),
-        ]);
+        ]).Class("site-doc-wide");
     }
 
     private sealed record CopyMarkdownButton(string MarkdownUrl) : Widget
@@ -170,14 +175,17 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
         _ => null,
     };
 
+    private static Widget OutlineLinks(IReadOnlyList<DocHeading> headings) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
+            .. headings.Select(h =>
+                Link($"#{h.Id}", Text(h.Title), navigation: LinkNavigation.Document)
+                    .Class(h.Level >= 3 ? "site-toc-link site-toc-sub" : "site-toc-link")),
+        ]).Class("site-toc");
+
     private static Widget OutlinePanel(IReadOnlyList<DocHeading> headings) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             Label("On this page"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-                .. headings.Select(h =>
-                    Link($"#{h.Id}", Text(h.Title), navigation: LinkNavigation.Document)
-                        .Class(h.Level >= 3 ? "site-toc-link site-toc-sub" : "site-toc-link")),
-            ]).Class("site-toc"),
+            OutlineLinks(headings),
         ]).Class("site-toc-wrap");
 
     [Route("GET /docs/{Slug}")]
@@ -262,4 +270,30 @@ public sealed partial record RouteBuilderRegion(string Slug = "layout", string? 
         Button(label,
             onPressed: Actions.Refresh(this with { Slug = slug, Tab = tab }),
             variant: Slug == slug && Tab == tab ? ButtonVariant.Primary : ButtonVariant.Outline);
+}
+
+/// <summary>
+/// A disclosure that holds the outline near the title on narrow screens. CSS hides it beside the article
+/// and hides the side outline below it, so the page has one visible outline at each width.
+/// </summary>
+internal sealed record CompactOutline(string Summary, Widget Links) : Widget
+{
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        var details = ctx.Element("details", Key, ctx.Layout.Fill((true, false)))
+            .Class("site-outline-compact")
+            .Attr("id", "doc-outline");
+        details.Open();
+
+        var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
+        var summary = innerCtx.Element("summary", null, (true, false));
+        summary.Open();
+        RenderChild(Text(Summary).Class("hw-t"), innerCtx);
+        summary.Close();
+
+        RenderChild(Links, innerCtx);
+        details.Close();
+    }
 }

@@ -29,6 +29,9 @@ grep -Fq 'id="hyper-patch"' "$tmp/hyper-api.html"
 grep -Fq 'site-api-summary' "$tmp/hyper-api.html"
 grep -Fq 'data-on-intersect__once' "$tmp/hyper-api.html"
 
+curl "${curl_args[@]}" "$base/api-details/hyper-api/hyper-alignment" -o "$tmp/api-details.sse"
+grep -Fq 'hyper-alignment--deconstruct-double-double' "$tmp/api-details.sse"
+
 curl "${curl_args[@]}" "$base/docs/hyper-api?type=hyper-alignment" -o "$tmp/hyper-api-type.html"
 grep -Fq 'site-api-details' "$tmp/hyper-api-type.html"
 grep -Fq 'id="hyper-alignment--deconstruct-double-double"' "$tmp/hyper-api-type.html"
