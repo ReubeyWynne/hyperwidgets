@@ -11,7 +11,7 @@ public sealed partial record SiteShell(Widget Body) : Component
                 BrandMark(20),
                 Text("hyperwidgets").Class("site-brand-name"),
                 Mono(AppVersion).Class("site-version"),
-            ]).Class("site-brand-row")).Class("site-brand"),
+            ]).Class("site-brand-row")).Class("site-brand").Attr("aria-label", "hyperwidgets home"),
             navigation: new SiteNav(),
             actions: Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
@@ -31,7 +31,7 @@ public sealed partial record SiteShell(Widget Body) : Component
                 Container(child: ConstrainedBox(maxWidth: Length.Rem(64), child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     Body,
                     FooterBar(),
-                ]))).Class("site-body-pad"),
+                ])).Class("site-body-inner")).Class("site-body-pad"),
                 new SiteSearchDialog(),
             ]));
 

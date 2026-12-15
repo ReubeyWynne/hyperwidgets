@@ -14,14 +14,6 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
                 Heading(HeadingLevel.H1, "hyperwidgets", style: TextStyle.Display).Class("ui-heading"),
                 Text("Flutter-style declarative widget trees in C#, rendered on the server to semantic HTML5 with Datastar for interaction.",
                     style: TextStyle.Title).Class("site-lead"),
-                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
-                    Link(new DocPage.Show("getting-started"), Text("Get started")).Class("ui-btn"),
-                    Link(new ShowcasePage.Show(), Text("Showcase")).Class("ui-btn ui-outline"),
-                    Link(new KitGalleryPage.Show(), Text("Kit gallery")).Class("ui-btn ui-outline"),
-                    Link(new LayoutLabPage.Show(), Text("Layout lab")).Class("ui-btn ui-outline"),
-                    Link(new DocPage.Show("hyper-api"), Text("API reference")).Class("ui-btn ui-outline"),
-                    Link(new BenchmarksPage.Show(), Text("Benchmarks")).Class("ui-btn ui-ghost"),
-                ]),
                 new CodeBlock("dotnet add package HyperWidgets --prerelease\ndotnet add package HyperWidgets.UI --prerelease", "sh"),
             ]),
 
@@ -37,12 +29,22 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
             Rule(),
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-                Heading(HeadingLevel.H2, "Measured performance", style: TextStyle.Headline).Class("ui-heading"),
-                AutoGrid(Length.Rem(12), spacing: Space.Lg, runSpacing: Space.Md, hairlines: true, children: [
-                    Metric("37,500 to 41,200 req/s", "Compiled templates", "2.7x faster than normal tree rendering"),
-                    Metric("21 KB", "Allocations per request", "Down from 58 KB on the 10-item todo page"),
-                    Metric("900 streams", "Live HTTP/2 fan-out", "0.4 GB RAM, p95 under 230 ms"),
-                    Metric("0 warnings", "Native AOT", "Source-generated routes, regions and JSON"),
+                Heading(HeadingLevel.H2, "Explore by task", style: TextStyle.Headline).Class("ui-heading"),
+                AutoGrid(Length.Rem(14), spacing: Space.Lg, runSpacing: Space.Md, children: [
+                    TaskGroup("Learn the basics", [
+                        Link(new DocPage.Show("getting-started"), Text("Get started")),
+                        Link(new DocPage.Show("architecture"), Text("Architecture")),
+                        Link(new DocPage.Show("layout"), Text("Layout")),
+                    ]),
+                    TaskGroup("See it in use", [
+                        Link(new ShowcasePage.Show(), Text("Showcase")),
+                        Link(new KitGalleryPage.Show(), Text("Kit gallery")),
+                        Link(new LayoutLabPage.Show(), Text("Layout lab")),
+                    ]),
+                    TaskGroup("Look things up", [
+                        Link(new DocPage.Show("hyper-api"), Text("API reference")),
+                        Link(new BenchmarksPage.Show(), Text("Benchmarks and measured performance")),
+                    ]),
                 ]),
             ]),
 
@@ -65,12 +67,13 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
             ]),
         ]);
 
-    private static Widget Metric(string value, string label, string note) =>
-        Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
-            Tabular(value).Class("site-metric-value"),
-            Text(label).Class("site-metric-label"),
-            Text(note, style: TextStyle.Small),
-        ])).Class("site-metric");
+    private static Widget TaskGroup(string title, Widget[] links) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
+            Heading(HeadingLevel.H3, title, style: TextStyle.Title).Class("ui-heading"),
+            Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                .. links.Select(l => Container(tag: SemanticTag.ListItem, child: l)),
+            ]),
+        ]);
 
     private static Widget GuideItem(DocEntry doc) =>
         Link(new DocPage.Show(doc.Slug),
