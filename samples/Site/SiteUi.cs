@@ -231,7 +231,7 @@ public static class SiteUi
           .site-toc-wrap{position:static;max-block-size:none}
         }
         @container (max-width:719px){
-          .site-outline-compact,.site-back-outline{display:block}
+          .site-outline-compact,.site-doc-wide:has(#doc-outline) .site-back-outline{display:block}
           .site-toc-wrap{display:none}
         }
         @container (max-width:420px){

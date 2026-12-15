@@ -60,6 +60,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
     private Widget BuildScaffold()
     {
         var (prev, next) = DocCatalog.Neighbours(Doc.Entry.Slug);
+        var isApi = Doc.Entry.Slug is "hyper-api" or "hyper-ui-api";
         var groupLabel = Doc.Entry.Group == DocGroup.Reference ? "Reference" : "Guides";
 
         Widget body;
@@ -77,9 +78,10 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
                 ])
                 : article;
             var live = LiveEmbed(Doc.Entry.Slug);
-            body = live is not null
-                ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [live, docBody])
-                : docBody;
+            body = live is null ? docBody
+                : Doc.Entry.Slug == "getting-started"
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [docBody, live])
+                    : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [live, docBody]);
         }
 
         string metaSummary;
@@ -96,16 +98,9 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
                     Text(groupLabel),
                 ]).Class("site-breadcrumbs"),
                 Heading(HeadingLevel.H1, Doc.Entry.Title, style: TextStyle.Display).Class("ui-heading"),
-                Text(Doc.Entry.Summary, style: TextStyle.Muted),
-            ]),
-            Row(spacing: 12, children: [
+                isApi ? Text(Doc.Entry.Summary, style: TextStyle.Muted) : null,
                 Tabular(metaSummary, style: TextStyle.Muted),
-                Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                    new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
-                    Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
-                        .Class("site-meta-action"),
-                ]),
-            ]).Class("site-doc-meta"),
+            ]),
             body,
             Rule(),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -117,12 +112,15 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
                         ? Link(new Show(next.Slug), Text($"Next: {next.Title}")).Class("ui-btn ui-outline")
                         : null,
                 ]),
-                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Link("#doc-outline", Text("Back to outline"), navigation: LinkNavigation.Document)
                         .Class("ui-btn ui-ghost site-back-outline"),
+                    new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
+                    Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
+                        .Class("site-meta-action"),
                     Link($"https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/{Doc.Entry.Slug}.md",
                         Text("Edit this page on GitHub"),
-                        navigation: LinkNavigation.Document).Class("ui-btn ui-ghost"),
+                        navigation: LinkNavigation.Document).Class("site-meta-action"),
                 ]),
             ]).Class("site-doc-footer"),
         ]).Class("site-doc-wide");
