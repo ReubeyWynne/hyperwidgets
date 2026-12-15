@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 16 types and 161 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 19 types and 190 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -12,6 +12,9 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
+- [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
+- [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
+- [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
@@ -173,6 +176,59 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, string? key = null)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
+```
+
+<a id="hyper-ui-lazybatch"></a>
+
+## Hyper.UI.LazyBatch
+
+```csharp
+public static class Hyper.UI.LazyBatch
+    public static Hyper.UI.LazyBatch<T> Offset<T>(System.Collections.Generic.IEnumerable<T> source, int offset, int size)
+```
+
+<a id="hyper-ui-lazybatch-1"></a>
+
+## Hyper.UI.LazyBatch<T>
+
+```csharp
+public sealed record Hyper.UI.LazyBatch<T> : System.IEquatable<Hyper.UI.LazyBatch<T>>
+    public LazyBatch(System.Collections.Generic.IReadOnlyList<T> Items, string? Cursor)
+    public string? Cursor { get; init; }
+    public System.Collections.Generic.IReadOnlyList<T> Items { get; init; }
+    public Hyper.UI.LazyBatch<T> <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<T> Items, out string? Cursor)
+    public bool Equals(Hyper.UI.LazyBatch<T>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.LazyBatch<T>? left, Hyper.UI.LazyBatch<T>? right)
+    public static bool operator !=(Hyper.UI.LazyBatch<T>? left, Hyper.UI.LazyBatch<T>? right)
+```
+
+<a id="hyper-ui-lazycolumn-1"></a>
+
+## Hyper.UI.LazyColumn<T>
+
+```csharp
+public sealed record Hyper.UI.LazyColumn<T> : System.IEquatable<Hyper.UI.LazyColumn<T>>
+    public LazyColumn(string Key, System.Func<T, Hyper.Widget> Row, System.Func<string, Hyper.IRoute> LoadMore)
+    public Hyper.Widget? Empty { get; init; }
+    public string Key { get; init; }
+    public System.Func<string, Hyper.IRoute> LoadMore { get; init; }
+    public string MoreLabel { get; init; }
+    public System.Func<T, Hyper.Widget> Row { get; init; }
+    public Hyper.Space Spacing { get; init; }
+    public Hyper.UI.LazyColumn<T> <Clone>$()
+    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out System.Func<string, Hyper.IRoute> LoadMore)
+    public bool Equals(Hyper.UI.LazyColumn<T>? other)
+    public override bool Equals(object? obj)
+    public Hyper.Widget First(Hyper.UI.LazyBatch<T> batch, string version = "")
+    public override int GetHashCode()
+    public Hyper.Patch Next(string cursor, Hyper.UI.LazyBatch<T> batch, string version = "")
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.LazyColumn<T>? left, Hyper.UI.LazyColumn<T>? right)
+    public static bool operator !=(Hyper.UI.LazyColumn<T>? left, Hyper.UI.LazyColumn<T>? right)
 ```
 
 <a id="hyper-ui-menuitem"></a>
