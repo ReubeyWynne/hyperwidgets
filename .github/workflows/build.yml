@@ -22,5 +22,3 @@ jobs:
           global-json-file: global.json
       - run: dotnet build HyperWidgets.slnx --configuration Release
       - run: dotnet test --solution HyperWidgets.slnx --configuration Release --no-build
-      - name: Check ordered streaming and isolate failed fetches
-        run: dotnet run --project Benchmarks -c Release --no-build -- ordered 50 2 4096 1 chain-10

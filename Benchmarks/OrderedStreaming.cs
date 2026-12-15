@@ -166,7 +166,7 @@ static class OrderedStreaming
         return new Result(exchange.Arrivals[0].Ms, firstFive, half, exchange.Arrivals[^1].Ms, inversions, pool.Peak, allocated, article.StartedBefore(half), html.Length);
     }
 
-    /// <summary>The largest sum of arrays that are rented from the shared pool and not yet returned. Hyper's output buffers are these arrays.</summary>
+    /// <summary>The process-wide peak of observed outstanding ArrayPool rentals.</summary>
     internal sealed class PoolWatcher : EventListener
     {
         private readonly Dictionary<int, int> rented = [];

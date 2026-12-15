@@ -73,7 +73,8 @@ async function checkNavigation(variant) {
   const nav = await browser.newPage();
   await nav.goto(base + '/articles');
   const [patch] = await Promise.all([
-    nav.waitForResponse(r => r.url() === url && !r.request().isNavigationRequest()),
+    nav.waitForResponse(r => new URL(r.url()).pathname === new URL(url).pathname
+      && r.request().headers()['datastar-request'] === 'true' && !r.request().isNavigationRequest()),
     nav.getByRole('link', { name: variant, exact: true }).click(),
   ]);
   assert.match(patch.headers()['content-type'], /text\/event-stream/);
