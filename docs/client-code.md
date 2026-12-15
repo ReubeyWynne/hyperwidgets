@@ -2,7 +2,7 @@
 
 Code that runs in the browser is written as C# lambdas. The `ClientGenerator` translates each lambda into a Datastar expression at compile time, and the translated code goes into the matching attribute:
 
-```csharp
+```csharp title="CameraSignals.cs"
 [SignalName("_camera")]                       // an underscore keeps the signals out of requests
 public sealed class Camera : ClientSignals { public double Zoom { get; set; } = 0.9; public bool Moved { get; set; } }
 
@@ -21,7 +21,7 @@ Text(() => $"Hello, {DisplayName.Value}");                           // "Hello, 
 
 A `Signal<T>` is one named value. The page binds it in the browser, and an endpoint reads it from the request:
 
-```csharp
+```csharp title="TodoSignals.cs"
 public static readonly Signal<string> NewTitle = new("newTitle");
 
 // In Build
@@ -41,7 +41,7 @@ A `ClientSignals` class is a group of signals. Its name comes from `[SignalName]
 
 Set `InstanceKey` when the page renders several instances of one signal type. The key becomes a suffix of the group's name, so each instance gets its own group, such as `panel_left`:
 
-```csharp
+```csharp title="PanelSignals.cs"
 public sealed class Panel : ClientSignals { public int Count { get; set; } }
 
 var left = new Panel { InstanceKey = "left" };
@@ -59,13 +59,16 @@ A key must start with an ASCII letter or digit, and it may contain single unders
 2. The event object is typed by its `EventName`. `Events.Wheel` gives a `WheelEvent`, so `e.DeltaY` becomes `evt.deltaY`. Members of `DomEvent`, `DomElement` and their subclasses become the same members in camel case.
 3. Operators, `?:`, `??`, `?.`, `if` statements, blocks and string interpolation translate. So do `Math` methods, common `string` methods, `Css.Translate`, `Css.Scale`, `Browser.Now`, and the actions `Get`, `Post`, `Put`, `Patch` and `Delete`. `Send(route)` translates too, for a route record that you declare, with no `: IRoute` in the source, because the route generator adds it. The route's URL is a server value, and its verb picks the action, as in `onPressed: () => Send(new ToggleTodo(todo.Id))`. A `Send` call that the translator can't bind reports `HW0002`. `Get` and `Send` also take `closeWhenRemoved` as a constant `true` or `false`. Integer division becomes `Math.trunc`, and the `F0` to `F9` formats become `toFixed`. [Routes](routes.md) explains route records.
 4. Any part that doesn't touch the browser is a server value. A constant becomes a literal, and anything else is evaluated on each render and written as a JSON literal. Hyper escapes `@`, `$` and the backtick in that JSON, because Datastar rewrites `@name(` even inside strings. A server value can therefore never end a string early or add code.
-5. Anything else is a compile error, `HW0002`, that names the construct.
+5. Anything else is a compile error, [`HW0002`](diagnostics.md#hw0002), that names the construct.
 
 A lambda that uses server values reads them from its closure, so the type that declares it must be `partial`. The generator adds a method to that type that reads the values, which lets it read private members too. A lambda in a compiled component becomes part of the template, with its server values as string holes. A lambda inside a hole, such as a click handler on each row of a collection spread, is translated in place in the generated code.
 
 ## The generator replaces each call with an interceptor
 
-Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter. `Js("...")` still takes raw code, but raw code must never contain interpolated data. The analyser warns with `HW0004` when `Js(string)` or `Patch.Script(string)` receives anything that isn't a constant string, such as an interpolated string with a variable in it. If the data is a number or a JSON literal that the server wrote, suppress the warning at that call with a comment that says why.
+Each method that takes a lambda has an `Expr` overload, which the interceptor calls. `Js(() => ...)` turns a lambda into an `Expr` for any other parameter. `Js("...")` still takes raw code, but raw code must never contain interpolated data.
+
+> [!WARNING]
+> Always prefer compiled lambdas (`() => ...`) over raw `Js("...")` strings. The analyser emits [`HW0004`](diagnostics.md#hw0004) whenever `Js(string)` or `Patch.Script(string)` receives non-constant strings so interpolated user data cannot inject executable script. If a raw literal contains server-formatted numbers or JSON, document the suppression reason in a comment.
 
 The `Hyper.Generators` package enables the interceptors for you. Its `buildTransitive/Hyper.Generators.targets` file adds `Hyper.Generated` to `InterceptorsNamespaces`, so an app that references the package needs no extra setting.
 
@@ -86,12 +89,25 @@ A whole chain becomes one wrapper widget, and the element gets the attributes in
 | `Init(action)` | `data-init` |
 | `Show(when)` | `data-show` |
 | `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
-| `ClassWhen(name, when)`, `Style(() => new() { ... })`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-attr:name` |
+| `ClassWhen(name, when)`, `Style(() => new() { ... })`, `StyleFrom(prop, expr)`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-style:prop`, `data-attr:name` |
+| `Popover(mode)`, `Var(property, value)`, `ViewTransition(name)` | `popover`, `--property` inline style, `view-transition-name: hw-...` |
 | `Class(names)`, `Attr(name, value)` | A CSS class, or any other attribute |
+
+## Typed events, modifiers and `CssStyle`
+
+| Helper or type | Members |
+|---|---|
+| `Events` | `Click`, `DoubleClick`, `PointerDown`, `PointerMove`, `PointerUp`, `Wheel`, `KeyDown`, `KeyUp`, `Input`, `Change`, `Submit` |
+| `DomEvent` | `Target`, `CurrentTarget`, `PreventDefault()`, `StopPropagation()` |
+| `MouseEvent` / `PointerEvent` | `ClientX`, `ClientY`, `Button`, `ShiftKey`, `CtrlKey`, `AltKey`, `MetaKey`, `PointerId` |
+| `WheelEvent` / `KeyboardEvent` | `DeltaX`, `DeltaY` on `WheelEvent`; `Key`, `ShiftKey`, `CtrlKey`, `MetaKey` on `KeyboardEvent` |
+| `DomElement` / `DomStringMap` | `Id`, `ClientWidth`, `ClientHeight`, `Dataset[key]`, `Closest(selector)`, `Focus()` |
+| `EventModifiers` flags | `None`, `Window`, `Prevent`, `Stop`, `Once`, `Passive`, `Capture`, `Outside` |
+| `CssStyle` properties | `Transform`, `Opacity`, `Display`, `Width`, `Height`, `Left`, `Top`, `Color`, `BackgroundColor`, `Cursor`, `PointerEvents` |
 
 ## Complex behaviour belongs in a Datastar plugin
 
-A plugin is written in JavaScript. A partial method declares it in C#, and the generator writes the method's body:
+A plugin is written in JavaScript. A `static partial` method declares it in C#, and the generator writes the method's body (an invalid plugin signature or name reports `HW0003`; see [Diagnostics](diagnostics.md#hw0003)):
 
 ```csharp
 [DatastarAttribute("pan-zoom")]
@@ -104,3 +120,4 @@ public static partial void ZoomTo(Camera camera, double zoom);
 An attribute plugin method adds `data-pan-zoom` with a JSON object of its arguments. A `ClientSignals` argument becomes the group's name, so the plugin can find the signals in Datastar's `root`. Inside a translated lambda, `ZoomTo(Cam, 2)` becomes `@zoomTo("_camera", 2)`.
 
 `options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy.
+

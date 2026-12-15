@@ -11,9 +11,21 @@ public sealed partial record BenchmarksPage(SiteOrigin Origin) : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
+                    Link(new HomePage.Show(), Text("Overview")),
+                    Text("/"),
+                    Text("Benchmarks"),
+                ]).Class("site-breadcrumbs"),
                 Headline("Benchmarks"),
                 Text("Measurements from the BenchmarkDotNet suite and the Skirmish HTTP/2 load harness, pinned to dedicated CPU cores in Release mode.",
                     style: TextStyle.Muted),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    Link(new DocPage.Show("templates"), Text("Compiled templates guide")).Class("ui-btn ui-outline"),
+                    Link(new DocPage.Show("hosting"), Text("Hosting and Native AOT")).Class("ui-btn ui-outline"),
+                    Link("https://github.com/ReubeyWynne/hyperwidgets/tree/main/Benchmarks",
+                        Text("BenchmarkDotNet suite on GitHub"),
+                        navigation: LinkNavigation.Document).Class("ui-btn ui-ghost"),
+                ]),
             ]),
 
             Panel("Rendering throughput (1 core server, 1 core wrk)",

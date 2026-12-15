@@ -10,6 +10,13 @@ public static class DocMarkdown
     {
         ["images/kit.gif"] = ("/images/kit.gif", 820, 522),
         ["images/responsive.gif"] = ("/images/responsive.gif", 720, 478),
+        ["images/portfolio.png"] = ("/images/portfolio.png", 1280, 800),
+        ["images/skirmish.png"] = ("/images/skirmish.png", 1280, 800),
+        ["images/showcase.png"] = ("/images/showcase.png", 1280, 800),
+        ["images/site-home-desktop.png"] = ("/images/site-home-desktop.png", 1440, 900),
+        ["images/site-home-dark.png"] = ("/images/site-home-dark.png", 1440, 900),
+        ["images/site-kit-desktop.png"] = ("/images/site-kit-desktop.png", 1440, 900),
+        ["images/site-mobile.png"] = ("/images/site-mobile.png", 390, 844),
     };
 
     public static DocDocument Parse(DocEntry entry, string markdown)
@@ -44,7 +51,7 @@ public static class DocMarkdown
 
             if (trimmed.StartsWith("```", StringComparison.Ordinal))
             {
-                var lang = trimmed.Length > 3 ? trimmed[3..].Trim() : null;
+                var (lang, title) = ParseFenceHeader(trimmed[3..]);
                 var codeLines = new List<string>();
                 i++;
                 while (i < lines.Length && !lines[i].Trim().StartsWith("```", StringComparison.Ordinal))
@@ -53,7 +60,7 @@ public static class DocMarkdown
                     i++;
                 }
                 if (i < lines.Length) i++;
-                blocks.Add(new CodeFenceBlock(string.Join('\n', codeLines), lang));
+                blocks.Add(new CodeFenceBlock(string.Join('\n', codeLines), lang, title));
                 pendingAnchorId = null;
                 continue;
             }
@@ -76,16 +83,26 @@ public static class DocMarkdown
                     id = $"{id}-{suffix}";
                 }
                 blocks.Add(new HeadingBlock(level, id, headingText));
-                if (level == 2) outline.Add(new DocHeading(level, id, headingText));
+                if (level is 2 or 3) outline.Add(new DocHeading(level, id, headingText));
                 i++;
                 continue;
             }
 
             pendingAnchorId = null;
 
-            if (TryParseImage(trimmed, out var imgPath, out var altText) && KnownImages.TryGetValue(imgPath, out var imgInfo))
+            if (IsHorizontalRule(trimmed))
             {
-                blocks.Add(new ImageBlock(imgInfo.Src, altText, imgInfo.Width, imgInfo.Height));
+                blocks.Add(new RuleBlock());
+                i++;
+                continue;
+            }
+
+            if (TryParseImage(trimmed, out var imgPath, out var altText))
+            {
+                if (KnownImages.TryGetValue(imgPath, out var imgInfo))
+                    blocks.Add(new ImageBlock(imgInfo.Src, altText, imgInfo.Width, imgInfo.Height));
+                else
+                    blocks.Add(new ParagraphBlock([new PlainInline(string.IsNullOrEmpty(altText) ? imgPath : altText)]));
                 i++;
                 continue;
             }
@@ -99,7 +116,11 @@ public static class DocMarkdown
                     qLines.Add(q.Length > 1 ? q[1..].TrimStart() : "");
                     i++;
                 }
-                blocks.Add(new QuoteBlock(ParseInlines(string.Join(' ', qLines))));
+
+                if (TryExtractCallout(qLines, out var kind, out var calloutBody))
+                    blocks.Add(new CalloutBlock(kind, ParseInlines(calloutBody)));
+                else
+                    blocks.Add(new QuoteBlock(ParseInlines(string.Join(' ', qLines))));
                 continue;
             }
 
@@ -123,17 +144,10 @@ public static class DocMarkdown
 
             if (IsUnorderedItem(trimmed))
             {
-                var items = new List<IReadOnlyList<InlinePart>>();
-                while (i < lines.Length && IsUnorderedItem(lines[i].Trim()))
+                var items = new List<DocListItem>();
+                while (i < lines.Length && !IsIndented(lines[i]) && IsUnorderedItem(lines[i].Trim()))
                 {
-                    var itemText = new StringBuilder(lines[i].Trim()[2..].TrimStart());
-                    i++;
-                    while (i < lines.Length && IsListContinuation(lines[i]))
-                    {
-                        itemText.Append(' ').Append(lines[i].Trim());
-                        i++;
-                    }
-                    items.Add(ParseInlines(itemText.ToString()));
+                    items.Add(ReadListItem(lines, ref i, lines[i].Trim()[2..].TrimStart()));
                 }
                 blocks.Add(new ListBlock(false, items));
                 continue;
@@ -141,25 +155,13 @@ public static class DocMarkdown
 
             if (TryReadOrderedItem(trimmed, out var firstOrdered))
             {
-                var items = new List<IReadOnlyList<InlinePart>>();
-                var cur = new StringBuilder(firstOrdered);
-                i++;
-                while (i < lines.Length && IsListContinuation(lines[i]))
+                var items = new List<DocListItem>
                 {
-                    cur.Append(' ').Append(lines[i].Trim());
-                    i++;
-                }
-                items.Add(ParseInlines(cur.ToString()));
-                while (i < lines.Length && TryReadOrderedItem(lines[i].Trim(), out var nextOrdered))
+                    ReadListItem(lines, ref i, firstOrdered),
+                };
+                while (i < lines.Length && !IsIndented(lines[i]) && TryReadOrderedItem(lines[i].Trim(), out var nextOrdered))
                 {
-                    cur = new StringBuilder(nextOrdered);
-                    i++;
-                    while (i < lines.Length && IsListContinuation(lines[i]))
-                    {
-                        cur.Append(' ').Append(lines[i].Trim());
-                        i++;
-                    }
-                    items.Add(ParseInlines(cur.ToString()));
+                    items.Add(ReadListItem(lines, ref i, nextOrdered));
                 }
                 blocks.Add(new ListBlock(true, items));
                 continue;
@@ -170,8 +172,9 @@ public static class DocMarkdown
             {
                 var cur = lines[i].Trim();
                 if (cur.Length == 0 || cur.StartsWith("```", StringComparison.Ordinal) || TryParseHeading(cur, out _, out _)
-                    || TryParseAnchorLine(cur, out _) || IsUnorderedItem(cur) || TryReadOrderedItem(cur, out _)
-                    || cur.StartsWith("> ", StringComparison.Ordinal) || cur.StartsWith('|') || TryParseImage(cur, out _, out _))
+                    || TryParseAnchorLine(cur, out _) || IsHorizontalRule(cur) || IsUnorderedItem(cur)
+                    || TryReadOrderedItem(cur, out _) || cur.StartsWith("> ", StringComparison.Ordinal) || cur == ">"
+                    || cur.StartsWith('|') || TryParseImage(cur, out _, out _))
                     break;
                 paraLines.Add(cur);
                 i++;
@@ -181,24 +184,225 @@ public static class DocMarkdown
             blocks.Add(new ParagraphBlock(ParseInlines(paraText)));
         }
 
-        return new DocDocument(entry, leadText ?? entry.Summary, outline, blocks);
+        var wordCount = CountWords(blocks);
+        var readingMinutes = Math.Max(1, (int)Math.Ceiling(wordCount / 210.0));
+        return new DocDocument(entry, leadText ?? entry.Summary, readingMinutes, outline, blocks);
     }
 
-    public static Widget RenderDocument(DocDocument doc)
+    public static Widget RenderDocument(DocDocument doc) => RenderBlocks(doc.Blocks);
+
+    public static Widget RenderBlocks(IReadOnlyList<DocBlock> blocks)
     {
-        var children = new List<Widget>(doc.Blocks.Count);
-        foreach (var block in doc.Blocks)
+        var children = new List<Widget>(blocks.Count);
+        foreach (var block in blocks)
             children.Add(RenderBlock(block));
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Md, children: children)
             .Class("site-doc-prose");
     }
 
+    public static Widget RenderInlineMarkdown(string text) =>
+        RichText(ToSpans(ParseInlines(text)));
+
+    public static IReadOnlyList<DocSection> ExtractSections(DocDocument doc)
+    {
+        var sections = new List<DocSection>();
+        var currentId = "";
+        var currentTitle = doc.Entry.Title;
+        var currentLevel = 1;
+        var sb = new StringBuilder();
+
+        void Flush()
+        {
+            var text = sb.ToString().Trim();
+            if (text.Length > 0 || currentLevel > 1)
+                sections.Add(new DocSection(currentId, currentTitle, currentLevel, text));
+            sb.Clear();
+        }
+
+        foreach (var block in doc.Blocks)
+        {
+            if (block is HeadingBlock h)
+            {
+                Flush();
+                currentId = h.Id;
+                currentTitle = h.Text;
+                currentLevel = h.Level;
+                continue;
+            }
+            AppendBlockText(sb, block);
+        }
+        Flush();
+        return sections;
+    }
+
+    private static DocListItem ReadListItem(string[] lines, ref int i, string initialText)
+    {
+        var itemText = new StringBuilder(initialText);
+        var children = new List<IReadOnlyList<InlinePart>>();
+        i++;
+
+        while (i < lines.Length)
+        {
+            var raw = lines[i];
+            if (!IsIndented(raw)) break;
+            var t = raw.Trim();
+            if (t.Length == 0 || t.StartsWith("```", StringComparison.Ordinal)) break;
+
+            if (IsUnorderedItem(t))
+            {
+                var sub = new StringBuilder(t[2..].TrimStart());
+                i++;
+                while (i < lines.Length && IsListContinuation(lines[i]))
+                {
+                    sub.Append(' ').Append(lines[i].Trim());
+                    i++;
+                }
+                children.Add(ParseInlines(sub.ToString()));
+                continue;
+            }
+
+            if (TryReadOrderedItem(t, out _)) break;
+            itemText.Append(' ').Append(t);
+            i++;
+        }
+
+        return new DocListItem(ParseInlines(itemText.ToString()), children);
+    }
+
+    private static (string? Lang, string? Title) ParseFenceHeader(string rawHeader)
+    {
+        var trimmed = rawHeader.Trim();
+        if (trimmed.Length == 0) return (null, null);
+
+        var titleIdx = trimmed.IndexOf("title=", StringComparison.OrdinalIgnoreCase);
+        if (titleIdx >= 0)
+        {
+            var langPart = trimmed[..titleIdx].Trim();
+            var valPart = trimmed[(titleIdx + 6)..].Trim();
+            if (valPart.Length >= 2 && ((valPart[0] == '"' && valPart[^1] == '"') || (valPart[0] == '\'' && valPart[^1] == '\'')))
+                valPart = valPart[1..^1];
+            return (langPart.Length == 0 ? null : langPart, valPart.Length == 0 ? null : valPart);
+        }
+
+        var space = trimmed.IndexOfAny([' ', '\t']);
+        if (space > 0)
+        {
+            var lang = trimmed[..space].Trim();
+            var rest = trimmed[(space + 1)..].Trim();
+            if (rest.Length >= 2 && ((rest[0] == '"' && rest[^1] == '"') || (rest[0] == '\'' && rest[^1] == '\'')))
+                rest = rest[1..^1];
+            return (lang, rest.Length == 0 ? null : rest);
+        }
+
+        return (trimmed, null);
+    }
+
+    private static bool TryExtractCallout(List<string> qLines, out string kind, out string body)
+    {
+        kind = "";
+        body = "";
+        if (qLines.Count == 0) return false;
+
+        var first = qLines[0].Trim();
+        foreach (var candidate in new[] { "NOTE", "TIP", "IMPORTANT", "WARNING" })
+        {
+            var marker = $"[!{candidate}]";
+            if (first.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = candidate.ToLowerInvariant();
+                var rem = first[marker.Length..].Trim();
+                var parts = new List<string>();
+                if (rem.Length > 0) parts.Add(rem);
+                for (var k = 1; k < qLines.Count; k++)
+                {
+                    if (!string.IsNullOrWhiteSpace(qLines[k]))
+                        parts.Add(qLines[k].Trim());
+                }
+                body = string.Join(' ', parts);
+                return body.Length > 0;
+            }
+        }
+        return false;
+    }
+
+    private static int CountWords(List<DocBlock> blocks)
+    {
+        var sb = new StringBuilder();
+        foreach (var b in blocks) AppendBlockText(sb, b);
+        var count = 0;
+        var inWord = false;
+        for (var i = 0; i < sb.Length; i++)
+        {
+            if (char.IsWhiteSpace(sb[i]))
+                inWord = false;
+            else if (!inWord)
+            {
+                inWord = true;
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static void AppendBlockText(StringBuilder sb, DocBlock block)
+    {
+        switch (block)
+        {
+            case ParagraphBlock p:
+                AppendInlines(sb, p.Parts);
+                sb.Append(' ');
+                break;
+            case QuoteBlock q:
+                AppendInlines(sb, q.Parts);
+                sb.Append(' ');
+                break;
+            case CalloutBlock c:
+                AppendInlines(sb, c.Parts);
+                sb.Append(' ');
+                break;
+            case ListBlock list:
+                foreach (var item in list.Items)
+                {
+                    AppendInlines(sb, item.Parts);
+                    sb.Append(' ');
+                    foreach (var child in item.Children)
+                    {
+                        AppendInlines(sb, child);
+                        sb.Append(' ');
+                    }
+                }
+                break;
+            case TableBlock t:
+                foreach (var h in t.Headers) { AppendInlines(sb, h); sb.Append(' '); }
+                foreach (var r in t.Rows)
+                    foreach (var c in r) { AppendInlines(sb, c); sb.Append(' '); }
+                break;
+            case CodeFenceBlock c:
+                sb.Append(c.Code).Append(' ');
+                break;
+        }
+    }
+
+    private static void AppendInlines(StringBuilder sb, IReadOnlyList<InlinePart> parts)
+    {
+        foreach (var part in parts)
+        {
+            sb.Append(part switch
+            {
+                PlainInline p => p.Text,
+                BoldInline b => b.Text,
+                BoldCodeInline bc => bc.Text,
+                ItalicInline e => e.Text,
+                CodeInline c => c.Text,
+                LinkInline a => a.Label,
+                _ => "",
+            });
+        }
+    }
+
     private static Widget RenderBlock(DocBlock block) => block switch
     {
-        HeadingBlock h => Heading(MapLevel(h.Level), h.Text,
-                style: h.Level <= 2 ? TextStyle.Headline : TextStyle.Title)
-            .Class("ui-heading site-doc-heading")
-            .Attr("id", h.Id),
+        HeadingBlock h => RenderHeading(h),
 
         ParagraphBlock p => RichText(ToSpans(p.Parts)),
 
@@ -207,13 +411,17 @@ public static class DocMarkdown
             crossAxisAlignment: CrossAxisAlignment.Stretch,
             spacing: 6,
             children: [
-                .. list.Items.Select(item =>
-                    Container(tag: SemanticTag.ListItem, child: RichText(ToSpans(item)))),
+                .. list.Items.Select(RenderListItem),
             ]).Class(list.Ordered ? "site-doc-olist" : "site-doc-list"),
 
         QuoteBlock q => Container(child: RichText(ToSpans(q.Parts))).Class("site-doc-quote"),
 
-        CodeFenceBlock c => new CodeBlock(c.Code, c.Language),
+        CalloutBlock c => Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
+            Text(CalloutTitle(c.Kind)).Class("site-callout-title"),
+            RichText(ToSpans(c.Parts)),
+        ])).Class($"site-callout site-callout-{c.Kind}"),
+
+        CodeFenceBlock c => new CodeBlock(c.Code, c.Language, ShowCopy: true, Title: c.Title),
 
         TableBlock t => Scroll(
             RawTable(
@@ -225,8 +433,47 @@ public static class DocMarkdown
         ImageBlock img => Image(new ImageSource(img.Src, img.Width, img.Height), img.Alt, ImageLoading.Lazy)
             .Class("site-doc-img"),
 
+        RuleBlock => Rule(),
+
         _ => SizedBox(),
     };
+
+    private static Widget RenderListItem(DocListItem item)
+    {
+        if (item.Children.Count == 0)
+            return Container(tag: SemanticTag.ListItem, child: RichText(ToSpans(item.Parts)));
+
+        return Column(tag: SemanticTag.ListItem, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            RichText(ToSpans(item.Parts)),
+            Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
+                .. item.Children.Select(c => Container(tag: SemanticTag.ListItem, child: RichText(ToSpans(c)))),
+            ]).Class("site-doc-sublist"),
+        ]);
+    }
+
+    private static string CalloutTitle(string kind) => kind switch
+    {
+        "tip" => "Tip",
+        "important" => "Important",
+        "warning" => "Warning",
+        _ => "Note",
+    };
+
+    private static Widget RenderHeading(HeadingBlock h)
+    {
+        var heading = Heading(MapLevel(h.Level), h.Text, style: h.Level <= 2 ? TextStyle.Headline : TextStyle.Title)
+            .Class("ui-heading site-doc-heading")
+            .Attr("id", h.Id);
+
+        if (h.Level is not (2 or 3)) return heading;
+
+        return Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Flexible(heading),
+            Link($"#{h.Id}", Text("#"), navigation: LinkNavigation.Document)
+                .Class("site-anchor")
+                .Attr("aria-label", $"Copy link to {h.Text}"),
+        ]).Class("site-heading-row");
+    }
 
     private static HeadingLevel MapLevel(int level) => level switch
     {
@@ -237,6 +484,8 @@ public static class DocMarkdown
         _ => HeadingLevel.H5,
     };
 
+    private static readonly TextStyle BoldStyle = new(Weight: FontWeight.Bold);
+
     private static TextSpan[] ToSpans(IReadOnlyList<InlinePart> parts)
     {
         var spans = new TextSpan[parts.Count];
@@ -246,6 +495,7 @@ public static class DocMarkdown
             {
                 PlainInline p => Span(p.Text),
                 BoldInline b => Strong(b.Text),
+                BoldCodeInline bc => Code(bc.Text, BoldStyle),
                 ItalicInline em => Em(em.Text),
                 CodeInline c => Code(c.Text),
                 LinkInline a => InlineLink(a.Href, a.Label),
@@ -305,7 +555,7 @@ public static class DocMarkdown
                 if (close > i + 2)
                 {
                     Flush();
-                    parts.Add(new BoldInline(text[(i + 2)..close]));
+                    AppendBoldParts(parts, text[(i + 2)..close]);
                     i = close + 2;
                     continue;
                 }
@@ -331,12 +581,35 @@ public static class DocMarkdown
         return parts;
     }
 
+    private static void AppendBoldParts(List<InlinePart> parts, string boldText)
+    {
+        var pos = 0;
+        while (pos < boldText.Length)
+        {
+            var tick = boldText.IndexOf('`', pos);
+            if (tick < 0)
+            {
+                parts.Add(new BoldInline(boldText[pos..]));
+                return;
+            }
+            var end = boldText.IndexOf('`', tick + 1);
+            if (end < 0)
+            {
+                parts.Add(new BoldInline(boldText[pos..]));
+                return;
+            }
+            if (tick > pos) parts.Add(new BoldInline(boldText[pos..tick]));
+            parts.Add(new BoldCodeInline(boldText[(tick + 1)..end]));
+            pos = end + 1;
+        }
+    }
+
     private static string CleanLinkLabel(string label)
     {
         var trimmed = label.Trim();
-        return trimmed.Length >= 2 && trimmed[0] == '`' && trimmed[^1] == '`'
-            ? trimmed[1..^1]
-            : trimmed;
+        if (trimmed.Length >= 2 && trimmed[0] == '`' && trimmed[^1] == '`')
+            return trimmed[1..^1];
+        return trimmed.Replace("`", "");
     }
 
     private static string RewriteHref(string href)
@@ -425,6 +698,25 @@ public static class DocMarkdown
 
     private static string CleanHeadingText(string raw) => raw.Replace("`", "");
 
+    private static bool IsHorizontalRule(string trimmed)
+    {
+        if (trimmed.Length < 3) return false;
+        char marker = '\0';
+        var count = 0;
+        foreach (var c in trimmed)
+        {
+            if (c == ' ') continue;
+            if (c is '-' or '*' or '_')
+            {
+                if (marker == '\0') marker = c;
+                else if (marker != c) return false;
+                count++;
+            }
+            else return false;
+        }
+        return count >= 3;
+    }
+
     private static bool TryParseImage(string line, out string path, out string alt)
     {
         path = "";
@@ -491,9 +783,12 @@ public static class DocMarkdown
         return true;
     }
 
+    private static bool IsIndented(string rawLine) =>
+        rawLine.Length > 0 && char.IsWhiteSpace(rawLine[0]);
+
     private static bool IsListContinuation(string rawLine)
     {
-        if (rawLine.Length == 0 || (!char.IsWhiteSpace(rawLine[0]))) return false;
+        if (!IsIndented(rawLine)) return false;
         var t = rawLine.Trim();
         return t.Length > 0 && !IsUnorderedItem(t) && !TryReadOrderedItem(t, out _) && !t.StartsWith("```", StringComparison.Ordinal);
     }
@@ -501,19 +796,12 @@ public static class DocMarkdown
     private static string Slugify(string text)
     {
         var sb = new StringBuilder(text.Length);
-        var prevDash = false;
         foreach (var ch in text.ToLowerInvariant())
         {
             if (char.IsLetterOrDigit(ch))
-            {
                 sb.Append(ch);
-                prevDash = false;
-            }
-            else if (!prevDash && sb.Length > 0)
-            {
+            else if (ch is ' ' or '-' && sb.Length > 0 && sb[^1] != '-')
                 sb.Append('-');
-                prevDash = true;
-            }
         }
         return sb.ToString().TrimEnd('-');
     }
@@ -527,6 +815,7 @@ public static class DocMarkdown
             {
                 PlainInline p => p.Text,
                 BoldInline b => b.Text,
+                BoldCodeInline bc => bc.Text,
                 ItalicInline e => e.Text,
                 CodeInline c => c.Text,
                 LinkInline a => a.Label,

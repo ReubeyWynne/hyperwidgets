@@ -1,13 +1,20 @@
 # Source files
 
-This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds which types:
+This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators` and the types each file holds.
+
+## Hyper (Core)
 
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `RenderRequest` and `LayoutException` |
+| `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
+| `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
+| `Hyper/TextSpan.cs` | `TextSpan` inline prose base type and style writer for `RichText` |
+| `Hyper/PageMetadata.cs` | `PageMetadata` for document descriptions, canonical URLs and Open Graph images |
+| `Hyper/UploadedFile.cs` | `UploadedFile` record holding base64 file payloads read from `RawFileInput` |
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
 | `Hyper/Csrf.cs` | `UseHyperCsrf`, `MapHyperCsrf`, `CsrfMode` and `[SkipCsrf]` |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |
@@ -15,29 +22,50 @@ This table lists which file in `Hyper`, `Hyper.UI` and `Hyper.Generators` holds 
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
-| `Hyper/Nodes/*.cs` | The built-in layout, responsive, semantic and interactive widgets, as records |
-| `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
+| `Hyper/Nodes/Boxes.cs` | `Box` (`Container`, `SizedBox`, `Padding`), `Align`, `Center`, `Stack`, `Positioned` and `Scroll` |
+| `Hyper/Nodes/Decorators.cs` | Wrapper attribute and theme nodes (`Attributes` and `Theme`) |
+| `Hyper/Nodes/Flex.cs` | `Flex` (`Row`, `Column`), `Expanded` and `Flexible` |
+| `Hyper/Nodes/Leaves.cs` | `Text`, `Heading` and `Link` leaf widgets |
+| `Hyper/Nodes/Media.cs` | `Image` and `Picture` HTML media widgets |
+| `Hyper/Nodes/Responsive.cs` | `ConstrainedBox`, `Wrap`, `AutoGrid` and `Split` |
+| `Hyper/Nodes/Semantics.cs` | `RawButton`, `RawInput`, `RawFileInput`, `RawTextArea`, `RawSelect`, `RawRadio`, `RawCheckbox`, `RichText` and `TextSpan` implementations |
+| `Hyper/Nodes/Svg.cs` | `Svg`, `SvgNode` shape builders and `SvgNode.Freeze` |
+| `Hyper/Nodes/Table.cs` | `RawTable` native table primitive |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
-| `Hyper/Modifiers.cs` | The chainable methods that add Datastar attributes and classes to a widget's element |
+| `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
 | `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |
-| `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas |
+| `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
-| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and stream statistics |
+| `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
-| `Hyper/PatchInspection.cs` | Public operation inspection and internal rendering helpers for tests |
+| `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
 | `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
-| `Hyper.Generators/TemplateGenerator.cs` | The source generator that compiles components into templates |
-| `Hyper.Generators/ClientTranslator.cs`, `ClientGenerator.cs` | The translation of lambdas into Datastar expressions, the interceptors and the plugin methods |
-| `Hyper.Generators/RouteGenerator.cs` | Route validation, `IRoute` generation and endpoint registrations that use ASP.NET Core binding |
-| `Hyper.Generators/RegionLowering.cs`, `RegionDesignTimeGenerator.cs` | Validation and lowering of `[Region]` declarations into `Region` plumbing and typed routes |
-| `Hyper.Generators/buildTransitive/Hyper.Generators.targets` | The pre-build target that writes registrations into the app's compiler inputs |
-| `Hyper.UI/Tokens.cs`, `Drafting.cs` | The kit's token schema and the Drafting theme, with `UseHyperUI` to register both |
-| `Hyper.UI/Kit.cs`, `KitCss.cs` | The kit's widgets, its CSS in `@layer hw.components` and its client script |
-| `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and the column widths for `DataList` |
-| `Hyper.UI/Nodes/*.cs` | `AppShell` and `DataList`, which need their own render code |
+
+## Hyper.UI (Kit)
+
+| File | Contents |
+|---|---|
+| `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
+| `Hyper.UI/Kit.cs`, `Hyper.UI/KitCss.cs` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
+| `Hyper.UI/Nodes/AppShell.cs` | `AppShell` responsive frame with container-queried drawer |
+| `Hyper.UI/Nodes/DataList.cs` | `DataList<T>` native table with subgrid rows, sticky header/columns and narrow card fallback |
+| `Hyper.UI/Nodes/Site.cs` | `SiteHeader`, `SiteBand` (`SiteSection`, `SiteFooter`), `SiteHero` and `SiteGallery` public-site widgets |
+
+## Hyper.Generators (Roslyn Generators and Analysers)
+
+| File | Contents |
+|---|---|
+| `Hyper.Generators/TemplateGenerator.cs` | Compiles `partial` components into static UTF-8 templates (`HW0001`) |
+| `Hyper.Generators/ClientGenerator.cs`, `Hyper.Generators/ClientTranslator.cs` | Translates browser lambdas into Datastar expressions, interceptors and plugin methods (`HW0002`, `HW0003`) |
+| `Hyper.Generators/RawScriptAnalyzer.cs` | Warns on non-constant strings passed to `Js(string)` or `Patch.Script(string)` (`HW0004`) |
+| `Hyper.Generators/RouteGenerator.cs` | Route validation, `IRoute` generation and endpoint registrations (`HWR100` to `HWR111`) |
+| `Hyper.Generators/RoutePrebuild.cs` | MSBuild prebuild entry point emitting `MapRoutes()` for Native AOT (`HWRBUILD`) |
+| `Hyper.Generators/RegionLowering.cs`, `Hyper.Generators/RegionDesignTimeGenerator.cs` | Validates and lowers `[Region]` declarations into `Region` plumbing and typed routes (`HWP100`) |
+| `Hyper.Generators/buildTransitive/Hyper.Generators.targets` | The pre-build target that writes route registrations into the app's compiler inputs |

@@ -1,0 +1,91 @@
+# Testing
+
+Because hyperwidgets pages, components, patches, and routes are plain C# records rendered straight into UTF-8 byte streams, you can test nearly every layer in fast xUnit tests without booting Kestrel or opening a browser socket. Pair unit tests with Playwright checks for pixel contrast, responsive overflow, and client scripts.
+
+## Inspecting patches without an HTTP server
+
+`Patch.Ops` exposes every step queued on a `Patch` in insertion order without executing any HTML renderer. This keeps handler unit tests instant and deterministic:
+
+```csharp title="TodoPatchTests.cs"
+var patch = Patch.Remove("todo-empty")
+    + Patch.Append("todo-list", new TodoItem(added))
+    + Patch.Widgets(new TodoSummary(open: 1, done: 0))
+    + Patch.Signals(TodoCount, 1);
+
+Assert.False(patch.IsEmpty);
+Assert.Equal([
+    new PatchOp(PatchOpKind.Remove, "todo-empty"),
+    new PatchOp(PatchOpKind.Append, "todo-list"),
+    new PatchOp(PatchOpKind.Widget, "todo-summary"),
+    new PatchOp(PatchOpKind.Signals, "todoCount"),
+], patch.Ops);
+```
+
+See [Patches and streams](patches-and-streams.md#testing-page-patches) for details on step phases, `Patch.Combine`, `WithId`, and `WithViewTransition`.
+
+## Rendering pages and regions in unit tests
+
+Build a `ServiceCollection` with `AddHyper`, execute a `Page` against `DefaultHttpContext`, and inspect both the HTTP status code and rendered UTF-8 HTML:
+
+```csharp title="PageRenderTests.cs"
+var services = new ServiceCollection()
+    .AddSingleton(new SiteOrigin(new Uri("https://example.test")))
+    .AddHyper(options =>
+    {
+        options.UseHyperUI(Drafting.Theme);
+        options.VerifyTemplates = true;
+    })
+    .BuildServiceProvider();
+
+var http = new DefaultHttpContext { RequestServices = services };
+http.Request.Method = "GET";
+http.Request.Path = "/";
+using var body = new MemoryStream();
+http.Response.Body = body;
+
+await new HomePage(services.GetRequiredService<SiteOrigin>()).ExecuteAsync(http);
+
+Assert.Equal(200, http.Response.StatusCode);
+var html = Encoding.UTF8.GetString(body.ToArray());
+Assert.Contains("Interactive workbench", html);
+```
+
+To test streaming `Deferred` or `[Region]` placeholders incrementally, set `http.Response.Body` to a `System.IO.Pipelines.Pipe` writer (`pipe.Writer.AsStream()`). Read until the placeholder appears, release a `TaskCompletionSource` gate inside your fake data loader, await `ExecuteAsync`, and verify the streamed `<template for="...">` element lands cleanly after the shell.
+
+## Verifying template parity and catching layout bugs
+
+Compiled UTF-8 templates must produce byte-for-byte identical HTML to normal uncompiled widget rendering:
+
+- Enable `options.VerifyTemplates = true` in your test `ServiceProvider` and in `builder.Environment.IsDevelopment()` (or via `HYPER_VERIFY=1`). Every `Component` renders twice during verification and throws immediately if static baking diverges. See [Compiled templates](templates.md).
+- Test invalid layouts explicitly by asserting `Assert.Throws<LayoutException>(...)` and inspecting `ex.Reason` and `ex.WidgetPath`. Note that rendered layout errors redact diagnostic paths unless `Environment.IsDevelopment()` or `options.ShowLayoutErrorDetails = true` is set.
+
+```csharp title="LayoutRuleTests.cs"
+var badTree = Scroll(child: Column(children: [
+    Expanded(Text("Cannot fill an unbounded scroll axis")),
+]));
+
+var ex = await Assert.ThrowsAsync<LayoutException>(() => RenderWidgetAsync(badTree));
+Assert.Contains("Expanded", ex.WidgetPath);
+```
+
+## Testing routes, authorisation and Native AOT
+
+- **Routes**: Instantiate typed route records directly (`new TodosPage.Toggle(5)`), assert `route.Url` formatting, and call `TodosPage.Toggle.Handle(route, store)` or `TestServer` to verify `MapRoutes()` integration inside its `WithLayout` group. See [Routes](routes.md).
+- **Authorisation**: Set `http.User` to a `ClaimsPrincipal` on `DefaultHttpContext`, invoke a `[Region]` `[Load]` host page or minimal API endpoint, and assert `OnUnauthorized()` renders without leaking protected content.
+- **Native AOT smoke checks**: Publish with `-p:PublishAot=true` and `-warnaserror:IL2026,IL3050` in CI to verify every `JsonSerializerContext` type registered in `options.AddJsonTypes(...)` trims without runtime reflection failures.
+
+## Browser checks for contrast, overflow and interactions
+
+Static unit tests cannot evaluate final CSS cascade resolution or rendered viewport pixels. Run the Playwright browser suite to test real Chromium behaviour at desktop (`1440×900` and `1366×768`) and mobile (`390×844`) viewports in light, dark, and `prefers-reduced-motion: reduce` modes:
+
+```sh title="Browser test commands"
+cd tests/browser
+npm install
+npm run test:contrast   # WCAG AA pixel contrast, horizontal overflow and decoded images
+npm run test:site       # End-to-end navigation, search modal, API explorer and streams
+npm run test:layout     # Live layout constraints and responsive breakpoints
+npm run test:semantics  # Accessible roles, names, native tables and top-layer dialogs
+```
+
+> [!TIP]
+> Always serve the app in Development mode or with self-signed dev certificates (`dotnet dev-certs https --trust`) when running Playwright locally over HTTPS/HTTP/2. See [The kit](kit.md#the-browser-tests-check-the-kit-on-a-desktop-and-a-phone) and [Hosting](hosting.md).

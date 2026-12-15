@@ -2,7 +2,7 @@
 
 A `[Region]` is a self-contained widget that owns its own `[Load]` query and `[Command]` write endpoints. You can mount the same region on any page, layout or overlay, and Hyper coordinates streaming SSR, refreshes and mutations by its DOM element.
 
-```csharp
+```csharp title="ReleasesRegion.cs"
 [Region("/regions/releases/{Scope}")]
 public sealed partial record ReleasesRegion(string Scope, string? Sort = null) : Region
 {
@@ -42,6 +42,9 @@ Hyper derives `DefaultKey` from the template's path segments only, ignoring quer
 - Never pass `Key` in an object initialiser (`new MyRegion(...) { Key = "x" }` throws `NotSupportedException`), because both SSR and commands derive the same key from path parameters.
 - `RefreshUrl` builds the GET path plus escaped query string used for lazy loads and `Actions.Refresh()`.
 
+> [!WARNING]
+> Keep `Key` stable across query-parameter updates. Changing path parameters inside `Actions.Refresh(...)` throws `ArgumentException` because refreshes must target the already-mounted region element.
+
 ## `[Load]` and `RegionLoad`
 
 Every region declares one non-generic instance method marked `[Load]`. It returns `Widget`, `Task<Widget>` or `ValueTask<Widget>` and runs both during SSR and when a GET refresh hits the generated endpoint.
@@ -63,7 +66,7 @@ By default (`Height => null`), a region sizes to its content cleanly in columns 
 
 Add write handlers directly on the region with `[Command("VERB /subpath")]`, where the verb is `POST`, `PUT`, `PATCH` or `DELETE` and the subpath starts with `/`:
 
-```csharp
+```csharp title="TodosRegion.cs"
 [Region("/regions/todos")]
 public sealed partial record TodosRegion : Region
 {
@@ -83,7 +86,7 @@ Inside the region, use `Actions` to wire events:
 - **`Actions.Refresh(this with { Sort = "size" })`** fetches the updated state while checking that `target.Key` matches `this.Key`. Changing path parameters that alter `Key` throws `ArgumentException`.
 - **`Actions.<Command>(...)`** calls the command route with its subpath arguments while keeping the region's path and query parameters.
 
-A command can return `Patch`, `Page`, `IResult`, their `Task` or `ValueTask` wrappers, or `IAsyncEnumerable<Patch>`. Return `Replace(widget)` for a whole-content swap or sparse `Patch.Append` / `Patch.Widgets` / `Patch.Remove` edits for minimal DOM patches.
+A command can return `Patch`, `Page`, `IResult`, their `Task` or `ValueTask` wrappers, or `IAsyncEnumerable<Patch>`. Return `Replace(widget)` for a whole-content swap or sparse `Patch.Append` / `Patch.Widgets` / `Patch.Remove` edits for minimal DOM patches. Chain `.WithViewTransition(this)` onto a `Patch` inside a `[Command]` handler to scope a view transition to that region's mounted DOM element rather than the whole document.
 
 ## Authorisation and errors
 
@@ -115,5 +118,6 @@ When `MapHyperAssets()` is active, Hyper serves `/_hyper/hyper-regions.js` (and 
 
 | ID | Cause | Fix |
 |---|---|---|
-| `HWP100` | Invalid `[Region]`, `[Load]` or `[Command]` declaration, bad parameter, conflicting name, or unsupported return type | Follow the diagnostic message on the marked declaration, method or parameter |
+| `HWP100` | Invalid `[Region]`, `[Load]` or `[Command]` declaration, bad parameter, conflicting name, or unsupported return type | Follow the diagnostic message on the marked declaration, method or parameter; see [Diagnostics](diagnostics.md#hwp100) |
 | `HWR108` | Duplicate HTTP verb and route template across two routes, a route and a region, or two regions | Change one verb, template or command subpath |
+

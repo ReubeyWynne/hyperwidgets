@@ -42,11 +42,12 @@ site.MapRoutes();                                   // the routes that have no g
 | `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The default is none. |
 | `Language`, `Direction` | The `lang` (default `en`) and `dir` attributes of `<html>`. Null leaves an attribute out. |
 | `AddHeadElement(html)` | Adds markup, such as a favicon or manifest link, to the head of every page. |
-| `AssetPrefix` | The URL prefix of the cached assets, or null to inline them. |
-| `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take. |
+| `AssetPrefix` | The URL prefix of the cached assets (default `/_hyper` when `MapHyperAssets` is called), or null to inline them. |
+| `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take (default `true`, `10s`). |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
+| `ShowLayoutErrorDetails` | Shows layout error reasons and widget paths in the browser. `AddHyper` enables it in `Development` only. |
 
-Every setting, including `AddJsonTypes`, belongs to one host. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
+Every setting, including `AddJsonTypes`, belongs to one host. `HyperOptions.For(http)` reads the host's instance, falling back to the frozen `HyperOptions.Default` if `AddHyper` was omitted. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
 ## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
 
@@ -96,7 +97,7 @@ A request that a trusted origin sends passes only when it carries that origin in
 Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHyperAssets()`. `AddHyper` registers `IAntiforgery`, so a host that already configures `AddAntiforgery` keeps its cookie settings, and Hyper only sets `HeaderName` from `CsrfHeaderName`.
 
 1. `hyper.js` replaces `window.fetch` with a wrapper. The wrapper adds the header to every same-origin request that isn't `GET`, `HEAD` or `OPTIONS`, so `Post`, `Put`, `Delete`, `Send` and `[Region]` commands all carry it.
-2. The wrapper fetches the token from `CsrfTokenUrl` on the first write and keeps it in memory. The response has `Cache-Control: no-store`, and another site can't read it, because the browser's same-origin policy hides the response of a cross-site request.
+2. The wrapper fetches the token from `CsrfTokenUrl` (mapped with `Cache-Control: no-store` by `MapHyperCsrf()`) on the first write and keeps it in memory. Another site can't read it because the browser's same-origin policy hides the response of a cross-site request.
 3. The middleware calls `IAntiforgery.ValidateRequestAsync` for every unsafe request and answers status 400 when the token or the cookie is missing or wrong.
 
 Pages never embed the token, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar must add the token itself, because the wrapper only changes `fetch`. The demo turns Token mode on when `HYPER_CSRF=token`.
@@ -115,13 +116,13 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 
 ## `MapHyperAssets` serves cacheable CSS and script
 
-`app.MapHyperAssets()` serves `/_hyper/styles.css?v=<hash>` and `/_hyper/hyper.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. An app that skips `MapHyperAssets()` gets inline `<style>` and `<script>` tags instead.
+`app.MapHyperAssets(prefix: "/_hyper", datastarFile: null)` serves `/_hyper/styles.css?v=<hash>`, `/_hyper/hyper.js?v=<hash>`, and `/_hyper/hyper-regions.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. Pass a custom `prefix` if `/_hyper` conflicts with existing routes, or skip `MapHyperAssets()` to inline styles and scripts into the document `<head>`.
 
 ## The document head takes the app's language, icons and a self-hosted Datastar
 
 `options.Language` and `options.Direction` set `<html lang>` and `<html dir>` for every page. `options.AddHeadElement` writes markup after the title and before Hyper's styles and scripts, so a favicon or a web manifest needs no custom page shell:
 
-```csharp
+```csharp title="Program.cs"
 builder.Services.AddHyper(options =>
 {
     options.Language = "ar";
@@ -145,30 +146,26 @@ Hyper then serves the file at `/_hyper/datastar.js?v=<hash>` with the same cachi
 options.DatastarUrl = "/datastar.js";
 ```
 
-Both samples do this when the file exists. To keep a CDN copy but refuse a changed file, set `DatastarIntegrity` to the file's hash, for example the output of `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` after the `sha384-` prefix. The hash belongs to one release, so change it with the URL.
+Place the downloaded bundle in `wwwroot/datastar.js` when self-hosting. To keep a CDN copy while refusing a tampered or modified file, set `DatastarIntegrity` to the release's SHA-384 hash (prefixed with `sha384-`).
 
-## Pages can set search and share metadata
+> [!TIP]
+> Compute the SRI digest from your local bundle with `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` whenever upgrading Datastar.
 
-Override `Page.Metadata` with a `PageMetadata` value to add a description, canonical URL and
-Open Graph share image to the initial HTML. `Page.Title` supplies both the document title and
-`og:title`. Omit any metadata field that the page does not need. Supply absolute, public URLs for
-the canonical page and share image. Hyper writes them as supplied rather than inferring an origin
-from the request.
+## Page metadata and Open Graph shares
 
-Datastar navigation updates the title without replacing the rest of the head. Use
-`LinkNavigation.Document` for links that should load the destination's complete head.
+Override `Page.Metadata` with a `PageMetadata` value to emit a `<meta name="description">`, canonical link, and Open Graph `og:image` in the initial document HTML. `Page.Title` supplies both the document title and `og:title`. Omit any metadata field that the page does not need, and pass absolute public URLs for canonical and social image links rather than inferring hosts per request.
 
-## GitHub Actions deploys the live site to Fly.io
+Datastar navigation updates `<title>` without replacing other head tags. Use `LinkNavigation.Document` on links whose destination should perform a full document load with fresh head metadata.
 
-The [Demo workflow](../.github/workflows/demo.yml) builds and checks the Docker image for
-`samples/Site` on pull requests. After provisioning, it deploys from `main` and checks the public
-service. Fly terminates HTTPS and sends HTTP to ASP.NET Core on port 8080. The site runs on one
-512 MB Machine that stops when idle. Its in-memory state resets when the Machine restarts or a new
-version replaces it.
+<a id="github-actions-deploys-the-live-site-to-flyio"></a>
 
-Create a Fly app, then configure the GitHub repository from the checkout:
+## Deploying to Fly.io
 
-```sh
+Hyper applications run as stateless ASP.NET Core containers or Native AOT binaries behind TLS-terminating proxies. The [Demo workflow](../.github/workflows/demo.yml) provides a complete CI/CD pipeline that builds the Docker image for `samples/Site`, verifies it on pull requests, and deploys from `main` to a single 512 MB Fly.io Machine listening on HTTP port 8080.
+
+Create a Fly app and configure GitHub Secrets and Variables from your checkout:
+
+```sh title="Provision Fly.io secrets"
 flyctl auth login
 app=your-fly-app-name
 flyctl apps create "$app"
@@ -176,24 +173,24 @@ flyctl tokens create deploy --app "$app" --expiry 2160h | gh secret set FLY_API_
 gh variable set FLY_APP_NAME --body "$app"
 ```
 
-Use a globally unique app name. Its `https://<app>.fly.dev` address is passed as `Site__PublicOrigin`
-so canonical and Open Graph metadata use the live host. The deploy job stays disabled until
-`FLY_APP_NAME` is set. After the workflow reaches `main`, use
-**Actions → Demo → Run workflow** to deploy without pushing another commit.
+Pass the app's `https://<app>.fly.dev` origin via `Site__PublicOrigin` so canonical URLs and Open Graph metadata target the live host. Note that an app holding in-memory sample state resets whenever an idle Machine suspends or a new image deploys.
 
-## The site publishes with Native AOT
+<a id="the-site-publishes-with-native-aot"></a>
 
-This command publishes without trim or AOT warnings:
+## Publishing with Native AOT
 
-```sh
-cd samples/Site && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
+Hyper compiles without trimming or Native AOT warnings out of the box. Publish your application using:
+
+```sh title="Publish Native AOT binary"
+dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
-The published app serves HTTPS and HTTP/2 as `dotnet run` does.
+For an end-to-end verified example, run the command against `samples/Site/Site.csproj`. The compiled binary serves HTTPS and HTTP/2 identically to `dotnet run`.
 
-Native AOT turns off reflection-based JSON, so Hyper writes and reads JSON through source-generated metadata. Hyper's own context covers strings, numbers and other primitives. An app that sends its own types to the browser registers a `JsonSerializerContext` for them:
+> [!IMPORTANT]
+> Native AOT disables reflection-based JSON serialisation. Register every custom record or signal group sent through `Signals` or `ClientSignals` on a source-generated `JsonSerializerContext`.
 
-```csharp
+```csharp title="AppJson.cs"
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
 [JsonSerializable(typeof(Camera))]
 public sealed partial class AppJson : JsonSerializerContext;

@@ -9,12 +9,43 @@ public sealed partial record FormsPage(SiteOrigin Origin) : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
+                    Link(new HomePage.Show(), Text("Overview")),
+                    Text("/"),
+                    Text("Forms"),
+                ]).Class("site-breadcrumbs"),
                 Headline("Forms and validation"),
                 Text("Controls bind typed Datastar signals. The browser validates required, min, max and pattern attributes first, then the Region command validates on the server.",
                     style: TextStyle.Muted),
             ]),
-            ConstrainedBox(maxWidth: 560, child: new FormsDemoRegion()),
+            Split(
+                Breakpoint.Lg,
+                primary: new FormsDemoRegion(),
+                secondary: ValidationFlowPanel(),
+                secondaryWidth: Length.Rem(19),
+                spacing: Space.Lg),
         ]);
+
+    private static Widget ValidationFlowPanel() =>
+        Panel("Validation flow", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                Label("Client constraints"),
+                Text("SubmitButton submits raw HTML5 validation (required, min, max, pattern, accept) before Datastar sends anything.", style: TextStyle.Muted),
+            ]),
+            Rule(),
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                Label("Typed Signal binding"),
+                Text("Read strings, ints, DateOnly, bools and UploadedFile[] cleanly from Signals in any [Command] or route.", style: TextStyle.Muted),
+            ]),
+            Rule(),
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                Label("Accessible Field errors"),
+                Text("Pass error back into Field(...) to link aria-describedby and set aria-invalid=\"true\" across one round trip.", style: TextStyle.Muted),
+            ]),
+            Rule(),
+            Link("/docs/kit#typed-inputs-files-and-forms", Text("Read forms guide"), navigation: LinkNavigation.Document)
+                .Class("ui-btn ui-outline"),
+        ]));
 
     [Route("GET /forms")]
     public sealed partial record Show
