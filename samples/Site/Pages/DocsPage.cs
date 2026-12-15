@@ -72,7 +72,10 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
         {
             var article = DocMarkdown.RenderDocument(Doc);
             var docBody = Doc.Outline.Count > 1
-                ? Split(Breakpoint.Md, primary: article, secondary: OutlinePanel(Doc.Outline), secondaryWidth: Length.Rem(14), spacing: Space.Xl)
+                ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                    new CompactOutline("On this page", OutlineLinks(Doc.Outline)),
+                    Split(Breakpoint.Md, primary: article, secondary: OutlinePanel(Doc.Outline), secondaryWidth: Length.Rem(14), spacing: Space.Xl),
+                ])
                 : article;
             var live = LiveEmbed(Doc.Entry.Slug);
             body = live is null ? docBody
@@ -110,6 +113,8 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
                         : null,
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Link("#doc-outline", Text("Back to outline"), navigation: LinkNavigation.Document)
+                        .Class("ui-btn ui-ghost site-back-outline"),
                     new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
                     Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
                         .Class("site-meta-action"),
@@ -118,7 +123,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
                         navigation: LinkNavigation.Document).Class("site-meta-action"),
                 ]),
             ]).Class("site-doc-footer"),
-        ]);
+        ]).Class("site-doc-wide");
     }
 
     private sealed record CopyMarkdownButton(string MarkdownUrl) : Widget
@@ -170,14 +175,17 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
         _ => null,
     };
 
+    private static Widget OutlineLinks(IReadOnlyList<DocHeading> headings) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
+            .. headings.Select(h =>
+                Link($"#{h.Id}", Text(h.Title), navigation: LinkNavigation.Document)
+                    .Class(h.Level >= 3 ? "site-toc-link site-toc-sub" : "site-toc-link")),
+        ]).Class("site-toc");
+
     private static Widget OutlinePanel(IReadOnlyList<DocHeading> headings) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             Label("On this page"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-                .. headings.Select(h =>
-                    Link($"#{h.Id}", Text(h.Title), navigation: LinkNavigation.Document)
-                        .Class(h.Level >= 3 ? "site-toc-link site-toc-sub" : "site-toc-link")),
-            ]).Class("site-toc"),
+            OutlineLinks(headings),
         ]).Class("site-toc-wrap");
 
     [Route("GET /docs/{Slug}")]
@@ -262,4 +270,30 @@ public sealed partial record RouteBuilderRegion(string Slug = "layout", string? 
         Button(label,
             onPressed: Actions.Refresh(this with { Slug = slug, Tab = tab }),
             variant: Slug == slug && Tab == tab ? ButtonVariant.Primary : ButtonVariant.Outline);
+}
+
+/// <summary>
+/// A disclosure that holds the outline near the title on narrow screens. CSS hides it beside the article
+/// and hides the side outline below it, so the page has one visible outline at each width.
+/// </summary>
+internal sealed record CompactOutline(string Summary, Widget Links) : Widget
+{
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        var details = ctx.Element("details", Key, ctx.Layout.Fill((true, false)))
+            .Class("site-outline-compact")
+            .Attr("id", "doc-outline");
+        details.Open();
+
+        var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
+        var summary = innerCtx.Element("summary", null, (true, false));
+        summary.Open();
+        RenderChild(Text(Summary).Class("hw-t"), innerCtx);
+        summary.Close();
+
+        RenderChild(Links, innerCtx);
+        details.Close();
+    }
 }
