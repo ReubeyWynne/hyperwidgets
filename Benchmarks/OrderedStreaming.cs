@@ -24,10 +24,12 @@ static class OrderedStreaming
         var kbps = args.Length > 3 ? int.Parse(args[3]) : 512;
         var runs = args.Length > 4 ? int.Parse(args[4]) : 5;
         var only = args.Length > 5 ? args[5] : null;
+        if (sections <= 0 || latency < 0 || kbps <= 0 || runs <= 0)
+            throw new ArgumentException("Use positive section, bandwidth and run counts and a non-negative latency.");
         var article = new Article(sections, latency);
 
         Console.WriteLine($"sections={sections} producer={latency}ms±{latency * 3 / 4}ms client={kbps} KiB/s runs={runs} (medians)");
-        Console.WriteLine($"{"variant",-16} {"1st byte",8} {"1st screen",10} {"50%",7} {"100%",7} {"inversions",10} {"peak buffered",13} {"alloc",9} {"started@50%",12} {"bytes",9}");
+        Console.WriteLine($"{"variant",-16} {"1st chunk",8} {"first five",10} {"50%",7} {"100%",7} {"inversions",10} {"peak pool",13} {"alloc",9} {"started@50%",12} {"bytes",9}");
         foreach (var variant in Variants(article))
         {
             if (only is not null && !variant.Name.StartsWith(only, StringComparison.Ordinal)) continue;
@@ -40,13 +42,13 @@ static class OrderedStreaming
             Result M(Func<Result, double> f) => results.OrderBy(f).ElementAt(results.Count / 2);
             double Med(Func<Result, double> f) => f(M(f));
             Console.WriteLine(
-                $"{variant.Name,-16} {Med(r => r.FirstByte),6:N0}ms {Med(r => r.FirstScreen),8:N0}ms {Med(r => r.Half),5:N0}ms {Med(r => r.Last),5:N0}ms " +
-                $"{Med(r => r.Inversions),10:N0} {Med(r => r.PeakBuffered) / 1024,10:N0} KiB {Med(r => r.Allocated) / 1024,6:N0} KiB {Med(r => r.StartedByHalf),12:N0} {Med(r => r.Bytes) / 1024,6:N0} KiB");
+                $"{variant.Name,-16} {Med(r => r.FirstChunk),6:N0}ms {Med(r => r.FirstFive),8:N0}ms {Med(r => r.Half),5:N0}ms {Med(r => r.Last),5:N0}ms " +
+                $"{Med(r => r.Inversions),10:N0} {Med(r => r.PeakPool) / 1024,10:N0} KiB {Med(r => r.Allocated) / 1024,6:N0} KiB {Med(r => r.StartedByHalf),12:N0} {Med(r => r.Bytes) / 1024,6:N0} KiB");
         }
 
         Console.WriteLine();
         Console.WriteLine("Failure and cancellation");
-        foreach (var variant in Variants(article).Where(v => v.Name is "deferred-all" or "chain-1" or "chain-10" or "ordered-w4"))
+        foreach (var variant in Variants(article).Where(v => v.Name is "deferred-all" or "groups-10" or "chain-1" or "chain-10" or "ordered-w4"))
             await Cases.Run(article, variant);
     }
 
@@ -63,7 +65,7 @@ static class OrderedStreaming
             yield return new($"ordered-w{w}", a => Task.FromResult<Page>(new ArticlePage(a, ArticleMode.DeferredAll)), (page, http) => OrderedWriter.WriteAsync(page, http, w));
     }
 
-    internal sealed record Result(double FirstByte, double FirstScreen, double Half, double Last, int Inversions, long PeakBuffered, long Allocated, int StartedByHalf, int Bytes);
+    internal sealed record Result(double FirstChunk, double FirstFive, double Half, double Last, long Inversions, long PeakPool, long Allocated, int StartedByHalf, int Bytes);
 
     static readonly IServiceProvider Services = new ServiceCollection().AddHyper().BuildServiceProvider();
 
@@ -153,17 +155,15 @@ static class OrderedStreaming
 
         var html = exchange.Received.ToArray();
         var ends = article.EndOffsets(html);
-        var first = html.AsSpan().IndexOf("<body"u8);
-        var screen = Math.Min(5, article.Sections);
-        var firstScreen = Enumerable.Range(0, screen).Max(i => exchange.ArrivalOf(ends[i]));
-        var half = exchange.ArrivalOf(ends[article.Sections / 2]);
-        var arrivals = Enumerable.Range(0, article.Sections).Select(i => (Index: i, At: exchange.ArrivalOf(ends[i]))).ToArray();
-        // A pair is inverted when a later section reaches the browser before an earlier one.
-        var inversions = 0;
-        for (var i = 0; i < arrivals.Length; i++)
-            for (var j = i + 1; j < arrivals.Length; j++)
-                if (arrivals[j].At < arrivals[i].At) inversions++;
-        return new Result(exchange.Arrivals[0].Ms, firstScreen, half, exchange.Arrivals[^1].Ms, inversions, pool.Peak, allocated, article.StartedBefore(half), html.Length);
+        if (ends.Contains(int.MaxValue))
+            throw new InvalidOperationException($"{variant.Name} omitted a section.");
+        var firstFive = exchange.ArrivalOf(ends.Take(5).Max());
+        var half = exchange.ArrivalOf(ends.Order().ElementAt((ends.Length - 1) / 2));
+        long inversions = 0;
+        for (var i = 0; i < ends.Length; i++)
+            for (var j = i + 1; j < ends.Length; j++)
+                if (ends[j] < ends[i]) inversions++;
+        return new Result(exchange.Arrivals[0].Ms, firstFive, half, exchange.Arrivals[^1].Ms, inversions, pool.Peak, allocated, article.StartedBefore(half), html.Length);
     }
 
     /// <summary>The largest sum of arrays that are rented from the shared pool and not yet returned. Hyper's output buffers are these arrays.</summary>

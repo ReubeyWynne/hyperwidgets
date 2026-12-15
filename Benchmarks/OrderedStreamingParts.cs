@@ -53,7 +53,7 @@ sealed class Article(int sections, int latencyMs)
         return p;
     }
 
-    /// <summary>The byte offset after each section's end marker in a response, or -1 when a section is missing.</summary>
+    /// <summary>The byte offset after each section's end marker in a response, or int.MaxValue when a section is missing.</summary>
     public int[] EndOffsets(byte[] html)
     {
         var offsets = new int[Sections];
@@ -96,7 +96,9 @@ sealed record ArticlePage(Article Article, ArticleMode Mode, int Size = 0, strin
                 for (var first = 0; first < Article.Sections; first += Size)
                 {
                     var f = first;
-                    yield return Deferred($"g{f}", async ct => Group(f, await FetchRange(f, ct)), Placeholder());
+                    yield return Deferred($"g{f}", async ct =>
+                        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+                            spacing: 16, children: await FetchRange(f, ct)), Placeholder());
                 }
                 break;
             case ArticleMode.Chain:
@@ -105,21 +107,30 @@ sealed record ArticlePage(Article Article, ArticleMode Mode, int Size = 0, strin
         }
     }
 
-    private Task<string[][]> FetchRange(int first, CancellationToken ct) =>
-        Task.WhenAll(Enumerable.Range(first, Math.Min(Size, Article.Sections - first)).Select(i => Article.Fetch(i, ct)));
+    private Task<Widget[]> FetchRange(int first, CancellationToken ct) =>
+        Task.WhenAll(Enumerable.Range(first, Math.Min(Size, Article.Sections - first)).Select(i => FetchSection(i, ct)));
 
-    private Widget Group(int first, string[][] data) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16,
-            children: [.. data.Select((d, k) => Section(first + k, d))]);
+    private async Task<Widget> FetchSection(int index, CancellationToken ct)
+    {
+        string[] paragraphs;
+        try
+        {
+            paragraphs = await Article.Fetch(index, ct);
+        }
+        catch (InvalidOperationException) when (!ct.IsCancellationRequested)
+        {
+            return Column(key: $"s{index}", mainAxisSize: MainAxisSize.Min, children: [Text($"Section {index} failed to load.")]);
+        }
+        return Section(index, paragraphs);
+    }
 
-    /// <summary>One link of the chain: its sections, then a deferred link to the next chunk. A failed chunk still links on.</summary>
     private Widget Link(int first)
     {
         var next = first + Size;
         Widget Tail() => next < Article.Sections ? Link(next) : SizedBox();
         return Deferred($"c{first}",
             async ct => (Widget)Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16,
-                children: [.. (await FetchRange(first, ct)).Select((d, k) => Section(first + k, d)), Tail()]),
+                children: [.. await FetchRange(first, ct), Tail()]),
             Placeholder(),
             onError: _ => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 16,
                 children: [Text("These sections failed to load."), Tail()]));
@@ -213,7 +224,7 @@ static class Cases
     {
         article.Reset();
         article.T0 = Stopwatch.GetTimestamp();
-        article.FailAt = 7;
+        article.FailAt = Math.Min(7, article.Sections - 1);
         using var exchange = new OrderedStreaming.Exchange();
         var client = exchange.Client(4096);
         try
@@ -224,9 +235,12 @@ static class Cases
         finally { await exchange.Pipe.Writer.CompleteAsync(); }
         await client;
         var html = Encoding.UTF8.GetString(exchange.Received.ToArray());
-        var present = Enumerable.Range(0, article.Sections).Count(i => html.Contains($"[end {i:D4}]"));
-        Console.WriteLine($"  {variant.Name,-14} producer fails at section 7: {present} of {article.Sections} sections arrive, " +
-            $"error text shown={html.Contains("failed to load")}, document closed={html.TrimEnd().EndsWith("</html>")}");
+        var markers = System.Text.RegularExpressions.Regex.Matches(html, @"\[end (\d+)\]")
+            .Select(m => int.Parse(m.Groups[1].Value)).Order();
+        var expected = Enumerable.Range(0, article.Sections).Where(i => i != article.FailAt);
+        if (!markers.SequenceEqual(expected) || !html.Contains("failed to load") || !html.TrimEnd().EndsWith("</html>", StringComparison.Ordinal))
+            throw new InvalidOperationException($"{variant.Name} did not isolate the failure at section {article.FailAt}.");
+        Console.WriteLine($"  {variant.Name,-14} section {article.FailAt} failed and all {article.Sections - 1} other sections arrived exactly once.");
     }
 
     static async Task Cancel(Article article, OrderedStreaming.Variant variant)
@@ -236,7 +250,8 @@ static class Cases
         using var pool = new OrderedStreaming.PoolWatcher();
         using var exchange = new OrderedStreaming.Exchange();
         var client = exchange.Client(512, stopAfter: 100_000);
-        var done = Stopwatch.StartNew();
+        int? atAbort = null;
+        using var registration = exchange.Abort.Token.Register(() => atAbort = Volatile.Read(ref article.Started));
         try
         {
             var page = await variant.Page(article);
@@ -244,13 +259,17 @@ static class Cases
         }
         catch (OperationCanceledException) { }
         finally { try { await exchange.Pipe.Writer.CompleteAsync(); } catch { } }
+        var returnedAt = exchange.Clock.Elapsed.TotalMilliseconds;
         await client;
-        var atAbort = article.Started;
-        var abortedAt = exchange.Clock.Elapsed.TotalMilliseconds;
+        if (atAbort is null)
+        {
+            Console.WriteLine($"  {variant.Name,-14} response too short to trigger cancellation.");
+            return;
+        }
         await Task.Delay(500);
         GC.Collect();
         Console.WriteLine($"  {variant.Name,-14} client leaves after 100 KB: loads started by then={atAbort}, 500 ms later={article.Started}, " +
-            $"pooled bytes still rented={pool.Live / 1024} KiB, handler returned after {abortedAt:N0} ms");
+            $"pooled bytes still rented={pool.Live / 1024} KiB, handler returned after {returnedAt:N0} ms");
     }
 }
 

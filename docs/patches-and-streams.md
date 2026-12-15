@@ -156,7 +156,7 @@ These rules decide how a section reaches the browser:
 5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
-For a long document that readers need in full, nest each `Deferred` section inside the previous one so that the sections arrive in reading order. [Ordered streaming](ordered-streaming.md) has the benchmark and the pattern.
+The [ordered streaming benchmark](ordered-streaming.md) compares nested `Deferred` sections with a flat writer and measures how document length affects layout.
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
 
