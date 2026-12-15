@@ -1,3 +1,4 @@
+using Site.Docs;
 using System.Runtime.CompilerServices;
 
 namespace Site.Pages;
@@ -29,6 +30,14 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
                 secondary: Panel("Keyed list patching", new TodosDemoRegion()),
                 secondaryWidth: Length.Percent(50),
                 spacing: Space.Lg),
+
+            Panel("Source for each panel", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                SourceExamples.ProgressStream.Build(),
+                SourceExamples.DeferredTrigger.Build(),
+                SourceExamples.DeferredSection.Build(),
+                SourceExamples.KeyedAdd.Build(),
+                SourceExamples.KeyedToggle.Build(),
+            ])),
 
             Rule(),
 
