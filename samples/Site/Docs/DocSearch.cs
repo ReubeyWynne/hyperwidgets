@@ -19,7 +19,8 @@ public static class DocSearch
         string SearchText,
         string PlainBody,
         ApiTypeDoc? ApiType,
-        int BasePriority);
+        int BasePriority,
+        string? MemberName = null);
 
     private static readonly Lazy<IReadOnlyList<IndexEntry>> Entries = new(BuildIndex);
 
@@ -50,6 +51,18 @@ public static class DocSearch
             var allMatch = true;
             foreach (var term in terms)
             {
+                if (entry.MemberName is not null)
+                {
+                    // A member hit matches on its own name and summary only. Matching the type's name
+                    // would list every member of a type whenever someone searches for the type.
+                    if (!entry.SearchText.Contains(term, StringComparison.OrdinalIgnoreCase))
+                    {
+                        allMatch = false;
+                        break;
+                    }
+                    continue;
+                }
+
                 if (!entry.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
                     && !entry.Section.Contains(term, StringComparison.OrdinalIgnoreCase)
                     && !entry.SearchText.Contains(term, StringComparison.OrdinalIgnoreCase))
@@ -59,6 +72,18 @@ public static class DocSearch
                 }
             }
             if (!allMatch) continue;
+
+            if (entry.MemberName is { } memberName)
+            {
+                var memberScore = 0;
+                if (string.Equals(memberName, trimmed, StringComparison.OrdinalIgnoreCase)) memberScore += 100;
+                else if (memberName.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase)) memberScore += 60;
+                else if (memberName.Contains(trimmed, StringComparison.OrdinalIgnoreCase)) memberScore += 30;
+                foreach (var term in terms)
+                    if (memberName.Contains(term, StringComparison.OrdinalIgnoreCase)) memberScore += 10;
+                hits.Add(new SearchHit(entry.Title, entry.Href, entry.Section, entry.Snippet, entry.Scope, memberScore));
+                continue;
+            }
 
             var score = entry.BasePriority * 10;
             if (string.Equals(entry.Title, trimmed, StringComparison.OrdinalIgnoreCase)) score += 200;
@@ -274,6 +299,32 @@ public static class DocSearch
                     type.Summary is { Length: > 0 } sum ? CleanDocSnippet(sum) : "",
                     type,
                     0));
+
+                var bareName = type.ShortName.Split('<')[0];
+                foreach (var member in type.MemberDocs)
+                {
+                    if (member.IsBoilerplate) continue;
+                    var title = member.Kind switch
+                    {
+                        "Constructor" => $"new {bareName}(…)",
+                        "Operator" => $"{bareName} {member.Name}",
+                        _ => $"{bareName}.{member.Name}",
+                    };
+                    var memberSnippet = string.IsNullOrWhiteSpace(member.Summary)
+                        ? member.Signature
+                        : $"{member.Signature}: {CleanDocSnippet(member.Summary)}";
+                    items.Add(new IndexEntry(
+                        title,
+                        $"/docs/{apiSlug}?type={type.AnchorId}#{member.AnchorId}",
+                        $"{label} / {type.FullName}",
+                        Truncate(memberSnippet, 165),
+                        "API",
+                        $"{member.Name} {member.Summary}",
+                        "",
+                        null,
+                        0,
+                        member.Name));
+                }
             }
         }
 

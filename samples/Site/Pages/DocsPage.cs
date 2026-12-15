@@ -49,7 +49,7 @@ public sealed partial record DocsIndexPage(SiteOrigin Origin) : Page
     }
 }
 
-public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
+public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string? ExpandType = null) : Page
 {
     public override string Title => $"{Doc.Entry.Title} | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, $"/docs/{Doc.Entry.Slug}", Doc.LeadText);
@@ -66,7 +66,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
         Widget body;
         if (Doc.Entry.Slug is "hyper-api" or "hyper-ui-api")
         {
-            body = new ApiReferenceRegion(Doc.Entry.Slug);
+            body = new ApiReferenceRegion(Doc.Entry.Slug, Expand: ExpandType);
         }
         else
         {
@@ -189,11 +189,11 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin) : Page
         ]).Class("site-toc-wrap");
 
     [Route("GET /docs/{Slug}")]
-    public sealed partial record Show(string Slug)
+    public sealed partial record Show(string Slug, string? Type = null)
     {
         public static IResult Handle(Show route, SiteOrigin origin) =>
             DocCatalog.Load(route.Slug) is { } doc
-                ? new DocPage(doc, origin)
+                ? new DocPage(doc, origin, route.Type)
                 : new NotFoundDocPage(route.Slug);
     }
 }

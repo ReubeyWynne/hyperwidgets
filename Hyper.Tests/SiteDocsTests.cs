@@ -293,6 +293,35 @@ public sealed partial class SiteDocsTests
         Assert.Contains(byCategory, t => t.FullName == "Hyper.Patch");
     }
 
+    [Fact]
+    public void ApiMemberAnchorsAreUniqueAndTellOverloadsApart()
+    {
+        foreach (var slug in new[] { "hyper-api", "hyper-ui-api" })
+        {
+            var api = ApiReference.Load(slug)!;
+            var anchors = api.Types.SelectMany(t => t.MemberDocs.Select(m => m.AnchorId)).ToList();
+            Assert.Equal(anchors.Count, anchors.Distinct(StringComparer.Ordinal).Count());
+            foreach (var type in api.Types)
+                Assert.All(type.MemberDocs, m => Assert.StartsWith(type.AnchorId + "--", m.AnchorId, StringComparison.Ordinal));
+        }
+
+        var patch = ApiReference.Load("hyper-api")!.Types.Single(t => t.FullName == "Hyper.Patch");
+        var withViewTransition = patch.MemberDocs.Where(m => m.Name == "WithViewTransition").Select(m => m.AnchorId).ToList();
+        Assert.Equal(3, withViewTransition.Count);
+        Assert.Contains("hyper-patch--withviewtransition-string", withViewTransition);
+        Assert.Contains("hyper-patch--withviewtransition", withViewTransition);
+        Assert.Contains("hyper-patch--withviewtransition-region", withViewTransition);
+        Assert.Equal("hyper-patch--widgets-ienumerable-widget", patch.MemberDocs.Single(m => m.Name == "Widgets").AnchorId);
+    }
+
+    [Fact]
+    public void ApiSearchLinksMembersWithTheirOwnAnchor()
+    {
+        var hit = DocSearch.Search("WithViewTransition", "api", limit: 30)
+            .First(h => h.Href.Contains("--withviewtransition-region", StringComparison.Ordinal));
+        Assert.Equal("/docs/hyper-api?type=hyper-patch#hyper-patch--withviewtransition-region", hit.Href);
+    }
+
     [Theory]
     [InlineData("WithViewTransition", "Hyper.Patch")]
     [InlineData("DataList", "DataList")]
@@ -373,8 +402,15 @@ public sealed partial class SiteDocsTests
             if (entry.Slug == "hyper-api")
             {
                 Assert.Contains("site-api-summary", res.Html);
-                Assert.Contains("site-api-details", res.Html);
+                Assert.Contains("data-on-intersect__once", res.Html);
+                Assert.Contains("Open full details", res.Html);
+                Assert.DoesNotContain("site-api-details-body", res.Html);
                 Assert.Contains("Show record boilerplate", res.Html);
+
+                var expanded = await RenderPageAsync(provider, new DocPage(doc, origin, "hyper-alignment"));
+                Assert.Contains("site-api-details-body", expanded.Html);
+                Assert.Contains("id=\"hyper-alignment--deconstruct-double-double\"", expanded.Html);
+                Assert.Single(System.Text.RegularExpressions.Regex.Matches(expanded.Html, "id=\"hyper-alignment-details\""));
             }
             if (entry.Slug == "architecture")
             {

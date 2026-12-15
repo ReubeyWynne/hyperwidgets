@@ -187,6 +187,11 @@ public static class SiteUi
         .site-api-members{gap:0;border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);background:var(--ui-surface);overflow:hidden}
         .site-api-member-row{padding:10px 14px;border-bottom:1px solid var(--ui-border);gap:5px}
         .site-api-member-row:last-child{border-bottom:0}
+        .site-api-member-row{scroll-margin-top:20px}
+        .site-api-member-row:target{background:var(--ui-surface-subtle);box-shadow:inset 3px 0 0 var(--ui-accent)}
+        .site-api-member-row .site-anchor{padding-block:0}
+        .site-api-member-guide{align-self:flex-start;font-size:var(--ui-small-size);padding-inline-start:0}
+        .site-api-lazy{min-block-size:3rem;flex-wrap:wrap;border:1px dashed var(--ui-border);border-radius:var(--hw-radius-md);padding:10px 14px;scroll-margin-top:20px}
         .site-api-kind{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--ui-border);
           border-radius:var(--hw-radius-sm);font-size:var(--ui-small-size);color:var(--ui-ink-muted);background:var(--ui-surface-subtle)}
         .site-sig-code{display:block;flex:1 1 18rem;min-inline-size:0;max-inline-size:100%;font-family:var(--ui-font-mono);
@@ -257,6 +262,28 @@ public static class SiteUi
               if (live) live.textContent = '';
             }, 1600);
           };
+
+          // A member link such as #hyper-patch--widgets points inside a section that loads on demand.
+          // Scrolling the placeholder into view starts that load, and the watcher then jumps to the member.
+          const resolveMemberHash = () => {
+            const id = decodeURIComponent(location.hash.slice(1));
+            const cut = id.indexOf('--');
+            if (cut < 1 || document.getElementById(id)) return;
+            const holder = document.getElementById(id.slice(0, cut) + '-details');
+            if (!holder?.hasAttribute('data-on-intersect__once')) return;
+            const root = holder.parentElement ?? document.body;
+            const watch = new MutationObserver(() => {
+              const target = document.getElementById(id);
+              if (!target) return;
+              watch.disconnect();
+              target.scrollIntoView();
+            });
+            watch.observe(root, { childList: true, subtree: true });
+            setTimeout(() => watch.disconnect(), 15000);
+            holder.scrollIntoView();
+          };
+          window.addEventListener('hashchange', resolveMemberHash);
+          window.addEventListener('load', resolveMemberHash);
 
           document.addEventListener('click', e => {
             const copyBtn = e.target.closest?.('[data-copy]');

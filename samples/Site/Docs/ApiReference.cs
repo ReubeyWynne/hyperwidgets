@@ -9,7 +9,8 @@ public sealed record ApiMemberDoc(
     string Kind,
     string Name,
     string? Summary,
-    bool IsBoilerplate);
+    bool IsBoilerplate,
+    string AnchorId);
 
 public sealed record ApiTypeDoc(
     string FullName,
@@ -29,6 +30,9 @@ public sealed record ApiTypeDoc(
 
     public IReadOnlyList<ApiMemberDoc> BoilerplateMembers { get; } =
         [.. MemberDocs.Where(m => m.IsBoilerplate)];
+
+    public ApiMemberDoc? FindMember(string anchorId) =>
+        MemberDocs.FirstOrDefault(m => string.Equals(m.AnchorId, anchorId, StringComparison.Ordinal));
 
     public string Code => Members.Count == 0
         ? Declaration
@@ -79,6 +83,11 @@ public sealed record ApiAssemblyDoc(
     IReadOnlyList<ApiTypeDoc> Types,
     IReadOnlyList<DocBlock> TrailingBlocks)
 {
+    public ApiTypeDoc? FindType(string? anchorId) =>
+        string.IsNullOrEmpty(anchorId)
+            ? null
+            : Types.FirstOrDefault(t => string.Equals(t.AnchorId, anchorId, StringComparison.Ordinal));
+
     public IReadOnlyList<ApiTypeDoc> Filter(string? query, string? category)
     {
         if (string.IsNullOrWhiteSpace(query) && string.IsNullOrWhiteSpace(category))
@@ -197,12 +206,14 @@ public static class ApiReference
         var typeDoc = xml.GetTypeDoc(heading.Text);
 
         var memberDocs = new List<ApiMemberDoc>(memberLines.Count);
+        var usedAnchors = new HashSet<string>(StringComparer.Ordinal);
         foreach (var sig in memberLines)
         {
             var (kind, name) = ClassifyMember(sig, bareShort, isEnum);
             var boilerplate = IsBoilerplate(sig, name, declaration);
             var memberDoc = xml.GetMemberDoc(heading.Text, name, sig, kind);
-            memberDocs.Add(new ApiMemberDoc(sig, kind, name, memberDoc?.Summary, boilerplate));
+            var anchor = MemberAnchor(heading.Id, kind, name, sig, usedAnchors);
+            memberDocs.Add(new ApiMemberDoc(sig, kind, name, memberDoc?.Summary, boilerplate, anchor));
         }
 
         var (category, guideSlug, guideTitle) = Classify(slug, shortName);
@@ -218,6 +229,129 @@ public static class ApiReference
             memberLines,
             guideSlug,
             guideTitle);
+    }
+
+    /// <summary>
+    /// Builds a link id such as <c>hyper-patch--widgets-ienumerable-widget</c>. The double hyphen
+    /// separates the type's anchor from the member, and the parameter types tell overloads apart.
+    /// </summary>
+    internal static string MemberAnchor(string typeAnchor, string kind, string name, string signature, HashSet<string> used)
+    {
+        var slug = SlugPart(OperatorWords(name));
+        if (kind is "Method" or "Constructor" or "Operator")
+        {
+            var parameters = ParameterTypes(signature);
+            if (parameters.Count > 0)
+                slug += "-" + SlugPart(string.Join(' ', parameters));
+        }
+
+        slug = slug.Trim('-');
+        if (slug.Length == 0) slug = "member";
+        if (slug.Length > 80)
+        {
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(slug)))[..6].ToLowerInvariant();
+            slug = slug[..72].TrimEnd('-') + "-" + hash;
+        }
+
+        var id = typeAnchor + "--" + slug;
+        var candidate = id;
+        for (var n = 2; !used.Add(candidate); n++)
+            candidate = $"{id}-{n}";
+        return candidate;
+    }
+
+    private static string OperatorWords(string name)
+    {
+        if (!name.StartsWith("operator", StringComparison.Ordinal)) return name;
+        var symbol = name["operator".Length..].Trim();
+        var words = symbol switch
+        {
+            "==" => "equality",
+            "!=" => "inequality",
+            "<" => "less",
+            "<=" => "less or equal",
+            ">" => "greater",
+            ">=" => "greater or equal",
+            "+" => "plus",
+            "-" => "minus",
+            "*" => "times",
+            "/" => "divide",
+            "!" => "not",
+            _ => symbol,
+        };
+        return "operator " + words;
+    }
+
+    private static string SlugPart(string text)
+    {
+        var sb = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text)
+        {
+            if (char.IsAsciiLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+            else if (sb.Length > 0 && sb[^1] != '-') sb.Append('-');
+        }
+        return sb.ToString().Trim('-');
+    }
+
+    private static List<string> ParameterTypes(string signature)
+    {
+        var result = new List<string>();
+        var search = 0;
+        var op = signature.IndexOf("operator ", StringComparison.Ordinal);
+        if (op >= 0) search = op;
+
+        var open = -1;
+        var angle = 0;
+        for (var i = search; i < signature.Length; i++)
+        {
+            var ch = signature[i];
+            if (ch == '<') angle++;
+            else if (ch == '>' && angle > 0) angle--;
+            else if (ch == '(' && angle == 0 && (op >= 0 || (i > 0 && (char.IsLetterOrDigit(signature[i - 1]) || signature[i - 1] is '_' or '>'))))
+            {
+                open = i;
+                break;
+            }
+        }
+        if (open < 0) return result;
+
+        var depth = 0;
+        var start = open + 1;
+        for (var i = open + 1; i < signature.Length; i++)
+        {
+            var ch = signature[i];
+            if (ch is '<' or '(' or '[') depth++;
+            else if (ch is '>' or ']') depth--;
+            else if (ch == ')' && depth > 0) depth--;
+            else if (ch == ')' || (ch == ',' && depth == 0))
+            {
+                AddParameterType(signature[start..i], result);
+                start = i + 1;
+                if (ch == ')') break;
+            }
+        }
+        return result;
+    }
+
+    private static void AddParameterType(string parameter, List<string> result)
+    {
+        var text = parameter.Trim();
+        var defaultAt = text.IndexOf(" = ", StringComparison.Ordinal);
+        if (defaultAt >= 0) text = text[..defaultAt];
+        foreach (var modifier in new[] { "this ", "params ", "scoped ", "ref ", "out ", "in " })
+            if (text.StartsWith(modifier, StringComparison.Ordinal)) text = text[modifier.Length..];
+
+        var depth = 0;
+        var split = -1;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] is '<' or '(' or '[') depth++;
+            else if (text[i] is '>' or ')' or ']') depth--;
+            else if (text[i] == ' ' && depth == 0) split = i;
+        }
+        var type = split > 0 ? text[..split] : text;
+        if (type.Length > 0)
+            result.Add(System.Text.RegularExpressions.Regex.Replace(type, @"\b[A-Za-z_]\w*\.(?=[A-Za-z_])", ""));
     }
 
     private static (string Kind, string Name) ClassifyMember(string sig, string typeBareName, bool isEnum)
