@@ -44,6 +44,7 @@ public static class DocCatalog
         new("architecture", "Architecture", "How SSR, compiled templates, Datastar patches and layout constraints fit together, plus comparisons.", "Site.Docs.architecture.md", DocGroup.Guides),
         new("layout", "Layout", "Constraint model, CSS layers, responsive splits, grids and semantic primitives.", "Site.Docs.layout.md", DocGroup.Guides),
         new("patches-and-streams", "Patches and streams", "Patch.Widgets, Patch.PageElements, keyed list edits, Deferred sections and Patch.Stream.", "Site.Docs.patches-and-streams.md", DocGroup.Guides),
+        new("ordered-streaming", "Ordered streaming", "A benchmark of ordered HTML streaming for long documents, and the chain of nested Deferred sections that it recommends.", "Site.Docs.ordered-streaming.md", DocGroup.Guides),
         new("routes", "Routes", "Typed route records, request binding, nested layouts, External routes and prebuild endpoints.", "Site.Docs.routes.md", DocGroup.Guides),
         new("regions", "Regions", "Reusable interactive Region blocks with Load queries, Command writes and client concurrency.", "Site.Docs.regions.md", DocGroup.Guides),
         new("client-code", "Browser code", "Compile-time C# lambda translation, ClientSignals, InstanceKey and Datastar plugins.", "Site.Docs.client-code.md", DocGroup.Guides),
