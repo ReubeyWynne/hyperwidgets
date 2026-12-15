@@ -1,9 +1,30 @@
+using System.Text.Json.Serialization;
+
 namespace Site;
 
 public sealed record SiteOrigin(Uri Value)
 {
     public string Url(string path) => new Uri(Value, path).AbsoluteUri;
 }
+
+[SignalName("_preview")]
+public sealed class PreviewCardSignals : ClientSignals
+{
+    public bool Highlight { get; set; }
+    public double Scale { get; set; } = 1.0;
+    public int Clicks { get; set; }
+}
+
+public sealed class TileCounter : ClientSignals
+{
+    public int Count { get; set; }
+}
+
+[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
+[JsonSerializable(typeof(PreviewCardSignals))]
+[JsonSerializable(typeof(TileCounter))]
+[JsonSerializable(typeof(string))]
+public sealed partial class SiteJson : JsonSerializerContext;
 
 public sealed record ReleaseRow(string Version, string Channel, string Summary, Status Status, string StatusText, int SizeKb);
 

@@ -2,7 +2,7 @@
 
 A component whose record is `partial` compiles into a template. The generator renders the static parts once and stores them as UTF-8 text, and each request fills in only the holes that depend on data. Nothing else changes in the code that you write:
 
-```csharp
+```csharp title="TodoRow.cs"
 public sealed partial record TodoRow(int Number) : Component
 {
     public override string? Key => $"todo-{Number}";
@@ -61,7 +61,10 @@ The runtime renders the tree once with markers in the holes and splits the outpu
 
 ## Diagnostics and verification catch mistakes
 
-A component that doesn't compile reports an info diagnostic, `HW0001`, with the reason. `options.VerifyTemplates = true` renders every templated component both ways and throws if the outputs differ. The demo turns it on in the Development environment, or when `HYPER_VERIFY=1` is set. `options.CompiledTemplates = false` turns templates off.
+A component that doesn't compile reports an info diagnostic, [`HW0001`](diagnostics.md#hw0001), with the reason.
+
+> [!NOTE]
+> Enable `options.VerifyTemplates = true` in Development and CI (`HYPER_VERIFY=1`). Every templated component renders both ways and throws immediately if static baking diverges from uncompiled rendering. Set `options.CompiledTemplates = false` to disable template baking globally.
 
 `Hyper.Tests` checks the generated code against stored snapshots and checks that templated output is byte-identical to normal rendering. After an intended generator change, `UPDATE_SNAPSHOTS=1 dotnet test` rewrites the snapshots.
 

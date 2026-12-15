@@ -20,7 +20,7 @@ The app knows what changed, because it changed it. It chooses one of three sourc
 
 A component with a `Key` renders an element with that `id`. A patch of widgets renders only those widgets:
 
-```csharp
+```csharp title="TodoEndpoints.cs"
 site.MapPost("/todos/{id:int}/toggle", (int id, TodoStore store) =>
 {
     var todo = store.Toggle(id);
@@ -36,7 +36,8 @@ A patched widget renders without the page around it, so **its element must rende
 - **A Stack places its children with its own CSS.** It doesn't put a class on each child, so a child renders the same alone.
 - **Theme tokens and text styles reach an element through CSS inheritance**, so a widget alone uses the same tokens as in the page.
 
-Two cases still depend on the parent. A flex factor from `Expanded` or `Flexible` belongs to the parent, so don't patch an element that `Expanded` wraps: patch an element inside it. A layout widget, such as a `Column` or a `Stack`, fills its parent when one of its children expands, so its own element can change when a list becomes empty or stops being empty. Send the whole list in those two moments. `Hyper.Tests/SkirmishPatchTests.cs` shows how to check a page: it applies every patch to a test DOM and compares the result with a fresh render.
+> [!TIP]
+> Never patch an element wrapped directly by `Expanded` or `Flexible`, because its flex factor belongs to the parent layout. Patch an inner keyed element instead, or patch the whole list container when transitioning between empty and non-empty states. `Hyper.Tests/SkirmishPatchTests.cs` shows how to assert patch-to-full-render parity in unit tests.
 
 ### Elements of a page render
 
@@ -164,7 +165,11 @@ site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Str
 
 static async IAsyncEnumerable<Patch> Progress(int id, ImportJobs jobs, [EnumeratorCancellation] CancellationToken ct = default)
 {
-    if (jobs.Find(id) is not { } job) yield break;
+    if (jobs.Find(id) is not { } job)
+    {
+        yield return Patch.PageElements(new ImportPage(null, Expired: true), "import-panel");
+        yield break;
+    }
     await foreach (var _ in job.Watch(ct))
         yield return Patch.PageElements(new ImportPage(job), "import-panel");
 }
@@ -181,7 +186,14 @@ The pump has these rules:
 
 ### A feed can resume from `Last-Event-ID`
 
-`Patch.Stream(Func<StreamRequest, IAsyncEnumerable<Patch>>)` builds the sequence for each request. `StreamRequest` has four members: `LastEventId`, the `Services` of the request, `Aborted`, the cancellation token, and `Stats`, the renders, patches and bytes that the pump has counted so far. The pump updates `Stats` after each patch it writes, so a feed can read it, for example for a developer overlay. A browser that reconnects sends the id of the last patch it received, so the sequence can start from there:
+`Patch.Stream(Func<StreamRequest, IAsyncEnumerable<Patch>>)` builds the sequence for each request. A browser that reconnects sends the id of the last patch it received, so the sequence can start from there:
+
+| Member | Type | Meaning |
+|---|---|---|
+| `StreamRequest.LastEventId` | `string?` | Value of the `Last-Event-ID` header on reconnect, or `null` on a first connection |
+| `StreamRequest.Services` | `IServiceProvider` | The request's scoped service provider |
+| `StreamRequest.Aborted` | `CancellationToken` | Triggered when the browser disconnects |
+| `StreamRequest.Stats` | `PatchStreamStats` | Cumulative `Renders`, `Patches`, `Bytes`, `RenderTime`, and `LastRender` updated after each patch |
 
 ```csharp
 play.MapGet("/live", (string token, long? since, World w, Forecasts f) =>
@@ -226,4 +238,20 @@ Hyper has no change feed or event bus, because the app owns its state. Skirmish 
 
 ## Testing page patches
 
-Exercise the endpoint with its route group and inspect the SSE response. For a patch that depends on the page layout, include the real endpoint metadata and verify the keyed elements and their order.
+Inspect `Patch.Ops` and `Patch.IsEmpty` directly in unit tests without starting an HTTP server. `Patch.Combine(...)` merges sequences of patches while preserving step order and phases:
+
+```csharp
+var patch = Patch.Remove("todo-empty")
+    + Patch.Append("todo-list", new TodoItem(added))
+    + Patch.Widgets(new TodoSummary(open: 1, done: 0));
+
+Assert.False(patch.IsEmpty);
+Assert.Equal([
+    new PatchOp(PatchOpKind.Remove, "todo-empty"),
+    new PatchOp(PatchOpKind.Append, "todo-list"),
+    new PatchOp(PatchOpKind.Widget, "todo-summary"),
+], patch.Ops);
+```
+
+For a patch that renders elements from a page, exercise the endpoint inside its route group and inspect the SSE response so that layout metadata and element keys are verified together.
+

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
 // Drives samples/Site end to end and audits WCAG AA pixel contrast, horizontal overflow,
-// decoded images, native table markup, and console/page errors at desktop, laptop, and phone widths.
+// decoded images, native table markup, search, API explorer, Layout lab, and console/page errors.
 const base = (process.env.BASE_URL ?? 'https://localhost:5085').replace(/\/$/, '');
 const skipShowcaseImages = process.env.SKIP_SHOWCASE_IMAGES === '1';
 const launchOpts = process.env.CHROME_PATH
@@ -97,10 +97,24 @@ async function extractDiagnostics(page) {
       if (r.width < 4 || r.height < 4 || r.right <= 0 || r.left >= vw || r.bottom <= 0 || r.top >= vh) return;
       const padX = inset && r.width >= 12 ? 3 : 0;
       const padY = inset && r.height >= 10 ? 2 : 0;
-      const x0 = Math.max(0, Math.round(r.left + padX));
-      const y0 = Math.max(0, Math.round(r.top + padY));
-      const x1 = Math.min(vw, Math.round(r.right - padX));
-      const y1 = Math.min(vh, Math.round(r.bottom - padY));
+      let left = Math.max(0, r.left + padX);
+      let top = Math.max(0, r.top + padY);
+      let right = Math.min(vw, r.right - padX);
+      let bottom = Math.min(vh, r.bottom - padY);
+      for (let p = el.parentElement; p && p !== root && p.nodeType === 1; p = p.parentElement) {
+        const pcs = getComputedStyle(p);
+        if (pcs.overflowX !== 'visible' || pcs.overflowY !== 'visible') {
+          const pr = p.getBoundingClientRect();
+          left = Math.max(left, pr.left);
+          top = Math.max(top, pr.top);
+          right = Math.min(right, pr.right);
+          bottom = Math.min(bottom, pr.bottom);
+        }
+      }
+      const x0 = Math.round(left);
+      const y0 = Math.round(top);
+      const x1 = Math.round(right);
+      const y1 = Math.round(bottom);
       if (x1 - x0 < 4 || y1 - y0 < 4) return;
 
       const [fr, fg, fb, fa] = resolveRgba(cs.color, effOp);
@@ -307,7 +321,7 @@ async function runFunctionalChecks() {
   });
 
   try {
-    // 1. Home workbench: counter patch, region table sort, overlays, scoped theme
+    // 1. Home workbench: counter patch, region table sort, overlays, scoped theme, browser lambdas
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.locator('#playground-counter').waitFor();
     const initialCount = await page.locator('#playground-counter').innerText();
@@ -328,9 +342,70 @@ async function runFunctionalChecks() {
     await page.locator('button[command="show-modal"][commandfor="pg-dialog"]').waitFor();
     await page.getByRole('button', { name: 'Scoped theme', exact: true }).click();
     await page.getByText('Warm ruled scope', { exact: true }).waitFor();
-    record(true, 'functional: home workbench switches across all four tabs');
 
-    // 2. Kit gallery overlays & table
+    await page.getByRole('button', { name: 'Browser lambdas', exact: true }).click();
+    await page.getByRole('button', { name: 'Toggle highlight', exact: true }).click();
+    await page.locator('.site-preview-active').waitFor();
+    await page.getByText('Client interactions: 1', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Increment alpha', exact: true }).click();
+    await page.getByText('alpha count: 1', { exact: true }).waitFor();
+    await page.getByText('beta count: 0', { exact: true }).waitFor();
+    record(true, 'functional: home workbench switches across all five tabs and runs client lambdas');
+
+    // 2. Copy button
+    const copyBtn = page.locator('.site-copy-btn').first();
+    await copyBtn.waitFor();
+    await copyBtn.click();
+    await page.waitForFunction(() => document.querySelector('.site-copy-btn')?.textContent?.trim() === 'Copied');
+    record(true, 'functional: code block copy button updates label cleanly');
+
+    // 3. Search modal + /search page (autofocus, <mark>, ArrowDown/Enter, SSE)
+    await page.getByRole('button', { name: 'Search documentation', exact: true }).click();
+    const searchModal = page.locator('#site-search');
+    await page.locator('#site-search[open]').waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'modalSearchQuery');
+    const modalInput = searchModal.locator('input[name="modalSearchQuery"]');
+    await modalInput.fill('WithViewTransition');
+    await searchModal.locator('mark.site-mark').first().waitFor();
+    const hitLink = searchModal.locator('#site-search-modal-results a[href]').filter({ hasText: 'Hyper.Patch' }).first();
+    await hitLink.waitFor();
+    await modalInput.press('ArrowDown');
+    await searchModal.locator('.site-search-hit[data-selected="true"]').waitFor();
+    await modalInput.press('Enter');
+    await searchModal.waitFor({ state: 'hidden' });
+    await page.waitForURL(/\/docs\//);
+    await page.goto(base + '/search?q=HWR107', { waitUntil: 'load' });
+    await page.locator('#site-search-page-results mark.site-mark').first().waitFor();
+    await page.locator('#site-search-page-results').getByText('Diagnostics').first().waitFor();
+    record(true, 'functional: search modal auto-focuses, highlights matches, supports keyboard navigation, and /search works');
+
+    // 4. API explorer XML docs, boilerplate disclosure & filtering
+    await page.goto(base + '/docs/hyper-api', { waitUntil: 'load' });
+    await page.locator('#hyper-patch').waitFor();
+    await page.locator('.site-api-summary').first().waitFor();
+    await page.locator('details.site-api-details').first().waitFor();
+    await page.getByRole('button', { name: 'Show record boilerplate', exact: true }).click();
+    await page.getByRole('button', { name: 'Hide record boilerplate', exact: true }).waitFor();
+    await page.locator('details.site-api-details[open]').first().waitFor();
+    const apiFilterInput = page.locator('#api-ref-hyper-api input[name="apiFilter"]');
+    await apiFilterInput.fill('Patch');
+    await page.locator('#api-ref-hyper-api').getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.locator('#api-explorer-hyper-api').getByText(/^Showing (?!all )/).waitFor();
+    await page.locator('#hyper-patch').waitFor();
+    await page.locator('#api-ref-hyper-api').getByRole('button', { name: 'Clear', exact: true }).click();
+    await page.locator('#api-explorer-hyper-api').getByText(/^Showing all /).waitFor();
+    record(true, 'functional: /docs/hyper-api XML summaries, boilerplate toggle, filter and clear work');
+
+    // 5. Layout lab interactive probes
+    await page.goto(base + '/layout', { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'SpaceBetween', exact: true }).click();
+    await page.getByRole('button', { name: 'Positioned outside Stack', exact: true }).click();
+    await page.getByText('LayoutException caught on server', { exact: true }).waitFor();
+    await page.locator('.site-lab-error').getByText('Positioned must be a direct child of a Stack.', { exact: true }).waitFor();
+    await page.locator('.site-lab-error').getByText('Column > Positioned', { exact: true }).waitFor();
+    record(true, 'functional: /layout toggles alignment and executes live LayoutException guard');
+
+    // 6. Kit gallery overlays & table
     await page.goto(base + '/kit', { waitUntil: 'load' });
     await page.getByRole('columnheader', { name: 'Version', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Dialog', exact: true }).click();
@@ -341,7 +416,7 @@ async function runFunctionalChecks() {
     await page.getByText('Last action: Invited').waitFor();
     record(true, 'functional: /kit dialog opens, runs action, and closes');
 
-    // 3. Forms validation & reset
+    // 7. Forms validation & reset
     await page.goto(base + '/forms', { waitUntil: 'load' });
     const tagInput = page.locator('input[name="tag"]');
     await tagInput.fill('0.0.0');
@@ -353,7 +428,7 @@ async function runFunctionalChecks() {
     await page.getByText('Validated release 0.1.0-preview.1').waitFor();
     record(true, 'functional: /forms server validation, reset, and submission pass');
 
-    // 4. Streams: Deferred SSR, live progress job, keyed todos
+    // 8. Streams: Deferred SSR, live progress job, keyed todos
     await page.goto(base + '/streams', { waitUntil: 'load' });
     await page.getByText('Streamed after initial HTML shell').waitFor();
     await page.getByRole('button', { name: 'Start job', exact: true }).click();
@@ -364,7 +439,17 @@ async function runFunctionalChecks() {
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     record(true, 'functional: /streams Deferred SSR, live Patch.Stream job, and keyed todos pass');
 
-    // 5. Docs navigation & 404
+    // 9. Docs callouts, Copy Markdown, Showcase, Region embed & 404
+    await page.goto(base + '/docs/architecture', { waitUntil: 'load' });
+    await page.locator('.site-callout').first().waitFor();
+    const copyMdBtn = page.locator('[data-copy-url="/docs/architecture.md"]');
+    await copyMdBtn.waitFor();
+    await copyMdBtn.click();
+    await page.waitForFunction(() => document.querySelector('[data-copy-url]')?.textContent?.trim() === 'Copied Markdown');
+
+    await page.goto(base + '/showcase', { waitUntil: 'load' });
+    await page.getByText('Skirmish multiplayer war table', { exact: true }).waitFor();
+
     await page.goto(base + '/docs/regions', { waitUntil: 'load' });
     await page.locator('#site-releases-docs-regions-content table').waitFor();
     record(errors.length === 0, 'functional: zero console or page errors', errors.join(' | '));
@@ -373,7 +458,7 @@ async function runFunctionalChecks() {
     try {
       const notFoundResp = await notFoundPage.goto(base + '/docs/does-not-exist', { waitUntil: 'load' });
       assert.equal(notFoundResp?.status(), 404);
-      record(true, 'functional: /docs renders embedded Region and returns 404 for unknown slug');
+      record(true, 'functional: /docs renders callouts, Copy Markdown, Showcase, Region and 404');
     } finally {
       await notFoundPage.close();
     }
@@ -385,12 +470,31 @@ async function runFunctionalChecks() {
 try {
   await runFunctionalChecks();
 
-  const routes = ['/', '/kit', '/forms', '/streams', '/benchmarks', '/docs/layout', '/docs/kit', '/docs/regions', '/docs/hyper-ui-api'];
+  const routes = [
+    '/',
+    '/showcase',
+    '/kit',
+    '/layout',
+    '/forms',
+    '/streams',
+    '/benchmarks',
+    '/search',
+    '/docs/getting-started',
+    '/docs/architecture',
+    '/docs/layout',
+    '/docs/regions',
+    '/docs/testing',
+    '/docs/cookbook',
+    '/docs/kit',
+    '/docs/diagnostics',
+    '/docs/hyper-api',
+    '/docs/hyper-ui-api',
+  ];
   for (const vp of VIEWPORTS) {
     for (const scheme of ['light', 'dark']) {
       for (const path of routes) {
         await runRoute(vp, scheme, path, {
-          checkImages: !(skipShowcaseImages && path === '/benchmarks'),
+          checkImages: !(skipShowcaseImages && (path === '/benchmarks' || path === '/kit' || path === '/showcase')),
         });
       }
     }
@@ -409,6 +513,13 @@ try {
         tag: 'menu-open',
         afterLoad: async page => {
           await page.click('button[commandfor=kit-menu]');
+          await page.waitForTimeout(150);
+        },
+      });
+      await runRoute(vp, scheme, '/', {
+        tag: 'search-open',
+        afterLoad: async page => {
+          await page.click('button[command=show-modal][commandfor=site-search]');
           await page.waitForTimeout(150);
         },
       });

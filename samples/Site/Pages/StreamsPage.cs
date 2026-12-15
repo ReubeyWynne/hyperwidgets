@@ -11,6 +11,11 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
+                    Link(new HomePage.Show(), Text("Overview")),
+                    Text("/"),
+                    Text("Streams and patches"),
+                ]).Class("site-breadcrumbs"),
                 Headline("Streams and patches"),
                 Text("Long-lived background streams run per job over HTTP/2, Deferred sections stream into place during initial SSR, and list edits send only the rows that changed.",
                     style: TextStyle.Muted),
@@ -24,7 +29,27 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
                 secondary: Panel("Keyed list patching", new TodosDemoRegion()),
                 secondaryWidth: Length.Percent(50),
                 spacing: Space.Lg),
+
+            Rule(),
+
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Wrap(spacing: Space.Md, runSpacing: Space.Xs, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Heading(HeadingLevel.H2, "How each panel updates", style: TextStyle.Headline).Class("ui-heading"),
+                    Link(new DocPage.Show("patches-and-streams"), Text("Read patches guide")).Class("site-anchor"),
+                ]),
+                AutoGrid(Length.Rem(14), spacing: Space.Lg, runSpacing: Space.Sm, hairlines: true, children: [
+                    NoteCell("Patch.Stream", "Streams IAsyncEnumerable<Patch> over HTTP/2 SSE until completed, cancelled or removed from the DOM (closeWhenRemoved: true)."),
+                    NoteCell("Deferred", "Sends initial shell immediately with placeholder markup and streams async content into place via declarative <template for>."),
+                    NoteCell("Sparse keyed edits", "Patch.Append, Patch.Remove and Patch.Widgets morph only changed rows and counters instead of re-sending the entire list."),
+                ]),
+            ]),
         ]);
+
+    private static Widget NoteCell(string title, string detail) =>
+        Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+            Mono(title),
+            Text(detail, style: TextStyle.Muted),
+        ])).Class("site-metric");
 
     private static Widget DeferredPlaceholder() =>
         Panel("Deferred summary", Text("Loading server metrics asynchronously...", style: TextStyle.Muted));

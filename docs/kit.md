@@ -99,6 +99,29 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 6. The kit respects user preferences. `prefers-contrast`, `forced-colors` and `prefers-reduced-motion` each have rules.
 7. The kit targets Baseline Newly Available features (invoker commands, popover, container style queries, view transitions) and layers progressive-enhancement fallbacks where older engines need them (`@supports (position-area: block-end)`, `KitScript` dialog `closedby` dismiss, and `focusgroup` menu navigation).
 
-## The browser tests check the kit on a desktop and a phone
+`Field` wraps a label, control, and optional `hint` or `error`. If the control has no `Key` or explicit `id`, `Field` derives a stable id (or uses `controlId`), connects the hint/error element via `aria-describedby`, and sets `aria-invalid="true"` when `error` is supplied.
 
-`tests/browser/kit.mjs` opens each overlay, checks its position, menu keyboard navigation, and accessible name, and checks the drawer modality, the stacked data list rows and the sheet's swipe on an emulated iPhone 13. `tests/browser/contrast.mjs` audits rendered WCAG pixel contrast, horizontal overflow, and decoded images across desktop (`1440×900`, `1366×768`) and phone (`390×844`) viewports in light, dark, and reduced-motion modes. `tests/browser/record-kit.mjs` recorded the first GIF, and `tests/browser/record-responsive.mjs` recorded the second. Each script drives the page and writes a WebM video. The header of `record-kit.mjs` has the `ffmpeg` command that turns a video into a GIF.
+## Kit options, overlays and table configuration
+
+| Type | Members and behaviour |
+|---|---|
+| `Command` | `ShowModal(key)`, `Close(key)`, `RequestClose(key)`, `TogglePopover(key)`, `ShowPopover(key)`, `HidePopover(key)` |
+| `DialogClosedBy` | `Any` (Escape, backdrop click, or close command), `CloseRequest` (Escape or close), `None` (command only) |
+| `PopoverMode` | `Auto` (light-dismiss and mutually exclusive), `Manual`, `Hint` |
+| `MenuItem` | `new MenuItem(label, onPressed)` with `Danger` and `Key`, or `MenuItem.Link(label, routeOrHref, navigation)` |
+| `ButtonVariant` | `Primary`, `Accent`, `Outline`, `Ghost`, `Danger` |
+| `Status` | `Neutral`, `Success`, `Warning`, `Danger` |
+| `Density` | `Compact`, `Default`, `Comfortable` |
+| `SiteHeroLayout` | `Split` (content beside media), `Overlay` (copy over bottom-weighted scrim) |
+| `DataColumn<T>` | `Header`, `Cell`, `Width` (`ColumnWidth.Auto`, `Fixed(length)`, `Flex(share)`), `AlignEnd`, `Sticky` |
+| `DataList` parameters | `rows`, `columns`, `rowKey`, `empty`, `maxHeight`, `key` |
+
+<a id="the-browser-tests-check-the-kit-on-a-desktop-and-a-phone"></a>
+
+## Verifying responsive behaviour and contrast
+
+> [!TIP]
+> Run `cd tests/browser && npm run test:contrast` whenever changing `Hyper.UI` tokens or app CSS to verify WCAG AA pixel contrast, decoded images, and zero horizontal overflow across `1440×900`, `1366×768`, and `390×844` viewports in light, dark, and reduced-motion modes.
+
+`tests/browser/kit.mjs` exercises each overlay (`Popover`, `Menu`, `Dialog`, `Drawer`, `Sheet`), verifies menu keyboard navigation and accessible names, and checks mobile drawer modality, stacked `DataList` rows, and bottom-sheet swipe dismissal on an emulated mobile viewport. See [Testing](testing.md) for the full browser verification suite.
+

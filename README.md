@@ -322,6 +322,8 @@ The samples serve `wwwroot/datastar.js` if present locally (git-ignored) and oth
 
 Browse the interactive docs at [hyperwidgets.fly.dev/docs](https://hyperwidgets.fly.dev/docs) or read the Markdown guides in `docs/`:
 
+- [Getting started](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/getting-started.md) walks through prerequisites, packages, a complete counter app, and core concepts.
+- [Architecture](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/architecture.md) explains the request lifecycle, CSS layers, source generators, and comparison with alternatives.
 - [Layout](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) covers constraint propagation, design rules, CSS layers, and responsive widgets.
 - [Patches and streams](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, and `Patch.Stream`.
 - [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers `[Route]` records, parameter binding, `MapRoutes()`, `Send`, and testing.
@@ -330,6 +332,10 @@ Browse the interactive docs at [hyperwidgets.fly.dev/docs](https://hyperwidgets.
 - [The kit](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) covers `Hyper.UI` widgets, forms, tables, and HTML invoker overlays.
 - [Theming](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/theming.md) covers tokens, `ThemeData`, scoped themes, and CSS `light-dark()`.
 - [Compiled templates](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) covers UTF-8 static template baking and development parity checks.
+- [Testing](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/testing.md) covers unit testing patches, pages, template parity, and Playwright contrast/overflow checks.
+- [Cookbook](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/cookbook.md) collects production recipes for authorisation, deferred loading, uploads, streams, and deployment.
 - [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, script nonces, CSRF modes, cached assets, Fly.io deployment, and Native AOT.
-- [Source map](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) indexes every source file in `Hyper` and `Hyper.UI`.
+- [Diagnostics](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/diagnostics.md) documents every `HW*`, `HWR*`, and `HWP*` compiler diagnostic and fix.
+- [Source map](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) indexes every source file in `Hyper`, `Hyper.UI`, and `Hyper.Generators`.
 - [Hyper API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-api.md) and [Hyper.UI API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-ui-api.md) hold the public API baselines.
+

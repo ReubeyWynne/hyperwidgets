@@ -189,7 +189,7 @@ Text("Rename").On(Events.Click, () => Send(new CastlePage.Rename(castle.Id)));
 
 ## These diagnostics report a bad route
 
-All of them are errors.
+All of them are errors; see [Diagnostics](diagnostics.md#typed-routes-hwr100-to-hwr111) for common mistakes and fixes.
 
 | ID | Cause | Fix |
 |---|---|---|

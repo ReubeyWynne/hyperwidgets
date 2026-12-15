@@ -53,6 +53,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
             "region" => (RegionDemo(), RegionCode),
             "overlays" => (OverlaysDemo(), OverlaysCode),
             "theming" => (ThemingDemo(), ThemingCode),
+            "client" => (ClientDemo(), ClientCode),
             _ => (PatchDemo(store.Count), PatchCode),
         };
 
@@ -62,6 +63,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
                 TabButton("Region table", "region", active == "region"),
                 TabButton("Overlays", "overlays", active == "overlays"),
                 TabButton("Scoped theme", "theming", active == "theming"),
+                TabButton("Browser lambdas", "client", active == "client"),
             ]),
             Split(
                 Breakpoint.Md,
@@ -93,7 +95,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
 
     private static string NormalizeTab(string? tab) => tab switch
     {
-        "region" or "overlays" or "theming" => tab,
+        "region" or "overlays" or "theming" or "client" => tab,
         _ => "patch",
     };
 
@@ -129,9 +131,9 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
                     Button("Cancel", variant: ButtonVariant.Ghost, command: Command.Close("pg-dialog")),
                     Button("Send invite", onPressed: Js(() => OverlayAction.Value = "Invited"), command: Command.Close("pg-dialog")),
                 ]),
-            Sheet("pg-sheet", "Deployment status",
+            Sheet("pg-sheet", "Sheet behaviour",
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-                    StatusDot(Status.Success, "Healthy on Fly.io"),
+                    StatusDot(Status.Success, "Native top-layer dialog"),
                     Text("On narrow screens this sheet docks at the bottom and closes with a downward swipe.", style: TextStyle.Muted),
                 ]),
                 actions: [Button("Done", command: Command.Close("pg-sheet"))]),
@@ -144,6 +146,42 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
                 ThemeCard("Warm ruled scope", "Style query switches PanelStyle to ruled and shifts the accent."),
             ])),
         ]);
+
+    private static Widget ClientDemo()
+    {
+        var preview = new PreviewCardSignals();
+        var alpha = new TileCounter { InstanceKey = "alpha" };
+        var beta = new TileCounter { InstanceKey = "beta" };
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                Text("Translated browser lambdas", style: TextStyle.Title),
+                Text("Buttons mutate ClientSignals directly in the browser with zero network requests.", style: TextStyle.Muted),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    Button("Toggle highlight", onPressed: () => { preview.Highlight = !preview.Highlight; preview.Clicks++; }),
+                    Button("Toggle scale", onPressed: () => { preview.Scale = preview.Scale > 1.0 ? 1.0 : 1.02; preview.Clicks++; },
+                        variant: ButtonVariant.Outline),
+                ]),
+                Text(() => $"Client interactions: {preview.Clicks}", style: TextStyle.Muted),
+            ]))
+            .Signals(preview, ifMissing: true)
+            .ClassWhen("site-preview-active", () => preview.Highlight)
+            .Style(() => new() { Transform = Hyper.Css.Scale(preview.Scale) }),
+
+            AutoGrid(Length.Rem(12), spacing: Space.Md, children: [
+                Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                    Text("Instance alpha", style: TextStyle.Title),
+                    Button("Increment alpha", onPressed: () => alpha.Count++, variant: ButtonVariant.Outline),
+                    Text(() => $"alpha count: {alpha.Count}", style: TextStyle.Muted),
+                ])).Signals(alpha, ifMissing: true),
+                Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                    Text("Instance beta", style: TextStyle.Title),
+                    Button("Increment beta", onPressed: () => beta.Count++, variant: ButtonVariant.Outline),
+                    Text(() => $"beta count: {beta.Count}", style: TextStyle.Muted),
+                ])).Signals(beta, ifMissing: true),
+            ]),
+        ]);
+    }
 
     private static Widget ThemeCard(string title, string body) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
@@ -167,17 +205,22 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
                 .WithViewTransition(this);
 
         public sealed partial record PlaygroundCounterCard(
-            int Count, Expr Dec, Expr Inc, Expr Reset) : Component
+            int Count, Expr Dec, Expr Inc, Expr Reset)
+            : Component
         {
             public override string? Key => "playground-counter";
 
             protected override Widget Build() =>
-                Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
-                    Button("−", onPressed: Dec, variant: ButtonVariant.Outline),
-                    Tabular($"{Count}", style: TextStyle.Title),
-                    Button("+", onPressed: Inc),
-                    Button("Reset", onPressed: Reset, variant: ButtonVariant.Ghost),
-                ]);
+                Row(mainAxisSize: MainAxisSize.Min, spacing: 8,
+                    children: [
+                        Button("-", onPressed: Dec,
+                            variant: ButtonVariant.Outline),
+                        Tabular($"{Count}",
+                            style: TextStyle.Title),
+                        Button("+", onPressed: Inc),
+                        Button("Reset", onPressed: Reset,
+                            variant: ButtonVariant.Ghost),
+                    ]);
         }
         """;
 
@@ -190,13 +233,19 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
             public Widget Load() =>
                 Column(spacing: 12, children: [
                     Row(spacing: 8, children: [
-                        Button("Version", onPressed: Actions.Refresh(this with { Sort = null })),
-                        Button("Size", onPressed: Actions.Refresh(this with { Sort = "size" })),
+                        Button("Version",
+                            onPressed: Actions.Refresh(
+                                this with { Sort = null })),
+                        Button("Size",
+                            onPressed: Actions.Refresh(
+                                this with { Sort = "size" })),
                     ]),
                     DataList(releases, [
-                        new DataColumn<ReleaseRow>("Version", r => Mono(r.Version)),
-                        new DataColumn<ReleaseRow>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
-                        new DataColumn<ReleaseRow>("Size", r => Tabular($"{r.SizeKb:N0} kB")) { AlignEnd = true },
+                        new("Version", r => Mono(r.Version)),
+                        new("Summary", r => Text(r.Summary))
+                            { Width = ColumnWidth.Flex() },
+                        new("Size", r => Tabular($"{r.SizeKb} kB"))
+                            { AlignEnd = true },
                     ]),
                 ]);
         }
@@ -204,13 +253,19 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
 
     private const string OverlaysCode = """
         Wrap(spacing: Space.Sm, children: [
-            Popover("pg-popover", Text("Popover"), Text("Press Escape to dismiss.")),
+            Popover("pg-popover", Text("Popover"),
+                Text("Press Escape or click outside.")),
             Menu("pg-menu", "Menu", [
-                new MenuItem("Duplicate", Js(() => Action.Value = "Duplicated")),
-                new MenuItem("Delete", Js(() => Action.Value = "Deleted")) { Danger = true },
+                new MenuItem("Duplicate",
+                    Js(() => Action.Value = "Duplicated")),
+                new MenuItem("Delete",
+                    Js(() => Action.Value = "Deleted"))
+                    { Danger = true },
             ]),
-            Button("Dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("pg-dialog")),
-            Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("pg-sheet")),
+            Button("Dialog", variant: ButtonVariant.Outline,
+                command: Command.ShowModal("pg-dialog")),
+            Button("Sheet", variant: ButtonVariant.Accent,
+                command: Command.ShowModal("pg-sheet")),
         ]);
         """;
 
@@ -223,6 +278,36 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
         Theme(WarmScoped, Column(children: [
             ThemeCard("Warm ruled scope", "..."),
         ]));
+        """;
+
+    private const string ClientCode = """
+        [SignalName("_preview")]
+        public sealed class PreviewCardSignals
+            : ClientSignals
+        {
+            public bool Highlight { get; set; }
+            public double Scale { get; set; } = 1.0;
+            public int Clicks { get; set; }
+        }
+
+        Card(Column(children: [
+            Button("Toggle highlight", onPressed: () =>
+            {
+                preview.Highlight = !preview.Highlight;
+                preview.Clicks++;
+            }),
+            Text(() => $"Clicks: {preview.Clicks}"),
+        ]))
+        .Signals(preview, ifMissing: true)
+        .ClassWhen("site-preview-active",
+            () => preview.Highlight)
+        .Style(() => new()
+        {
+            Transform = Css.Scale(preview.Scale),
+        });
+
+        var alpha = new TileCounter { InstanceKey = "alpha" };
+        var beta = new TileCounter { InstanceKey = "beta" };
         """;
 }
 

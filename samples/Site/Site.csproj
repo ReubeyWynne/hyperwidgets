@@ -15,6 +15,26 @@
     <EmbeddedResource Include="..\..\docs\*.md" LogicalName="Site.Docs.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\assets\favicon.svg" Link="wwwroot\favicon.svg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\icon.png" Link="wwwroot\icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\og-image.png" Link="wwwroot\og-image.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\kit.gif" Link="wwwroot\images\kit.gif" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\responsive.gif" Link="wwwroot\images\responsive.gif" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\portfolio.png" Link="wwwroot\images\portfolio.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\images\skirmish.png" Link="wwwroot\images\skirmish.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Import Project="..\..\Hyper.Generators\buildTransitive\Hyper.Generators.targets" />
+
+  <Target Name="EmbedLibraryXmlDocs" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_HyperXmlCandidate Include="%(ReferenceCopyLocalPaths.RootDir)%(ReferenceCopyLocalPaths.Directory)%(ReferenceCopyLocalPaths.Filename).xml"
+                          Condition="'%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)' == 'Hyper.dll' or '%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)' == 'Hyper.UI.dll'" />
+      <EmbeddedResource Include="@(_HyperXmlCandidate)"
+                        Condition="Exists('%(_HyperXmlCandidate.Identity)')"
+                        LogicalName="Site.XmlDocs.%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

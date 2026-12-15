@@ -7,13 +7,18 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
 
     public override string Title => "Kit gallery | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/kit",
-        "Hyper.UI buttons, density, native invoker overlays, responsive tables and scoped themes.");
+        "Hyper.UI buttons, density, typography, native invoker overlays, public-site primitives, tables and scoped themes.");
 
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
+                    Link(new HomePage.Show(), Text("Overview")),
+                    Text("/"),
+                    Text("Kit gallery"),
+                ]).Class("site-breadcrumbs"),
                 Headline("Kit gallery"),
-                Text("Adaptive controls built from core primitives in @layer hw.components. Resize the viewport to see the shell drawer, stacked table rows and bottom sheet.",
+                Text("Adaptive controls built from core primitives in @layer hw.components. Resize the viewport to inspect the shell drawer, stacked DataList rows, public-site splits and bottom sheet.",
                     style: TextStyle.Muted),
             ]),
 
@@ -30,6 +35,29 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     WithDensity(Density.Compact, Button("Compact control", onPressed: Js(() => LastAction.Value = "Compact"), variant: ButtonVariant.Outline)),
                     Button("Default control", onPressed: Js(() => LastAction.Value = "Default"), variant: ButtonVariant.Outline),
                     WithDensity(Density.Comfortable, Button("Comfortable control", onPressed: Js(() => LastAction.Value = "Comfortable"), variant: ButtonVariant.Outline)),
+                ]),
+            ])),
+
+            Panel("Typography and status", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
+                    Label("Text roles and numeric formatting"),
+                    Text("Display role heading", style: TextStyle.Display).Class("ui-heading"),
+                    Text("Headline role heading", style: TextStyle.Headline).Class("ui-heading"),
+                    Text("Title role subheading", style: TextStyle.Title),
+                    Text("Body text uses the root body token and keeps line measure comfortable."),
+                    Text("Muted secondary description text.", style: TextStyle.Muted),
+                    Wrap(spacing: Space.Md, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        Mono(AppVersion),
+                        Tabular("41,200 req/s"),
+                        Text("Small role", style: TextStyle.Small),
+                    ]),
+                ]),
+                Rule(),
+                Wrap(spacing: Space.Lg, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    StatusDot(Status.Neutral, "Neutral"),
+                    StatusDot(Status.Success, "Success"),
+                    StatusDot(Status.Warning, "Warning"),
+                    StatusDot(Status.Danger, "Danger"),
                 ]),
             ])),
 
@@ -69,19 +97,47 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
             Panel("Native data table", new SiteReleasesRegion("gallery")),
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-                Heading(HeadingLevel.H2, "Scoped themes", style: TextStyle.Headline).Class("ui-heading"),
+                Wrap(spacing: Space.Md, runSpacing: Space.Xs, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Heading(HeadingLevel.H2, "Public-site primitives", style: TextStyle.Headline).Class("ui-heading"),
+                    Link("/docs/kit#the-public-site-kit-uses-normal-document-flow", Text("Public-site docs"), navigation: LinkNavigation.Document).Class("site-anchor"),
+                ]),
+                SiteHero(
+                    content: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                        Text("SiteHero split layout", style: TextStyle.Title),
+                        Text("Places copy beside art-directed media above 48rem without fixing hero height to the viewport.", style: TextStyle.Muted),
+                    ]),
+                    media: Image(new ImageSource("/images/skirmish.png", 1280, 800), "Skirmish strategy map rendered in SiteHero", ImageLoading.Lazy).Class("site-shot"),
+                    layout: SiteHeroLayout.Split),
+                SiteGallery([
+                    GalleryCard("/images/skirmish.png", "Skirmish multiplayer canvas", "War Table override in @layer hw.app"),
+                    GalleryCard("/images/portfolio.png", "Fieldwork Studio portfolio", "Editorial SiteHeader and SiteGallery"),
+                ]),
+            ]),
+
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Heading(HeadingLevel.H2, "Scoped themes and container style tokens", style: TextStyle.Headline).Class("ui-heading"),
+                Text("Subtree themes switch colours, panel borders (--ui-panel: ruled) and label styles (--ui-label: mono) with zero server branching.",
+                    style: TextStyle.Muted),
                 AutoGrid(Length.Rem(15), spacing: Space.Md, children: [
                     Theme(Brightness.Light, ThemeSample("Always light")),
                     Theme(Brightness.Dark, ThemeSample("Always dark")),
                     Theme(WarmScoped, Column(children: [ThemeSample("Warm ruled scope")])),
+                    Theme(MonoRuledScoped, Column(children: [ThemeSample("Mono + ruled scope")])),
                 ]),
             ]),
         ]);
 
+    private static Widget GalleryCard(string src, string alt, string caption) =>
+        Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+            Image(new ImageSource(src, 1280, 800), alt, ImageLoading.Lazy).Class("site-shot"),
+            Text(caption, style: TextStyle.Muted),
+        ]));
+
     private static Widget ThemeSample(string title) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+            Label("Scoped token preview"),
             Text(title, style: TextStyle.Title),
-            Text("Colours resolve in CSS without server branching.", style: TextStyle.Muted),
+            Text("Colours and panel borders resolve in CSS.", style: TextStyle.Muted),
             StatusDot(Status.Warning, "Review needed"),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                 Button("Primary", onPressed: () => { }),

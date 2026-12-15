@@ -68,3 +68,76 @@ The kit's `ThemeToggle` cycles between system, light and dark in the browser alo
 A request handler that needs the user’s theme can pass the mode as an explicit input. Renderers can read the request mode through `RenderContext.Build.ThemeMode`. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
 
 Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `light-dark(#fff,#000)` fallback followed by a CIE XYZ relative-colour luminance calculation where `color(from ... xyz ...)` and `sign()` are supported. Browsers before May 2024 lack `light-dark()`, so the stylesheet emits explicit light values along with dark-mode rules for `prefers-color-scheme: dark`, `html[data-theme=dark]`, `.hw-dark`, and `.hw-light`.
+
+## Token reference
+
+### Core tokens (`Hyper.CoreTokens`)
+
+| Token | CSS property | Default (`ThemeData.Default`) |
+|---|---|---|
+| `Canvas` | `--hw-canvas` | `Canvas` |
+| `Ink` | `--hw-ink` | `CanvasText` |
+| `Focus` | `--hw-focus` | `#2563eb` / `#93c5fd` |
+| `FontFamily` | `--hw-font-family` | `system-ui, sans-serif` |
+| `Body` | `--hw-body-size`, `--hw-body-weight` | `0.9375rem`, `400` |
+| `SpaceXs` to `SpaceXl` | `--hw-space-xs` to `--hw-space-xl` | `4px`, `8px`, `16px`, `24px`, `32px` |
+| `RadiusSm` to `RadiusLg` | `--hw-radius-sm` to `--hw-radius-lg` | `4px`, `8px`, `12px` |
+
+### Kit colours (`Hyper.UI.Colors` in `Drafting.Theme`)
+
+| Token | CSS property | Light / Dark (`Drafting.Theme`) | Paired `On` token |
+|---|---|---|---|
+| `Canvas` | `--hw-canvas` | `#f7f7f5` / `#0e0f10` | |
+| `Ink` | `--hw-ink` | `#111213` / `#f1f2f0` | |
+| `Focus` | `--hw-focus` | `var(--ui-accent)` | |
+| `Surface` | `--ui-surface` | `#ffffff` / `#141618` | `Ink` |
+| `SurfaceSubtle` | `--ui-surface-subtle` | `#f0f0ec` / `#1b1e21` | `Ink` |
+| `SurfaceRaised` | `--ui-surface-raised` | `#ffffff` / `#1d2024` | `Ink` |
+| `InkMuted` | `--ui-ink-muted` | `#55585c` / `#92979e` | |
+| `InkSubtle` | `--ui-ink-subtle` | `#7a7e84` / `#6f747b` | |
+| `Border` | `--ui-border` | `#dcdcd6` / `#282b30` | |
+| `BorderStrong` | `--ui-border-strong` | `#111213` / `#5c626b` | |
+| `Primary` | `--ui-primary` | `#111213` / `#f1f2f0` | `OnPrimary` |
+| `OnPrimary` | `--ui-on-primary` | `#ffffff` / `#0e0f10` | |
+| `Accent` | `--ui-accent` | `#0f766e` / `#2dd4bf` | `OnAccent` |
+| `OnAccent` | `--ui-on-accent` | `contrast-color(var(--ui-accent))` | |
+| `AccentSoft` | `--ui-accent-soft` | `color-mix(in oklab,var(--ui-accent) 10%,var(--ui-surface))` | `Ink` |
+| `Success` | `--ui-success` | `#15803d` / `#4ade80` | |
+| `Warning` | `--ui-warning` | `#a16207` / `#facc15` | |
+| `Danger` | `--ui-danger` | `#dc2626` / `#f87171` | |
+
+### Text roles (`Hyper.UI.TextRoles` and `TextStyle.*`)
+
+| Role / Preset | CSS properties | Drafting size and weight |
+|---|---|---|
+| `Display` (`TextStyle.Display`) | `--ui-display-size`, `--ui-display-weight` | `clamp(1.75rem, 1.3rem + 2vi, 2.5rem)`, `700` |
+| `Headline` (`TextStyle.Headline`) | `--ui-headline-size`, `--ui-headline-weight` | `clamp(1.375rem, 1.1rem + 1.2vi, 1.875rem)`, `700` |
+| `Title` (`TextStyle.Title`) | `--ui-title-size`, `--ui-title-weight` | `1rem`, `600` |
+| `Body` (`TextStyle.Body`) | `--hw-body-size`, `--hw-body-weight` | `0.875rem`, `400` |
+| `Small` (`TextStyle.Small`) | `--ui-small-size`, `--ui-small-weight` | `0.8125rem`, `400` |
+
+`TextStyle.Muted` sets `Color: Colors.InkMuted` on the body role.
+
+### Kit layout, typography and style-query tokens (`Hyper.UI.Tokens`)
+
+| Token | CSS property | Drafting value (and alternatives) |
+|---|---|---|
+| `Sans` | `--hw-font-family` | `ui-sans-serif, system-ui, -apple-system, sans-serif` |
+| `Mono` | `--ui-font-mono` | `ui-monospace, 'SFMono-Regular', Menlo, monospace` |
+| `Heading` | `--ui-font-heading` | `var(--hw-font-family)` |
+| `ControlHeight` | `--ui-control-h` | `32px` (`ui-compact` `28px`, `ui-comfortable` `40px`) |
+| `TouchTarget` | `--ui-touch-target` | `44px` |
+| `ControlPadding` | `--ui-control-px` | `12px` |
+| `CardPadding` | `--ui-card-pad` | `14px` |
+| `SiteMeasure` | `--ui-site-measure` | `72rem` |
+| `SiteGutter` | `--ui-site-gutter` | `clamp(1rem, 4vi, 3rem)` |
+| `SiteSectionPadding` | `--ui-site-section-pad` | `clamp(2rem, 5vi, 5rem)` |
+| `SiteGap` | `--ui-site-gap` | `clamp(1rem, 3vi, 2rem)` |
+| `SiteGalleryMinimum` | `--ui-site-gallery-min` | `15rem` |
+| `SiteHeroRatio` | `--ui-site-hero-ratio` | `4 / 3` |
+| `SiteOverlayRatio` | `--ui-site-overlay-ratio` | `21 / 9` |
+| `SiteGalleryRatio` | `--ui-site-gallery-ratio` | `4 / 3` |
+| `LabelStyle` | `--ui-label` | `plain` (`mono` for uppercase monospace micro-labels) |
+| `IndicatorStyle` | `--ui-indicator` | `rule` (`fill` for background-only active nav items) |
+| `PanelStyle` | `--ui-panel` | `boxed` (`ruled` for top and bottom hairline rules only) |
+

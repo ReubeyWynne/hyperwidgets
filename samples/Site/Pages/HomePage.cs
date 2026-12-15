@@ -9,24 +9,28 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
         "Flutter-style declarative C# widgets rendered on the server to HTML5 with Datastar.");
 
     protected override Widget Scaffold() =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 28, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
                 Heading(HeadingLevel.H1, "hyperwidgets", style: TextStyle.Display).Class("ui-heading"),
                 Text("Flutter-style declarative widget trees in C#, rendered on the server to semantic HTML5 with Datastar for interaction.",
                     style: TextStyle.Title).Class("site-lead"),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
-                    Link(new DocPage.Show("layout"), Text("Read the guides")).Class("ui-btn"),
+                    Link(new DocPage.Show("getting-started"), Text("Get started")).Class("ui-btn"),
+                    Link(new ShowcasePage.Show(), Text("Showcase")).Class("ui-btn ui-outline"),
                     Link(new KitGalleryPage.Show(), Text("Kit gallery")).Class("ui-btn ui-outline"),
-                    Link(new BenchmarksPage.Show(), Text("Benchmarks")).Class("ui-btn ui-outline"),
+                    Link(new LayoutLabPage.Show(), Text("Layout lab")).Class("ui-btn ui-outline"),
+                    Link(new DocPage.Show("hyper-api"), Text("API reference")).Class("ui-btn ui-outline"),
+                    Link(new BenchmarksPage.Show(), Text("Benchmarks")).Class("ui-btn ui-ghost"),
                 ]),
                 new CodeBlock("dotnet add package HyperWidgets --prerelease\ndotnet add package HyperWidgets.UI --prerelease", "sh"),
             ]),
 
             Rule(),
 
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "Interactive workbench", style: TextStyle.Headline).Class("ui-heading"),
-                Text("Every example below runs live on the server beside its C# definition.", style: TextStyle.Muted),
+                Text("Every example below runs live beside its C# definition: server patches, Regions, native overlays, scoped themes and client lambdas.",
+                    style: TextStyle.Muted),
                 new PlaygroundRegion(Tab),
             ]),
 
@@ -45,9 +49,18 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
             Rule(),
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-                Heading(HeadingLevel.H2, "Documentation", style: TextStyle.Headline).Class("ui-heading"),
+                Heading(HeadingLevel.H2, "Guides", style: TextStyle.Headline).Class("ui-heading"),
                 AutoGrid(Length.Rem(16), spacing: Space.Lg, runSpacing: Space.Sm, children: [
                     .. DocCatalog.All.Where(d => d.Group == DocGroup.Guides).Select(GuideItem),
+                ]),
+            ]),
+
+            Rule(),
+
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Heading(HeadingLevel.H2, "Reference", style: TextStyle.Headline).Class("ui-heading"),
+                AutoGrid(Length.Rem(16), spacing: Space.Lg, runSpacing: Space.Sm, children: [
+                    .. DocCatalog.All.Where(d => d.Group == DocGroup.Reference).Select(GuideItem),
                 ]),
             ]),
         ]);

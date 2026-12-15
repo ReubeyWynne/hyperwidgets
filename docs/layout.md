@@ -52,7 +52,7 @@ public sealed partial record SettingsLayout(Widget Body) : Component
 }
 ```
 
-A component reads the current path from `context.PagePath`, which is how `NavLink` highlights itself.
+A component reads the current path from `context.Request.PagePath`, which is how `NavLink` highlights itself.
 
 ## The core has five CSS layers
 
@@ -67,7 +67,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 - `Container` writes its **visual properties** (`color`, `border` and `radius`) as custom properties, such as `--hw-bg`, `--hw-fg`, `--hw-bd` and `--hw-rad`, paired with classes in `@layer hw.layout`. Component CSS from `options.AddComponentCss` goes in `@layer hw.components`, and app CSS from `options.AddCss` goes in `@layer hw.app`, so both can override them.
 - The **typed units** `Length`, `Space` and `Radius` accept pixel numbers, such as `16` or `Length.Infinity`, and theme tokens, such as `Space.Md`, `Radius.Lg` and `Radius.Full`.
 - The **responsive widgets** `ConstrainedBox`, `Wrap`, `AutoGrid`, `Flexible` and `Split` adapt to the space that they have in CSS alone. `Split` uses a container query, so it reacts to its own width and not to the window's. Compiled templates therefore never split by screen width. `Wrap` takes `balance: true` to even out its lines with `flex-wrap: balance`, and `Column`, `Row`, `Wrap` and `AutoGrid` take `hairlines: true` to draw a rule in each gap with CSS gap decorations. A browser without those features shows the ordinary layout. A `Scroll` uses `overflow: auto clip` or `overflow: clip auto` where the browser has single-axis scroll containers, so a horizontal scroller no longer turns into a vertical one and vertical `position: sticky` inside it keeps working.
-- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable` and `RichText` give accessible HTML structure without any visual style.
+- The **semantic primitives** `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `RawButton`, `RawForm`, `RawInput`, `RawValueInput`, `RawFileInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable` and `RichText` give accessible HTML structure without any visual style.
 
 ## The core widgets cover layout, structure and interaction
 
@@ -76,17 +76,12 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Group | Widgets |
 |---|---|
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
-| Structure | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Link`, `Svg` |
+| Structure and prose | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Span`, `Strong`, `Em`, `Code`, `InlineLink`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
-| Interaction | `RawButton`, `RawInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable`, `RawDialog`, `Deferred`, `Theme` |
-| Actions | `Get`, `Post`, `Put`, `Delete`, `Js` |
+| Interaction | `RawButton`, `RawForm`, `RawInput`, `RawValueInput`, `RawFileInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable`, `RawDialog`, `Deferred`, `Theme` |
+| Actions | `Get`, `Post`, `Put`, `Delete`, `Send`, `Js` |
 
-`Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on
-`ImageSource` when the browser should choose a resolution. `Picture` adds ordered `PictureSource`
-entries for a different crop or format. Give each crop its own intrinsic dimensions if its aspect
-ratio differs from the fallback's. Use `alt: ""` for decorative images. `ImageLoading.Auto` leaves
-the browser default in place; use `Lazy` for off-screen media, and pass `FetchPriority.High` for the
-main above-the-fold image (never combined with `Lazy`). Use CSS to set the displayed size and crop.
+`Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on `ImageSource` when the browser should choose a resolution. `Picture` adds ordered `PictureSource` entries for a different crop or format. Give each crop its own intrinsic dimensions if its aspect ratio differs from the fallback's. Use `alt: ""` for decorative images. `ImageLoading.Auto` leaves the browser default in place; use `Lazy` for off-screen media, and pass `FetchPriority.High` for the main above-the-fold image (never combined with `Lazy`). Use CSS to set the displayed size and crop.
 
 `Stack` and `Positioned` overlap widgets, for example a badge on the corner of a tile:
 
@@ -101,6 +96,42 @@ Stack(children: [
 ])
 ```
 
+## Units, geometry and breakpoints
+
+| Type | Values and factories |
+|---|---|
+| `Length` | Implicit `int`/`double` px, `Length.Zero`, `Length.Infinity`, `Px(v)`, `Rem(v)`, `Vi(v)`, `Cqi(v)`, `Percent(v)`, `Clamp(min, preferred, max)`, `a + b` (`calc()`) |
+| `Space` | Implicit `int`/`double` px, `Space.Zero`, `Space.Xs` to `Space.Xl`, `Space.Px(v)` |
+| `Radius` | Implicit `int`/`double` px, `Radius.None`, `Radius.Sm`, `Radius.Md`, `Radius.Lg`, `Radius.Full`, `Radius.Px(v)` |
+| `EdgeInsets` | `EdgeInsets.All(space)`, `EdgeInsets.Symmetric(horizontal, vertical)`, `EdgeInsets.Only(left, top, right, bottom)` |
+| `BorderSide` | `new BorderSide(color)` (1 px) or `new BorderSide(color, width)` |
+| `Alignment` | `TopLeft`, `TopCenter`, `TopRight`, `CenterLeft`, `Center`, `CenterRight`, `BottomLeft`, `BottomCenter`, `BottomRight`, or `new Alignment(x, y)` |
+| `Breakpoint` | `Breakpoint.Sm` (480 px), `Breakpoint.Md` (720 px), `Breakpoint.Lg` (1024 px), or `Breakpoint.Custom(name, minWidthPx)` registered via `options.AddBreakpoint(...)` |
+
+## Semantic tags
+
+Pass `SemanticTag` via the `tag` argument on `Column`, `Row`, or `Container` when a box needs a specific HTML5 element instead of `<div>`:
+
+| Group | `SemanticTag` members |
+|---|---|
+| Landmarks | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Article`, `Aside` |
+| Lists and forms | `UnorderedList` (`ul`), `OrderedList` (`ol`), `ListItem` (`li`), `Form` (`form`) |
+| Tables | `Table`, `TableHead` (`thead`), `TableBody` (`tbody`), `TableFoot` (`tfoot`), `TableRow` (`tr`), `TableHeaderCell` (`th`), `TableCell` (`td`) |
+| Default | `Div` |
+
+## Common `LayoutException` errors
+
+| Error | Why it throws | Fix |
+|---|---|---|
+| `RawInput`, `RawTextArea`, `RawSelect`, `RawFileInput`, or `DataList` in `Row` | Expanding controls need a bounded width, and `Row` gives children unbounded main-axis width | Wrap the widget in `Expanded(...)` or `Flexible(...)`, or give it a bounded `SizedBox` |
+| `Expanded` or `Flexible` inside `Scroll` or `Wrap` | Scrolling axes and `Wrap` are unbounded, so there is no remaining space to share | Remove `Expanded`, or bound the child with a fixed `SizedBox` |
+| `Scroll` inside `Column` or `Row` without bounds | A vertical `Scroll` needs bounded height (`Column`), and a horizontal `Scroll` needs bounded width (`Row`) | Wrap the `Scroll` in `Expanded(...)` or a sized container |
+| `Positioned` outside `Stack` | `Positioned` uses grid-stack absolute coordinates | Make `Positioned` a direct child of `Stack` |
+| `Container(width: Length.Infinity)` in unbounded parent | Infinite extent cannot resolve without an outer bound | Wrap in `Expanded`, or pass a finite `Length` |
+| `Column`/`Row` with `CrossAxisAlignment.Stretch` in unbounded parent | Stretching across an unbounded cross axis has no size target | Pass `CrossAxisAlignment.Start`/`Center` or bound the parent axis |
+| `RawDialog` or `Deferred` without `Key` | Both require an HTML `id` for invoker commands or out-of-order streaming replacement | Pass a non-empty `key` |
+
 ## The `Svg` widget draws typed shapes
 
 Every attribute of an SVG shape is escaped. `SvgNode.Freeze` encodes shapes that never change, such as a background map, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
+
