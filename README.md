@@ -334,7 +334,7 @@ Browse the interactive docs at [hyperwidgets.fly.dev/docs](https://hyperwidgets.
 - [Compiled templates](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/templates.md) covers UTF-8 static template baking and development parity checks.
 - [Testing](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/testing.md) covers unit testing patches, pages, template parity, and Playwright contrast/overflow checks.
 - [Cookbook](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/cookbook.md) collects production recipes for authorisation, deferred loading, uploads, streams, and deployment.
-- [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, script nonces, CSRF modes, cached assets, Fly.io deployment, and Native AOT.
+- [Hosting](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hosting.md) covers `AddHyper`, HTTP/2, script nonces, CSRF modes, cached assets, and Native AOT. [Deploying the site](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/contributing/deploying-the-site.md) is for maintainers of this repository.
 - [Diagnostics](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/diagnostics.md) documents every `HW*`, `HWR*`, and `HWP*` compiler diagnostic and fix.
 - [Source map](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/source-map.md) indexes every source file in `Hyper`, `Hyper.UI`, and `Hyper.Generators`.
 - [Hyper API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-api.md) and [Hyper.UI API](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/hyper-ui-api.md) hold the public API baselines.
