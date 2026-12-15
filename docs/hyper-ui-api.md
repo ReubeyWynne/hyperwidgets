@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 19 types and 190 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 207 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -23,6 +23,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
 - [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
+- [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (17)
 
 <a id="hyper-ui-buttonvariant"></a>
 
@@ -364,5 +365,30 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken SiteOverlayRatio { get; }
     public static Hyper.LengthToken SiteSectionPadding { get; }
     public static Hyper.LengthToken TouchTarget { get; }
+```
+
+<a id="hyper-ui-virtualcolumn-1"></a>
+
+## Hyper.UI.VirtualColumn<T>
+
+```csharp
+public sealed record Hyper.UI.VirtualColumn<T> : System.IEquatable<Hyper.UI.VirtualColumn<T>>
+    public VirtualColumn(string Key, System.Func<T, Hyper.Widget> Row, int RowHeight, Hyper.IRoute Load)
+    public int InitialCount { get; init; }
+    public string Key { get; init; }
+    public Hyper.IRoute Load { get; init; }
+    public int Overscan { get; init; }
+    public System.Func<T, Hyper.Widget> Row { get; init; }
+    public int RowHeight { get; init; }
+    public Hyper.UI.VirtualColumn<T> <Clone>$()
+    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out int RowHeight, out Hyper.IRoute Load)
+    public bool Equals(Hyper.UI.VirtualColumn<T>? other)
+    public override bool Equals(object? obj)
+    public Hyper.Widget First(int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
+    public override int GetHashCode()
+    public Hyper.Patch Next(int first, int count, int from, int have, int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)
+    public static bool operator !=(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)
 ```
 

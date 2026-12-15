@@ -71,6 +71,7 @@ public static class HyperUIOptions
         options.Theme = theme ?? Drafting.Theme;
         options.AddComponentCss(KitCss.Components);
         options.AddScript(KitScript.Source);
+        options.AddScript(VirtualScript.Source);
         return options;
     }
 }

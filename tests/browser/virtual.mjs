@@ -14,6 +14,7 @@ async function open(delay = 0) {
   p.requests = [];
   p.on('pageerror', e => p.errors.push(String(e)));
   p.on('request', r => { if (r.url().includes('/virtual/range')) p.requests.push(new URL(r.url()).searchParams.get('first')); });
+  await p.request.post(`${base}/virtual/reset`, { ignoreHTTPSErrors: true });
   await p.goto(`${base}/virtual?delay=${delay}`);
   await p.waitForSelector('#vwin');
   await p.waitForTimeout(400);
@@ -21,21 +22,21 @@ async function open(delay = 0) {
 }
 const scrollTo = (p, top) => p.evaluate(t => document.getElementById('vscroll').scrollTo({ top: t, behavior: 'instant' }), top);
 const state = p => p.evaluate(() => {
-  const w = document.getElementById('vwin'), s = document.getElementById('vscroll');
-  const rows = [...document.querySelectorAll('[id^=number-]')].map(e => Number(e.id.slice(7)));
-  return { first: Number(w.dataset.vfirst), count: Number(w.dataset.vcount), rows, top: s.scrollTop, height: s.scrollHeight };
+  const s = document.getElementById('vscroll');
+  const rows = [...document.querySelectorAll('#vwin > [data-vi]')].map(e => Number(e.dataset.vi));
+  return { first: rows[0], count: rows.length, rows, top: s.scrollTop, height: s.scrollHeight };
 });
 // True when every pixel row of the viewport has a mounted row behind it.
 const covered = p => p.evaluate(() => {
   const s = document.getElementById('vscroll'), box = s.getBoundingClientRect();
-  const rows = [...document.querySelectorAll('[id^=number-]')].map(e => e.getBoundingClientRect());
+  const rows = [...document.querySelectorAll('#vwin > [data-vi]')].map(e => e.getBoundingClientRect());
   return rows.length > 0 && Math.min(...rows.map(r => r.top)) <= box.top + 1 && Math.max(...rows.map(r => r.bottom)) >= box.bottom - 1;
 });
 
 {
   const p = await open();
   const s = await state(p);
-  check('the first render mounts one window of rows', s.rows.length === 50 && s.first === 0, `${s.rows.length} rows`);
+  check('the first render mounts one window of rows', s.rows.length === 40 && s.first === 0, `${s.rows.length} rows`);
   check('the spacers give the list its full height', s.height === 10_000 * ROW, `height=${s.height}`);
   check('no request goes out before the user scrolls', p.requests.length === 0);
 
@@ -57,6 +58,10 @@ const covered = p => p.evaluate(() => {
   for (let i = 0; i < 40; i++) { await scrollTo(p, (await state(p)).top - 480); await p.waitForTimeout(120); }
   check('scrolling back up mounts the earlier rows', (await state(p)).rows.includes(0) && await covered(p));
   check('the page has no errors', p.errors.length === 0, p.errors.join(' | '));
+  // Each request sends only the rows that the browser lacks, so the rows sent are close to the rows that scrolling revealed.
+  const sent = (await (await p.request.get(`${base}/virtual/stats`, { ignoreHTTPSErrors: true })).json()).rowsSent;
+  const revealed = 40 + 400 + 400 + 40; // the first window, 40 batches of 10 rows down and back up, and the overscan
+  check('requests send only the rows that the browser lacks', sent > 0 && sent <= revealed * 1.5, `sent=${sent}, revealed about ${revealed}`);
   await p.close();
 }
 
@@ -66,6 +71,7 @@ const covered = p => p.evaluate(() => {
   await p.waitForTimeout(600);
   let s = await state(p);
   check('a jump to a distant row mounts it', s.rows.includes(6250) && s.rows.length <= MAX_MOUNTED && await covered(p), `${s.rows.length} rows, first=${s.first}`);
+  check('the spacers follow the mounted rows', await p.evaluate(() => { const w = document.getElementById('vwin'), r = [...w.querySelectorAll(':scope > [data-vi]')]; const t = w.querySelector('[data-vtop]'), b = w.querySelector('[data-vbottom]'); return t.offsetHeight === Number(r[0].dataset.vi) * 48 && b.offsetHeight === (9999 - Number(r.at(-1).dataset.vi)) * 48; }));
   check('a jump costs one request', p.requests.length === 1, JSON.stringify(p.requests));
   await scrollTo(p, 9_999 * ROW);
   await p.waitForTimeout(600);

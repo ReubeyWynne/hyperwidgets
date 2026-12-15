@@ -24,7 +24,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
-| Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>` |
+| Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
 `TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
 
@@ -103,11 +103,43 @@ public sealed partial record FeedMore(string? Cursor = null, string? Query = nul
 These rules decide how a lazy column behaves:
 
 1. **A response patches only the slot of its own cursor.** Each button sits in a slot element whose key comes from the list key, the `version` and the cursor. A response that arrives after the list has been replaced finds no slot and changes nothing. Pass a `version` that differs for every query, such as the filter text. A filter change sends `First` again with a new version.
-2. **A press and an intersection are one request.** Both actions sit on the same button, and Datastar cancels an earlier request from the same element. A repeated response morphs the slot to the same content.
+2. **A press and an intersection are one request.** Both actions sit on the same button and send the same URL, and Datastar cancels an earlier request from the same element with the same URL. A repeated response morphs the slot to the same content.
 3. **A failed load keeps the button.** Datastar doesn't retry an error response. The user presses the button again, or scrolls it out of view and back in.
 4. **Keyboard focus moves to the new button.** When a keyboard press loaded the batch, focus goes to the next button without scrolling, or to the list after the last batch. A load that the user didn't press leaves focus alone.
 5. **Row keys are the app's choice.** Rows need keys only when the app patches them later.
-6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit. The [virtual column experiment](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/experiments/virtual-column.md) measures a list that unmounts distant rows, and records why the kit doesn't offer one yet.
+6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit, or use the virtual column below when the rows have one fixed height.
+
+## A virtual column keeps only the rows near the view mounted
+
+`VirtualColumn<T>` shows a list of fixed-height rows, such as 10,000 of them, and keeps about 40 to 100 mounted. A top and a bottom spacer give the list its full height, so the scroll bar and a jump to a distant row work. The demo's `/virtual` page shows it, and [the experiment record](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/experiments/virtual-column.md) has the measurements.
+
+The browser keeps the scroll geometry. A script in the kit reads the scroll position, and when the mounted rows stop covering the view plus an overscan, it asks the server for a range. The request names the rows that it wants (`first`, `count`) and the rows that it holds (`from`, `have`). The server sends only the rows that the browser lacks, or the whole window when the two ranges don't touch. The script removes rows that are far from the view and sets the spacer heights from the first and last mounted row.
+
+```csharp title="Feed.cs"
+static VirtualColumn<Post> Feed(string query) =>
+    new("feed", post => new PostRow(post), 56, new FeedRange(Query: query));
+
+// The page: the first rows, inside a scrolling box of bounded height.
+SizedBox(height: 520, child: Scroll(Feed(q).First(posts.Count(q), (o, c) => posts.Read(q, o, c), version: q)))
+
+// The route. The list adds first, count, from and have to the URL, so the route declares them.
+[Route("GET /feed/range")]
+public sealed partial record FeedRange(int First = 0, int Count = 40, int From = 0, int Have = 0, string? Query = null)
+{
+    public static Patch Handle(FeedRange r, Posts posts) =>
+        Feed(r.Query ?? "").Next(r.First, r.Count, r.From, r.Have, posts.Count(r.Query ?? ""),
+            (o, c) => posts.Read(r.Query ?? "", o, c), r.Query ?? "");
+}
+```
+
+These rules decide how a virtual column behaves:
+
+1. **Rows have one fixed height.** The widget wraps each row in a keyed element of `RowHeight` pixels and clips a taller row. It computes the scroll geometry from that height.
+2. **A response to an older request never applies.** Datastar cancels an earlier request only when the URL is the same, and every range has its own URL, so the script cancels the earlier request itself. The script also reads the mounted range from the document each time, so a response that found nothing to attach to leaves a gap that the next check fills.
+3. **A new `version` replaces the list.** The keys inside the list include the version. A response that belongs to the old query finds no element to attach to and changes nothing. Send `First` again with the new version when a filter changes.
+4. **Ranges are positions.** A row that another user inserts shifts every later row, so use a list whose order is stable while the user scrolls, or send `First` again.
+5. **A focused row stays mounted while it is within 100 rows of the view.** A jump that takes the view further away unmounts it, and focus returns to the page.
+6. **Only mounted rows exist for keyboard navigation, browser find and fragment links.** Each row has `aria-posinset` and `aria-setsize`, so a screen reader announces its place in the whole list. A list that needs search or links to any row is better paginated.
 
 ## The public-site kit uses normal document flow
 
@@ -148,6 +180,7 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 | `DataColumn<T>` | `Header`, `Cell`, `Width` (`ColumnWidth.Auto`, `Fixed(length)`, `Flex(share)`), `AlignEnd`, `Sticky` |
 | `DataList` parameters | `rows`, `columns`, `rowKey`, `empty`, `maxHeight`, `key` |
 | `LazyColumn<T>` | `Key`, `Row`, `LoadMore`, `MoreLabel`, `Spacing`, `Empty`, `First(batch, version)`, `Next(cursor, batch, version)` |
+| `VirtualColumn<T>` | `Key`, `Row`, `RowHeight`, `Load`, `Overscan`, `InitialCount`, `First(total, read, version)`, `Next(first, count, from, have, total, read, version)` |
 
 <a id="the-browser-tests-check-the-kit-on-a-desktop-and-a-phone"></a>
 

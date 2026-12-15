@@ -23,7 +23,6 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Ui.AppTheme);
     options.AddTheme(Ui.Promo);
     options.AddCss(Portfolio.Css);
-    options.AddModule("/virtual.js");
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
@@ -50,6 +49,8 @@ app.MapGet("/healthz", () => Results.NoContent());
 // Test switches for the lazy column page: how many items the source produced, and the next loads that fail.
 app.MapGet("/lazy/stats", () => Results.Json(new { produced = LazyLab.Produced, requests = LazyLab.Requests.Order().ToArray() }));
 app.MapPost("/lazy/reset", (int? fail) => { LazyLab.Reset(fail ?? 0); return Results.NoContent(); });
+app.MapGet("/virtual/stats", () => Results.Json(new { rowsSent = VirtualLab.RowsSent, requests = VirtualLab.Requests.Count }));
+app.MapPost("/virtual/reset", () => { VirtualLab.Reset(); return Results.NoContent(); });
 
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
 // so a patch re-renders the page inside the same layouts that the browser already shows.
