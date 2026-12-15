@@ -80,6 +80,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
             ])),
 
             Panel("Dialog and menu source", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                SourceExamples.DialogTrigger.Build(),
                 SourceExamples.KitDialog.Build(),
                 SourceExamples.KitMenu.Build(),
             ])),

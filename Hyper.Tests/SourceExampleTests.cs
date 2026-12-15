@@ -13,19 +13,14 @@ public sealed class SourceExampleTests
 
     [Theory]
     [MemberData(nameof(ExampleIds))]
-    public void Every_code_line_of_an_excerpt_appears_in_its_source_file(string id)
+    public void Each_excerpt_matches_a_contiguous_block_of_compiled_source(string id)
     {
         var example = SourceExamples.All.Single(e => e.Id == id);
         var path = Path.Combine(RepositoryRoot(), example.File);
-        var fileLines = File.ReadAllLines(path).Select(l => l.Trim()).ToHashSet();
+        static string Normalise(string source) =>
+            string.Join("\n", source.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()));
 
-        var missing = example.Code.ReplaceLineEndings("\n").Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith("//", StringComparison.Ordinal))
-            .Where(l => !fileLines.Contains(l))
-            .ToList();
-
-        Assert.True(missing.Count == 0, $"{id} has lines that are not in {example.File}:\n" + string.Join("\n", missing));
+        Assert.Contains(Normalise(example.Code), Normalise(File.ReadAllText(path)), StringComparison.Ordinal);
     }
 
     [Fact]

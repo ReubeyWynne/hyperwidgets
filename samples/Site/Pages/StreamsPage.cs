@@ -33,6 +33,7 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
 
             Panel("Source for each panel", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
                 SourceExamples.ProgressStream.Build(),
+                SourceExamples.DeferredTrigger.Build(),
                 SourceExamples.DeferredSection.Build(),
                 SourceExamples.KeyedAdd.Build(),
                 SourceExamples.KeyedToggle.Build(),
