@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 106 types and 1020 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 106 types and 1022 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -107,9 +107,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
-- [`Hyper.Widget`](#hyper-widget) (20)
+- [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (28)
-- [`Hyper.Widgets`](#hyper-widgets) (61)
+- [`Hyper.Widgets`](#hyper-widgets) (62)
 
 <a id="hyper-alignment"></a>
 
@@ -1876,6 +1876,7 @@ public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
     protected internal (bool Width, bool Height) ExpandsCached(Hyper.RenderContext ctx)
     protected Hyper.RenderContext ForwardKey(Hyper.RenderContext ctx)
     public override int GetHashCode()
+    public System.Collections.Generic.IEnumerable<Hyper.Widget> LayoutChildren()
     protected virtual bool PrintMembers(System.Text.StringBuilder builder)
     protected static void RenderChild(Hyper.Widget child, Hyper.RenderContext ctx)
     protected internal abstract void RenderCore(Hyper.RenderContext ctx)
@@ -1975,6 +1976,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false)
     public static Hyper.Widget SizedBox(Hyper.Length? width = null, Hyper.Length? height = null, Hyper.Widget? child = null, string? key = null)
+    public static Hyper.Widget Skeleton(Hyper.Widget source, System.Func<Hyper.Widget, Hyper.Widget?>? fallback = null)
     public static Hyper.Widget Spacer(int flex = 1)
     public static Hyper.TextSpan Span(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Split(Hyper.Breakpoint breakpoint, Hyper.Widget primary, Hyper.Widget secondary, Hyper.Length secondaryWidth, Hyper.Space spacing = default(Hyper.Space), string? key = null)
