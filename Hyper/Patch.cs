@@ -255,6 +255,22 @@ public sealed partial class Patch : IResult
 
     private sealed record RedirectTarget(string Url);
 
+    /// <summary>
+    /// Runs a side effect that can fail, such as decoding an upload, and returns the patch for its outcome. An exception
+    /// from <paramref name="attempt"/> goes to <paramref name="failed"/> instead of becoming a 500 response.
+    /// Cancellation still propagates. The patch builders themselves run outside the <c>try</c>, so their bugs surface.
+    /// </summary>
+    public static Patch Maybe<T>(Func<T> attempt, Func<T, Patch> succeeded, Func<Exception, Patch> failed)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(succeeded);
+        ArgumentNullException.ThrowIfNull(failed);
+        T value;
+        try { value = attempt(); }
+        catch (Exception e) when (e is not OperationCanceledException) { return failed(e); }
+        return succeeded(value);
+    }
+
     /// <summary>Combines patches into one patch. The fixed phase order still applies. The last event id set wins.</summary>
     /// <exception cref="InvalidOperationException">The patches name different pages.</exception>
     public static Patch Combine(IEnumerable<Patch> patches)
