@@ -1,6 +1,6 @@
 # Testing
 
-Because hyperwidgets pages, components, patches, and routes are plain C# records rendered straight into UTF-8 byte streams, you can test nearly every layer in fast xUnit tests without booting Kestrel or opening a browser socket. Pair unit tests with Playwright checks for pixel contrast, responsive overflow, and client scripts.
+Test pages, components, patches and routes with fast xUnit tests that need no server or browser, then add Playwright checks for contrast, overflow and client scripts.
 
 ## Inspecting patches without an HTTP server
 

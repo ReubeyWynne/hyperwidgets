@@ -1,8 +1,10 @@
 # Hosting
 
-Each host configures Hyper with `AddHyper`, and every request reads the settings from the host's services. Two hosts in one process, such as two test servers, therefore keep separate themes, CSS and switches. A host that doesn't call `AddHyper` renders with `HyperOptions.Default`, which can't be changed.
+Configure each host with `AddHyper`, then serve it over HTTP/2, refuse cross-site writes and publish it with Native AOT. Every request reads its settings from the host's services, so two hosts in one process keep separate themes, CSS and switches. A host that doesn't call `AddHyper` uses `HyperOptions.Default`, which can't be changed.
 
-## The demo's `Program.cs` shows a complete setup
+<a id="the-demos-programcs-shows-a-complete-setup"></a>
+
+## Set up a host
 
 ```csharp
 builder.UseHttp2(httpsPort: 5080);
@@ -23,7 +25,9 @@ site.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
 site.MapRoutes();                                   // the routes that have no group, with this group's layout
 ```
 
-## `HyperOptions` holds these settings
+<a id="hyperoptions-holds-these-settings"></a>
+
+## Configure `HyperOptions`
 
 | Setting | Effect |
 |---|---|
@@ -49,7 +53,9 @@ site.MapRoutes();                                   // the routes that have no g
 
 Every setting, including `AddJsonTypes`, belongs to one host. `HyperOptions.For(http)` reads the host's instance, falling back to the frozen `HyperOptions.Default` if `AddHyper` was omitted. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
-## `UseHttp2` serves the app over HTTPS, so that browsers use HTTP/2
+<a id="usehttp2-serves-the-app-over-https-so-that-browsers-use-http2"></a>
+
+## Serve over HTTP/2
 
 Each open stream holds one HTTP request. Over HTTP/1.1, a browser opens at most six connections to a site, so a seventh tab with a live stream waits for a free connection and doesn't load. Over HTTP/2, the browser carries every request and stream of the site over one connection. Kestrel allows 100 streams on each HTTP/2 connection by default.
 
@@ -62,7 +68,9 @@ Kestrel uses the .NET development certificate when no other certificate is confi
 
 Hyper logs one message for each host when a stream runs over HTTP/1.1, so that a missing HTTPS setup shows in the log. The browser tests in `tests/browser/streams.mjs` check that the demo serves HTTP/2, that a link click closes the old page's stream, and that eight tabs can each hold a stream.
 
-## `UseHyperCsrf` refuses writes that another site sent
+<a id="usehypercsrf-refuses-writes-that-another-site-sent"></a>
+
+## Refuse cross-site writes
 
 Datastar actions such as `Post`, `Put`, `Delete` and `Send`, and every `[Region]` command, send the browser's cookies. An app with cookie authentication is therefore open to cross-site request forgery unless something checks where a write came from. `app.UseHyperCsrf()` adds that check as middleware. Call it once, after the routing that `WebApplication` adds by default, so that it can see each endpoint's metadata.
 
@@ -92,7 +100,9 @@ site.MapPost("/webhooks/payment", (PaymentEvent e) => Results.Ok()).SkipCsrf();
 
 A request that a trusted origin sends passes only when it carries that origin in its `Origin` header.
 
-### `Token` mode checks ASP.NET Core's antiforgery token
+<a id="token-mode-checks-aspnet-cores-antiforgery-token"></a>
+
+### Check antiforgery tokens
 
 Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHyperAssets()`. `AddHyper` registers `IAntiforgery`, so a host that already configures `AddAntiforgery` keeps its cookie settings, and Hyper only sets `HeaderName` from `CsrfHeaderName`.
 
@@ -102,7 +112,9 @@ Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHy
 
 Pages never embed the token, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar must add the token itself, because the wrapper only changes `fetch`. The demo turns Token mode on when `HYPER_CSRF=token`.
 
-## `UseScriptNonces` sends a strict script policy
+<a id="usescriptnonces-sends-a-strict-script-policy"></a>
+
+## Send a strict script policy
 
 `app.UseScriptNonces()` gives each response a new 128-bit nonce and sends this `Content-Security-Policy` header:
 
@@ -114,11 +126,15 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 
 `UseScriptNonces` takes an optional callback that receives the nonce and returns the whole header value. An app with its own policy middleware calls `http.SetScriptNonce(nonce)` instead.
 
-## `MapHyperAssets` serves cacheable CSS and script
+<a id="maphyperassets-serves-cacheable-css-and-script"></a>
+
+## Cache CSS and script
 
 `app.MapHyperAssets(prefix: "/_hyper", datastarFile: null)` serves `/_hyper/styles.css?v=<hash>`, `/_hyper/hyper.js?v=<hash>`, and `/_hyper/hyper-regions.js?v=<hash>` with an `ETag` and `Cache-Control: public, max-age=31536000, immutable`. Pass a custom `prefix` if `/_hyper` conflicts with existing routes, or skip `MapHyperAssets()` to inline styles and scripts into the document `<head>`.
 
-## The document head takes the app's language, icons and a self-hosted Datastar
+<a id="the-document-head-takes-the-apps-language-icons-and-a-self-hosted-datastar"></a>
+
+## Configure the document head
 
 `options.Language` and `options.Direction` set `<html lang>` and `<html dir>` for every page. `options.AddHeadElement` writes markup after the title and before Hyper's styles and scripts, so a favicon or a web manifest needs no custom page shell:
 
@@ -151,29 +167,13 @@ Place the downloaded bundle in `wwwroot/datastar.js` when self-hosting. To keep 
 > [!TIP]
 > Compute the SRI digest from your local bundle with `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` whenever upgrading Datastar.
 
-## Page metadata and Open Graph shares
+<a id="page-metadata-and-open-graph-shares"></a>
+
+## Set page metadata
 
 Override `Page.Metadata` with a `PageMetadata` value to emit a `<meta name="description">`, canonical link, and Open Graph `og:image` in the initial document HTML. `Page.Title` supplies both the document title and `og:title`. Omit any metadata field that the page does not need, and pass absolute public URLs for canonical and social image links rather than inferring hosts per request.
 
 Datastar navigation updates `<title>` without replacing other head tags. Use `LinkNavigation.Document` on links whose destination should perform a full document load with fresh head metadata.
-
-<a id="github-actions-deploys-the-live-site-to-flyio"></a>
-
-## Deploying to Fly.io
-
-Hyper applications run as stateless ASP.NET Core containers or Native AOT binaries behind TLS-terminating proxies. The [Demo workflow](../.github/workflows/demo.yml) provides a complete CI/CD pipeline that builds the Docker image for `samples/Site`, verifies it on pull requests, and deploys from `main` to a single 512 MB Fly.io Machine listening on HTTP port 8080.
-
-Create a Fly app and configure GitHub Secrets and Variables from your checkout:
-
-```sh title="Provision Fly.io secrets"
-flyctl auth login
-app=your-fly-app-name
-flyctl apps create "$app"
-flyctl tokens create deploy --app "$app" --expiry 2160h | gh secret set FLY_API_TOKEN
-gh variable set FLY_APP_NAME --body "$app"
-```
-
-Pass the app's `https://<app>.fly.dev` origin via `Site__PublicOrigin` so canonical URLs and Open Graph metadata target the live host. Note that an app holding in-memory sample state resets whenever an idle Machine suspends or a new image deploys.
 
 <a id="the-site-publishes-with-native-aot"></a>
 

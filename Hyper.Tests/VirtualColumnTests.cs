@@ -59,54 +59,42 @@ public sealed class VirtualColumnTests
     }
 
     [Fact]
-    public async Task ARequestBelowTheHeldRowsSendsOnlyTheNewOnes()
+    public async Task ResponsesTargetOnlyTheRequestedVersionAndRequest()
     {
         var reads = new List<(int, int)>();
-        var sse = await Run(List().Next(first: 10, count: 60, from: 0, have: 40, Total, (o, c) => { reads.Add((o, c)); return Read(o, c); }));
-        Assert.Equal(Enumerable.Range(40, 30), Indexes(sse));
-        Assert.Equal([(40, 30)], reads);
-        Assert.Contains($"vc-{Digest("")}-r39", sse);
-    }
-
-    [Fact]
-    public async Task ARequestAboveTheHeldRowsSendsOnlyTheNewOnesAfterTheTopSpacer()
-    {
-        var sse = await Run(List().Next(first: 80, count: 40, from: 100, have: 40, Total, Read));
-        Assert.Equal(Enumerable.Range(80, 20), Indexes(sse));
-        Assert.Contains($"vc-{Digest("")}-top", sse);
-    }
-
-    [Fact]
-    public async Task ARequestOnBothSidesSendsBothSets()
-    {
-        var sse = await Run(List().Next(first: 90, count: 100, from: 100, have: 40, Total, Read));
-        Assert.Equal(Enumerable.Range(90, 10).Concat(Enumerable.Range(140, 50)).Order(), Indexes(sse).Order());
-    }
-
-    [Fact]
-    public async Task ARequestForRowsThatAreAlreadyHeldSendsNothing()
-    {
-        Assert.True(List().Next(first: 110, count: 20, from: 100, have: 40, Total, Read).IsEmpty);
-        Assert.Equal("", await Run(Patch.None));
+        var patch = List().Next(980, 128, 17, Total, (o, c) => { reads.Add((o, c)); return Read(o, c); }, "a");
+        var sse = await Run(patch);
+        Assert.Equal([(980, 20)], reads);
+        Assert.Equal(Enumerable.Range(980, 20), Indexes(sse));
+        Assert.Contains($"vc-{Digest("a")}-request-17", sse);
+        Assert.DoesNotContain($"vc-{Digest("b")}-request-17", sse);
+        Assert.DoesNotContain("id=\"vc\"", sse);
+        Assert.DoesNotContain("data-vtop", sse);
     }
 
     [Theory]
-    [InlineData(500, 60, 0, 40)]
-    [InlineData(500, 60, 0, 0)]
-    [InlineData(0, 60, 500, 40)]
-    public async Task ARequestThatDoesNotTouchTheHeldRowsGetsTheWholeWindow(int first, int count, int from, int have)
-    {
-        var sse = await Run(List().Next(first, count, from, have, Total, Read));
-        Assert.Equal(Enumerable.Range(first, count), Indexes(sse));
-        Assert.Contains("data-vtop", sse);
-        Assert.Contains("data-ui-virtual", sse);
-    }
+    [InlineData(-1, 2, 1)]
+    [InlineData(1000, 2, 1)]
+    [InlineData(0, 0, 1)]
+    [InlineData(0, 129, 1)]
+    [InlineData(0, int.MaxValue, 1)]
+    [InlineData(0, 1, 0)]
+    public void InvalidRequestsNeverReadTheSource(int first, int count, int request) =>
+        Assert.True(List().Next(first, count, request, Total, (_, _) => throw new InvalidOperationException()).IsEmpty);
 
     [Fact]
-    public async Task TheLastRowsAreClampedToTheTotal()
+    public void AnEmptyListNeverReadsTheSource() =>
+        Assert.Empty(Indexes(Html(List().First(0, (_, _) => throw new InvalidOperationException()))));
+
+    [Fact]
+    public void AShortReadRequiresARefresh() =>
+        Assert.Throws<InvalidOperationException>(() => List().Next(0, 5, 1, Total, (_, _) => [1]));
+
+    [Fact]
+    public void InvalidWindowSizesAreRejected()
     {
-        var sse = await Run(List().Next(first: 980, count: 100, from: 0, have: 40, Total, Read));
-        Assert.Equal(Enumerable.Range(980, 20), Indexes(sse));
+        Assert.Throws<ArgumentOutOfRangeException>(() => (List() with { Overscan = -1 }).First(Total, Read));
+        Assert.Throws<ArgumentOutOfRangeException>(() => (List() with { InitialCount = 0 }).First(Total, Read));
     }
 
     [Fact]
@@ -130,5 +118,5 @@ public sealed class VirtualColumnTests
         Assert.Throws<ArgumentException>(() => List(key).First(Total, Read));
 
     private static string Digest(string version) =>
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(version)), 0, 4).ToLowerInvariant();
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(version)), 0, 12).ToLowerInvariant();
 }

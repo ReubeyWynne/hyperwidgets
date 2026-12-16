@@ -73,6 +73,7 @@ internal static class KitCss
 
         .ui-nav-item{flex-direction:row;align-items:center;align-self:stretch;min-height:max(var(--ui-control-h),var(--ui-hit));
           padding:0 10px;color:var(--ui-ink-muted);border-inline-start:2px solid transparent;font-weight:500}
+        .ui-nav-item.w>.hw-t.hw-fw{align-self:center}
         .ui-nav-item:hover{background:var(--ui-surface-subtle);color:var(--hw-ink)}
         .ui-nav-item[aria-current=page]{color:var(--hw-ink);font-weight:600;background:var(--ui-surface-subtle)}
         @container style(--ui-indicator: rule){.ui-nav-item[aria-current=page]{border-inline-start-color:var(--ui-accent);background:var(--ui-accent-soft)}}
@@ -134,7 +135,8 @@ internal static class KitCss
         .ui-shell-main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
         .ui-shell-body{overflow-y:auto;min-height:0}
         .ui-shell-nav{inset:0 auto 0 0;margin:0;width:min(280px,85vw);height:100dvh;padding:12px 8px;gap:2px;
-          align-items:stretch;overflow-y:auto;background:var(--ui-surface);border:0;border-inline-end:1px solid var(--ui-border);
+          align-items:stretch;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;
+          scrollbar-color:color-mix(in srgb,var(--ui-ink-muted) 55%,transparent) transparent;background:var(--ui-surface);border:0;border-inline-end:1px solid var(--ui-border);
           translate:-100% 0;transition:translate 200ms ease,display 200ms,overlay 200ms;transition-behavior:allow-discrete}
         .ui-shell-nav:popover-open{translate:0 0}
         @starting-style{.ui-shell-nav:popover-open{translate:-100% 0}}
@@ -206,7 +208,9 @@ internal static class KitCss
         .ui-dl-group{display:contents}
         .ui-lazy-slot{display:contents}
         .ui-virtual-row{overflow:hidden}
-        .ui-lazy:focus{outline:none}
+        [data-ui-virtual]{position:relative;overflow-anchor:none}
+        [data-ui-virtual]>[hidden]{display:none}
+        .ui-virtual-retry{position:absolute;inset-inline-start:0;z-index:1}
         .ui-dl-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;
           border-bottom:1px solid var(--ui-border)}
         .ui-dl-row:not(.ui-dl-head):hover{background:var(--ui-surface-subtle)}
@@ -240,6 +244,7 @@ internal static class KitCss
         @media (forced-colors:active){
           .ui-dot{forced-color-adjust:none;background:CanvasText;border:1px solid Canvas}
           .ui-nav-item[aria-current=page]{border-inline-start-color:Highlight}
+          .ui-shell-nav{scrollbar-color:auto}
         }
         @media (prefers-reduced-motion:reduce){.ui-shell-nav,.ui-btn{transition:none}}
 

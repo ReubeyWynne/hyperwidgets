@@ -71,7 +71,10 @@ public static class HyperUIOptions
         options.Theme = theme ?? Drafting.Theme;
         options.AddComponentCss(KitCss.Components);
         options.AddScript(KitScript.Source);
-        options.AddScript(VirtualScript.Source);
         return options;
     }
+
+    /// <summary>Registers the browser runtime for fixed-height virtual columns.</summary>
+    public static HyperOptions UseVirtualColumns(this HyperOptions options) =>
+        options.AddScript(VirtualScript.Source);
 }

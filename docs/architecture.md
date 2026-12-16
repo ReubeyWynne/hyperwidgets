@@ -1,6 +1,6 @@
 # Architecture
 
-hyperwidgets combines a server-rendered, Flutter-inspired widget tree in C# with Datastar for declarative browser reactivity and server-sent DOM patches. Every screen is built from immutable record types, checked for valid layout constraints at render time, and lowered into semantic HTML5 with native CSS layers and custom properties.
+Every screen is a tree of immutable C# records that the server checks for valid layout and renders to semantic HTML5, and Datastar patches the browser page in place.
 
 > [!NOTE]
 > The server owns application state and HTML generation. The browser receives compact HTML fragments, lightweight JSON signals, and CSS custom properties, with zero client-side virtual DOM and zero WebAssembly payload.

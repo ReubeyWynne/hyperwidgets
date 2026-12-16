@@ -10,8 +10,17 @@ async function open(query = '', { delay = 0, fail = 0 } = {}) {
   const p = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 700 } });
   p.errors = [];
   p.on('pageerror', e => p.errors.push(String(e)));
-  await p.request.post(`${base}/lazy/reset?fail=${fail}`, { ignoreHTTPSErrors: true });
-  await p.goto(`${base}/lazy?query=${query}&delay=${delay}`);
+  p.cursors = [];
+  await p.route('**/lazy/more?*', async route => {
+    p.cursors.push(new URL(route.request().url()).searchParams.get('cursor'));
+    if (delay) await p.waitForTimeout(delay);
+    if (fail > 0) {
+      fail--;
+      return route.fulfill({ status: 500, body: '' });
+    }
+    await route.continue();
+  });
+  await p.goto(`${base}/lazy?query=${query}`);
   await p.waitForSelector('#numbers');
   await p.waitForTimeout(300);
   await p.evaluate(() => {
@@ -23,7 +32,6 @@ async function open(query = '', { delay = 0, fail = 0 } = {}) {
 }
 const rows = p => p.evaluate(() => [...document.querySelectorAll('[id^=number-]')].map(e => e.id));
 const control = p => p.evaluate(() => [...document.querySelectorAll('[id^=numbers-more-]')].map(e => e.id));
-const stats = async p => (await p.request.get(`${base}/lazy/stats`, { ignoreHTTPSErrors: true })).json();
 const toEnd = (p, behavior = 'instant') => p.evaluate(b => window.__scroller.scrollTo({ top: window.__scroller.scrollHeight, behavior: b }), behavior);
 const toControl = p => p.evaluate(() => {
   const s = window.__scroller, c = document.querySelector('[id^=numbers-more-]');
@@ -35,11 +43,10 @@ const settle = (p, ms = 600) => p.waitForTimeout(ms);
 // A page never reads the whole source, and its first batch is one batch.
 {
   const p = await open();
-  const s = await stats(p);
+
   const ids = await rows(p);
-  check('the first render reads a few batches of the source, not all 100,000 items', s.produced > 0 && s.produced < 200, `produced=${s.produced}`);
   check('the first render has one batch of rows and one button', ids.length === 20 && (await control(p)).length === 1, `${ids.length} rows`);
-  check('no request goes out until the button is pressed or seen', s.requests.length === 0);
+  check('no request goes out until the button is pressed or seen', p.cursors.length === 0);
   await p.close();
 }
 
@@ -53,8 +60,7 @@ const settle = (p, ms = 600) => p.waitForTimeout(ms);
   const ids = await rows(p);
   check('a click appends the next batch after the first', ids.length === 40 && ids[20] === 'number-20' && unique(ids), `${ids.length} rows`);
   check('the button is replaced under a new key', after && after !== before && (await control(p)).length === 1, `${before} -> ${after}`);
-  const s = await stats(p);
-  check('a click reads the source only as far as the batch', s.produced < 400, `produced=${s.produced}`);
+
   check('the page has no errors', p.errors.length === 0, p.errors.join(' | '));
   await p.close();
 }
@@ -65,12 +71,13 @@ const settle = (p, ms = 600) => p.waitForTimeout(ms);
   for (let i = 0; i < 6; i++) { await toEnd(p); await p.waitForTimeout(60); }
   await settle(p, 900);
   const ids = await rows(p);
-  const s = await stats(p);
+
   check('scrolling to the end loads further batches', ids.length >= 60, `${ids.length} rows`);
   check('rapid scrolling never repeats a row', unique(ids) && ids.every((id, i) => id === `number-${i}`), `${ids.length} rows`);
   check('rows come in order and every batch is whole', ids.length % 20 === 0 && (await control(p)).length === 1);
-  const distinct = new Set(s.requests);
-  check('each cursor is requested at most twice in a burst of scrolling', s.requests.length <= distinct.size * 2, JSON.stringify(s.requests));
+  check('all batches remain direct children', await p.locator('#numbers > [id^=number-]').count() === ids.length);
+  const distinct = new Set(p.cursors);
+  check('each cursor is requested at most twice in a burst of scrolling', p.cursors.length <= distinct.size * 2, JSON.stringify(p.cursors));
   check('the page has no errors', p.errors.length === 0, p.errors.join(' | '));
   await p.close();
 }

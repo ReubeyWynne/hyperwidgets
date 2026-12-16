@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 207 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 208 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,7 +10,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
@@ -133,6 +133,7 @@ public static class Hyper.UI.Drafting
 ```csharp
 public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
+    public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
 ```
 
 <a id="hyper-ui-kit"></a>
@@ -386,7 +387,7 @@ public sealed record Hyper.UI.VirtualColumn<T> : System.IEquatable<Hyper.UI.Virt
     public override bool Equals(object? obj)
     public Hyper.Widget First(int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
     public override int GetHashCode()
-    public Hyper.Patch Next(int first, int count, int from, int have, int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
+    public Hyper.Patch Next(int first, int count, int request, int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
     public override string ToString()
     public static bool operator ==(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)
     public static bool operator !=(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)

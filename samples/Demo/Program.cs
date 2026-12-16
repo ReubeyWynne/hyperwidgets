@@ -20,7 +20,7 @@ var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? 
 builder.Services.AddHyper(options =>
 {
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
-    options.UseHyperUI(Ui.AppTheme);
+    options.UseHyperUI(Ui.AppTheme).UseVirtualColumns();
     options.AddTheme(Ui.Promo);
     options.AddCss(Portfolio.Css);
 
@@ -46,12 +46,6 @@ app.UseStaticFiles();
 app.MapHyperAssets();
 app.MapHyperCsrf();
 app.MapGet("/healthz", () => Results.NoContent());
-// Test switches for the lazy column page: how many items the source produced, and the next loads that fail.
-app.MapGet("/lazy/stats", () => Results.Json(new { produced = LazyLab.Produced, requests = LazyLab.Requests.Order().ToArray() }));
-app.MapPost("/lazy/reset", (int? fail) => { LazyLab.Reset(fail ?? 0); return Results.NoContent(); });
-app.MapGet("/virtual/stats", () => Results.Json(new { rowsSent = VirtualLab.RowsSent, requests = VirtualLab.Requests.Count }));
-app.MapPost("/virtual/reset", () => { VirtualLab.Reset(); return Results.NoContent(); });
-
 // Every endpoint in this group renders inside AppShell. Actions live in the same group as their page,
 // so a patch re-renders the page inside the same layouts that the browser already shows.
 var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));

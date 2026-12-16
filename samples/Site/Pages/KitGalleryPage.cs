@@ -1,3 +1,4 @@
+using Site.Docs;
 namespace Site.Pages;
 
 public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
@@ -22,7 +23,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     style: TextStyle.Muted),
             ]),
 
-            Panel("Buttons and density", Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 14, children: [
+            Section("Buttons and density", Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 14, children: [
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                     Button("Primary", onPressed: Js(() => LastAction.Value = "Primary")),
                     Button("Accent", onPressed: Js(() => LastAction.Value = "Accent"), variant: ButtonVariant.Accent),
@@ -38,12 +39,12 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                 ]),
             ])),
 
-            Panel("Typography and status", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
+            Section("Typography and status", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
                     Label("Text roles and numeric formatting"),
-                    Text("Display role heading", style: TextStyle.Display).Class("ui-heading"),
-                    Text("Headline role heading", style: TextStyle.Headline).Class("ui-heading"),
-                    Text("Title role subheading", style: TextStyle.Title),
+                    Text("Display role", style: TextStyle.Display),
+                    Text("Headline role", style: TextStyle.Headline),
+                    Text("Title role", style: TextStyle.Title),
                     Text("Body text uses the root body token and keeps line measure comfortable."),
                     Text("Muted secondary description text.", style: TextStyle.Muted),
                     Wrap(spacing: Space.Md, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -61,7 +62,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                 ]),
             ])),
 
-            Panel("Native overlays", Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
+            Section("Native overlays", Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: [
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Popover("kit-info", Text("Popover"), Text("Positioned with CSS anchor positioning. Press Escape to close.")),
                     Menu("kit-menu", "Menu", [
@@ -76,6 +77,12 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                         .Show(() => LastAction.Value != "")
                         .Signals("{kitGalleryAction: ''}", ifMissing: true),
                 ]),
+            ])),
+
+            Panel("Dialog and menu source", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                SourceExamples.DialogTrigger.Build(),
+                SourceExamples.KitDialog.Build(),
+                SourceExamples.KitMenu.Build(),
             ])),
 
             Dialog("kit-dialog", "Invite a teammate",
@@ -94,7 +101,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
-            Panel("Native data table", new SiteReleasesRegion("gallery")),
+            Section("Native data table", new SiteReleasesRegion("gallery")),
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Wrap(spacing: Space.Md, runSpacing: Space.Xs, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -125,6 +132,12 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     Theme(MonoRuledScoped, Column(children: [ThemeSample("Mono + ruled scope")])),
                 ]),
             ]),
+        ]);
+
+    private static Widget Section(string title, Widget content) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            Heading(HeadingLevel.H2, title, style: TextStyle.Headline).Class("ui-heading"),
+            Card(content),
         ]);
 
     private static Widget GalleryCard(string src, string alt, string caption) =>

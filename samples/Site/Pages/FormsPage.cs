@@ -1,3 +1,4 @@
+using Site.Docs;
 namespace Site.Pages;
 
 public sealed partial record FormsPage(SiteOrigin Origin) : Page
@@ -24,6 +25,11 @@ public sealed partial record FormsPage(SiteOrigin Origin) : Page
                 secondary: ValidationFlowPanel(),
                 secondaryWidth: Length.Rem(19),
                 spacing: Space.Lg),
+            Panel("Source for a failed submission", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Text("Submit 0.0.0 as the version tag. The command returns the form again with the error passed to the field.", style: TextStyle.Muted),
+                SourceExamples.FormHandler.Build(),
+                SourceExamples.FormField.Build(),
+            ])),
         ]);
 
     private static Widget ValidationFlowPanel() =>

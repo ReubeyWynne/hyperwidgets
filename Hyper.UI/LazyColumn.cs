@@ -28,22 +28,22 @@ public static class LazyBatch
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
-        var items = new List<T>(size);
+        var items = new List<T>(Math.Min(size, 256));
         var more = false;
         if (source is IReadOnlyList<T> list)
         {
-            for (var i = offset; i < list.Count && i <= offset + size; i++)
+            for (var i = offset; i < list.Count && i - offset <= size; i++)
             {
-                if (items.Count == size) more = true;
-                else items.Add(list[i]);
+                if (items.Count == size) { more = true; break; }
+                items.Add(list[i]);
             }
         }
         else
         {
-            foreach (var item in source.Skip(offset).Take(size + 1))
+            foreach (var item in source.Skip(offset))
             {
-                if (items.Count == size) more = true;
-                else items.Add(item);
+                if (items.Count == size) { more = true; break; }
+                items.Add(item);
             }
         }
         return new LazyBatch<T>(items, more ? (offset + size).ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
@@ -63,8 +63,7 @@ public static class LazyBatch
 /// <para>
 /// Each button sits in a slot element whose key comes from the list key, the <c>version</c> and the cursor. A response
 /// patches only that slot, so a response that arrives after the list has been replaced, for example when a filter
-/// changed, finds no slot and changes nothing. Pass a <c>version</c> that differs for every query. A repeated response
-/// to the same request morphs the slot to the same content.
+/// changed, finds no slot and changes nothing. Pass a <c>version</c> that differs for every query. The patch moves the rows into the list and removes the old slot.
 /// </para>
 /// <para>
 /// Loaded rows stay mounted, so the page keeps one element tree for every row that has loaded. Use
@@ -119,6 +118,7 @@ public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string,
         // The keys are checked, so they hold no quote, backslash, dollar sign or at sign.
 #pragma warning disable HW0004
         var restoreFocus = Patch.Script(
+            $"{{ const slot = document.getElementById(\"{asking}\"); slot?.replaceWith(...slot.childNodes); }} " +
             $"if ($_lazyFocus === \"{ControlKey(version, cursor)}\") {{ $_lazyFocus = ''; " +
             $"if (!document.activeElement || document.activeElement === document.body) " +
             $"document.getElementById(\"{focusTarget}\")?.focus({{preventScroll: true}}) }}");
@@ -141,7 +141,10 @@ public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string,
     private Widget Control(string version, string cursor)
     {
         var key = ControlKey(version, cursor);
-        var request = Send(LoadMore(cursor));
+        var route = LoadMore(cursor);
+        if (!string.Equals(route.Method, "GET", StringComparison.Ordinal))
+            throw new ArgumentException("A lazy column needs a GET route.", nameof(LoadMore));
+        var request = Send(route);
         var press = Js($"$_lazyFocus = \"{key}\"") + request;
         return Kit.Button(MoreLabel, press, ButtonVariant.Outline, key: key).OnIntersect(request);
     }
