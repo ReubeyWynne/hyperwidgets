@@ -66,6 +66,7 @@ try {
   await verify(4010);
   assert.equal(requests.length, before);
   await page.locator('#star-4010').click();
+  await page.getByText('Stars: 1', { exact: true }).waitFor({ timeout: 3000 });
 
   delay = 500;
   await jump(2000);
@@ -96,10 +97,16 @@ try {
     const viewport = document.querySelector('#vscroll');
     const { left, top, height } = viewport.getBoundingClientRect();
     let frames = 0, blank = 0, max = 0;
-    function step() {
+    const times = [];
+    function step(time) {
+      times.push(time);
       max = Math.max(max, document.querySelectorAll('#vwin > [data-vi]').length);
       if (!document.elementFromPoint(left + 10, top + height / 2)?.closest('[data-vi]')) blank++;
-      if (++frames === 240) return resolve({ frames, blank, max });
+      if (++frames === 240) {
+        const intervals = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+        const p95 = intervals[Math.ceil(intervals.length * 0.95) - 1];
+        return resolve({ frames, blank, max, p95ms: Number(p95.toFixed(2)) });
+      }
       viewport.scrollTop += 96;
       requestAnimationFrame(step);
     }

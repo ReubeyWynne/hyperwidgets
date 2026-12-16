@@ -71,7 +71,10 @@ internal static class VirtualScript
                 const rows = result?.parentElement === el ? [...result.children] : [];
                 if (rows.length === end - first && rows.every((r, k) => r.dataset.vi === String(first + k))) {
                   latency = (latency + performance.now() - started) / 2;
-                  rows.forEach((r, k) => cache.set(first + k, r));
+                  rows.forEach((row, k) => {
+                    row.remove();
+                    cache.set(first + k, row);
+                  });
                 } else failed = { first, end };
                 if (result?.parentElement === el) result.remove();
                 schedule();
