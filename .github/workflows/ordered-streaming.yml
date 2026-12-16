@@ -1,0 +1,37 @@
+name: Ordered streaming
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ordered-streaming.yml'
+      - 'Benchmarks/OrderedStreaming*.cs'
+      - 'Benchmarks/Program.cs'
+      - 'Hyper/Deferred.cs'
+      - 'Hyper/PageRenderer.cs'
+      - 'tests/browser/ordered-streaming.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  streaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet build Benchmarks -c Release
+      - name: Check that failed sections leave their neighbours intact
+        run: dotnet run --project Benchmarks -c Release --no-build -- ordered 50 2 4096 1 chain-10
+      - name: Check article delivery and navigation in Chromium
+        run: |
+          npm ci --prefix tests/browser --ignore-scripts
+          dotnet run --project Benchmarks -c Release --no-build -- serve http://127.0.0.1:5091 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:5091/plain >/dev/null
+          CHROME_PATH="$(command -v google-chrome)" BASE_URL=http://127.0.0.1:5091 node tests/browser/ordered-streaming.mjs
