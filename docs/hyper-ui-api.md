@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 16 types and 161 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 209 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,8 +10,11 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (1)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
+- [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
+- [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
+- [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
@@ -20,6 +23,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
 - [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
+- [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
 <a id="hyper-ui-buttonvariant"></a>
 
@@ -129,6 +133,7 @@ public static class Hyper.UI.Drafting
 ```csharp
 public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
+    public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
 ```
 
 <a id="hyper-ui-kit"></a>
@@ -173,6 +178,59 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, string? key = null)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
+```
+
+<a id="hyper-ui-lazybatch"></a>
+
+## Hyper.UI.LazyBatch
+
+```csharp
+public static class Hyper.UI.LazyBatch
+    public static Hyper.UI.LazyBatch<T> Offset<T>(System.Collections.Generic.IEnumerable<T> source, int offset, int size)
+```
+
+<a id="hyper-ui-lazybatch-1"></a>
+
+## Hyper.UI.LazyBatch<T>
+
+```csharp
+public sealed record Hyper.UI.LazyBatch<T> : System.IEquatable<Hyper.UI.LazyBatch<T>>
+    public LazyBatch(System.Collections.Generic.IReadOnlyList<T> Items, string? Cursor)
+    public string? Cursor { get; init; }
+    public System.Collections.Generic.IReadOnlyList<T> Items { get; init; }
+    public Hyper.UI.LazyBatch<T> <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<T> Items, out string? Cursor)
+    public bool Equals(Hyper.UI.LazyBatch<T>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.LazyBatch<T>? left, Hyper.UI.LazyBatch<T>? right)
+    public static bool operator !=(Hyper.UI.LazyBatch<T>? left, Hyper.UI.LazyBatch<T>? right)
+```
+
+<a id="hyper-ui-lazycolumn-1"></a>
+
+## Hyper.UI.LazyColumn<T>
+
+```csharp
+public sealed record Hyper.UI.LazyColumn<T> : System.IEquatable<Hyper.UI.LazyColumn<T>>
+    public LazyColumn(string Key, System.Func<T, Hyper.Widget> Row, System.Func<string, Hyper.IRoute> LoadMore)
+    public Hyper.Widget? Empty { get; init; }
+    public string Key { get; init; }
+    public System.Func<string, Hyper.IRoute> LoadMore { get; init; }
+    public string MoreLabel { get; init; }
+    public System.Func<T, Hyper.Widget> Row { get; init; }
+    public Hyper.Space Spacing { get; init; }
+    public Hyper.UI.LazyColumn<T> <Clone>$()
+    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out System.Func<string, Hyper.IRoute> LoadMore)
+    public bool Equals(Hyper.UI.LazyColumn<T>? other)
+    public override bool Equals(object? obj)
+    public Hyper.Widget First(Hyper.UI.LazyBatch<T> batch, string version = "")
+    public override int GetHashCode()
+    public Hyper.Patch Next(string cursor, Hyper.UI.LazyBatch<T> batch, string version = "")
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.LazyColumn<T>? left, Hyper.UI.LazyColumn<T>? right)
+    public static bool operator !=(Hyper.UI.LazyColumn<T>? left, Hyper.UI.LazyColumn<T>? right)
 ```
 
 <a id="hyper-ui-menuitem"></a>
@@ -308,5 +366,31 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken SiteOverlayRatio { get; }
     public static Hyper.LengthToken SiteSectionPadding { get; }
     public static Hyper.LengthToken TouchTarget { get; }
+```
+
+<a id="hyper-ui-virtualcolumn-1"></a>
+
+## Hyper.UI.VirtualColumn<T>
+
+```csharp
+public sealed record Hyper.UI.VirtualColumn<T> : System.IEquatable<Hyper.UI.VirtualColumn<T>>
+    public VirtualColumn(string Key, System.Func<T, Hyper.Widget> Row, int RowHeight, Hyper.IRoute Load)
+    public int InitialCount { get; init; }
+    public string Key { get; init; }
+    public Hyper.IRoute Load { get; init; }
+    public int Overscan { get; init; }
+    public System.Func<T, Hyper.Widget> Row { get; init; }
+    public int RowHeight { get; init; }
+    public bool VariableHeight { get; init; }
+    public Hyper.UI.VirtualColumn<T> <Clone>$()
+    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out int RowHeight, out Hyper.IRoute Load)
+    public bool Equals(Hyper.UI.VirtualColumn<T>? other)
+    public override bool Equals(object? obj)
+    public Hyper.Widget First(int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
+    public override int GetHashCode()
+    public Hyper.Patch Next(int first, int count, int request, int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)
+    public static bool operator !=(Hyper.UI.VirtualColumn<T>? left, Hyper.UI.VirtualColumn<T>? right)
 ```
 

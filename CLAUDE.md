@@ -14,7 +14,7 @@ For UI and browser-platform work, read [AGENTS.md](AGENTS.md) along with the [li
 | `Hyper.UI` | The styled kit: the token schema, the Drafting theme, buttons, fields, overlays, the app shell and the data list |
 | `Hyper.Generators` | The source generators: templates for partial components, the translation of lambdas into Datastar expressions, typed routes (`RouteGenerator.cs`) and region lowering (`RegionLowering.cs`, `RegionDesignTimeGenerator.cs`) |
 | `samples/Site` | Public docs and interactive workbench app (`https://localhost:5085` and Fly.io): embeds `docs/*.md` into semantic widgets beside live interactive Region demos, kit gallery, forms demo, streams playground and benchmarks |
-| `samples/Demo` | A demo and browser-test fixture app: counter, todos region, shared releases region, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, `/portfolio`, and a page with a layout error |
+| `samples/Demo` | A demo and browser-test fixture app: counter, todos region, shared releases region, nested settings layouts, a streaming import with cancel, a theme toggle, scoped themes on the About page, the kit's overlays and data list on `/kit`, `/portfolio`, and a page with a layout error, `/intersect-lab` for `OnIntersect`, `/lazy` for `LazyColumn`, and `/virtual` for `VirtualColumn` |
 | `samples/Skirmish` | A multiplayer game on an isometric map, with its own War Table theme in `Ui/Look.cs` that sets every kit token and restyles the kit in `@layer hw.app`: every tab is a player, bots march and plan joint attacks, battles follow the game's own rules in `Game/Battle.cs`, and one live stream per tab patches only what changed |
 | `Benchmarks` | BenchmarkDotNet render benchmarks, the scenarios that they render, and a server for load tests |
 | `Hyper.Tests` | xUnit tests: template output equality, snapshots of the generated template and route code, route and region generator and runtime tests, and theming |
@@ -93,6 +93,7 @@ cd tests/browser && npm install && npm test                          # needs Chr
 cd tests/browser && npm run test:site                                # checks samples/Site functional flows, light/dark contrast, overflow, and decoded images
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && npm run test:portfolio                           # checks the hero fetchpriority, responsive crops, and document navigation
+cd tests/browser && npm run test:intersect && npm run test:lazy && npm run test:virtual   # OnIntersect, LazyColumn and VirtualColumn on the demo's /intersect-lab, /lazy and /virtual pages
 cd tests/browser && npm run test:contrast                            # checks rendered WCAG pixel contrast, overflow, and image decoding across desktop and phone widths
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
 cd tests/browser && OUT=/some/folder node record-kit.mjs             # records /kit as a video for docs/images/kit.gif; the script's header has the ffmpeg step
