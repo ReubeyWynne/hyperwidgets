@@ -98,8 +98,11 @@ The parameter's type must be the signal's `T`, or `Nullable<T>` when `T` is a va
 `Patch.Maybe(attempt, succeeded, failed)` runs the `attempt`, for example decoding an upload with `ReadBytes()`, and passes its value to `succeeded`. An exception from `attempt` goes to `failed` instead of becoming a 500 response. Cancellation still propagates, and exceptions from `succeeded` and `failed` are not caught, so a bug in a view surfaces:
 
 ```csharp
+if (manifest?.FirstOrDefault() is not { } file)
+    return Replace(BuildForm(manifestError: "Choose a manifest file to upload."));
+
 return Patch.Maybe(
-    () => manifest?.FirstOrDefault()?.ReadBytes() ?? [],
+    file.ReadBytes,
     bytes => Replace(BuildForm(confirmation: Notice(bytes.Length))),
     _ => Replace(BuildForm(manifestError: "The manifest could not be read.")));
 ```

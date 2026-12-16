@@ -64,8 +64,11 @@ public sealed partial record ReleaseFormRegion : Region
         if (tag.Trim() is not { Length: > 0 } version || version.Contains(' '))
             return Replace(BuildForm(tagError: "Enter a semantic version tag without spaces."));
 
+        if (manifest?.FirstOrDefault() is not { } file)
+            return Replace(BuildForm(manifestError: "Choose a manifest file to upload."));
+
         return Patch.Maybe(
-            () => manifest?.FirstOrDefault()?.ReadBytes() ?? [],
+            file.ReadBytes,
             bytes => Replace(BuildForm(confirmation: StatusDot(Status.Success, $"Uploaded {version} ({bytes.Length:N0} bytes)")))
                 + Patch.Signals(Manifest, []),
             _ => Replace(BuildForm(manifestError: "The manifest could not be read.")));
