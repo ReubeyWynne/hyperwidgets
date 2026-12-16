@@ -14,6 +14,7 @@ public sealed partial record VirtualPage : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             SectionTitle("Virtual column"),
+            Text("Stars: 0", key: "star-count").Attr("data-text", "'Stars: ' + $_stars"),
             Text("Scroll through 100,000 rows. Drag the scrollbar to jump to a distant row."),
             SizedBox(height: 520, child: Scroll(List().First(Total, Read), key: "vscroll")),
         ]).Signals("{_stars: 0}", ifMissing: true);

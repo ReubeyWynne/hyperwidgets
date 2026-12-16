@@ -71,7 +71,10 @@ internal static class VirtualScript
                 const rows = result?.parentElement === el ? [...result.children] : [];
                 if (rows.length === end - first && rows.every((r, k) => r.dataset.vi === String(first + k))) {
                   latency = (latency + performance.now() - started) / 2;
-                  rows.forEach((r, k) => cache.set(first + k, r));
+                  rows.forEach((row, k) => {
+                    row.remove();
+                    cache.set(first + k, row);
+                  });
                 } else failed = { first, end };
                 if (result?.parentElement === el) result.remove();
                 schedule();
@@ -107,9 +110,10 @@ internal static class VirtualScript
               const end = Math.min(total, Math.ceil((offset + extent) / height));
               if (first !== previous) {
                 const now = performance.now();
-                const speed = Math.abs(first - previous) / Math.max(16, now - lastMove);
+                const distance = Math.abs(first - previous);
+                const speed = distance / Math.max(16, now - lastMove);
                 direction = Math.sign(first - previous);
-                lead = Math.min(120, Math.max(over, Math.ceil(speed * latency) + 8));
+                lead = distance * height > extent ? over : Math.min(120, Math.max(over, Math.ceil(speed * latency) + 8));
                 previous = first;
                 lastMove = now;
               }
@@ -130,9 +134,9 @@ internal static class VirtualScript
                 while (stop < hi && cache.has(stop)) stop++;
                 render(start, stop);
               } else render(first, first);
-              const ahead = lead;
-              const min = Math.max(0, Math.min(lo, first - (direction < 0 ? ahead : over)));
-              const max = Math.min(total, Math.max(hi, end + (direction > 0 ? ahead : over)));
+
+              const min = Math.max(0, Math.min(lo, first - (direction < 0 ? lead : over)));
+              const max = Math.min(total, Math.max(hi, end + (direction > 0 ? lead : over)));
               const relevant = job => job && job.first < max && job.end > min;
               if (!relevant(failed)) failed = null;
               retry.hidden = !failed;

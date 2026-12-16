@@ -26,6 +26,7 @@ public sealed partial record LazyPage(string Query = "") : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             SectionTitle("Lazy column"),
+            Text("Stars: 0", key: "star-count").Attr("data-text", "'Stars: ' + $_stars"),
             Row(spacing: 8, children: [
                 Filter("all", "All"), Filter("even", "Even"), Filter("few", "Five"), Filter("exact", "Exactly one batch"), Filter("sixty", "Sixty"), Filter("none", "None"),
             ]),

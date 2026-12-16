@@ -56,7 +56,7 @@ try {
   delay = 1800;
   await jump(4000);
   await verify(4000);
-  assert.equal(requests.filter(n => n === 3980).length, 1);
+  assert.deepEqual(requests, [3980]);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'vwin');
   delay = 0;
   await jump(4050);
@@ -68,6 +68,7 @@ try {
   // may ask for the rows in view, which the cache already holds.
   assert.ok(requests.slice(before).every(n => n + 128 <= 4010 || n >= 4030), 'a cached jump asked for visible rows: ' + requests.slice(before));
   await page.locator('#star-4010').click();
+  await page.getByText('Stars: 1', { exact: true }).waitFor({ timeout: 3000 });
 
   delay = 500;
   await jump(2000);
@@ -82,11 +83,40 @@ try {
   await jump(20000);
   await page.getByRole('button', { name: 'Retry loading rows' }).click();
   await verify(20000);
+  await page.reload();
+  await page.waitForTimeout(200);
+  const previous = requests.length;
   await page.locator('#vscroll').evaluate(el => {
     el.style.cssText += ';height:2200px!important;min-height:2200px!important;max-height:none!important';
   });
-  await page.waitForTimeout(250);
-  await verify(20000);
+  await verify(45);
+  assert.ok(requests.length > previous, 'resizing needs more rows without a scroll event');
+
+  await page.reload();
+  await page.waitForTimeout(300);
+  delay = 100;
+  const sample = await page.evaluate(() => new Promise(resolve => {
+    const viewport = document.querySelector('#vscroll');
+    const { left, top, height } = viewport.getBoundingClientRect();
+    let frames = 0, blank = 0, max = 0;
+    const times = [];
+    function step(time) {
+      times.push(time);
+      max = Math.max(max, document.querySelectorAll('#vwin > [data-vi]').length);
+      if (!document.elementFromPoint(left + 10, top + height / 2)?.closest('[data-vi]')) blank++;
+      if (++frames === 240) {
+        const intervals = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+        const p95 = intervals[Math.ceil(intervals.length * 0.95) - 1];
+        return resolve({ frames, blank, max, p95ms: Number(p95.toFixed(2)) });
+      }
+      viewport.scrollTop += 96;
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }));
+  console.log('100 ms scroll sample', sample);
+  assert.ok(sample.max <= 150 && sample.blank < 3);
+  await verify(478);
   assert.deepEqual(errors, []);
   console.log('Virtual column checks passed', requests);
 } finally {
