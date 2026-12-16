@@ -41,8 +41,10 @@ public sealed class SkeletonTests
     public void ACustomFallbackCannotReintroduceLiveControlsOrIdentifiers()
     {
         var dialog = new Nodes.RawDialog(Text("Private")) { Key = "original" };
-        var html = Html(Skeleton(dialog, node =>
-            node == dialog ? SizedBox(height: 180, child: RawButton(Text("Secret"), key: "action")) : null));
+        var placeholder = Skeleton(dialog, node =>
+            node == dialog ? SizedBox(height: 180, child: RawButton(Text("Secret"), key: "action")) : null);
+        var html = Html(Column([placeholder]));
+        Assert.Equal(2, html.Split("aria-hidden").Length);
         Assert.Contains("height:180px", html);
         Assert.DoesNotMatch("Private|Secret|original|action|<button|<dialog", html);
     }

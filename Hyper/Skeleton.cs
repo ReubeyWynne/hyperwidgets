@@ -7,7 +7,12 @@ internal static class Skeleton
     public static Widget Create(Widget source, Func<Widget, Widget?>? fallback)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return Copy(source).Attr("aria-hidden", "true").Attr("inert");
+        return Project(source, fallback).Attr("aria-hidden", "true").Attr("inert");
+    }
+
+    private static Widget Project(Widget source, Func<Widget, Widget?>? fallback)
+    {
+        return Copy(source);
 
         Widget? Optional(Widget? child) => child is null ? null : Copy(child);
         Widget?[] Many(IReadOnlyList<Widget?> children) => [.. children.Select(Optional)];
@@ -37,7 +42,7 @@ internal static class Skeleton
             Picture p => Media(p.Fallback),
             RawButton or RawInput or RawSelect or RawFileInput or RawTextArea or RawCheckbox or RawRadio =>
                 Widgets.SizedBox(width: Length.Rem(7), height: Length.Rem(2.5)).Class("hw-placeholder"),
-            _ => fallback?.Invoke(node) is { } shape ? Create(shape, null) : Line(null, null),
+            _ => fallback?.Invoke(node) is { } shape ? Project(shape, null) : Line(null, null),
         };
     }
 
