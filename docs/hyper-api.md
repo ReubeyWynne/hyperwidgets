@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 105 types and 1016 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 106 types and 1023 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -55,6 +55,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ImageSource`](#hyper-imagesource) (14)
 - [`Hyper.ImageToken`](#hyper-imagetoken) (12)
 - [`Hyper.InputType`](#hyper-inputtype) (22)
+- [`Hyper.IntersectEdge`](#hyper-intersectedge) (3)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
@@ -106,9 +107,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
-- [`Hyper.Widget`](#hyper-widget) (20)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (26)
-- [`Hyper.Widgets`](#hyper-widgets) (61)
+- [`Hyper.Widget`](#hyper-widget) (21)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (28)
+- [`Hyper.Widgets`](#hyper-widgets) (62)
 
 <a id="hyper-alignment"></a>
 
@@ -928,6 +929,17 @@ public readonly record struct Hyper.InputType : System.IEquatable<Hyper.InputTyp
     public override string ToString()
     public static bool operator ==(Hyper.InputType left, Hyper.InputType right)
     public static bool operator !=(Hyper.InputType left, Hyper.InputType right)
+```
+
+<a id="hyper-intersectedge"></a>
+
+## Hyper.IntersectEdge
+
+```csharp
+public enum Hyper.IntersectEdge
+    public IntersectEdge()
+    Enter = 0
+    Exit = 1
 ```
 
 <a id="hyper-keyboardevent"></a>
@@ -1865,6 +1877,7 @@ public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
     protected internal (bool Width, bool Height) ExpandsCached(Hyper.RenderContext ctx)
     protected Hyper.RenderContext ForwardKey(Hyper.RenderContext ctx)
     public override int GetHashCode()
+    public System.Collections.Generic.IEnumerable<Hyper.Widget> LayoutChildren()
     protected virtual bool PrintMembers(System.Text.StringBuilder builder)
     protected static void RenderChild(Hyper.Widget child, Hyper.RenderContext ctx)
     protected internal abstract void RenderCore(Hyper.RenderContext ctx)
@@ -1894,6 +1907,8 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, Hyper.Expr action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action<TEvent> action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
+    public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
+    public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
     public static Hyper.Widget Show(this Hyper.Widget child, Hyper.Expr when)
     public static Hyper.Widget Show(this Hyper.Widget child, [ClientLambda] System.Func<bool> when)
@@ -1962,6 +1977,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, string? key = null)
     public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false)
     public static Hyper.Widget SizedBox(Hyper.Length? width = null, Hyper.Length? height = null, Hyper.Widget? child = null, string? key = null)
+    public static Hyper.Widget Skeleton(Hyper.Widget source, System.Func<Hyper.Widget, Hyper.Widget?>? fallback = null)
     public static Hyper.Widget Spacer(int flex = 1)
     public static Hyper.TextSpan Span(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Split(Hyper.Breakpoint breakpoint, Hyper.Widget primary, Hyper.Widget secondary, Hyper.Length secondaryWidth, Hyper.Space spacing = default(Hyper.Space), string? key = null)

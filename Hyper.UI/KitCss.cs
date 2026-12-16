@@ -206,6 +206,11 @@ internal static class KitCss
         .ui-dl-wrap{align-self:stretch}
         .ui-dl{display:grid;grid-template-columns:var(--ui-dl-cols);align-self:stretch;width:100%;border-collapse:collapse}
         .ui-dl-group{display:contents}
+        .ui-lazy-slot{display:contents}
+        .ui-virtual-row{overflow:hidden}
+        [data-ui-virtual]{position:relative;overflow-anchor:none}
+        [data-ui-virtual]>[hidden]{display:none}
+        .ui-virtual-retry{position:absolute;inset-inline-start:0;z-index:1}
         .ui-dl-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;
           border-bottom:1px solid var(--ui-border)}
         .ui-dl-row:not(.ui-dl-head):hover{background:var(--ui-surface-subtle)}

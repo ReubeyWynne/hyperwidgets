@@ -73,4 +73,8 @@ public static class HyperUIOptions
         options.AddScript(KitScript.Source);
         return options;
     }
+
+    /// <summary>Registers the browser runtime for fixed-height virtual columns.</summary>
+    public static HyperOptions UseVirtualColumns(this HyperOptions options) =>
+        options.AddScript(VirtualScript.Source);
 }

@@ -24,7 +24,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
-| Data | `DataList` with `DataColumn<T>` |
+| Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
 `TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
 
@@ -77,6 +77,71 @@ Two other CSS Wrapped 2026 features need no kit code. A popover that is anchored
 
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
+## A lazy column appends one batch at a time
+
+`LazyColumn<T>` renders the first batch of a long list and a "Load more" button. The button asks for the next batch when it is pressed or when it scrolls into view, whichever comes first. The response replaces the button with the new rows and a fresh button, or with the rows alone after the last batch. The demo's `/lazy` page shows it, and `tests/browser/lazy.mjs` checks it.
+
+The app keeps the state, and the kit holds none. A batch is a `LazyBatch<T>` of items and the cursor of the batch after them, and a null cursor ends the list. `LazyBatch.Offset(source, offset, size)` builds one for a source that you read by position. It reads `size + 1` items, so it learns whether another batch follows without reading the rest of the source.
+
+```csharp title="Feed.cs"
+static LazyColumn<Post> Feed(string query) =>
+    new("feed", post => new PostRow(post), cursor => new FeedMore(cursor, query));
+
+// The page: the first batch.
+Feed(query).First(LazyBatch.Offset(posts.Search(query), 0, 20), version: query)
+
+// The route that the button requests. It carries the cursor and the query.
+[Route("GET /feed/more")]
+public sealed partial record FeedMore(string? Cursor = null, string? Query = null)
+{
+    public static Patch Handle(FeedMore route, Posts posts) =>
+        Feed(route.Query ?? "").Next(route.Cursor ?? "0",
+            LazyBatch.Offset(posts.Search(route.Query ?? ""), int.Parse(route.Cursor ?? "0"), 20), route.Query ?? "");
+}
+```
+
+These rules decide how a lazy column behaves:
+
+1. **A response patches only the slot of its own cursor.** Each button sits in a slot element whose key comes from the list key, the `version` and the cursor. A response that arrives after the list has been replaced finds no slot and changes nothing. Pass a `version` that differs for every query, such as the filter text. A filter change sends `First` again with a new version.
+2. **A press and an intersection are one request.** Both actions sit on the same button and send the same URL, and Datastar cancels an earlier request from the same element with the same URL. After each load the patch moves the rows and the next button into the parent list. The old slot disappears, so batches stay at a constant depth.
+3. **A failed load keeps the button.** Datastar doesn't retry an error response. The user presses the button again, or scrolls it out of view and back in.
+4. **Keyboard focus moves to the new button.** When a keyboard press loaded the batch, focus goes to the next button without scrolling, or to the list after the last batch. A load that the user didn't press leaves focus alone.
+5. **Row keys are the app's choice.** Rows need keys only when the app patches them later.
+6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit, or use the virtual column below.
+
+## A virtual column keeps rows near the viewport
+
+Register `options.UseHyperUI().UseVirtualColumns()` on hosts that use this widget. The `/virtual` page in the Demo project lets you jump through 100,000 rows.
+
+Use a scrolling parent with a bounded height. By default, each row occupies exactly `RowHeight` CSS pixels. Taller content clips, so check your row template with large fonts and translated labels.
+
+```csharp title="Feed.cs"
+static VirtualColumn<Post> Feed(string query) =>
+    new("feed", post => new PostRow(post), 56, new FeedRange(Query: query));
+
+static Widget List(Posts posts, string query) =>
+    SizedBox(height: 520, child: Scroll(Feed(query).First(
+        posts.Count(query), (o, c) => posts.Read(query, o, c), version: query)));
+
+[Route("GET /feed/range")]
+public sealed partial record FeedRange(int First = 0, int Count = 40, int Request = 0, string Query = "")
+{
+    public static Patch Handle(FeedRange r, Posts posts) =>
+        Feed(r.Query).Next(r.First, r.Count, r.Request, posts.Count(r.Query),
+            (o, c) => posts.Read(r.Query, o, c), version: r.Query);
+}
+```
+
+Set `VariableHeight = true` on the same definition for both `First` and `Next` when content wraps or expands. For example, use `Feed(query) with { VariableHeight = true }` for posts that average 56 pixels. Open `/virtual?Mode=messages` in the Demo to try it.
+
+The browser uses `RowHeight` as an estimate until it measures each row. Choose a positive estimate close to the average rendered height. Keep vertical spacing inside each row. The browser adjusts the spacers and preserves the first visible row when earlier rows change height. A width change discards old measurements. The scroll thumb and distant jump positions can change as the browser measures more rows. The browser retains numeric measurements separately from the bounded cache of elements.
+
+The route must authorise every read and apply the same ordering and filters as the initial page. Return exactly the requested number of rows. Use a stable snapshot and include its revision in the route and version. Replace the list with `First` when its contents or order change. A changed version prevents pending requests from updating the replacement.
+
+The initial document contains 40 rows by default. Set `InitialCount` between 1 and 128 and `Overscan` between 0 and 64. The browser mounts up to 20 extra rows per side by default. It keeps nearby rows in a bounded cache and requests up to 128 missing rows at once. The browser adjusts how far ahead to fetch using recent scroll speed and response time.
+
+A distant jump may show an empty area until the server responds. A failed request presents a retry button. A focused row stays mounted near the viewport. If a jump takes it too far away, focus moves to the list. Browser find, fragment navigation and Tab can only reach mounted rows. Provide server-side search or pagination when readers need direct access to every entry.
+
 ## The public-site kit uses normal document flow
 
 `SiteHeader` displays document links in a horizontal navigation on wide screens and a native
@@ -115,6 +180,8 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 | `SiteHeroLayout` | `Split` (content beside media), `Overlay` (copy over bottom-weighted scrim) |
 | `DataColumn<T>` | `Header`, `Cell`, `Width` (`ColumnWidth.Auto`, `Fixed(length)`, `Flex(share)`), `AlignEnd`, `Sticky` |
 | `DataList` parameters | `rows`, `columns`, `rowKey`, `empty`, `maxHeight`, `key` |
+| `LazyColumn<T>` | `Key`, `Row`, `LoadMore`, `MoreLabel`, `Spacing`, `Empty`, `First(batch, version)`, `Next(cursor, batch, version)` |
+| `VirtualColumn<T>` | `Key`, `Row`, `RowHeight`, `Load`, `Overscan`, `InitialCount`, `VariableHeight`, `First(total, read, version)`, `Next(first, count, request, total, read, version)` |
 
 <a id="the-browser-tests-check-the-kit-on-a-desktop-and-a-phone"></a>
 

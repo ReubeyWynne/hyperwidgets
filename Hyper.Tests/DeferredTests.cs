@@ -206,6 +206,19 @@ public sealed partial class DeferredTests
     }
 
     [Fact]
+    public async Task SkeletonIsReplacedWithoutHidingTheLoadedSection()
+    {
+        var page = new TestPage(() => Deferred("summary", _ => Task.FromResult(Text("Ready")), Skeleton(Text("Example"))));
+        var streamed = await Load(page);
+        Assert.Contains("aria-busy=\"true\"", streamed);
+        Assert.Contains("aria-hidden=\"true\"", streamed);
+        Assert.DoesNotContain("Example", streamed);
+        Assert.Matches("id=\"summary\"[^>]*>Ready</span>", App(streamed));
+        Assert.DoesNotContain("aria-busy", App(streamed));
+        Assert.DoesNotContain("aria-hidden", App(streamed));
+    }
+
+    [Fact]
     public async Task DeferredPlaceholderCarriesAriaBusyUntilReplaced()
     {
         var streamed = await Load(new TestPage(() => Column(children: [Slow("lazy", 1, "Ready")])));

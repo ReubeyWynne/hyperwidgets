@@ -7,6 +7,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `RenderRequest` and `LayoutException` |
+| `Hyper/Structure.cs` | Lists declared children without running component builders or loaders |
+| `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
@@ -54,6 +56,9 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
 | `Hyper.UI/Kit.cs`, `Hyper.UI/KitCss.cs` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
+| `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
+| `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |
+| `Hyper.UI/VirtualScript.cs` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
 | `Hyper.UI/Nodes/AppShell.cs` | `AppShell` responsive frame with container-queried drawer |
 | `Hyper.UI/Nodes/DataList.cs` | `DataList<T>` native table with subgrid rows, sticky header/columns and narrow card fallback |
 | `Hyper.UI/Nodes/Site.cs` | `SiteHeader`, `SiteBand` (`SiteSection`, `SiteFooter`), `SiteHero` and `SiteGallery` public-site widgets |

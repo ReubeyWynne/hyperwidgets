@@ -165,13 +165,20 @@ public static class SourceExamples
     public static readonly SourceExample DeferredSection = new(
         "deferred-section", "Load the deferred summary", "samples/Site/Pages/StreamsPage.cs",
         """
+        private static Widget Summary(string status, string detail) =>
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+                StatusDot(Status.Success, status),
+                Text(detail, style: TextStyle.Muted),
+            ]);
+
+        private static Widget DeferredPlaceholder() =>
+            Panel("Deferred summary", Skeleton(Summary("Loading the summary", "Waiting for the server to finish preparing the summary.")));
+
         private static async Task<Widget> LoadDeferredSummaryAsync(CancellationToken ct)
         {
             await Task.Delay(220, ct);
-            return Panel("Deferred summary", Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
-                StatusDot(Status.Success, "Streamed after initial HTML shell"),
-                Text("The document shell painted immediately while this summary resolved on the server.", style: TextStyle.Muted),
-            ]));
+            return Panel("Deferred summary", Summary("Streamed after initial HTML shell",
+                "The document shell painted immediately while this summary resolved on the server."));
         }
         """);
 

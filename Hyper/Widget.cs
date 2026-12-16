@@ -17,6 +17,10 @@ public abstract record Widget
     /// <summary>The name that layout errors use in the widget path.</summary>
     protected virtual string DiagnosticName => GetType().Name;
 
+    /// <summary>Enumerates direct, non-null children in declaration order without rendering, building components or loading data.</summary>
+    /// <remarks>Components and unknown nodes are opaque. A deferred section exposes only its placeholder.</remarks>
+    public IEnumerable<Widget> LayoutChildren() => Structure.Children(this);
+
     internal string DisplayName => DiagnosticName;
 
     internal void Render(RenderContext ctx)

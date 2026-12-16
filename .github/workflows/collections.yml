@@ -1,0 +1,44 @@
+name: Collection browser checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/collections.yml'
+      - 'Hyper/Modifiers.cs'
+      - 'Hyper.UI/**'
+      - 'samples/Demo/**'
+      - 'tests/browser/intersect.mjs'
+      - 'tests/browser/lazy.mjs'
+      - 'tests/browser/virtual.mjs'
+      - 'tests/browser/contrast.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  collections:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet build samples/Demo -c Release
+      - name: Check intersection, lazy loading and virtualisation
+        run: |
+          npm ci --prefix tests/browser --ignore-scripts
+          export BASE_URL=http://127.0.0.1:5080
+          export CHROME_PATH="$(command -v google-chrome)"
+          dotnet run --project samples/Demo -c Release --no-build --no-launch-profile -- --urls "$BASE_URL" &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --fail --retry 12 --retry-connrefused --retry-delay 1 "$BASE_URL/healthz" >/dev/null
+          status=0
+          for test in virtual lazy intersect; do
+            node "tests/browser/$test.mjs" || status=1
+          done
+          VIRTUAL_ONLY=1 npm run --prefix tests/browser test:contrast || status=1
+          exit "$status"

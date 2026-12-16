@@ -87,6 +87,7 @@ A whole chain becomes one wrapper widget, and the element gets the attributes in
 | `On(event, action, modifiers)` | `data-on:event`, with a suffix such as `__window` for each `EventModifiers` flag |
 | `Every(interval, action)` | `data-on-interval__duration.250ms` |
 | `Init(action)` | `data-init` |
+| `OnIntersect(action, edge, thresholdPercent, once)` | `data-on-intersect`, with `__exit`, `__once` and `__threshold.N` |
 | `Show(when)` | `data-show` |
 | `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
 | `ClassWhen(name, when)`, `Style(() => new() { ... })`, `StyleFrom(prop, expr)`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-style:prop`, `data-attr:name` |
