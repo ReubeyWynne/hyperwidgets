@@ -292,8 +292,47 @@ async function runRoute(vp, colorScheme, path, { reducedMotion = 'no-preference'
   }
 }
 
+async function checkSummary(vp, scheme) {
+  const ctx = await getContext(scheme, 'reduce');
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.setViewportSize({ width: vp.width, height: vp.height });
+  const summary = page.locator('#streams-deferred-summary');
+  const label = 'Deferred summary ' + vp.name + ' ' + scheme;
+  try {
+    await page.route('**/streams', async route => {
+      const response = await route.fetch();
+      const [shell, content] = (await response.text()).split('<template for="streams-deferred-summary">');
+      assert.ok(content, 'the response must stream the summary');
+      await route.fulfill({ response, body: shell + '</body></html>' });
+    }, { times: 1 });
+    await page.goto(base + '/streams');
+    await summary.scrollIntoViewIfNeeded();
+    assert.equal(await summary.getAttribute('aria-busy'), 'true');
+    assert.equal(await summary.locator('[inert][aria-hidden="true"] .hw-placeholder-text').count(), 2);
+    assert.equal(await summary.locator('button,a,input,img').count(), 0);
+    await auditFrame(page, label + ' loading', errors);
+    const loading = await summary.boundingBox();
+    await page.reload();
+    await summary.scrollIntoViewIfNeeded();
+    assert.equal(await summary.getAttribute('aria-busy'), null);
+    assert.equal(await summary.locator('[inert],.hw-placeholder-text').count(), 0);
+    assert.match(await summary.innerText(), /Streamed after initial HTML shell/);
+    await auditFrame(page, label + ' loaded', errors);
+    const loaded = await summary.boundingBox();
+    record(Math.abs(loading.height - loaded.height) <= 32, label + ' height', loading.height + ' -> ' + loaded.height);
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   for (const vp of VIEWPORTS) {
+    if (process.env.SITE_SUMMARY) {
+      for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
+      continue;
+    }
     if (process.env.VIRTUAL_ONLY) {
       for (const scheme of ['light', 'dark']) await runRoute(vp, scheme, '/virtual?Mode=messages');
       continue;
@@ -308,7 +347,7 @@ try {
     await runRoute(vp, 'light', '/portfolio/work/above-the-clouds');
   }
 
-  for (const vp of process.env.VIRTUAL_ONLY ? [] : [VIEWPORTS[0], VIEWPORTS[2]]) {
+  for (const vp of process.env.VIRTUAL_ONLY || process.env.SITE_SUMMARY ? [] : [VIEWPORTS[0], VIEWPORTS[2]]) {
     for (const scheme of ['light', 'dark']) {
       await runRoute(vp, scheme, '/kit', {
         tag: 'dialog-open',

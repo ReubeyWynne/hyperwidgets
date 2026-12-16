@@ -7,6 +7,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | File | Contents |
 |---|---|
 | `Hyper/Widget.cs` | `Widget`, `Component`, `Page`, `RenderRequest` and `LayoutException` |
+| `Hyper/Structure.cs` | Lists declared children without running component builders or loaders |
+| `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |

@@ -15,6 +15,7 @@ on:
       - 'docs/**'
       - 'assets/**'
       - 'samples/Site/**'
+      - 'tests/browser/contrast.mjs'
   push:
     branches: [main]
   workflow_dispatch:
@@ -38,6 +39,9 @@ jobs:
             --env Site__PublicOrigin=http://127.0.0.1:5198 hyperwidgets-site
           trap 'docker logs hyperwidgets-site; docker rm -f hyperwidgets-site' EXIT
           bash samples/Site/smoke.sh http://127.0.0.1:5198
+          npm ci --prefix tests/browser --ignore-scripts
+          export CHROME_PATH="$(command -v google-chrome)"
+          SITE_SUMMARY=1 BASE_URL=http://127.0.0.1:5198 npm run --prefix tests/browser test:contrast
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FLY_APP_NAME != ''

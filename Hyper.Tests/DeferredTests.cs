@@ -213,7 +213,8 @@ public sealed partial class DeferredTests
         Assert.Contains("aria-busy=\"true\"", streamed);
         Assert.Contains("aria-hidden=\"true\"", streamed);
         Assert.DoesNotContain("Example", streamed);
-        Assert.Contains("id=\"summary\" class=\"w hw-t\">Ready", App(streamed));
+        Assert.Matches("id=\"summary\"[^>]*>Ready</span>", App(streamed));
+        Assert.DoesNotContain("aria-busy", App(streamed));
         Assert.DoesNotContain("aria-hidden", App(streamed));
     }
 
