@@ -52,6 +52,19 @@ public sealed class VirtualColumnTests
     }
 
     [Fact]
+    public async Task MeasuredRowsUseTheEstimateOnlyForUnseenRows()
+    {
+        var list = List() with { VariableHeight = true };
+        var html = Html(list.First(Total, Read));
+        Assert.Contains("data-ui-virtual-sizing=\"measured\"", html);
+        Assert.Contains("height:38400px", html);
+        Assert.DoesNotContain("height:40px", html);
+        var response = await Run(list.Next(100, 3, 7, Total, Read));
+        Assert.Contains("vc-measured-", response);
+        Assert.DoesNotContain("height:40px", response);
+    }
+
+    [Fact]
     public void TheSpacersGiveTheListItsFullHeight()
     {
         var html = Html(List().First(Total, Read));

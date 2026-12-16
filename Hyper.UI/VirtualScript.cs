@@ -6,6 +6,38 @@ internal static class VirtualScript
         (() => {
           const lists = new Map();
           let sequence = 0;
+          // Sparse Fenwick tree of differences from the estimate. Prefixes exclude the row at index.
+          function measuredHeights(total, estimate) {
+            const values = new Map(), sums = new Map();
+            const stride = 2 ** Math.floor(Math.log2(total));
+            function prefix(index) {
+              let pixels = index * estimate;
+              for (let i = index; i > 0; i -= i & -i) pixels += sums.get(i) ?? 0;
+              return pixels;
+            }
+            function indexAt(pixels) {
+              let index = 0;
+              for (let bit = stride; bit >= 1; bit /= 2) {
+                const next = index + bit;
+                if (next > total) continue;
+                const size = bit * estimate + (sums.get(next) ?? 0);
+                if (pixels >= size) { pixels -= size; index = next; }
+              }
+              return index;
+            }
+            function set(index, size) {
+              const delta = size - (values.get(index) ?? estimate);
+              if (!delta) return;
+              if (size === estimate) values.delete(index);
+              else values.set(index, size);
+              for (let i = index + 1; i <= total; i += i & -i) {
+                const sum = (sums.get(i) ?? 0) + delta;
+                if (sum) sums.set(i, sum);
+                else sums.delete(i);
+              }
+            }
+            return { prefix, indexAt, set, clear() { values.clear(); sums.clear(); } };
+          }
           function mount(el) {
             const top = el.querySelector(':scope > [data-vtop]');
             const bottom = el.querySelector(':scope > [data-vbottom]');
@@ -17,11 +49,44 @@ internal static class VirtualScript
             let scroller = el.parentElement;
             while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
             const target = scroller || window;
+            const sizes = el.dataset.uiVirtualSizing === 'measured' ? measuredHeights(total, height) : null;
+            const prefixHeight = sizes ? sizes.prefix : i => i * height;
+            const indexAt = sizes ? sizes.indexAt : y => Math.floor(y / height);
+            const offsetY = () => (scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0) - el.getBoundingClientRect().top;
+            let from = 0, until = 0, width = el.getBoundingClientRect().width;
+            function spacers() {
+              top.style.height = prefixHeight(from) + 'px';
+              bottom.style.height = (prefixHeight(total) - prefixHeight(until)) + 'px';
+            }
+            const measure = sizes && new ResizeObserver(entries => {
+              if (!el.isConnected || !el.getClientRects().length) return;
+              const offset = offsetY();
+              const anchor = Math.max(0, Math.min(total, indexAt(offset)));
+              const before = prefixHeight(anchor);
+              const currentWidth = el.getBoundingClientRect().width;
+              if (currentWidth !== width) {
+                width = currentWidth;
+                sizes.clear();
+                for (const [i, row] of mounted) sizes.set(i, row.getBoundingClientRect().height);
+              } else {
+                for (const entry of entries) {
+                  const i = Number(entry.target.dataset.vi);
+                  if (mounted.get(i) === entry.target)
+                    sizes.set(i, entry.borderBoxSize[0].blockSize);
+                }
+              }
+              const delta = prefixHeight(anchor) - before;
+              spacers();
+              if (delta) target.scrollBy({ top: delta, behavior: 'instant' });
+              schedule();
+            });
             const cache = new Map();
             const mounted = new Map();
             for (const row of el.querySelectorAll(':scope > [data-vi]')) {
               const i = Number(row.dataset.vi);
               mounted.set(i, row);
+              until = i + 1;
+              measure?.observe(row, { box: 'border-box' });
               cache.set(i, row);
             }
             let lastMove = performance.now(), lead = over, latency = 100;
@@ -85,6 +150,7 @@ internal static class VirtualScript
               for (const [i, row] of mounted) {
                 if (i >= lo && i < hi) continue;
                 if (row.contains(document.activeElement)) el.focus({ preventScroll: true });
+                measure?.unobserve(row);
                 row.remove();
                 mounted.delete(i);
               }
@@ -94,20 +160,22 @@ internal static class VirtualScript
                 if (!mounted.has(i)) {
                   el.insertBefore(row, before);
                   mounted.set(i, row);
+                  measure?.observe(row, { box: 'border-box' });
                 }
                 before = row;
               }
-              top.style.height = lo * height + 'px';
-              bottom.style.height = (total - hi) * height + 'px';
+              from = lo;
+              until = hi;
+              spacers();
             }
             function update() {
               frame = 0;
               if (!el.isConnected || !el.getClientRects().length) return;
-              const offset = (scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0) - el.getBoundingClientRect().top;
+              const offset = offsetY();
               const extent = scroller ? scroller.clientHeight : innerHeight;
-              if (extent <= 0 || offset >= total * height || offset + extent <= 0) return;
-              const first = Math.max(0, Math.floor(offset / height));
-              const end = Math.min(total, Math.ceil((offset + extent) / height));
+              if (extent <= 0 || offset >= prefixHeight(total) || offset + extent <= 0) return;
+              const first = Math.max(0, indexAt(offset));
+              const end = Math.min(total, sizes ? indexAt(offset + extent) + 1 : Math.ceil((offset + extent) / height));
               if (first !== previous) {
                 const now = performance.now();
                 const distance = Math.abs(first - previous);
@@ -165,6 +233,7 @@ internal static class VirtualScript
             lists.set(el, { bottom, prefix, retry, stop() {
               cancel();
               cancelAnimationFrame(frame);
+              measure?.disconnect();
               resize.disconnect();
               target.removeEventListener('scroll', schedule);
               window.removeEventListener('resize', schedule);

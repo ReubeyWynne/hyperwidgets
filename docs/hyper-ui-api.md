@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 208 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 209 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -23,7 +23,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
 - [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
-- [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (17)
+- [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
 <a id="hyper-ui-buttonvariant"></a>
 
@@ -381,6 +381,7 @@ public sealed record Hyper.UI.VirtualColumn<T> : System.IEquatable<Hyper.UI.Virt
     public int Overscan { get; init; }
     public System.Func<T, Hyper.Widget> Row { get; init; }
     public int RowHeight { get; init; }
+    public bool VariableHeight { get; init; }
     public Hyper.UI.VirtualColumn<T> <Clone>$()
     public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out int RowHeight, out Hyper.IRoute Load)
     public bool Equals(Hyper.UI.VirtualColumn<T>? other)

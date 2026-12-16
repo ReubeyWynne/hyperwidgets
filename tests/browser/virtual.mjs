@@ -117,6 +117,48 @@ try {
   console.log('100 ms scroll sample', sample);
   assert.ok(sample.max <= 150 && sample.blank < 3);
   await verify(478);
+  delay = 0;
+  await page.goto(base + '/virtual?Mode=messages');
+  await page.waitForSelector('#vwin[data-ui-virtual-sizing="measured"]');
+  const scroll = page.locator('#vscroll');
+  const settle = () => page.evaluate(async () => {
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+  });
+  const anchor = () => scroll.evaluate(el => {
+    const { top } = el.getBoundingClientRect();
+    const rows = [...el.querySelectorAll('#vwin > [data-vi]')];
+    const row = rows.find(r => r.getBoundingClientRect().bottom > top + 1);
+    return { index: Number(row.dataset.vi), y: row.getBoundingClientRect().top - top, count: rows.length };
+  });
+  await settle();
+  await scroll.evaluate(el => { el.scrollTop = 3200000; });
+  await page.waitForFunction(() => [...document.querySelectorAll('#vwin > [data-vi]')].some(r => +r.dataset.vi > 39000));
+  await settle();
+  const initial = await anchor();
+  assert.ok(initial.count <= 150);
+  const preceding = page.locator('#vwin > [data-vi="' + (initial.index - 2) + '"]');
+  await preceding.evaluate(row => { row.style.paddingBottom = '137px'; });
+  await settle();
+  const expanded = await anchor();
+  assert.equal(expanded.index, initial.index);
+  assert.ok(Math.abs(expanded.y - initial.y) <= 1);
+  await preceding.evaluate(row => { row.style.paddingBottom = ''; });
+  await settle();
+  assert.ok(Math.abs((await anchor()).y - initial.y) <= 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settle();
+  const narrow = await anchor();
+  assert.equal(narrow.index, initial.index);
+  assert.ok(Math.abs(narrow.y - initial.y) <= 1);
+  assert.ok(await scroll.evaluate(el => new Set([...el.querySelectorAll('#vwin > [data-vi]')].map(r => r.offsetHeight)).size > 1));
+  await scroll.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await page.waitForSelector('#vwin > [data-vi="99999"]');
+  await settle();
+  await scroll.evaluate(el => { el.scrollTop = 0; });
+  await page.waitForSelector('#vwin > [data-vi="0"]');
+  await settle();
+  assert.equal((await anchor()).index, 0);
+  console.log('Measured rows before expansion, after expansion and on mobile', initial, expanded, narrow);
   assert.deepEqual(errors, []);
   console.log('Virtual column checks passed', requests);
 } finally {

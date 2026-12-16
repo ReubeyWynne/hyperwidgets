@@ -294,16 +294,21 @@ async function runRoute(vp, colorScheme, path, { reducedMotion = 'no-preference'
 
 try {
   for (const vp of VIEWPORTS) {
+    if (process.env.VIRTUAL_ONLY) {
+      for (const scheme of ['light', 'dark']) await runRoute(vp, scheme, '/virtual?Mode=messages');
+      continue;
+    }
     for (const scheme of ['light', 'dark']) {
       await runRoute(vp, scheme, '/');
       await runRoute(vp, scheme, '/kit');
+      await runRoute(vp, scheme, '/virtual?Mode=messages');
       await runRoute(vp, scheme, '/settings/about');
     }
     await runRoute(vp, 'light', '/portfolio');
     await runRoute(vp, 'light', '/portfolio/work/above-the-clouds');
   }
 
-  for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) {
+  for (const vp of process.env.VIRTUAL_ONLY ? [] : [VIEWPORTS[0], VIEWPORTS[2]]) {
     for (const scheme of ['light', 'dark']) {
       await runRoute(vp, scheme, '/kit', {
         tag: 'dialog-open',

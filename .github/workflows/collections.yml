@@ -10,6 +10,7 @@ on:
       - 'tests/browser/intersect.mjs'
       - 'tests/browser/lazy.mjs'
       - 'tests/browser/virtual.mjs'
+      - 'tests/browser/contrast.mjs'
 
 permissions:
   contents: read
@@ -39,4 +40,5 @@ jobs:
           for test in virtual lazy intersect; do
             node "tests/browser/$test.mjs" || status=1
           done
+          VIRTUAL_ONLY=1 npm run --prefix tests/browser test:contrast || status=1
           exit "$status"

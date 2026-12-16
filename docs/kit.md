@@ -107,13 +107,13 @@ These rules decide how a lazy column behaves:
 3. **A failed load keeps the button.** Datastar doesn't retry an error response. The user presses the button again, or scrolls it out of view and back in.
 4. **Keyboard focus moves to the new button.** When a keyboard press loaded the batch, focus goes to the next button without scrolling, or to the list after the last batch. A load that the user didn't press leaves focus alone.
 5. **Row keys are the app's choice.** Rows need keys only when the app patches them later.
-6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit, or use the virtual column below when the rows have one fixed height.
+6. **Loaded rows stay mounted.** The page keeps one element tree for every row that has loaded, so a list that can reach thousands of rows makes the page slower to lay out and to scroll. Use pagination, or a `DataList` with links to pages, when the count has no practical limit, or use the virtual column below.
 
-## A virtual column keeps fixed-height rows near the viewport
+## A virtual column keeps rows near the viewport
 
 Register `options.UseHyperUI().UseVirtualColumns()` on hosts that use this widget. The `/virtual` page in the Demo project lets you jump through 100,000 rows.
 
-Use a scrolling parent with a bounded height. Each row occupies exactly `RowHeight` CSS pixels. Taller content clips, so check your row template with large fonts and translated labels.
+Use a scrolling parent with a bounded height. By default, each row occupies exactly `RowHeight` CSS pixels. Taller content clips, so check your row template with large fonts and translated labels.
 
 ```csharp title="Feed.cs"
 static VirtualColumn<Post> Feed(string query) =>
@@ -131,6 +131,10 @@ public sealed partial record FeedRange(int First = 0, int Count = 40, int Reques
             (o, c) => posts.Read(r.Query, o, c), version: r.Query);
 }
 ```
+
+Set `VariableHeight = true` on the same definition for both `First` and `Next` when content wraps or expands. For example, use `Feed(query) with { VariableHeight = true }` for posts that average 56 pixels. Open `/virtual?Mode=messages` in the Demo to try it.
+
+The browser uses `RowHeight` as an estimate until it measures each row. Choose a positive estimate close to the average rendered height. Keep vertical spacing inside each row. The browser adjusts the spacers and preserves the first visible row when earlier rows change height. A width change discards old measurements. The scroll thumb and distant jump positions can change as the browser measures more rows. The browser retains numeric measurements separately from the bounded cache of elements.
 
 The route must authorise every read and apply the same ordering and filters as the initial page. Return exactly the requested number of rows. Use a stable snapshot and include its revision in the route and version. Replace the list with `First` when its contents or order change. A changed version prevents pending requests from updating the replacement.
 
@@ -177,7 +181,7 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 | `DataColumn<T>` | `Header`, `Cell`, `Width` (`ColumnWidth.Auto`, `Fixed(length)`, `Flex(share)`), `AlignEnd`, `Sticky` |
 | `DataList` parameters | `rows`, `columns`, `rowKey`, `empty`, `maxHeight`, `key` |
 | `LazyColumn<T>` | `Key`, `Row`, `LoadMore`, `MoreLabel`, `Spacing`, `Empty`, `First(batch, version)`, `Next(cursor, batch, version)` |
-| `VirtualColumn<T>` | `Key`, `Row`, `RowHeight`, `Load`, `Overscan`, `InitialCount`, `First(total, read, version)`, `Next(first, count, request, total, read, version)` |
+| `VirtualColumn<T>` | `Key`, `Row`, `RowHeight`, `Load`, `Overscan`, `InitialCount`, `VariableHeight`, `First(total, read, version)`, `Next(first, count, request, total, read, version)` |
 
 <a id="the-browser-tests-check-the-kit-on-a-desktop-and-a-phone"></a>
 

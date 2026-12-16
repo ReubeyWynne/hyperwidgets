@@ -6,11 +6,14 @@ using static Hyper.Widgets;
 namespace Hyper.UI;
 
 /// <summary>
-/// Displays a window of fixed-height rows in a scrolling parent. Register UseVirtualColumns on the host.
+/// Displays a window of fixed or measured rows in a scrolling parent. Register UseVirtualColumns on the host.
 /// Supply a stable ordering and change the version when the source, filter or sort order changes.
 /// </summary>
 public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHeight, IRoute Load)
 {
+    /// <summary>Measure rendered rows and use RowHeight as the estimate for unseen rows.</summary>
+    public bool VariableHeight { get; init; }
+
     /// <summary>Additional mounted rows on each side of the viewport.</summary>
     public int Overscan { get; init; } = 20;
 
@@ -30,6 +33,7 @@ public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHe
         ])
             .Attr("role", "list").Attr("tabindex", "-1")
             .Attr("data-ui-virtual", prefix)
+            .Attr("data-ui-virtual-sizing", VariableHeight ? "measured" : "fixed")
             .Attr("data-ui-virtual-row", Number(RowHeight))
             .Attr("data-ui-virtual-overscan", Number(Overscan))
             .Attr("data-ui-virtual-total", Number(total))
@@ -58,7 +62,7 @@ public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHe
         for (var i = 0; i < count; i++)
         {
             var index = first + i;
-            rows[i] = Container(key: $"{prefix}-r{Number(index)}", height: RowHeight, child: Row(items[i]))
+            rows[i] = Container(key: $"{prefix}-r{Number(index)}", height: VariableHeight ? null : (Length)RowHeight, child: Row(items[i]))
                 .Class("ui-virtual-row").Attr("role", "listitem").Attr("data-vi", Number(index))
                 .Attr("aria-setsize", Number(total)).Attr("aria-posinset", Number(index + 1));
         }
@@ -78,6 +82,6 @@ public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHe
         if (InitialCount is < 1 or > 128) throw new ArgumentOutOfRangeException(nameof(InitialCount));
         if (!string.Equals(Load.Method, "GET", StringComparison.Ordinal))
             throw new ArgumentException("The route that loads a range must use GET.", nameof(Load));
-        return Key + "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(version)), 0, 12).ToLowerInvariant();
+        return Key + (VariableHeight ? "-measured-" : "-") + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(version)), 0, 12).ToLowerInvariant();
     }
 }
