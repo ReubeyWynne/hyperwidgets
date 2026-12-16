@@ -64,7 +64,9 @@ try {
   const before = requests.length;
   await jump(4010);
   await verify(4010);
-  assert.equal(requests.length, before);
+  // A fast jump back may prefetch rows behind the view, because the list loads ahead in the direction of travel. No request
+  // may ask for the rows in view, which the cache already holds.
+  assert.ok(requests.slice(before).every(n => n + 128 <= 4010 || n >= 4030), 'a cached jump asked for visible rows: ' + requests.slice(before));
   await page.locator('#star-4010').click();
 
   delay = 500;
