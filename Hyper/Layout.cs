@@ -246,6 +246,9 @@ public static class Css
     /// </summary>
     internal const string Layout = """
         .hw-t{display:block}
+        .hw-placeholder{background:color-mix(in srgb,currentColor 14%,transparent);border-radius:.25rem}
+        .hw-placeholder-text{overflow-wrap:anywhere;user-select:none;position:relative}
+        .hw-placeholder-text::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 .2lh,color-mix(in srgb,currentColor 14%,transparent) .2lh .8lh,transparent .8lh 1lh)}
         .hw-in{display:inline}
         .hw-row{flex-direction:row}
         .hw-wrap{flex-wrap:wrap}

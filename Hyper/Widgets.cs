@@ -7,6 +7,11 @@ namespace Hyper;
 /// </summary>
 public static class Widgets
 {
+    /// <summary>Builds an inert placeholder from a widget tree. Components build once during projection.</summary>
+    /// <remarks>Supply a layout for unrecognised leaves through fallback. Its output is also projected.</remarks>
+    public static Widget Skeleton(Widget source, Func<Widget, Widget?>? fallback = null) =>
+        Hyper.Skeleton.Create(source, fallback);
+
     // Layout
 
     public static Widget Column(

@@ -156,6 +156,25 @@ These rules decide how a section reaches the browser:
 5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
+### A skeleton can reuse the layout of a deferred section
+
+Pass a cheap example to `Skeleton` when the section has a predictable layout. Keep the title outside the skeleton so that readers can identify the section while it loads.
+
+```csharp
+static Widget Summary(string title, string detail) =>
+    Column(spacing: 8, children: [Text(title), Text(detail)]);
+
+Deferred("summary", ct => reports.LoadAsync(account, ct),
+    report => Summary(report.Title, report.Detail),
+    placeholder: Skeleton(Summary("Monthly report", "Sales by region for the last month")));
+```
+
+The browser lays out the same rows, columns, padding and constraints. Text becomes blank runs with approximate lengths. Images reserve their aspect ratio without fetching a resource. Controls become inert blocks. The projection discards keys, custom classes, event handlers and links. CSS overrides and real content can change the final height.
+
+`Skeleton` builds each component it encounters, so keep data access in the loader. It visits only the placeholder of a nested `Deferred`. An unknown widget becomes a single line. Supply an example layout for a custom leaf with `Skeleton(view, fallback: node => node is Chart ? SizedBox(height: 180, child: Text("Chart")) : null)`. The fallback also goes through the projection.
+
+For read-only inspection, `widget.LayoutChildren()` returns direct children in declaration order and skips null slots. It never calls a component builder or a deferred loader. Components and unknown widgets have no visible children until the application supplies their composition.
+
 The [ordered streaming benchmark](ordered-streaming.md) compares nested `Deferred` sections with a flat writer and measures how document length affects layout.
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
