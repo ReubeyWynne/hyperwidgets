@@ -59,24 +59,25 @@ public sealed partial record ReleaseFormRegion : Region
     public Widget Load() => BuildForm();
 
     [Command("POST /")]
-    public Patch Submit(Signals signals)
+    public Patch Submit(string tag, UploadedFile[]? manifest)
     {
-        var tag = (signals.Get(Tag) ?? "").Trim();
-        var file = signals.Get(Manifest)?.FirstOrDefault();
-
-        if (tag.Length == 0 || tag.Contains(' '))
+        if (tag.Trim() is not { Length: > 0 } version || version.Contains(' '))
             return Replace(BuildForm(tagError: "Enter a semantic version tag without spaces."));
 
-        var bytes = file?.ReadBytes() ?? [];
-        var notice = StatusDot(Status.Success, $"Uploaded {tag} ({bytes.Length:N0} bytes)");
-        return Replace(BuildForm(confirmation: notice))
-            + Patch.Signals(Manifest, []);
+        if (manifest?.FirstOrDefault() is not { } file)
+            return Replace(BuildForm(manifestError: "Choose a manifest file to upload."));
+
+        return Patch.Maybe(
+            file.ReadBytes,
+            bytes => Replace(BuildForm(confirmation: StatusDot(Status.Success, $"Uploaded {version} ({bytes.Length:N0} bytes)")))
+                + Patch.Signals(Manifest, []),
+            _ => Replace(BuildForm(manifestError: "The manifest could not be read.")));
     }
 
-    private Widget BuildForm(string? tagError = null, Widget? confirmation = null) =>
+    private Widget BuildForm(string? tagError = null, string? manifestError = null, Widget? confirmation = null) =>
         Card(Form(spacing: Space.Md, onSubmit: Actions.Submit(), children: [
             Field("Release tag", TextField(Tag, required: true, name: "tag"), error: tagError),
-            Field("Manifest file", FileField(Manifest, accept: ".json,.txt", name: "manifest")),
+            Field("Manifest file", FileField(Manifest, accept: ".json,.txt", name: "manifest"), error: manifestError),
             SubmitButton("Publish release"),
             confirmation,
         ]).Signals("{releaseTag: '', releaseManifest: []}", ifMissing: true));
