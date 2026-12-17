@@ -37,25 +37,30 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
     private static readonly string[] To = ["Leeds", "York", "Sheffield", "Buxton"];
     private static readonly string[] Colours = ["#54e2c5", "#ffbe62", "#c3a3ff", "#74c5ff"];
 
+    private static readonly int[] TrackX = [32, 192, 312, 488, 608, 768];
+    private static int OuterY(int line) => 48 + line * 72;
+    private static int PlatformY(int line) => 126 + line * 20;
+    private static string Top(double y) => FormattableString.Invariant($"{100 * y / 312:F3}%");
+
     private static Widget Map(RailFrame frame)
     {
         List<SvgNode> tracks = [];
         List<Widget> labels = [];
         for (var line = 0; line < 4; line++)
         {
-            var y = 48 + line * 72;
-            var mid = 126 + line * 20;
+            var y = OuterY(line);
+            var mid = PlatformY(line);
             var colour = Colours[line];
-            int[] xs = [32, 192, 312, 488, 608, 768];
+            var xs = TrackX;
             int[] ys = [y, y, mid, mid, y, y];
             for (var i = 1; i < xs.Length; i++)
                 tracks.Add(SvgNode.Line(xs[i - 1], ys[i - 1], xs[i], ys[i],
                     ("stroke", colour), ("stroke-width", "4")));
-            foreach (var x in new[] { 32, 400, 768 })
+            foreach (var x in new[] { xs[0], 400, xs[^1] })
                 tracks.Add(SvgNode.Circle(x, x == 400 ? mid : y, 7,
                     ("fill", "#102131"), ("stroke", colour), ("stroke-width", "4")));
-            labels.Add(Text(From[line]).Class($"rail-west rail-line-{line}"));
-            labels.Add(Text(To[line]).Class($"rail-east rail-line-{line}"));
+            labels.Add(Text(From[line]).Class("rail-west").Var("--rail-y", Top(y)));
+            labels.Add(Text(To[line]).Class("rail-east").Var("--rail-y", Top(y)));
         }
 
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -66,16 +71,15 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         ]).Class("rail-map").Attr("aria-hidden", "true");
     }
 
-    public static string Styles()
-    {
-        var css = new System.Text.StringBuilder("""
+    public const string Css = """
             .rail-map{position:relative;background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size}
             .rail-map .rail-tracks{width:100%;height:auto;display:block}
             .rail-map :is(.rail-west,.rail-east,.rail-hub,.rail-train){position:absolute;line-height:1.15;white-space:nowrap}
+            .rail-map :is(.rail-west,.rail-east){top:calc(var(--rail-y) - 1.65em)}
             .rail-map .rail-west{left:3%}
             .rail-map .rail-east{right:3%}
             .rail-map .rail-hub{top:15%;left:50%;translate:-50% 0}
-            .rail-map .rail-train{translate:-50% -50%;color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
+            .rail-map .rail-train{left:var(--rail-x);top:var(--rail-y);background:var(--rail-colour);translate:-50% -50%;color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
             .rail-service{border-bottom:1px solid currentColor;padding-block:.45rem;font-variant-numeric:tabular-nums}
             .rail-number{font-weight:700;min-width:2em}
             @container (width < 620px){
@@ -83,25 +87,19 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 .rail-map .rail-train{font-size:0;width:9px;height:9px;border-radius:50%}
                 .rail-map .rail-hub{top:9%}.rail-map :is(.rail-east,.rail-west){translate:0 6px}
             }
-            """);
-        for (var line = 0; line < 4; line++)
-        {
-            var y = 48 + line * 72;
-            var mid = 126 + line * 20;
-            css.Append(FormattableString.Invariant($".rail-line-{line}{{top:calc({100.0 * y / 312:F3}% - 1.65em)}}"));
-            for (var pos = 0; pos < 80; pos++)
-            {
-                var x = 32 + 9.2 * pos;
-                var blend = Math.Clamp((Math.Min(x, 800 - x) - 192) / 120, 0, 1);
-                var top = (y + (mid - y) * blend) / 312 * 100;
-                css.Append(FormattableString.Invariant($".rail-pos-{line}-{pos}{{left:{x / 8:F3}%;top:{top:F3}%;background:{Colours[line]}}}"));
-            }
-        }
-        return css.ToString();
-    }
+            """;
 
-    private static Widget Marker(RailTrain train) =>
-        Text(train.Id, key: $"rail-marker-{train.Id}").Class($"rail-train rail-pos-{train.Line}-{train.Position}");
+    private static Widget Marker(RailTrain train)
+    {
+        var x = TrackX[0] + (TrackX[^1] - TrackX[0]) * train.Position / 80d;
+        var distance = Math.Min(x, 800 - x);
+        var blend = Math.Clamp((distance - TrackX[1]) / (TrackX[2] - TrackX[1]), 0, 1);
+        var y = OuterY(train.Line) + (PlatformY(train.Line) - OuterY(train.Line)) * blend;
+        return Text(train.Id, key: $"rail-marker-{train.Id}").Class("rail-train")
+            .Var("--rail-x", FormattableString.Invariant($"{x / 8:F3}%"))
+            .Var("--rail-y", Top(y))
+            .Var("--rail-colour", Colours[train.Line]);
+    }
 
     private static Widget Service(RailTrain train) =>
         Row(key: $"rail-row-{train.Id}", crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [

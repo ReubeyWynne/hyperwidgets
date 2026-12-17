@@ -24,7 +24,7 @@ builder.Services.AddHyper(options =>
     options.AddTheme(WarmScoped);
     options.AddTheme(MonoRuledScoped);
     options.AddCss(SiteUi.Css);
-    options.AddCss(Site.Pages.HyperRailPage.Styles());
+    options.AddCss(Site.Pages.HyperRailPage.Css);
     options.AddScript(SiteUi.Script);
     options.AddJsonTypes(SiteJson.Default);
     options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");

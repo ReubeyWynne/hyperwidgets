@@ -336,6 +336,9 @@ try {
           reducedMotion: 'reduce',
           afterLoad: async page => {
             assert.equal(await page.locator('.rail-train').count(), 12);
+            const marker = page.locator('#rail-marker-A1');
+            const start = await marker.evaluate(el => el.getBoundingClientRect().left);
+            await page.waitForFunction(x => document.querySelector('#rail-marker-A1').getBoundingClientRect().left !== x, start);
             await page.waitForFunction(() => parseInt(document.querySelector('#rail-report').textContent) > 1);
             await page.getByRole('button', { name: 'Close Piccadilly' }).click();
             await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('closed'));
