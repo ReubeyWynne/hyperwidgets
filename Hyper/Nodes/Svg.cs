@@ -31,7 +31,45 @@ internal sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> C
 
 namespace Hyper
 {
-/// <summary>One shape or group in an <c>Svg</c> drawing.</summary>
+public enum StrokeCap { Butt, Round, Square }
+public enum StrokeJoin { Miter, Round, Bevel }
+
+/// <summary>A stroke colour and width in SVG user units.</summary>
+public readonly struct Stroke
+{
+    public Color Color { get; }
+    public double Width { get; }
+
+    public StrokeCap Cap { get; }
+    public StrokeJoin Join { get; }
+    private readonly string? dashArray;
+
+    public Stroke(Color color, double width = 1, StrokeCap cap = StrokeCap.Butt, StrokeJoin join = StrokeJoin.Miter, params double[] dashes)
+    {
+        if (!double.IsFinite(width) || width < 0)
+            throw new ArgumentOutOfRangeException(nameof(width), width, "Stroke width must be finite and nonnegative.");
+        Color = color;
+        Width = width;
+        Cap = cap;
+        Join = join;
+        ArgumentNullException.ThrowIfNull(dashes);
+        if (dashes.Any(d => !double.IsFinite(d) || d < 0))
+            throw new ArgumentOutOfRangeException(nameof(dashes));
+        dashArray = dashes.Length == 0 ? null : string.Join(" ", dashes.Select(d => d.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    internal (string Name, string Value)[] Attributes(Color? fill = null)
+    {
+        List<(string, string)> attrs = [("stroke", Color.Css), ("stroke-width", Width.ToString(CultureInfo.InvariantCulture))];
+        if (fill is { } paint) attrs.Add(("fill", paint.Css));
+        if (Cap != StrokeCap.Butt) attrs.Add(("stroke-linecap", Cap == StrokeCap.Round ? "round" : "square"));
+        if (Join != StrokeJoin.Miter) attrs.Add(("stroke-linejoin", Join == StrokeJoin.Round ? "round" : "bevel"));
+        if (dashArray is not null) attrs.Add(("stroke-dasharray", dashArray));
+        return attrs.ToArray();
+    }
+}
+
+/// <summary>One shape or group in an SVG drawing.</summary>
 public abstract record SvgNode
 {
     internal abstract void Write(HtmlBuffer o, RenderShared? shared);
@@ -54,6 +92,15 @@ public abstract record SvgNode
 
     public static SvgNode Line(double x1, double y1, double x2, double y2, params (string Name, string Value)[] attrs) =>
         new SvgElement("line", [("x1", Num(x1)), ("y1", Num(y1)), ("x2", Num(x2)), ("y2", Num(y2)), .. attrs], [], null);
+
+    public static SvgNode Line(double x1, double y1, double x2, double y2, Stroke stroke) =>
+        Line(x1, y1, x2, y2, stroke.Attributes());
+
+    public static SvgNode Path(string d, Stroke stroke, Color? fill = null) =>
+        Path(d, stroke.Attributes(fill));
+
+    public static SvgNode Circle(double cx, double cy, double r, Stroke stroke, Color? fill = null) =>
+        Circle(cx, cy, r, stroke.Attributes(fill));
 
     public static SvgNode Circle(double cx, double cy, double r, params (string Name, string Value)[] attrs) =>
         new SvgElement("circle", [("cx", Num(cx)), ("cy", Num(cy)), ("r", Num(r)), .. attrs], [], null);

@@ -19,6 +19,12 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
                     style: TextStyle.Muted),
             ]),
 
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                Heading(HeadingLevel.H2, "HyperRail", style: TextStyle.Headline).Class("ui-heading"),
+                Text("Close Manchester Piccadilly and watch trains queue across four simulated lines. Each browser receives the changes over one live stream."),
+                Link(new HyperRailPage.Show(), Text("Open HyperRail")).Class("ui-btn ui-outline"),
+            ]),
+
             ShowcaseProject(
                 title: "Skirmish multiplayer war table",
                 summary: "Real-time isometric strategy game broadcasting per-viewer deltas via HTTP/2 Patch.Stream. Replaces the kit chrome in @layer hw.app using War Table surfaces and compiles cleanly under Native AOT.",

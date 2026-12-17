@@ -153,6 +153,7 @@ internal sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
 /// <summary>Places a child of a Stack at fixed distances from the stack's edges.</summary>
 internal sealed record Positioned(Widget Child) : Widget
 {
+    public Alignment? Anchor { get; init; }
     public Length? Left { get; init; }
     public Length? Top { get; init; }
     public Length? Right { get; init; }
@@ -160,7 +161,7 @@ internal sealed record Positioned(Widget Child) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.InStack)
+        if (!ctx.Layout.InStack && Anchor is null)
             throw ctx.Error("Positioned must be a direct child of a Stack.");
 
         var next = ForwardKey(ctx) with
@@ -174,6 +175,8 @@ internal sealed record Positioned(Widget Child) : Widget
             },
         };
         next = next.WithRootClass("hw-abs");
+        if (Anchor is { } anchor)
+            next = next.WithRootStyle("translate", FormattableString.Invariant($"{-50 * (1 + anchor.X)}% {-50 * (1 + anchor.Y)}%"));
         if (Left is { } l) next = next.WithRootStyle("left", l.Css);
         if (Top is { } t) next = next.WithRootStyle("top", t.Css);
         if (Right is { } r) next = next.WithRootStyle("right", r.Css);

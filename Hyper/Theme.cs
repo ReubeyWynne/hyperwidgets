@@ -7,7 +7,7 @@ namespace Hyper;
 
 /// <summary>
 /// A colour as CSS text. A <see cref="ColorToken"/> converts to a colour that renders as <c>var(--name)</c>, so the
-/// browser picks the light or dark value. A fixed colour must go through <see cref="Hex"/>, which keeps fixed colours
+/// browser picks the light or dark value. Use <see cref="Hex"/> or <see cref="Rgb"/> for fixed colours to keep them
 /// rare and easy to find.
 /// </summary>
 public readonly partial record struct Color
@@ -25,6 +25,12 @@ public readonly partial record struct Color
 
     /// <summary>The text colour that belongs on this colour, for tokens that declare one.</summary>
     internal string? On { get; }
+
+    public static Color Rgb(int rgb)
+    {
+        if ((uint)rgb > 0xffffff) throw new ArgumentOutOfRangeException(nameof(rgb));
+        return new($"#{rgb:x6}");
+    }
 
     public static Color Transparent { get; } = new("transparent");
 
@@ -394,10 +400,17 @@ internal static class ThemeCss
 
         sb.Append("@layer hw.layout{\n");
         sb.Append(Css.Layout);
+        void HideBelow(Breakpoint bp) =>
+            sb.Append("@container (width < ").Append(bp.CssWidth).Append("){.hw-hide-below-")
+              .Append(bp.Name).Append("{display:none!important}}\n");
+        HideBelow(Breakpoint.Sm);
+        HideBelow(Breakpoint.Md);
+        HideBelow(Breakpoint.Lg);
         if (breakpoints is { Count: > 0 })
         {
             foreach (var bp in breakpoints)
             {
+                HideBelow(bp);
                 sb.Append("@container (min-width:").Append(bp.CssWidth).Append("){.")
                   .Append(bp.SplitClass).Append("{grid-template-columns:minmax(0,1fr) var(--hw-side)}.")
                   .Append(bp.SplitClass).Append(".hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}\n");

@@ -120,6 +120,9 @@ public readonly record struct Alignment(double X, double Y)
     private static string Part(double v) => v < 0 ? "start" : v > 0 ? "end" : "center";
 }
 
+public enum TextAlign { Start, Center, End, Justify }
+public enum TextOverflow { Clip, Ellipsis }
+
 /// <summary>
 /// How a piece of text looks. A style with a <see cref="Role"/> takes its size and weight from the theme's text role,
 /// so it renders as <c>var(--role-size)</c>. A kit offers presets of its roles; use <c>with</c> to change one property.
@@ -132,6 +135,38 @@ public sealed record TextStyle(
 {
     /// <summary>The text role of the theme that supplies the size and weight, unless Size or Weight is set.</summary>
     public TextRole? Role { get; init; }
+
+    /// <summary>The line height as a multiple of the font size.</summary>
+    public double? LineHeight
+    {
+        get;
+        init
+        {
+            if (value is { } height && (!double.IsFinite(height) || height < 0))
+                throw new ArgumentOutOfRangeException(nameof(value));
+            field = value;
+        }
+    }
+
+    /// <summary>Whether text uses tabular numerals.</summary>
+    public bool Tabular { get; init; }
+
+    /// <summary>The letter spacing.</summary>
+    public Length? LetterSpacing { get; init; }
+
+    /// <summary>Whether text stays on one line.</summary>
+    public bool NoWrap { get; init; }
+    public TextAlign? Align { get; init; }
+    public TextOverflow? Overflow { get; init; }
+
+    internal string? AlignmentCss => Align switch
+    {
+        TextAlign.Start => "start",
+        TextAlign.End => "end",
+        TextAlign.Center => "center",
+        TextAlign.Justify => "justify",
+        _ => null,
+    };
 }
 
 /// <summary>CSS helpers and the layered stylesheets that built-in widgets depend on.</summary>
@@ -285,6 +320,8 @@ public static class Css
         .hw-sx{overflow-x:auto}
         @supports named-feature(single-axis-scroll-container){.hw-sy{overflow:clip auto}.hw-sx{overflow:auto clip}}
         .hw-abs{position:absolute}
+        .hw-scene{position:relative;grid-template-columns:minmax(0,1fr);width:100%}
+        .hw-scene>.hw-scene-art{display:block;width:100%;height:auto}
         .hw-bg{background:var(--hw-bg)}
         .hw-fg{color:var(--hw-fg)}
         .hw-bd{border:var(--hw-bd)}

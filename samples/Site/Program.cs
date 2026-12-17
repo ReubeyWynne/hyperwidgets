@@ -12,6 +12,7 @@ builder.UseHttp2(httpsPort: 5085);
 var publicOrigin = new SiteOrigin(new Uri(
     builder.Configuration["Site:PublicOrigin"] ?? "https://localhost:5085", UriKind.Absolute));
 
+builder.Services.AddSingleton(new Site.Pages.RailNetwork(TimeProvider.System));
 builder.Services.AddSingleton<PlaygroundStore>();
 builder.Services.AddSingleton<TodosDemoStore>();
 builder.Services.AddSingleton<StreamJobs>();
@@ -23,6 +24,7 @@ builder.Services.AddHyper(options =>
     options.AddTheme(WarmScoped);
     options.AddTheme(MonoRuledScoped);
     options.AddCss(SiteUi.Css);
+    options.AddBreakpoint(Site.Pages.HyperRailPage.Compact);
     options.AddScript(SiteUi.Script);
     options.AddJsonTypes(SiteJson.Default);
     options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");

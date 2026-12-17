@@ -11,6 +11,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
+| `Hyper/BoxDecoration.cs` | Typed decoration of an existing widget element |
+| `Hyper/CoordinateSpace.cs` | `Scene` and `Place` share coordinates between SVG drawings and keyed HTML widgets. |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |

@@ -331,6 +331,33 @@ try {
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
+      for (const scheme of ['light', 'dark']) {
+        await runRoute(vp, scheme, '/hyperrail', {
+          reducedMotion: 'reduce',
+          afterLoad: async page => {
+            assert.equal(await page.locator('[id^=rail-marker-]').count(), 12);
+            const marker = page.locator('#rail-marker-A1');
+            const anchor = await marker.evaluate(el => {
+              const box = el.getBoundingClientRect();
+              const map = el.closest('#rail-map').getBoundingClientRect();
+              return [Math.abs(box.x + box.width / 2 - map.x - map.width * parseFloat(el.style.left) / 100),
+                Math.abs(box.y + box.height / 2 - map.y - map.height * parseFloat(el.style.top) / 100)];
+            });
+            assert.ok(anchor.every(delta => delta < 1), 'The marker centre must match its scene coordinates');
+            const compact = await page.locator('#rail-map').evaluate(el => el.clientWidth < 620);
+            assert.equal(await marker.locator('span').isVisible(), !compact);
+            assert.equal(await page.locator('#rail-status').getAttribute('role'), 'status');
+            assert.equal(await page.locator('#rail-map').getAttribute('aria-hidden'), 'true');
+            const start = await marker.evaluate(el => el.getBoundingClientRect().left);
+            await page.waitForFunction(x => document.querySelector('#rail-marker-A1').getBoundingClientRect().left !== x, start);
+            await page.waitForFunction(() => parseInt(document.querySelector('#rail-report').textContent) > 1);
+            await page.getByRole('button', { name: 'Close Piccadilly' }).click();
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('closed'));
+            await page.getByRole('button', { name: 'Reopen' }).click();
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('open'));
+          },
+        });
+      }
       continue;
     }
     if (process.env.VIRTUAL_ONLY) {

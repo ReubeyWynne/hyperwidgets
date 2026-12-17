@@ -53,6 +53,19 @@ public enum IntersectEdge
 /// </summary>
 public static class WidgetModifiers
 {
+    public static Widget AriaHidden(this Widget child, bool hidden = true) =>
+        child.Attr("aria-hidden", hidden ? "true" : "false");
+
+    public static Widget AsStatus(this Widget child) => child.Attr("role", "status");
+
+    public static Widget QueryContainer(this Widget child) => child.Class("hw-cq");
+
+    public static Widget HideBelow(this Widget child, Breakpoint breakpoint)
+    {
+        if (breakpoint.MinWidthPx <= 0) throw new ArgumentOutOfRangeException(nameof(breakpoint));
+        return child.Class($"hw-hide-below-{breakpoint.Name}");
+    }
+
     /// <summary>Adds any attribute. A null value writes the attribute without a value.</summary>
     public static Widget Attr(this Widget child, string name, string? value = null) => Node(child).Add(name, value);
 

@@ -73,6 +73,7 @@ public sealed partial record SiteNav : Component
             new NavLink("Search", new SearchPage.Show()),
             NavHeading("Playground"),
             new NavLink("Showcase", new ShowcasePage.Show()),
+            new NavLink("HyperRail", new HyperRailPage.Show()),
             new NavLink("Kit gallery", new KitGalleryPage.Show()),
             new NavLink("Layout lab", new LayoutLabPage.Show()),
             new NavLink("Forms", new FormsPage.Show()),

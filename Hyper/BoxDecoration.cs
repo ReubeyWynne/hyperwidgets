@@ -1,0 +1,50 @@
+namespace Hyper;
+
+public sealed class BoxShadow
+{
+    public Color Color { get; }
+    public double X { get; }
+    public double Y { get; }
+    public double Blur { get; }
+    public double Spread { get; }
+
+    public BoxShadow(Color color, double x = 0, double y = 0, double blur = 0, double spread = 0)
+    {
+        if (!double.IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x));
+        if (!double.IsFinite(y)) throw new ArgumentOutOfRangeException(nameof(y));
+        if (!double.IsFinite(blur) || blur < 0) throw new ArgumentOutOfRangeException(nameof(blur));
+        if (!double.IsFinite(spread)) throw new ArgumentOutOfRangeException(nameof(spread));
+        (Color, X, Y, Blur, Spread) = (color, x, y, blur, spread);
+    }
+
+    internal string Value => $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}";
+}
+
+/// <summary>Typed visual properties applied to a widget's root element.</summary>
+public sealed class BoxDecoration
+{
+    public Color? Color { get; init; }
+    public BoxShadow? Shadow { get; init; }
+    public Radius? Radius { get; init; }
+    public EdgeInsets? Padding { get; init; }
+    public Length? MinWidth { get; init; }
+    public BorderSide? BottomBorder { get; init; }
+    public BorderSide? Outline { get; init; }
+}
+
+public static class DecorationExtensions
+{
+    public static Widget Decorate(this Widget child, BoxDecoration decoration)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+        ArgumentNullException.ThrowIfNull(decoration);
+        if (decoration.Color is { } color) child = new Nodes.CustomProperty("background-color", color.Css, child);
+        if (decoration.Radius is { } radius) child = new Nodes.CustomProperty("border-radius", radius.Css, child);
+        if (decoration.Padding is { } padding) child = new Nodes.CustomProperty("padding", padding.Css, child);
+        if (decoration.MinWidth is { } width) child = new Nodes.CustomProperty("min-width", width.Css, child);
+        if (decoration.BottomBorder is { } border) child = new Nodes.CustomProperty("border-bottom", border.Css, child);
+        if (decoration.Outline is { } outline) child = new Nodes.CustomProperty("outline", outline.Css, child);
+        if (decoration.Shadow is { } shadow) child = new Nodes.CustomProperty("box-shadow", shadow.Value, child);
+        return child;
+    }
+}
