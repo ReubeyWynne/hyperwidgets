@@ -71,8 +71,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
     }
 
     public const string Css = """
-            .rail-map{background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size}
-            .rail-map{line-height:1.15;white-space:nowrap}
+            .rail-map{background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size;line-height:1.15;white-space:nowrap}
             .rail-map .rail-train{background:var(--rail-colour);color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
             .rail-service{border-bottom:1px solid currentColor;padding-block:.45rem;font-variant-numeric:tabular-nums}
             .rail-number{font-weight:700;min-width:2em}

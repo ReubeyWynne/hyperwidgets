@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 106 types and 1022 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 107 types and 1027 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -20,6 +20,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
 - [`Hyper.Component`](#hyper-component) (15)
+- [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (5)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
 - [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (3)
@@ -379,6 +380,19 @@ public abstract record Hyper.Component : Hyper.Widget, System.IEquatable<Hyper.C
     public override string ToString()
     public static bool operator ==(Hyper.Component? left, Hyper.Component? right)
     public static bool operator !=(Hyper.Component? left, Hyper.Component? right)
+```
+
+<a id="hyper-coordinatespace"></a>
+
+## Hyper.CoordinateSpace
+
+```csharp
+public sealed class Hyper.CoordinateSpace
+    public CoordinateSpace(double width, double height)
+    public double Height { get; }
+    public double Width { get; }
+    public Hyper.Widget Place(double x, double y, Hyper.Widget child, Hyper.Alignment anchor = default(Hyper.Alignment), string? key = null)
+    public Hyper.Widget Scene(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> drawing, System.Collections.Generic.IReadOnlyList<Hyper.Widget> children, string? key = null)
 ```
 
 <a id="hyper-coretokens"></a>
