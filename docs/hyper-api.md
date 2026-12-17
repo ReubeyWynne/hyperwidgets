@@ -1,12 +1,13 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 107 types and 1028 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 110 types and 1050 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.Alignment`](#hyper-alignment) (20)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
+- [`Hyper.BoxDecoration`](#hyper-boxdecoration) (7)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -29,6 +30,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
+- [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
 - [`Hyper.DomEvent`](#hyper-domevent) (5)
@@ -95,13 +97,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Space`](#hyper-space) (18)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
-- [`Hyper.SvgNode`](#hyper-svgnode) (21)
+- [`Hyper.Stroke`](#hyper-stroke) (4)
+- [`Hyper.SvgNode`](#hyper-svgnode) (23)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
 - [`Hyper.TextDecoration`](#hyper-textdecoration) (5)
 - [`Hyper.TextRole`](#hyper-textrole) (12)
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
-- [`Hyper.TextStyle`](#hyper-textstyle) (14)
+- [`Hyper.TextStyle`](#hyper-textstyle) (18)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
 - [`Hyper.ThemeData`](#hyper-themedata) (22)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
@@ -109,7 +112,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (28)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (32)
 - [`Hyper.Widgets`](#hyper-widgets) (62)
 
 <a id="hyper-alignment"></a>
@@ -169,6 +172,21 @@ public sealed record Hyper.BorderSide : System.IEquatable<Hyper.BorderSide>
     public override string ToString()
     public static bool operator ==(Hyper.BorderSide? left, Hyper.BorderSide? right)
     public static bool operator !=(Hyper.BorderSide? left, Hyper.BorderSide? right)
+```
+
+<a id="hyper-boxdecoration"></a>
+
+## Hyper.BoxDecoration
+
+```csharp
+public sealed class Hyper.BoxDecoration
+    public BoxDecoration()
+    public Hyper.BorderSide? BottomBorder { get; init; }
+    public Hyper.Color? Color { get; init; }
+    public Hyper.Length? MinWidth { get; init; }
+    public Hyper.BorderSide? Outline { get; init; }
+    public Hyper.EdgeInsets? Padding { get; init; }
+    public Hyper.Radius? Radius { get; init; }
 ```
 
 <a id="hyper-breakpoint"></a>
@@ -505,6 +523,15 @@ public sealed class Hyper.DatastarActionAttribute : System.Attribute
 public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
     public DatastarAttributeAttribute(string name)
     public string Name { get; }
+```
+
+<a id="hyper-decorationextensions"></a>
+
+## Hyper.DecorationExtensions
+
+```csharp
+public static class Hyper.DecorationExtensions
+    public static Hyper.Widget Decorate(this Hyper.Widget child, Hyper.BoxDecoration decoration)
 ```
 
 <a id="hyper-dialogclosedby"></a>
@@ -1628,6 +1655,18 @@ public sealed record Hyper.StreamRequest : System.IEquatable<Hyper.StreamRequest
     public static bool operator !=(Hyper.StreamRequest? left, Hyper.StreamRequest? right)
 ```
 
+<a id="hyper-stroke"></a>
+
+## Hyper.Stroke
+
+```csharp
+public readonly struct Hyper.Stroke
+    public Stroke()
+    public Stroke(Hyper.Color color, double width = 1)
+    public Hyper.Color Color { get; }
+    public double Width { get; }
+```
+
 <a id="hyper-svgnode"></a>
 
 ## Hyper.SvgNode
@@ -1638,6 +1677,7 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     protected SvgNode(Hyper.SvgNode original)
     protected virtual System.Type EqualityContract { get; }
     public abstract Hyper.SvgNode <Clone>$()
+    public static Hyper.SvgNode Circle(double cx, double cy, double r, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Circle(double cx, double cy, double r, params (string Name, string Value)[] attrs)
     public static Hyper.SvgNode El(string tag, System.Collections.Generic.IReadOnlyList<(string Name, string Value)> attrs, System.Collections.Generic.IReadOnlyList<Hyper.SvgNode>? children = null, string? text = null)
     public override bool Equals(object? obj)
@@ -1645,6 +1685,7 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     public static Hyper.SvgNode Freeze(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> children)
     public override int GetHashCode()
     public static Hyper.SvgNode Group(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> children, params (string Name, string Value)[] attrs)
+    public static Hyper.SvgNode Line(double x1, double y1, double x2, double y2, Hyper.Stroke stroke)
     public static Hyper.SvgNode Line(double x1, double y1, double x2, double y2, params (string Name, string Value)[] attrs)
     public static Hyper.SvgNode Path(string d, params (string Name, string Value)[] attrs)
     public static string Points(System.Collections.Generic.IEnumerable<(double X, double Y)> points)
@@ -1743,8 +1784,12 @@ public sealed record Hyper.TextStyle : System.IEquatable<Hyper.TextStyle>
     public TextStyle(Hyper.Length? Size = null, Hyper.FontWeight? Weight = null, Hyper.Color? Color = null, Hyper.TextDecoration? Decoration = null)
     public Hyper.Color? Color { get; init; }
     public Hyper.TextDecoration? Decoration { get; init; }
+    public Hyper.Length? LetterSpacing { get; init; }
+    public double? LineHeight { get; init; }
+    public bool NoWrap { get; init; }
     public Hyper.TextRole? Role { get; init; }
     public Hyper.Length? Size { get; init; }
+    public bool Tabular { get; init; }
     public Hyper.FontWeight? Weight { get; init; }
     public Hyper.TextStyle <Clone>$()
     public void Deconstruct(out Hyper.Length? Size, out Hyper.FontWeight? Weight, out Hyper.Color? Color, out Hyper.TextDecoration? Decoration)
@@ -1906,6 +1951,8 @@ public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
 
 ```csharp
 public static class Hyper.WidgetModifiers
+    public static Hyper.Widget AriaHidden(this Hyper.Widget child, bool hidden = true)
+    public static Hyper.Widget AsStatus(this Hyper.Widget child)
     public static Hyper.Widget Attr(this Hyper.Widget child, string name, Hyper.Expr value)
     public static Hyper.Widget Attr(this Hyper.Widget child, string name, string? value = null)
     public static Hyper.Widget AttrFrom(this Hyper.Widget child, string name, Hyper.Expr value)
@@ -1915,6 +1962,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget ClassWhen(this Hyper.Widget child, string className, [ClientLambda] System.Func<bool> when)
     public static Hyper.Widget Every(this Hyper.Widget child, System.TimeSpan interval, Hyper.Expr action)
     public static Hyper.Widget Every(this Hyper.Widget child, System.TimeSpan interval, [ClientLambda] System.Action action)
+    public static Hyper.Widget HideBelow(this Hyper.Widget child, Hyper.Breakpoint breakpoint)
     public static Hyper.Widget Init(this Hyper.Widget child, Hyper.Expr action)
     public static Hyper.Widget Init(this Hyper.Widget child, [ClientLambda] System.Action action)
     public static Hyper.Widget On(this Hyper.Widget child, string @event, Hyper.Expr action, Hyper.EventModifiers modifiers = None)
@@ -1924,6 +1972,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
+    public static Hyper.Widget QueryContainer(this Hyper.Widget child)
     public static Hyper.Widget Show(this Hyper.Widget child, Hyper.Expr when)
     public static Hyper.Widget Show(this Hyper.Widget child, [ClientLambda] System.Func<bool> when)
     public static Hyper.Widget Signals(this Hyper.Widget child, Hyper.ClientSignals initial, bool ifMissing = false)

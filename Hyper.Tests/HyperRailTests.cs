@@ -12,12 +12,19 @@ public sealed class HyperRailTests
     }
 
     [Fact]
+    public void InvalidPresentationValuesAreRejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Stroke(Color.Current, double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TextStyle { LineHeight = -1 });
+    }
+
+    [Fact]
     public void ClosureQueuesEveryLineAndExpiresWithoutAnotherRequest()
     {
         var clock = new Clock();
         var network = new RailNetwork(clock);
-        network.Change("fast");
-        network.Change("close");
+        network.Change(RailAction.Fast);
+        network.Change(RailAction.Close);
         clock.Tick = 30;
         var frame = network.Read();
         Assert.True(frame.Closed);

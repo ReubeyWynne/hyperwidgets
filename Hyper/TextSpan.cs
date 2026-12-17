@@ -27,6 +27,11 @@ public abstract record TextSpan
             TextDecoration.Overline => "overline",
             _ => "none",
         });
+        if (s.LineHeight is { } lineHeight) Add("line-height", Css.Value(lineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        if (s.Tabular) Add("font-variant-numeric", "tabular-nums");
+        if (s.LetterSpacing is { } letterSpacing) Add("letter-spacing", letterSpacing.Css);
+        if (s.NoWrap) Add("white-space", "nowrap");
         if (has) o.Append('"');
     }
 }
+

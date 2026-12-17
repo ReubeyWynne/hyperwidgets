@@ -148,3 +148,19 @@ var update = Patch.Widgets(Marker(410));
 ```
 
 Pass the results of `Place` as direct scene children. Each widget keeps its natural size. The centre sits on the point by default. Pass `Alignment.BottomLeft` to place a label above and to the right of the point. A patch can render a keyed placement independently because the space supplies both dimensions.
+
+## Typed styles apply to the existing element.
+
+Use `Decorate` to add a background, outline, radius, minimum width, padding or bottom border without adding a wrapper element. Use `TextStyle` for unitless line height, letter spacing, tabular figures and single-line labels.
+
+```csharp
+var ink = Color.Hex("#102131");
+var stroke = new Stroke(Color.Hex("#54e2c5"), 4);
+var map = new CoordinateSpace(800, 312);
+var label = Text("A1", new TextStyle { NoWrap = true, Tabular = true }).HideBelow(Breakpoint.Sm);
+var marker = Container(label, padding: EdgeInsets.All(4), color: stroke.Color, radius: Radius.Full);
+var scene = map.Scene([SvgNode.Circle(400, 156, 7, stroke, ink)],
+    [map.Place(400, 156, marker, key: "service")]).QueryContainer();
+```
+
+The browser hides the label when the nearest inline-size container is narrower than 480 pixels. The marker keeps its key and padding. Register custom breakpoints with `AddBreakpoint`. Hidden content also leaves the accessibility tree, so keep essential information available elsewhere.

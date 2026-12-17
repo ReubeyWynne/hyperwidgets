@@ -3,6 +3,8 @@ using Site.Docs;
 
 namespace Site.Pages;
 
+public enum RailAction { Close, Open, Normal, Fast }
+
 public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) : Page
 {
     public override string Title => "HyperRail | hyperwidgets";
@@ -14,12 +16,12 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
             Headline("HyperRail"),
             Text("Close Manchester Piccadilly to queue incoming trains. Everyone on this server shares the simulation. The station reopens automatically after 45 seconds."),
             Wrap(spacing: 8, runSpacing: 8, children: [
-                Button("Close Piccadilly", onPressed: Send(new Dispatch("close"))),
-                Button("Reopen", onPressed: Send(new Dispatch("open")), variant: ButtonVariant.Outline),
-                Button("1×", onPressed: Send(new Dispatch("normal")), variant: ButtonVariant.Outline),
-                Button("4×", onPressed: Send(new Dispatch("fast")), variant: ButtonVariant.Outline),
+                Button("Close Piccadilly", onPressed: Send(new Dispatch(RailAction.Close))),
+                Button("Reopen", onPressed: Send(new Dispatch(RailAction.Open)), variant: ButtonVariant.Outline),
+                Button("1×", onPressed: Send(new Dispatch(RailAction.Normal)), variant: ButtonVariant.Outline),
+                Button("4×", onPressed: Send(new Dispatch(RailAction.Fast)), variant: ButtonVariant.Outline),
             ]),
-            Status(Frame).Attr("role", "status"),
+            Status(Frame).AsStatus(),
             Map(Frame),
             Heading(HeadingLevel.H2, "Services via Piccadilly", style: TextStyle.Headline),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch,
@@ -35,7 +37,17 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
 
     private static readonly string[] From = ["Liverpool", "Bolton", "Airport", "Crewe"];
     private static readonly string[] To = ["Leeds", "York", "Sheffield", "Buxton"];
-    private static readonly string[] Colours = ["#54e2c5", "#ffbe62", "#c3a3ff", "#74c5ff"];
+    private static readonly Color Surface = Color.Hex("#102131");
+    private static readonly Color[] Colours = [Color.Hex("#54e2c5"), Color.Hex("#ffbe62"), Color.Hex("#c3a3ff"), Color.Hex("#74c5ff")];
+    private static readonly TextStyle Station = new(Length.Clamp(Length.Rem(.8125), Length.Vi(1.5), Length.Rem(1)), FontWeight.W600, Color.Hex("#f3f8ff"))
+        { LineHeight = 1.15, NoWrap = true };
+    private static readonly TextStyle Badge = new(Length.Rem(.8125), FontWeight.Bold, Color.Hex("#071624"))
+        { LineHeight = 1.15, Tabular = true };
+    private static readonly BoxDecoration Board = new() { Color = Surface };
+    private static readonly BoxDecoration ServiceRow = new() { BottomBorder = new(Color.Current), Padding = EdgeInsets.Symmetric(vertical: 7) };
+    private static readonly BoxDecoration NumberColumn = new() { MinWidth = Length.Rem(2) };
+    private static readonly TextStyle Number = new(Weight: FontWeight.Bold) { Tabular = true };
+    public static readonly Breakpoint Compact = Breakpoint.Custom("rail-compact", 620);
 
     private static readonly int[] TrackX = [32, 192, 312, 488, 608, 768];
     private static int OuterY(int line) => 48 + line * 72;
@@ -50,35 +62,23 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         {
             var y = OuterY(line);
             var mid = PlatformY(line);
-            var colour = Colours[line];
+            var stroke = new Stroke(Colours[line], 4);
             var xs = TrackX;
             int[] ys = [y, y, mid, mid, y, y];
             for (var i = 1; i < xs.Length; i++)
-                tracks.Add(SvgNode.Line(xs[i - 1], ys[i - 1], xs[i], ys[i],
-                    ("stroke", colour), ("stroke-width", "4")));
+                tracks.Add(SvgNode.Line(xs[i - 1], ys[i - 1], xs[i], ys[i], stroke));
             foreach (var x in new[] { xs[0], 400, xs[^1] })
-                tracks.Add(SvgNode.Circle(x, x == 400 ? mid : y, 7,
-                    ("fill", "#102131"), ("stroke", colour), ("stroke-width", "4")));
-            labels.Add(NetworkMap.Place(xs[0], y - 15, Text(From[line]), Alignment.BottomLeft));
-            labels.Add(NetworkMap.Place(xs[^1], y - 15, Text(To[line]), Alignment.BottomRight));
+                tracks.Add(SvgNode.Circle(x, x == 400 ? mid : y, 7, stroke, Surface));
+            labels.Add(NetworkMap.Place(xs[0], y - 15, Text(From[line], Station), Alignment.BottomLeft));
+            labels.Add(NetworkMap.Place(xs[^1], y - 15, Text(To[line], Station), Alignment.BottomRight));
         }
 
         return NetworkMap.Scene(tracks, [
-            NetworkMap.Place(400, 63, Text("Piccadilly")),
+            NetworkMap.Place(400, 63, Text("Piccadilly", Station)),
             .. labels,
             .. frame.Trains.Select(Marker),
-        ]).Class("rail-map").Attr("aria-hidden", "true");
+        ], key: "rail-map").Decorate(Board).QueryContainer().AriaHidden();
     }
-
-    public const string Css = """
-            .rail-map{background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size;line-height:1.15;white-space:nowrap}
-            .rail-map .rail-train{background:var(--rail-colour);color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
-            .rail-service{border-bottom:1px solid currentColor;padding-block:.45rem;font-variant-numeric:tabular-nums}
-            .rail-number{font-weight:700;min-width:2em}
-            @container (width < 620px){
-                .rail-map .rail-train{font-size:0;width:9px;height:9px;border-radius:50%}
-            }
-            """;
 
     private static Widget Marker(RailTrain train)
     {
@@ -86,16 +86,18 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         var distance = Math.Min(x, 800 - x);
         var blend = Math.Clamp((distance - TrackX[1]) / (TrackX[2] - TrackX[1]), 0, 1);
         var y = OuterY(train.Line) + (PlatformY(train.Line) - OuterY(train.Line)) * blend;
-        var badge = Text(train.Id).Class("rail-train").Var("--rail-colour", Colours[train.Line]);
+        var badge = Container(Text(train.Id, Badge).HideBelow(Compact),
+            padding: EdgeInsets.All(4), color: Colours[train.Line], radius: Radius.Full,
+            border: new BorderSide(Surface));
         return NetworkMap.Place(x, y, badge, key: $"rail-marker-{train.Id}");
     }
 
     private static Widget Service(RailTrain train) =>
         Row(key: $"rail-row-{train.Id}", crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
-            Text(train.Id).Class("rail-number"),
+            Text(train.Id, Number).Decorate(NumberColumn),
             Expanded(Text($"{From[train.Line]} → {To[train.Line]}")),
             Text(train.State),
-        ]).Class("rail-service");
+        ]).Decorate(ServiceRow);
 
     private static Widget Status(RailFrame frame) =>
         Text($"Piccadilly {(frame.Closed ? "closed" : "open")} · {frame.Speed}× speed · {frame.Trains.Count(t => t.Held)} held", key: "rail-status");
@@ -111,7 +113,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
     }
 
     [Route("POST /hyperrail/dispatch/{ActionName}")]
-    public sealed partial record Dispatch(string ActionName)
+    public sealed partial record Dispatch(RailAction ActionName)
     {
         public static Patch Handle(Dispatch route, RailNetwork network)
         {
@@ -186,17 +188,17 @@ public sealed class RailNetwork(TimeProvider time)
         }
     }
 
-    public void Change(string action)
+    public void Change(RailAction action)
     {
         lock (gate)
         {
             Advance();
             switch (action)
             {
-                case "close" when tick >= reopen: reopen = tick + 90; break;
-                case "open": reopen = tick; break;
-                case "fast": normal = tick + 90; break;
-                case "normal": normal = tick; break;
+                case RailAction.Close when tick >= reopen: reopen = tick + 90; break;
+                case RailAction.Open: reopen = tick; break;
+                case RailAction.Fast: normal = tick + 90; break;
+                case RailAction.Normal: normal = tick; break;
             }
         }
     }

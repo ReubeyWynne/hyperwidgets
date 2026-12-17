@@ -132,6 +132,27 @@ public sealed record TextStyle(
 {
     /// <summary>The text role of the theme that supplies the size and weight, unless Size or Weight is set.</summary>
     public TextRole? Role { get; init; }
+
+    /// <summary>The line height as a multiple of the font size.</summary>
+    public double? LineHeight
+    {
+        get;
+        init
+        {
+            if (value is { } height && (!double.IsFinite(height) || height < 0))
+                throw new ArgumentOutOfRangeException(nameof(value));
+            field = value;
+        }
+    }
+
+    /// <summary>Whether text uses tabular numerals.</summary>
+    public bool Tabular { get; init; }
+
+    /// <summary>The letter spacing.</summary>
+    public Length? LetterSpacing { get; init; }
+
+    /// <summary>Whether text stays on one line.</summary>
+    public bool NoWrap { get; init; }
 }
 
 /// <summary>CSS helpers and the layered stylesheets that built-in widgets depend on.</summary>

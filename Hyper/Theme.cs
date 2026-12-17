@@ -394,10 +394,17 @@ internal static class ThemeCss
 
         sb.Append("@layer hw.layout{\n");
         sb.Append(Css.Layout);
+        void HideBelow(Breakpoint bp) =>
+            sb.Append("@container (width < ").Append(bp.CssWidth).Append("){.hw-hide-below-")
+              .Append(bp.Name).Append("{display:none!important}}\n");
+        HideBelow(Breakpoint.Sm);
+        HideBelow(Breakpoint.Md);
+        HideBelow(Breakpoint.Lg);
         if (breakpoints is { Count: > 0 })
         {
             foreach (var bp in breakpoints)
             {
+                HideBelow(bp);
                 sb.Append("@container (min-width:").Append(bp.CssWidth).Append("){.")
                   .Append(bp.SplitClass).Append("{grid-template-columns:minmax(0,1fr) var(--hw-side)}.")
                   .Append(bp.SplitClass).Append(".hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}\n");

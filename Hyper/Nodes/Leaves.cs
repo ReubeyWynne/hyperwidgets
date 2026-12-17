@@ -40,6 +40,10 @@ internal sealed record Text : Widget
                 TextDecoration.Overline => "overline",
                 _ => "none",
             });
+            if (s.LineHeight is { } lineHeight) el.Style("line-height", Css.Value(lineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (s.Tabular) el.Style("font-variant-numeric", "tabular-nums");
+            if (s.LetterSpacing is { } letterSpacing) el.Style("letter-spacing", letterSpacing.Css);
+            if (s.NoWrap) el.Style("white-space", "nowrap");
         }
         if (Bound is { } bound) el.Attr("data-text", bound.Code);
         el.Open();
@@ -67,3 +71,4 @@ internal sealed record Link(string Href, Widget Child) : Widget
         el.Close();
     }
 }
+
