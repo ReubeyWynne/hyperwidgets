@@ -760,6 +760,16 @@ public sealed class RegionGeneratorTests
                 [Load] public Widget Load(Signals signals) => Text("x"); // DIAG
             }
             """, "DIAG" },
+        { "command-signal-type-mismatch", """
+            [Region("/x")]
+            public sealed partial record SignalMismatchRegion : Region
+            {
+                private static readonly Signal<int> Count = new("count");
+                protected override Widget Placeholder() => Text("...");
+                [Load] public Widget Load() => Text("x");
+                [Command("POST /")] public Patch Go(string count) => Patch.None; // DIAG
+            }
+            """, "DIAG" },
         { "load-fromquery-attr", """
             [Region("/x")]
             public sealed partial record AttrLoadRegion : Region

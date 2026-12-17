@@ -28,6 +28,44 @@ internal static class RegionLowering
 
     private enum LoadReturnKind { Sync, Task, ValueTask }
 
+    private const string SignalTypeName = "Hyper.Signal<T>";
+
+    /// <summary>The static <c>Signal&lt;T&gt;</c> members of a region, by name. A command parameter with the same name (ignoring case) receives that signal's value.</summary>
+    private static Dictionary<string, (ISymbol Member, ITypeSymbol Value)> SignalMembers(INamedTypeSymbol type)
+    {
+        var found = new Dictionary<string, (ISymbol, ITypeSymbol)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var member in type.GetMembers())
+        {
+            var memberType = member switch
+            {
+                IFieldSymbol { IsStatic: true } f => f.Type,
+                IPropertySymbol { IsStatic: true, GetMethod: not null } p => p.Type,
+                _ => null,
+            };
+            if (memberType is INamedTypeSymbol { IsGenericType: true } named &&
+                named.OriginalDefinition.ToDisplayString() == SignalTypeName)
+                found.TryAdd(member.Name, (member, named.TypeArguments[0]));
+        }
+        return found;
+    }
+
+    private static bool SameSignalType(ITypeSymbol parameter, ITypeSymbol value)
+    {
+        if (SymbolEqualityComparer.Default.Equals(parameter, value)) return true;
+        return parameter is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable &&
+            SymbolEqualityComparer.Default.Equals(nullable.TypeArguments[0], value);
+    }
+
+    /// <summary>The C# that reads one signal for a parameter. A missing signal gives "" for a string, an empty array for an array and the default for any other type.</summary>
+    private static string ReadSignal(string signalsVar, string regionName, ISymbol member, IParameterSymbol parameter)
+    {
+        var read = $"{signalsVar}.Get({regionName}.{Identifier(member.Name)})";
+        if (IsNullable(parameter.Type)) return read;
+        if (parameter.Type.SpecialType == SpecialType.System_String) return $"({read} ?? \"\")";
+        if (parameter.Type is IArrayTypeSymbol) return $"({read} ?? [])";
+        return parameter.Type.IsValueType ? read : read + "!";
+    }
+
     private sealed record CommandOp(IMethodSymbol Method, AttributeData Attribute, string Verb, string SuffixPath, string FullPath, IParameterSymbol[] RouteParameters);
 
     internal sealed record LocationInfo(string Path, TextSpan Span, LinePositionSpan LineSpan)
@@ -408,13 +446,23 @@ internal static class RegionLowering
             var orderedCmdParams = OrderRouteParameters(pathParameters, cmd.RouteParameters, queryParameters);
             var cmdUsedNames = cmd.Method.Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
             var cmdRouteVar = Unique("__route", cmdUsedNames);
+            var signalMembers = SignalMembers(type);
+            var signalParams = cmd.Method.Parameters
+                .Where(p => !cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default) && signalMembers.ContainsKey(p.Name) && p.GetAttributes().Length == 0)
+                .ToArray();
+            var signalsParam = cmd.Method.Parameters.FirstOrDefault(p => p.Type.ToDisplayString() == "Hyper.Signals");
+            var signalsVar = signalsParam is not null ? Identifier(signalsParam.Name) : Unique("__signals", cmdUsedNames);
+            var injected = signalsParam is null && signalParams.Length > 0;
             var cmdHandlerParams = string.Join(", ", cmd.Method.Parameters
-                .Where(p => !cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default))
-                .Select(RouteGenerator.FormatParameter));
+                .Where(p => !cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default) && !signalParams.Contains(p, SymbolEqualityComparer.Default))
+                .Select(RouteGenerator.FormatParameter)
+                .Concat(injected ? [$"{Framework}Signals {signalsVar}"] : []));
             var cmdCallArgs = string.Join(", ", cmd.Method.Parameters.Select(p =>
                 cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default)
                     ? cmdRouteVar + "." + Identifier(p.Name)
-                    : Identifier(p.Name)));
+                    : signalParams.Contains(p, SymbolEqualityComparer.Default)
+                        ? ReadSignal(signalsVar, regionName, signalMembers[p.Name].Member, p)
+                        : Identifier(p.Name)));
             var cmdAttrs = cmd.Method.GetAttributes().Where(a => a.AttributeClass?.ToDisplayString() != CommandAttributeName).ToArray();
             var cmdEndpointAttrs = Attributes(EndpointAttributes(regionAttributes, cmdAttrs));
             var fullPattern = cmd.Verb + " " + cmd.FullPath;
@@ -480,6 +528,12 @@ internal static class RegionLowering
                 if (p.RefKind != RefKind.None || p.IsParams)
                     throw new InvalidDeclaration(p, $"Parameter '{p.Name}' on [Command] method {method.Name} cannot use ref, out, in, or params.");
             }
+
+            var signalMembers = SignalMembers(method.ContainingType);
+            foreach (var p in method.Parameters)
+                if (!routeParams.Contains(p, SymbolEqualityComparer.Default) && p.GetAttributes().Length == 0 &&
+                    signalMembers.TryGetValue(p.Name, out var signal) && !SameSignalType(p.Type, signal.Value))
+                    throw new InvalidDeclaration(p, $"[Command] parameter '{p.Name}' on {method.Name} shares its name with signal {signal.Member.Name}, which holds {signal.Value.ToDisplayString()}. Change the parameter's type to match, or rename it.");
 
             if (!RouteGenerator.IsSupportedReturn(method.ReturnType, out _))
                 throw new InvalidDeclaration(method, $"[Command] method {method.Name} must return Page, Patch, IResult, a Task or ValueTask of those, or IAsyncEnumerable<Patch>.");

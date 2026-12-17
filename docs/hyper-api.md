@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 107 types and 1027 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 107 types and 1028 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -72,7 +72,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (24)
+- [`Hyper.Patch`](#hyper-patch) (25)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -1220,6 +1220,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Append(string listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
+    public static Hyper.Patch Maybe<T>(System.Func<T> attempt, System.Func<T, Hyper.Patch> succeeded, System.Func<System.Exception, Hyper.Patch> failed)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Prepend(string listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Redirect(Hyper.IRoute route)
