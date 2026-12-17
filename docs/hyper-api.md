@@ -1,13 +1,14 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 110 types and 1050 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 115 types and 1079 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.Alignment`](#hyper-alignment) (20)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
-- [`Hyper.BoxDecoration`](#hyper-boxdecoration) (7)
+- [`Hyper.BoxDecoration`](#hyper-boxdecoration) (8)
+- [`Hyper.BoxShadow`](#hyper-boxshadow) (6)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -16,7 +17,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
-- [`Hyper.Color`](#hyper-color) (14)
+- [`Hyper.Color`](#hyper-color) (15)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
@@ -97,14 +98,18 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Space`](#hyper-space) (18)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
-- [`Hyper.Stroke`](#hyper-stroke) (4)
-- [`Hyper.SvgNode`](#hyper-svgnode) (23)
+- [`Hyper.Stroke`](#hyper-stroke) (6)
+- [`Hyper.StrokeCap`](#hyper-strokecap) (4)
+- [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
+- [`Hyper.SvgNode`](#hyper-svgnode) (24)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
+- [`Hyper.TextAlign`](#hyper-textalign) (5)
 - [`Hyper.TextDecoration`](#hyper-textdecoration) (5)
+- [`Hyper.TextOverflow`](#hyper-textoverflow) (3)
 - [`Hyper.TextRole`](#hyper-textrole) (12)
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
-- [`Hyper.TextStyle`](#hyper-textstyle) (18)
+- [`Hyper.TextStyle`](#hyper-textstyle) (20)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
 - [`Hyper.ThemeData`](#hyper-themedata) (22)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
@@ -187,6 +192,21 @@ public sealed class Hyper.BoxDecoration
     public Hyper.BorderSide? Outline { get; init; }
     public Hyper.EdgeInsets? Padding { get; init; }
     public Hyper.Radius? Radius { get; init; }
+    public Hyper.BoxShadow? Shadow { get; init; }
+```
+
+<a id="hyper-boxshadow"></a>
+
+## Hyper.BoxShadow
+
+```csharp
+public sealed class Hyper.BoxShadow
+    public BoxShadow(Hyper.Color color, double x = 0, double y = 0, double blur = 0, double spread = 0)
+    public double Blur { get; }
+    public Hyper.Color Color { get; }
+    public double Spread { get; }
+    public double X { get; }
+    public double Y { get; }
 ```
 
 <a id="hyper-breakpoint"></a>
@@ -315,6 +335,7 @@ public readonly record struct Hyper.Color : System.IEquatable<Hyper.Color>
     public override int GetHashCode()
     public static Hyper.Color Hex(string hex)
     public static Hyper.Color Mix(Hyper.Color a, Hyper.Color b, int percentOfA)
+    public static Hyper.Color Rgb(int rgb)
     public override string ToString()
     public static Hyper.Color WithAlpha(Hyper.Color color, double alpha)
     public static bool operator ==(Hyper.Color left, Hyper.Color right)
@@ -1662,9 +1683,35 @@ public sealed record Hyper.StreamRequest : System.IEquatable<Hyper.StreamRequest
 ```csharp
 public readonly struct Hyper.Stroke
     public Stroke()
-    public Stroke(Hyper.Color color, double width = 1)
+    public Stroke(Hyper.Color color, double width = 1, Hyper.StrokeCap cap = Butt, Hyper.StrokeJoin join = Miter, params double[] dashes)
+    public Hyper.StrokeCap Cap { get; }
     public Hyper.Color Color { get; }
+    public Hyper.StrokeJoin Join { get; }
     public double Width { get; }
+```
+
+<a id="hyper-strokecap"></a>
+
+## Hyper.StrokeCap
+
+```csharp
+public enum Hyper.StrokeCap
+    public StrokeCap()
+    Butt = 0
+    Round = 1
+    Square = 2
+```
+
+<a id="hyper-strokejoin"></a>
+
+## Hyper.StrokeJoin
+
+```csharp
+public enum Hyper.StrokeJoin
+    public StrokeJoin()
+    Bevel = 2
+    Miter = 0
+    Round = 1
 ```
 
 <a id="hyper-svgnode"></a>
@@ -1687,6 +1734,7 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     public static Hyper.SvgNode Group(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> children, params (string Name, string Value)[] attrs)
     public static Hyper.SvgNode Line(double x1, double y1, double x2, double y2, Hyper.Stroke stroke)
     public static Hyper.SvgNode Line(double x1, double y1, double x2, double y2, params (string Name, string Value)[] attrs)
+    public static Hyper.SvgNode Path(string d, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Path(string d, params (string Name, string Value)[] attrs)
     public static string Points(System.Collections.Generic.IEnumerable<(double X, double Y)> points)
     public static Hyper.SvgNode Polygon(System.Collections.Generic.IEnumerable<(double X, double Y)> points, params (string Name, string Value)[] attrs)
@@ -1723,6 +1771,19 @@ public sealed class Hyper.TemplateValues
     public void Widget(int index, Hyper.Widget? value)
 ```
 
+<a id="hyper-textalign"></a>
+
+## Hyper.TextAlign
+
+```csharp
+public enum Hyper.TextAlign
+    public TextAlign()
+    Center = 1
+    End = 2
+    Justify = 3
+    Start = 0
+```
+
 <a id="hyper-textdecoration"></a>
 
 ## Hyper.TextDecoration
@@ -1734,6 +1795,17 @@ public enum Hyper.TextDecoration
     None = 0
     Overline = 3
     Underline = 1
+```
+
+<a id="hyper-textoverflow"></a>
+
+## Hyper.TextOverflow
+
+```csharp
+public enum Hyper.TextOverflow
+    public TextOverflow()
+    Clip = 0
+    Ellipsis = 1
 ```
 
 <a id="hyper-textrole"></a>
@@ -1782,11 +1854,13 @@ public abstract record Hyper.TextSpan : System.IEquatable<Hyper.TextSpan>
 ```csharp
 public sealed record Hyper.TextStyle : System.IEquatable<Hyper.TextStyle>
     public TextStyle(Hyper.Length? Size = null, Hyper.FontWeight? Weight = null, Hyper.Color? Color = null, Hyper.TextDecoration? Decoration = null)
+    public Hyper.TextAlign? Align { get; init; }
     public Hyper.Color? Color { get; init; }
     public Hyper.TextDecoration? Decoration { get; init; }
     public Hyper.Length? LetterSpacing { get; init; }
     public double? LineHeight { get; init; }
     public bool NoWrap { get; init; }
+    public Hyper.TextOverflow? Overflow { get; init; }
     public Hyper.TextRole? Role { get; init; }
     public Hyper.Length? Size { get; init; }
     public bool Tabular { get; init; }

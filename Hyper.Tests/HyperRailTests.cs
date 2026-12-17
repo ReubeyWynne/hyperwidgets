@@ -14,6 +14,10 @@ public sealed class HyperRailTests
     [Fact]
     public void InvalidPresentationValuesAreRejected()
     {
+        Assert.Equal("#001020", Color.Rgb(0x1020).Css);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Color.Rgb(0x1000000));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new BoxShadow(Color.Current, blur: -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Stroke(Color.Current, dashes: [1, -1]));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Stroke(Color.Current, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => new TextStyle { LineHeight = -1 });
     }

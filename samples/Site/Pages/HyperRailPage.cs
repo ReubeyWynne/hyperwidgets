@@ -21,7 +21,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 Button("1×", onPressed: Send(new Dispatch(RailAction.Normal)), variant: ButtonVariant.Outline),
                 Button("4×", onPressed: Send(new Dispatch(RailAction.Fast)), variant: ButtonVariant.Outline),
             ]),
-            Status(Frame).AsStatus(),
+            Status(Frame),
             Map(Frame),
             Heading(HeadingLevel.H2, "Services via Piccadilly", style: TextStyle.Headline),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch,
@@ -37,11 +37,11 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
 
     private static readonly string[] From = ["Liverpool", "Bolton", "Airport", "Crewe"];
     private static readonly string[] To = ["Leeds", "York", "Sheffield", "Buxton"];
-    private static readonly Color Surface = Color.Hex("#102131");
-    private static readonly Color[] Colours = [Color.Hex("#54e2c5"), Color.Hex("#ffbe62"), Color.Hex("#c3a3ff"), Color.Hex("#74c5ff")];
-    private static readonly TextStyle Station = new(Length.Clamp(Length.Rem(.8125), Length.Vi(1.5), Length.Rem(1)), FontWeight.W600, Color.Hex("#f3f8ff"))
+    private static readonly Color Surface = Color.Rgb(0x102131);
+    private static readonly Color[] Colours = [Color.Rgb(0x54e2c5), Color.Rgb(0xffbe62), Color.Rgb(0xc3a3ff), Color.Rgb(0x74c5ff)];
+    private static readonly TextStyle Station = new(Length.Clamp(Length.Rem(.8125), Length.Vi(1.5), Length.Rem(1)), FontWeight.W600, Color.Rgb(0xf3f8ff))
         { LineHeight = 1.15, NoWrap = true };
-    private static readonly TextStyle Badge = new(Length.Rem(.8125), FontWeight.Bold, Color.Hex("#071624"))
+    private static readonly TextStyle Badge = new(Length.Rem(.8125), FontWeight.Bold, Color.Rgb(0x071624))
         { LineHeight = 1.15, Tabular = true };
     private static readonly BoxDecoration Board = new() { Color = Surface };
     private static readonly BoxDecoration ServiceRow = new() { BottomBorder = new(Color.Current), Padding = EdgeInsets.Symmetric(vertical: 7) };
@@ -100,7 +100,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         ]).Decorate(ServiceRow);
 
     private static Widget Status(RailFrame frame) =>
-        Text($"Piccadilly {(frame.Closed ? "closed" : "open")} · {frame.Speed}× speed · {frame.Trains.Count(t => t.Held)} held", key: "rail-status");
+        Text($"Piccadilly {(frame.Closed ? "closed" : "open")} · {frame.Speed}× speed · {frame.Trains.Count(t => t.Held)} held", key: "rail-status").AsStatus();
 
     private static Widget Report(long updates, long widgets) =>
         Text($"{updates:N0} stream updates · {widgets:N0} widgets sent", key: "rail-report");

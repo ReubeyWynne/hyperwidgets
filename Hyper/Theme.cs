@@ -7,7 +7,7 @@ namespace Hyper;
 
 /// <summary>
 /// A colour as CSS text. A <see cref="ColorToken"/> converts to a colour that renders as <c>var(--name)</c>, so the
-/// browser picks the light or dark value. A fixed colour must go through <see cref="Hex"/>, which keeps fixed colours
+/// browser picks the light or dark value. Use <see cref="Hex"/> or <see cref="Rgb"/> for fixed colours to keep them
 /// rare and easy to find.
 /// </summary>
 public readonly partial record struct Color
@@ -25,6 +25,12 @@ public readonly partial record struct Color
 
     /// <summary>The text colour that belongs on this colour, for tokens that declare one.</summary>
     internal string? On { get; }
+
+    public static Color Rgb(int rgb)
+    {
+        if ((uint)rgb > 0xffffff) throw new ArgumentOutOfRangeException(nameof(rgb));
+        return new($"#{rgb:x6}");
+    }
 
     public static Color Transparent { get; } = new("transparent");
 

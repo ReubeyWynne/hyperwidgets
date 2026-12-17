@@ -120,6 +120,9 @@ public readonly record struct Alignment(double X, double Y)
     private static string Part(double v) => v < 0 ? "start" : v > 0 ? "end" : "center";
 }
 
+public enum TextAlign { Start, Center, End, Justify }
+public enum TextOverflow { Clip, Ellipsis }
+
 /// <summary>
 /// How a piece of text looks. A style with a <see cref="Role"/> takes its size and weight from the theme's text role,
 /// so it renders as <c>var(--role-size)</c>. A kit offers presets of its roles; use <c>with</c> to change one property.
@@ -153,6 +156,17 @@ public sealed record TextStyle(
 
     /// <summary>Whether text stays on one line.</summary>
     public bool NoWrap { get; init; }
+    public TextAlign? Align { get; init; }
+    public TextOverflow? Overflow { get; init; }
+
+    internal string? AlignmentCss => Align switch
+    {
+        TextAlign.Start => "start",
+        TextAlign.End => "end",
+        TextAlign.Center => "center",
+        TextAlign.Justify => "justify",
+        _ => null,
+    };
 }
 
 /// <summary>CSS helpers and the layered stylesheets that built-in widgets depend on.</summary>

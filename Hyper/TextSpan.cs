@@ -30,8 +30,15 @@ public abstract record TextSpan
         if (s.LineHeight is { } lineHeight) Add("line-height", Css.Value(lineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         if (s.Tabular) Add("font-variant-numeric", "tabular-nums");
         if (s.LetterSpacing is { } letterSpacing) Add("letter-spacing", letterSpacing.Css);
-        if (s.NoWrap) Add("white-space", "nowrap");
+        if (s.NoWrap || s.Overflow is not null) Add("white-space", "nowrap");
+        if (s.AlignmentCss is { } alignment) Add("text-align", alignment);
+        if (s.Overflow is { } overflow)
+        {
+            Add("display", "inline-block");
+            Add("max-width", "100%");
+            Add("overflow", "hidden");
+            Add("text-overflow", overflow == TextOverflow.Ellipsis ? "ellipsis" : "clip");
+        }
         if (has) o.Append('"');
     }
 }
-
