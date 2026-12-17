@@ -285,6 +285,8 @@ public static class Css
         .hw-sx{overflow-x:auto}
         @supports named-feature(single-axis-scroll-container){.hw-sy{overflow:clip auto}.hw-sx{overflow:auto clip}}
         .hw-abs{position:absolute}
+        .hw-scene{position:relative;grid-template-columns:minmax(0,1fr);width:100%}
+        .hw-scene>.hw-scene-art{display:block;width:100%;height:auto}
         .hw-bg{background:var(--hw-bg)}
         .hw-fg{color:var(--hw-fg)}
         .hw-bd{border:var(--hw-bd)}

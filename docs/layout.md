@@ -135,3 +135,16 @@ Pass `SemanticTag` via the `tag` argument on `Column`, `Row`, or `Container` whe
 
 Every attribute of an SVG shape is escaped. `SvgNode.Freeze` encodes shapes that never change, such as a background map, once. A shape with an `id` attribute can be a patch target of its own: Hyper sends it in the SVG namespace, so the browser parses a lone `<g>` as SVG.
 
+
+## CoordinateSpace places HTML widgets over an SVG drawing.
+
+Create one space for the drawing and its overlays. The SVG sets the aspect ratio. Coordinates start at the upper left and increase rightwards and downwards.
+
+```csharp
+var map = new CoordinateSpace(800, 312);
+Widget Marker(double x) => map.Place(x, 156, Text("A1"), key: "train-a1");
+var scene = map.Scene([SvgNode.Line(0, 156, 800, 156, ("stroke", "currentColor"))], [Marker(400)]);
+var update = Patch.Widgets(Marker(410));
+```
+
+Pass the results of `Place` as direct scene children. Each widget keeps its natural size. The centre sits on the point by default. Pass `Alignment.BottomLeft` to place a label above and to the right of the point. A patch can render a keyed placement independently because the space supplies both dimensions.

@@ -40,7 +40,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
     private static readonly int[] TrackX = [32, 192, 312, 488, 608, 768];
     private static int OuterY(int line) => 48 + line * 72;
     private static int PlatformY(int line) => 126 + line * 20;
-    private static string Top(double y) => FormattableString.Invariant($"{100 * y / 312:F3}%");
+    private static readonly CoordinateSpace NetworkMap = new(800, 312);
 
     private static Widget Map(RailFrame frame)
     {
@@ -59,33 +59,25 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
             foreach (var x in new[] { xs[0], 400, xs[^1] })
                 tracks.Add(SvgNode.Circle(x, x == 400 ? mid : y, 7,
                     ("fill", "#102131"), ("stroke", colour), ("stroke-width", "4")));
-            labels.Add(Text(From[line]).Class("rail-west").Var("--rail-y", Top(y)));
-            labels.Add(Text(To[line]).Class("rail-east").Var("--rail-y", Top(y)));
+            labels.Add(NetworkMap.Place(xs[0], y - 15, Text(From[line]), Alignment.BottomLeft));
+            labels.Add(NetworkMap.Place(xs[^1], y - 15, Text(To[line]), Alignment.BottomRight));
         }
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Svg(800, 312, tracks.ToArray(), viewBox: "0 0 800 312").Class("rail-tracks"),
-            Text("Piccadilly").Class("rail-hub"),
+        return NetworkMap.Scene(tracks, [
+            NetworkMap.Place(400, 63, Text("Piccadilly")),
             .. labels,
             .. frame.Trains.Select(Marker),
         ]).Class("rail-map").Attr("aria-hidden", "true");
     }
 
     public const string Css = """
-            .rail-map{position:relative;background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size}
-            .rail-map .rail-tracks{width:100%;height:auto;display:block}
-            .rail-map :is(.rail-west,.rail-east,.rail-hub,.rail-train){position:absolute;line-height:1.15;white-space:nowrap}
-            .rail-map :is(.rail-west,.rail-east){top:calc(var(--rail-y) - 1.65em)}
-            .rail-map .rail-west{left:3%}
-            .rail-map .rail-east{right:3%}
-            .rail-map .rail-hub{top:15%;left:50%;translate:-50% 0}
-            .rail-map .rail-train{left:var(--rail-x);top:var(--rail-y);background:var(--rail-colour);translate:-50% -50%;color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
+            .rail-map{background:#102131;color:#f3f8ff;isolation:isolate;font-size:clamp(.8125rem,1.5vw,1rem);font-weight:600;container-type:inline-size}
+            .rail-map{line-height:1.15;white-space:nowrap}
+            .rail-map .rail-train{background:var(--rail-colour);color:#071624;font-size:.8125rem;font-weight:750;border-radius:3px;box-shadow:0 0 0 1px #102131;padding:1px 3px}
             .rail-service{border-bottom:1px solid currentColor;padding-block:.45rem;font-variant-numeric:tabular-nums}
             .rail-number{font-weight:700;min-width:2em}
             @container (width < 620px){
-                .rail-map .rail-tracks{margin-block:0}
                 .rail-map .rail-train{font-size:0;width:9px;height:9px;border-radius:50%}
-                .rail-map .rail-hub{top:9%}.rail-map :is(.rail-east,.rail-west){translate:0 6px}
             }
             """;
 
@@ -95,10 +87,8 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         var distance = Math.Min(x, 800 - x);
         var blend = Math.Clamp((distance - TrackX[1]) / (TrackX[2] - TrackX[1]), 0, 1);
         var y = OuterY(train.Line) + (PlatformY(train.Line) - OuterY(train.Line)) * blend;
-        return Text(train.Id, key: $"rail-marker-{train.Id}").Class("rail-train")
-            .Var("--rail-x", FormattableString.Invariant($"{x / 8:F3}%"))
-            .Var("--rail-y", Top(y))
-            .Var("--rail-colour", Colours[train.Line]);
+        var badge = Text(train.Id).Class("rail-train").Var("--rail-colour", Colours[train.Line]);
+        return NetworkMap.Place(x, y, badge, key: $"rail-marker-{train.Id}");
     }
 
     private static Widget Service(RailTrain train) =>
