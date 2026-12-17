@@ -331,6 +331,19 @@ try {
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
+      for (const scheme of ['light', 'dark']) {
+        await runRoute(vp, scheme, '/hyperrail', {
+          reducedMotion: 'reduce',
+          afterLoad: async page => {
+            assert.equal(await page.locator('.rail-train').count(), 12);
+            await page.waitForFunction(() => parseInt(document.querySelector('#rail-report').textContent) > 1);
+            await page.getByRole('button', { name: 'Close Piccadilly' }).click();
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('closed'));
+            await page.getByRole('button', { name: 'Reopen' }).click();
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('open'));
+          },
+        });
+      }
       continue;
     }
     if (process.env.VIRTUAL_ONLY) {

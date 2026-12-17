@@ -1,0 +1,36 @@
+using Site.Pages;
+
+namespace Hyper.Tests;
+
+public sealed class HyperRailTests
+{
+    private sealed class Clock : TimeProvider
+    {
+        public long Tick { get; set; }
+        public override long TimestampFrequency => 2;
+        public override long GetTimestamp() => Tick;
+    }
+
+    [Fact]
+    public void ClosureQueuesEveryLineAndExpiresWithoutAnotherRequest()
+    {
+        var clock = new Clock();
+        var network = new RailNetwork(clock);
+        network.Change("fast");
+        network.Change("close");
+        clock.Tick = 30;
+        var frame = network.Read();
+        Assert.True(frame.Closed);
+        Assert.Equal(4, frame.Speed);
+        Assert.Equal(12, frame.Trains.Length);
+        Assert.All(frame.Trains, train => Assert.True(train.Held));
+        foreach (var line in frame.Trains.GroupBy(train => train.Line))
+            Assert.Equal(new[] { 23, 29, 35 }, line.Select(train => train.Position).Order().ToArray());
+
+        clock.Tick = 100;
+        frame = network.Read();
+        Assert.False(frame.Closed);
+        Assert.Equal(1, frame.Speed);
+        Assert.All(frame.Trains, train => Assert.False(train.Held));
+    }
+}
