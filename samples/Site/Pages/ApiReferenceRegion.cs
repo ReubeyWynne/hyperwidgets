@@ -56,7 +56,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     {
         var initialQuery = JsonSerializer.Serialize(query ?? "", SiteJson.Default.String);
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [
-            AutoGrid(Length.Rem(10), spacing: Space.Lg, runSpacing: Space.Sm, hairlines: true, children: [
+            AutoGrid(Length.Rem(10), spacing: Space.Lg, runSpacing: Space.Sm, children: [
                 Metric(api.Types.Count.ToString(), "Types", api.AssemblyName, useMono: false),
                 Metric(api.TotalMembers.ToString("N0"), "Declared members", "Public and protected signatures", useMono: false),
                 Metric("net11.0", "Target framework", "Native AOT compatible", useMono: true),
@@ -65,7 +65,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 Expanded(TextField(
                     QuerySignal,
                     type: InputType.Search,
-                    placeholder: "Filter types, summaries or members (e.g. Patch, DataList, WithViewTransition)...",
+                    placeholder: "Filter types or members",
                     name: "apiFilter",
                     onSubmit: Actions.Filter())
                     .On("input__debounce.150ms", Actions.Filter())),

@@ -114,7 +114,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Link("#doc-outline", Text("Back to outline"), navigation: LinkNavigation.Document)
-                        .Class("ui-btn ui-ghost site-back-outline"),
+                        .Class("site-meta-action site-back-outline"),
                     new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
                     Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
                         .Class("site-meta-action"),
