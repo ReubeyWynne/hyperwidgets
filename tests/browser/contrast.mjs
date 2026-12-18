@@ -367,8 +367,19 @@ async function checkViewerIsolation() {
     await desk.locator('#rail-row-' + id).click();
     await desk.waitForSelector('#rail-forecast');
     await captureRail(desk, 'forecast');
-    await desk.locator('#rail-hold').click();
-    await desk.waitForSelector('#rail-release');
+    // The railway runs at 8x real time, so the train can reach its next stop between the render
+    // and the click. The server then answers "That departure has already changed." and the live
+    // stream re-renders the button for the new stop, so the test clicks again until a hold sticks.
+    for (let attempt = 0; ; attempt++) {
+      await desk.locator('#rail-hold').click();
+      const held = await desk.waitForFunction(() =>
+        document.querySelector('#rail-release') ? true
+          : document.body.innerText.includes('That departure has already changed.') ? false : null)
+        .then(handle => handle.jsonValue());
+      if (held) break;
+      assert.ok(attempt < 4, 'No hold was accepted after five attempts');
+      await desk.waitForSelector('#rail-hold');
+    }
     const observed = observer.locator('#rail-row-' + id);
     await observer.waitForFunction(id => document.querySelector('#rail-row-' + id)?.innerText.includes('Held'), id);
     await observed.click();

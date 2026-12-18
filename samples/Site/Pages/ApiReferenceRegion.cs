@@ -89,7 +89,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
             Button($"All ({api.Types.Count})",
                 onPressed: Actions.Refresh(this with { Q = query, Cat = null, ShowBoilerplate = showBoilerplate }),
                 variant: activeCat is null ? ButtonVariant.Primary : ButtonVariant.Outline)
-                .Attr("aria-pressed", activeCat is null ? "true" : "false"),
+                .Attr("aria-pressed", activeCat is null ? "true" : "false").Class("site-api-chip"),
         };
 
         foreach (var cat in api.Categories)
@@ -99,7 +99,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 Button($"{cat.Name} ({cat.Count})",
                     onPressed: Actions.Refresh(this with { Q = query, Cat = cat.Name, ShowBoilerplate = showBoilerplate }),
                     variant: selected ? ButtonVariant.Primary : ButtonVariant.Outline)
-                    .Attr("aria-pressed", selected ? "true" : "false"));
+                    .Attr("aria-pressed", selected ? "true" : "false").Class("site-api-chip"));
         }
 
         Widget mainContent;
