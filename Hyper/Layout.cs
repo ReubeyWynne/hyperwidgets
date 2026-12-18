@@ -320,6 +320,7 @@ public static class Css
         .hw-sx{overflow-x:auto}
         @supports named-feature(single-axis-scroll-container){.hw-sy{overflow:clip auto}.hw-sx{overflow:auto clip}}
         .hw-abs{position:absolute}
+        @media (prefers-reduced-motion:no-preference){.hw-motion{transition:var(--hw-motion)}}
         .hw-scene{position:relative;grid-template-columns:minmax(0,1fr);width:100%}
         .hw-scene>.hw-scene-art{display:block;width:100%;height:auto}
         .hw-bg{background:var(--hw-bg)}
