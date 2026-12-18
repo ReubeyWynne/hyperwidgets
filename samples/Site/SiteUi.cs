@@ -156,6 +156,7 @@ public static class SiteUi
 
         .site-api-type{padding-top:14px;border-top:1px solid var(--ui-border);scroll-margin-top:20px;min-inline-size:0;max-inline-size:100%}
         .site-api-cat{padding:3px 0;font-size:var(--ui-small-size);color:var(--ui-ink-muted);text-align:start}
+        .site-api-chip{min-height:36px;padding-inline:10px;font-size:var(--ui-small-size)}
         .site-api-cat:hover{color:var(--hw-ink);text-decoration:underline;text-underline-offset:.2em}
         .site-api-cat[aria-pressed=true]{color:var(--hw-ink);font-weight:600}
 

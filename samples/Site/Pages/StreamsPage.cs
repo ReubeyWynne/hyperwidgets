@@ -255,11 +255,13 @@ public sealed partial record DemoTodoItem(DemoTodo Todo, Expr Toggle, Expr Delet
 
     protected override Widget Build()
     {
-        var card = Card(Row(spacing: 10, children: [
-            Button(Todo.Done ? "Undo" : "Done", onPressed: Toggle,
-                variant: Todo.Done ? ButtonVariant.Outline : ButtonVariant.Primary),
-            Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.InkMuted, Decoration: TextDecoration.LineThrough) : null)),
-            Button("Delete", onPressed: Delete, variant: ButtonVariant.Danger),
+        var card = Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+            Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.InkMuted, Decoration: TextDecoration.LineThrough) : null),
+            Row(spacing: 8, children: [
+                Button(Todo.Done ? "Undo" : "Done", onPressed: Toggle,
+                    variant: Todo.Done ? ButtonVariant.Outline : ButtonVariant.Primary),
+                Button("Delete", onPressed: Delete, variant: ButtonVariant.Danger),
+            ]),
         ])).ViewTransition(KeyFor(Todo.Id));
 
         return Todo.Done ? card.Show(TodosDemoRegion.ShowDone) : card;
