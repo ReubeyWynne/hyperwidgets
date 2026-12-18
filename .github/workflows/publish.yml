@@ -1,9 +1,20 @@
 name: Publish to NuGet
 
 # Push a tag such as v0.1.0 or v1.0.0-preview.1 to publish. The tag, without its v, becomes the package version.
+# To publish again from a tag that already exists, for example after fixing this workflow, run it by hand and name the tag.
+# The push skips packages that nuget.org already has, so a second run publishes only what is missing.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The existing tag to publish, such as v0.1.0-preview.1
+        required: true
+        type: string
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: read
@@ -21,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ env.TAG }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
@@ -34,7 +46,7 @@ jobs:
         run: tests/package-smoke/run.sh
       - name: Pack
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           for project in Hyper.Generators Hyper Hyper.UI; do
             dotnet pack "$project" --configuration Release --output artifacts -p:Version="$version" --nologo
           done
@@ -47,7 +59,7 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           # The generator package goes first, because HyperWidgets depends on it.
           dotnet nuget push "artifacts/HyperWidgets.Generators.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           dotnet nuget push "artifacts/HyperWidgets.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
