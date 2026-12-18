@@ -70,10 +70,10 @@ public static class LazyBatch
 /// <see cref="Kit.DataList{T}"/> pagination when the number of rows can grow without a limit.
 /// </para>
 /// </remarks>
-/// <param name="Key">The key of the list element. It may contain only ASCII letters, digits, <c>-</c> and <c>_</c>.</param>
+/// <param name="Key">The key of the list element.</param>
 /// <param name="Row">Builds the widget of one item.</param>
 /// <param name="LoadMore">Gives the route that loads the batch at a cursor. Its handler returns <see cref="Next"/>.</param>
-public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string, IRoute> LoadMore)
+public sealed record LazyColumn<T>(Key Key, Func<T, Widget> Row, Func<string, IRoute> LoadMore)
 {
     /// <summary>The label of the button.</summary>
     public string MoreLabel { get; init; } = "Load more";
@@ -114,7 +114,7 @@ public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string,
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(batch);
         var asking = SlotKey(version, cursor);
-        var focusTarget = batch.Cursor is { } following ? ControlKey(version, following) : Key;
+        var focusTarget = batch.Cursor is { } following ? ControlKey(version, following) : Key.Value;
         // The keys are checked, so they hold no quote, backslash, dollar sign or at sign.
 #pragma warning disable HW0004
         var restoreFocus = Patch.Script(
@@ -135,7 +135,7 @@ public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string,
     }
 
     // The slot has no box of its own, so its children take part in the list's layout, and the gap applies between batches.
-    private static Widget Slot(string key, IReadOnlyList<Widget?> children) =>
+    private static Widget Slot(Key key, IReadOnlyList<Widget?> children) =>
         Column(key: key, crossAxisAlignment: CrossAxisAlignment.Stretch, children: children).Class("ui-lazy-slot");
 
     private Widget Control(string version, string cursor)
@@ -159,9 +159,5 @@ public sealed record LazyColumn<T>(string Key, Func<T, Widget> Row, Func<string,
     private void Check(string version)
     {
         ArgumentNullException.ThrowIfNull(version);
-        foreach (var c in Key)
-            if (!(char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
-                throw new ArgumentException($"The key '{Key}' may contain only ASCII letters, digits, '-' and '_'.", nameof(Key));
-        if (Key.Length == 0) throw new ArgumentException("A lazy column needs a key.", nameof(Key));
     }
 }

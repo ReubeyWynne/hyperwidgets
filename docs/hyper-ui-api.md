@@ -142,30 +142,30 @@ public static class Hyper.UI.HyperUIOptions
 
 ```csharp
 public static class Hyper.UI.Kit
-    public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, string key = "shell")
+    public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
-    public static Hyper.Widget Dialog(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, Hyper.Key? key = null, string? controlId = null)
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
     public static Hyper.Widget InputField<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Label(string text, Hyper.Key? key = null)
-    public static Hyper.Widget Menu(string key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
+    public static Hyper.Widget Menu(Hyper.Key key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null)
     public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null)
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
-    public static Hyper.Widget Popover(string key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
+    public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
     public static Hyper.Widget Rule()
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
-    public static Hyper.Widget Sheet(string key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, Hyper.Key? key = null)
     public static Hyper.Widget SiteHeader(Hyper.Widget brand, System.Collections.Generic.IReadOnlyList<Hyper.UI.SiteLink> links, Hyper.Key? key = null)
@@ -177,7 +177,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, Hyper.Key? key = null)
-    public static Hyper.Widget Tooltip(string key, Hyper.Widget trigger, string text)
+    public static Hyper.Widget Tooltip(Hyper.Key key, Hyper.Widget trigger, string text)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
 
@@ -215,15 +215,15 @@ public sealed record Hyper.UI.LazyBatch<T> : System.IEquatable<Hyper.UI.LazyBatc
 
 ```csharp
 public sealed record Hyper.UI.LazyColumn<T> : System.IEquatable<Hyper.UI.LazyColumn<T>>
-    public LazyColumn(string Key, System.Func<T, Hyper.Widget> Row, System.Func<string, Hyper.IRoute> LoadMore)
+    public LazyColumn(Hyper.Key Key, System.Func<T, Hyper.Widget> Row, System.Func<string, Hyper.IRoute> LoadMore)
     public Hyper.Widget? Empty { get; init; }
-    public string Key { get; init; }
+    public Hyper.Key Key { get; init; }
     public System.Func<string, Hyper.IRoute> LoadMore { get; init; }
     public string MoreLabel { get; init; }
     public System.Func<T, Hyper.Widget> Row { get; init; }
     public Hyper.Space Spacing { get; init; }
     public Hyper.UI.LazyColumn<T> <Clone>$()
-    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out System.Func<string, Hyper.IRoute> LoadMore)
+    public void Deconstruct(out Hyper.Key Key, out System.Func<T, Hyper.Widget> Row, out System.Func<string, Hyper.IRoute> LoadMore)
     public bool Equals(Hyper.UI.LazyColumn<T>? other)
     public override bool Equals(object? obj)
     public Hyper.Widget First(Hyper.UI.LazyBatch<T> batch, string version = "")
@@ -376,16 +376,16 @@ public static class Hyper.UI.Tokens
 
 ```csharp
 public sealed record Hyper.UI.VirtualColumn<T> : System.IEquatable<Hyper.UI.VirtualColumn<T>>
-    public VirtualColumn(string Key, System.Func<T, Hyper.Widget> Row, int RowHeight, Hyper.IRoute Load)
+    public VirtualColumn(Hyper.Key Key, System.Func<T, Hyper.Widget> Row, int RowHeight, Hyper.IRoute Load)
     public int InitialCount { get; init; }
-    public string Key { get; init; }
+    public Hyper.Key Key { get; init; }
     public Hyper.IRoute Load { get; init; }
     public int Overscan { get; init; }
     public System.Func<T, Hyper.Widget> Row { get; init; }
     public int RowHeight { get; init; }
     public bool VariableHeight { get; init; }
     public Hyper.UI.VirtualColumn<T> <Clone>$()
-    public void Deconstruct(out string Key, out System.Func<T, Hyper.Widget> Row, out int RowHeight, out Hyper.IRoute Load)
+    public void Deconstruct(out Hyper.Key Key, out System.Func<T, Hyper.Widget> Row, out int RowHeight, out Hyper.IRoute Load)
     public bool Equals(Hyper.UI.VirtualColumn<T>? other)
     public override bool Equals(object? obj)
     public Hyper.Widget First(int total, System.Func<int, int, System.Collections.Generic.IReadOnlyList<T>> read, string version = "")
