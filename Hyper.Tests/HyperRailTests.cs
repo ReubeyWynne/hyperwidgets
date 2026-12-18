@@ -35,6 +35,8 @@ public sealed class HyperRailTests
         Assert.True(held.Trains[2].Waiting);
         Assert.Equal(2, held.Next);
         network.Prioritise(1);
+        var reserved = network.Read();
+        Assert.True(reserved.Slots[1] < reserved.Slots[2]);
         clock.Tick++;
         Assert.Equal(1, network.Read().Occupant);
         network.Prioritise(2);

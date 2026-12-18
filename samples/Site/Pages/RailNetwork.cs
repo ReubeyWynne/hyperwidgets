@@ -23,11 +23,33 @@ public readonly record struct RailTrain(int Line, string Id, int Step, bool West
     }
 }
 
-public sealed record RailFrame(long Tick, int Speed, int HoldSeconds, int Priority, RailTrain[] Trains, int Completed)
+public sealed record RailFrame(long Tick, int Speed, int HoldTicks, int Priority, RailTrain[] Trains, int Completed)
 {
+    public int HoldSeconds => (HoldTicks + 4) / 5;
     public int Occupant => Array.FindIndex(Trains, t => t.Inside);
     public int Next => RailNetwork.Choose(Trains, Priority);
-    public TimeOnly Clock => new TimeOnly(8, 15).AddMinutes(Tick / 5);
+    public TimeOnly Clock => At(Tick);
+    public TimeOnly?[] Slots { get; } = Forecast(Tick, Trains, Priority, HoldTicks);
+    private static TimeOnly At(long tick) => new TimeOnly(8, 15).AddMinutes(tick / 5);
+
+    private static TimeOnly?[] Forecast(long tick, RailTrain[] trains, int priority, int holdTicks)
+    {
+        var slots = new TimeOnly?[trains.Length];
+        var available = tick + holdTicks;
+        var order = new List<(int Line, long Arrival)>();
+        foreach (var train in trains)
+        {
+            if (train.Inside) available = Math.Max(available, tick + RailTrain.Exit - train.Step);
+            if (train.Inbound) order.Add((train.Line, tick + train.Dwell + RailTrain.Entry - train.Step - train.Wait));
+        }
+        foreach (var candidate in order.OrderBy(t => t.Line != priority).ThenBy(t => t.Arrival))
+        {
+            available = Math.Max(available, candidate.Arrival);
+            slots[candidate.Line] = At(available);
+            available += RailTrain.Exit - RailTrain.Entry;
+        }
+        return slots;
+    }
 }
 
 public sealed class RailNetwork(TimeProvider time)
@@ -46,7 +68,7 @@ public sealed class RailNetwork(TimeProvider time)
         lock (gate)
         {
             Advance();
-            return new(tick, tick < normalAt ? 2 : 1, (int)Math.Max(0, (releaseAt - tick + 4) / 5),
+            return new(tick, tick < normalAt ? 2 : 1, (int)Math.Max(0, releaseAt - tick),
                 priority, [.. trains], completed);
         }
     }
@@ -83,7 +105,7 @@ public sealed class RailNetwork(TimeProvider time)
         var next = -1;
         foreach (var train in services)
             if (train.Inbound && (next < 0 || train.Wait > services[next].Wait ||
-                train.Wait == services[next].Wait && train.Step > services[next].Step))
+                train.Wait == services[next].Wait && train.Step - train.Dwell > services[next].Step - services[next].Dwell))
                 next = train.Line;
         return next;
     }

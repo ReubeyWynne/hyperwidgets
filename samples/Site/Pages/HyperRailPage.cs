@@ -21,6 +21,17 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 Headline("HyperRail"),
                 Text("Castlefield · Shared simulation", style: TextStyle.Muted),
             ]),
+            Split(Breakpoint.Lg, Diagram(), SignalsDesk(), secondaryWidth: 360, spacing: 20),
+            Wrap(spacing: 16, runSpacing: 6, children: [
+                Report(0, 0),
+                Link(new DocPage.Show("layout"), Text("Scene API")),
+                Link("https://github.com/ReubeyWynne/hyperwidgets/blob/main/samples/Site/Pages/HyperRailPage.cs",
+                    Text("C# source"), navigation: LinkNavigation.Document),
+            ]),
+        ]).Init(Send(new Live(), closeWhenRemoved: true));
+
+    private Widget Diagram() =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Clock(Frame),
                 InteractiveViewer(View, "Castlefield track diagram", RailMap.Board(Frame))
@@ -34,22 +45,19 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 Text(() => $"{Math.Floor(Zoom.Value * 100 + .5)}%", Figures, key: "rail-zoom"),
                 Speed(Frame.Speed),
             ]),
-            Rule(),
+        ]);
+
+    private Widget SignalsDesk() =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
             Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Heading(HeadingLevel.H2, "Signals", style: TextStyle.Title),
                 Button("Hold entries", Send(new Dispatch(RailAction.Hold)), ButtonVariant.Outline),
                 Button("Automatic", Send(new Dispatch(RailAction.Auto)), ButtonVariant.Outline),
             ]),
-            Text("Select a train to find it. Automatic dispatch gives priority to the longest wait.", style: TextStyle.Muted),
+            Text("Send next reserves Oxford Road. Other trains wait until the line clears.", style: TextStyle.Muted),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children:
                 Frame.Trains.Select(t => Service(t, Frame)).ToArray()),
-            Wrap(spacing: 16, runSpacing: 6, children: [
-                Report(0, 0),
-                Link(new DocPage.Show("layout"), Text("Scene API")),
-                Link("https://github.com/ReubeyWynne/hyperwidgets/tree/main/samples/Site/Pages",
-                    Text("C# source"), navigation: LinkNavigation.Document),
-            ]),
-        ]).Init(Send(new Live(), closeWhenRemoved: true));
+        ]);
 
     private static Widget Speed(int speed) =>
         Button(speed == 1 ? "2×" : "1×", Send(new Dispatch(speed == 1 ? RailAction.Fast : RailAction.Normal)),
@@ -57,7 +65,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
 
     private static Widget Clock(RailFrame frame) =>
         Row(key: "rail-clock", spacing: 10, children: [
-            Text($"{frame.Completed} crossings", Light),
+            Text(frame.Completed == 1 ? "1 crossing" : $"{frame.Completed} crossings", Light),
             Spacer(),
             Text($"{frame.Speed}×", Light with { Color = RailMap.Muted }),
             Text($"{frame.Clock:HH:mm}", Light with { Color = RailMap.Amber }),
@@ -80,7 +88,8 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         var west = train.Line < 2 ? "Bolton" : "Liverpool";
         var east = train.Line < 2 ? "Piccadilly" : "Airport";
         var route = train.Westbound ? $"{east} → {west}" : $"{west} → {east}";
-        var delay = train.Wait < 5 ? "" : $" · +{train.Wait / 5} min";
+        var timing = frame.Slots[train.Line] is { } slot ? $"Slot {slot:HH:mm}" : train.State;
+        if (train.Wait >= 5) timing += $" · +{train.Wait / 5} min";
         var marker = $"rail-marker-{train.Id}";
         var queued = frame.Priority == train.Line;
         return Row(key: $"rail-row-{train.Id}", spacing: 10, children: [
@@ -88,7 +97,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
             Button(train.Id, () => Viewer.Focus(View, marker, 2.3), ButtonVariant.Outline),
             Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
                 Text(route, Figures with { NoWrap = false }),
-                Text(train.State + delay, TextStyle.Muted),
+                Text(timing, TextStyle.Muted),
             ])),
             train.Inbound
                 ? Button(queued ? "Queued" : "Send next", Send(new Prioritise(train.Line)),
@@ -152,7 +161,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                     if (old?.Position != train.Position) changes.Add(RailMap.Marker(train));
                     if (old is null || old.Value.Inside != train.Inside || old.Value.Inbound != train.Inbound || old.Value.Westbound != train.Westbound)
                         changes.Add(RailMap.Lamp(train));
-                    if (old is null || old.Value.State != train.State || old.Value.Wait / 5 != train.Wait / 5 ||
+                    if (old is null || previous?.Slots[train.Line] != next.Slots[train.Line] || old.Value.State != train.State || old.Value.Wait / 5 != train.Wait / 5 ||
                         (previous?.Priority == train.Line) != (next.Priority == train.Line))
                         changes.Add(Service(train, next));
                 }

@@ -390,6 +390,10 @@ try {
             const route = await page.locator('#rail-route').boundingBox();
             assert.ok(Math.abs(bounds.width - 2 * bounds.height) < 1);
             assert.ok(Math.abs(bounds.y - route.y) < 1 && Math.abs(bounds.height - route.height) < 1);
+            if (scheme === "dark") {
+              await page.waitForFunction(() => [...document.querySelectorAll("[id^=rail-marker-]")].some(el =>
+                el.getAnimations().some(a => a.transitionProperty === "left" && a.playState === "running")));
+            }
             const duration = await marker.evaluate(el => getComputedStyle(el).transitionDuration);
             assert.equal(duration.includes('0.2s'), scheme === 'dark');
             await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');

@@ -22,17 +22,18 @@ internal static class RailMap
     private static PathGeometry Through(int y)
     {
         var sign = Math.Sign(250 - y);
-        var bend = y < 120 || y > 380 ? 22 : 56;
-        return PathGeometry.Begin(255, y)
-            .LineTo(255 + bend, y)
-            .QuadraticTo(290 + bend, y, 310 + bend, y + sign * 32)
-            .LineTo(425 - bend, 250 - sign * 32)
-            .QuadraticTo(445 - bend, 250, 480 - bend, 250)
-            .LineTo(520 + bend, 250)
-            .QuadraticTo(555 + bend, 250, 575 + bend, 250 - sign * 32)
-            .LineTo(690 - bend, y + sign * 32)
-            .QuadraticTo(710 - bend, y, 745 - bend, y)
-            .LineTo(745, y);
+        var inner = 250 - sign * 98;
+        var path = PathGeometry.Begin(255, y);
+        path = y == inner ? path.LineTo(360, inner)
+            : path.QuadraticTo(287, y, 308, y + sign * 29).QuadraticTo(329, inner, 360, inner);
+        path = path.QuadraticTo(383, inner, 399, 250 - sign * 70)
+            .LineTo(423, 250 - sign * 28)
+            .QuadraticTo(439, 250, 464, 250).LineTo(536, 250)
+            .QuadraticTo(561, 250, 577, 250 - sign * 28)
+            .LineTo(601, 250 - sign * 70)
+            .QuadraticTo(617, inner, 640, inner);
+        return y == inner ? path.LineTo(745, y)
+            : path.QuadraticTo(671, inner, 692, y + sign * 29).QuadraticTo(713, y, 745, y);
     }
 
     private static SvgNode[] Background()
@@ -64,6 +65,9 @@ internal static class RailMap
             shapes.Add(Paths[i].Draw(deck));
         }
         foreach (var path in Paths) shapes.Add(path.Draw(rail));
+        foreach (var x in new[] { 360, 640 })
+            foreach (var y in new[] { 152, 348 })
+                shapes.Add(SvgNode.Circle(x, y, 6, new Stroke(Muted, 2), Surface));
         foreach (var y in new[] { 228, 272 })
             shapes.Add(SvgNode.Line(451, y, 549, y, new Stroke(Muted, 5, StrokeCap.Round)));
         return [.. shapes];
@@ -76,8 +80,8 @@ internal static class RailMap
             Map.Place(958, 50, Text("Piccadilly", Station), Alignment.CenterRight),
             Map.Place(42, 462, Text("Liverpool", Station), Alignment.CenterLeft),
             Map.Place(958, 462, Text("Airport", Station), Alignment.CenterRight),
-            Map.Place(500, 158, Text("Oxford Road", Station)),
-            Map.Place(500, 348, Text("Castlefield", Station with { Color = Muted }).HideBelow(Compact)),
+            Map.Place(500, 94, Text("Oxford Road", Station)),
+            Map.Place(500, 406, Text("Castlefield", Station with { Color = Muted }).HideBelow(Compact)),
             .. frame.Trains.Select(Lamp),
             .. frame.Trains.Select(Marker),
         ], key: "rail-map").Decorate(new BoxDecoration { Color = Surface }).QueryContainer().AriaHidden();
