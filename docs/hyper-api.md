@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 122 types and 1130 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 123 types and 1143 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -79,7 +79,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (25)
+- [`Hyper.Patch`](#hyper-patch) (26)
+- [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
@@ -1341,6 +1342,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Redirect(Hyper.IRoute route)
     public static Hyper.Patch Redirect(string url)
     public static Hyper.Patch Remove(params System.Collections.Generic.IEnumerable<Hyper.Key> keys)
+    public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Hyper.PatchFragment>> RenderAsync(System.IServiceProvider services)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
@@ -1353,6 +1355,26 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public Hyper.Patch WithViewTransition(Hyper.Region region)
     public Hyper.Patch WithViewTransition(string? scopeKey)
     public static Hyper.Patch operator +(Hyper.Patch first, Hyper.Patch second)
+```
+
+<a id="hyper-patchfragment"></a>
+
+## Hyper.PatchFragment
+
+```csharp
+public sealed record Hyper.PatchFragment : System.IEquatable<Hyper.PatchFragment>
+    public PatchFragment(Hyper.PatchOpKind Kind, string? Target, string Html)
+    public string Html { get; init; }
+    public Hyper.PatchOpKind Kind { get; init; }
+    public string? Target { get; init; }
+    public Hyper.PatchFragment <Clone>$()
+    public void Deconstruct(out Hyper.PatchOpKind Kind, out string? Target, out string Html)
+    public bool Equals(Hyper.PatchFragment? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.PatchFragment? left, Hyper.PatchFragment? right)
+    public static bool operator !=(Hyper.PatchFragment? left, Hyper.PatchFragment? right)
 ```
 
 <a id="hyper-patchop"></a>

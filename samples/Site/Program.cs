@@ -13,7 +13,7 @@ var publicOrigin = new SiteOrigin(new Uri(
     builder.Configuration["Site:PublicOrigin"] ?? "https://localhost:5085", UriKind.Absolute));
 
 builder.Services.AddSingleton(new Site.Pages.RailNetwork(TimeProvider.System));
-builder.Services.AddSingleton<PlaygroundStore>();
+builder.Services.AddSingleton<TeamStore>();
 builder.Services.AddSingleton<TodosDemoStore>();
 builder.Services.AddSingleton<StreamJobs>();
 builder.Services.AddSingleton(publicOrigin);

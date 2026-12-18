@@ -7,22 +7,16 @@ public sealed record SiteOrigin(Uri Value)
     public string Url(string path) => new Uri(Value, path).AbsoluteUri;
 }
 
-[SignalName("_preview")]
-public sealed class PreviewCardSignals : ClientSignals
+/// <summary>The state of the support form in the workbench that only the browser needs, so it never reaches the server.</summary>
+[SignalName("_ticket")]
+public sealed class TicketSignals : ClientSignals
 {
-    public bool Highlight { get; set; }
-    public double Scale { get; set; } = 1.0;
-    public int Clicks { get; set; }
-}
-
-public sealed class TileCounter : ClientSignals
-{
-    public int Count { get; set; }
+    public bool RevealToken { get; set; }
+    public bool Sent { get; set; }
 }
 
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
-[JsonSerializable(typeof(PreviewCardSignals))]
-[JsonSerializable(typeof(TileCounter))]
+[JsonSerializable(typeof(TicketSignals))]
 [JsonSerializable(typeof(string))]
 public sealed partial class SiteJson : JsonSerializerContext;
 
@@ -30,6 +24,29 @@ public sealed record ReleaseRow(string Version, string Channel, string Summary, 
 
 public static class ReleaseCatalog
 {
+    /// <summary>Releases for the workbench's search example: a few real-looking entries for each channel.</summary>
+    public static IReadOnlyList<ReleaseRow> Archive { get; } = BuildArchive();
+
+    private static List<ReleaseRow> BuildArchive()
+    {
+        string[] summaries =
+        [
+            "Typed routes for pages and regions", "Compiled UTF-8 templates", "Keyed list patches over HTTP/2",
+            "Native table markup in DataList", "Form controls and validation errors", "Scoped themes and light-dark tokens",
+            "Invoker commands for dialogs and popovers", "Virtual and lazy columns", "Element-scoped view transitions",
+            "CSRF token mode for fetch actions", "Ordered streaming with Last-Event-ID", "Native AOT publish without IL warnings",
+        ];
+        var rows = new List<ReleaseRow>();
+        for (var i = 0; i < 24; i++)
+        {
+            var channel = i % 3 == 0 ? "Preview" : i % 3 == 1 ? "Stable" : "Archive";
+            var version = $"0.{i / 6 + 1}.{i % 6}{(channel == "Preview" ? "-preview." + (i / 3 + 1) : "")}";
+            var status = channel == "Preview" ? Status.Warning : Status.Success;
+            rows.Add(new(version, channel, summaries[i % summaries.Length], status, channel == "Preview" ? "Testing" : "Shipped", 150 + i * 3 + i % 4));
+        }
+        return rows;
+    }
+
     public static IReadOnlyList<ReleaseRow> Samples { get; } =
     [
         new("0.1.0-preview.1", "Preview", "Native table markup in DataList and RawTable", Status.Success, "Ready", 184),
@@ -40,15 +57,82 @@ public static class ReleaseCatalog
     ];
 }
 
-public sealed class PlaygroundStore
+public sealed record TeamMember(int Id, string Name, string Email, string Role);
+
+/// <summary>
+/// The teams of the workbench's invite example. Each page load makes a team of its own, so visitors never see
+/// each other's changes, and the store drops the oldest team once it holds 500.
+/// </summary>
+public sealed class TeamStore
 {
-    private int count = 3;
+    public const int MaxMembers = 8;
+    private const int MaxTeams = 500;
+    private readonly Lock gate = new();
+    private readonly Dictionary<string, Team> teams = [];
+    private long clock;
 
-    public int Count => Volatile.Read(ref count);
+    private sealed class Team
+    {
+        public List<TeamMember> Members { get; } = Seed();
+        public int NextId { get; set; } = 4;
+        public long Touched { get; set; }
+    }
 
-    public int Add(int delta) => Interlocked.Add(ref count, delta);
+    private static List<TeamMember> Seed() =>
+    [
+        new(1, "Ada Lovelace", "ada@example.com", "Owner"),
+        new(2, "Grace Hopper", "grace@example.com", "Editor"),
+        new(3, "Alan Turing", "alan@example.com", "Viewer"),
+    ];
 
-    public int Reset() => Interlocked.Exchange(ref count, 0);
+    /// <summary>Makes a team with three members and returns its id.</summary>
+    public string Create()
+    {
+        var id = Guid.NewGuid().ToString("N")[..10];
+        lock (gate)
+        {
+            if (teams.Count >= MaxTeams)
+                teams.Remove(teams.MinBy(t => t.Value.Touched).Key);
+            teams[id] = new Team { Touched = ++clock };
+        }
+        return id;
+    }
+
+    /// <summary>The members of a team, or the three starting members when the team has expired.</summary>
+    public IReadOnlyList<TeamMember> All(string id)
+    {
+        lock (gate) return [.. Get(id).Members];
+    }
+
+    public bool HasEmail(string id, string email)
+    {
+        lock (gate) return Get(id).Members.Any(m => string.Equals(m.Email, email, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Adds a member, or returns null when the team is full.</summary>
+    public TeamMember? Add(string id, string name, string email, string role)
+    {
+        lock (gate)
+        {
+            var team = Get(id);
+            if (team.Members.Count >= MaxMembers) return null;
+            var member = new TeamMember(team.NextId++, name, email, role);
+            team.Members.Add(member);
+            return member;
+        }
+    }
+
+    public bool Remove(string id, int memberId)
+    {
+        lock (gate) return Get(id).Members.RemoveAll(m => m.Id == memberId) != 0;
+    }
+
+    private Team Get(string id)
+    {
+        if (!teams.TryGetValue(id, out var team)) teams[id] = team = new Team();
+        team.Touched = ++clock;
+        return team;
+    }
 }
 
 public sealed record DemoTodo(int Id, string Title, bool Done);

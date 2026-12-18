@@ -21,9 +21,9 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "Interactive workbench", style: TextStyle.Headline).Class("ui-heading"),
-                Text("Every example below runs live beside its C# definition: server patches, Regions, native overlays, scoped themes and client lambdas.",
+                Text("Each example does a job that a real page does. It runs live beside the C# that produces it and the HTML that the server sends.",
                     style: TextStyle.Muted),
-                new PlaygroundRegion(Tab),
+                new WorkbenchRegion(Tab),
             ]),
 
             Rule(),

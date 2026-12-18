@@ -47,7 +47,7 @@ await new HomePage(services.GetRequiredService<SiteOrigin>()).ExecuteAsync(http)
 
 Assert.Equal(200, http.Response.StatusCode);
 var html = Encoding.UTF8.GetString(body.ToArray());
-Assert.Contains("Interactive workbench", html);
+Assert.Contains("Team and invites", html);
 ```
 
 To test streaming `Deferred` or `[Region]` placeholders incrementally, set `http.Response.Body` to a `System.IO.Pipelines.Pipe` writer (`pipe.Writer.AsStream()`). Read until the placeholder appears, release a `TaskCompletionSource` gate inside your fake data loader, await `ExecuteAsync`, and verify the streamed `<template for="...">` element lands cleanly after the shell.

@@ -381,7 +381,8 @@ public sealed partial class SiteDocsTests
         var home = await RenderPageAsync(provider, new HomePage(origin));
         Assert.Equal(200, home.StatusCode);
         Assert.Contains("Interactive workbench", home.Html);
-        Assert.Contains("Browser lambdas", home.Html);
+        Assert.Contains("Team and invites", home.Html);
+        Assert.Contains("Browser-only form", home.Html);
 
         var showcase = await RenderPageAsync(provider, new ShowcasePage(origin));
         Assert.Equal(200, showcase.StatusCode);
@@ -474,7 +475,7 @@ public sealed partial class SiteDocsTests
     private static ServiceProvider CreateSiteServices(bool verifyTemplates)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<PlaygroundStore>();
+        services.AddSingleton<TeamStore>();
         services.AddSingleton<TodosDemoStore>();
         services.AddSingleton<StreamJobs>();
         services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
