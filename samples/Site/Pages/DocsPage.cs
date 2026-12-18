@@ -166,12 +166,12 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
             Text("Explore flex ratios, Split, AutoGrid, Wrap hairlines, Stack and live LayoutException traces in the interactive Layout lab.", style: TextStyle.Muted),
             Link(new LayoutLabPage.Show(), Text("Open Layout lab")).Class("ui-btn ui-outline"),
         ])),
-        "patches-and-streams" => Panel("Live keyed patching", new PlaygroundRegion("patch")),
+        "patches-and-streams" => Panel("Live keyed patching", new WorkbenchRegion()),
         "routes" => Panel("Live typed route URLs", new RouteBuilderRegion()),
         "regions" => Panel("Live Region mounted from this guide", new SiteReleasesRegion("docs-regions")),
-        "client-code" => Panel("Live browser lambdas", new PlaygroundRegion("client")),
-        "kit" => Panel("Live Kit controls", new PlaygroundRegion("overlays")),
-        "theming" => Panel("Live scoped theme", new PlaygroundRegion("theming")),
+        "client-code" => Panel("Live browser lambdas", new WorkbenchRegion("helpers")),
+        "kit" => Panel("Live Kit controls", new WorkbenchRegion()),
+        "theming" => Panel("Live scoped theme", new WorkbenchRegion("theme")),
         _ => null,
     };
 

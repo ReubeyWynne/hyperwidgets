@@ -14,6 +14,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\docs\*.md" LogicalName="Site.Docs.%(Filename)%(Extension)" />
+    <!-- The workbench shows the code that runs it, read from these files. -->
+    <EmbeddedResource Include="Pages\Workbench\*.cs" LogicalName="Site.Source.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="SiteUi.cs" LogicalName="Site.Source.SiteUi.cs" />
   </ItemGroup>
 
   <ItemGroup>

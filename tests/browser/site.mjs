@@ -321,36 +321,50 @@ async function runFunctionalChecks() {
   });
 
   try {
-    // 1. Home workbench: counter patch, region table sort, overlays, scoped theme, browser lambdas
+    // 1. Home workbench: team and invites, live search, scoped themes, browser-only form
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.locator('#playground-counter').waitFor();
-    const initialCount = await page.locator('#playground-counter').innerText();
-    await page.getByRole('button', { name: 'Increase count' }).click();
-    await page.waitForFunction(prev => document.querySelector('#playground-counter')?.innerText !== prev, initialCount);
-    record(true, 'functional: home counter patches over SSE');
+    await page.getByRole('button', { name: 'Invite teammate' }).waitFor();
+    await page.getByRole('button', { name: 'Invite teammate' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Katherine Johnson');
+    await page.getByLabel('Email', { exact: true }).fill('ada@example.com');
+    await page.getByRole('button', { name: 'Send invite' }).click();
+    await page.getByText('Someone on this team already has that address.', { exact: true }).first().waitFor();
+    await page.getByLabel('Email', { exact: true }).fill('katherine@example.com');
+    await page.getByRole('button', { name: 'Send invite' }).click();
+    await page.getByText('Invitation sent to katherine@example.com', { exact: true }).first().waitFor();
+    await page.getByText('4 of 8 seats used').first().waitFor();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByText('Katherine Johnson', { exact: true }).first().waitFor();
+    record((await page.locator('[id$="-wire"]').innerText()).includes('Append to'), 'functional: home invite appends a row and shows the HTML that the server sent');
 
-    await page.getByRole('button', { name: 'Region table', exact: true }).click();
-    await page.locator('#site-releases-playground-content table').waitFor();
-    await page.locator('#site-releases-playground-content').getByRole('button', { name: 'Size', exact: true }).click();
-    await page.waitForFunction(() => {
-      const firstRow = document.querySelector('#site-releases-playground-content tbody tr');
-      return firstRow?.textContent?.includes('0.1.0-alpha.1');
-    });
-    record(true, 'functional: home Region table sorts via SSE and emits native table');
+    await page.getByRole('button', { name: 'Live search' }).click();
+    const search = page.getByPlaceholder('Search versions and summaries');
+    await search.waitFor();
+    record(new URL(page.url()).searchParams.get('tab') === 'search', 'functional: home tab change copies its query to the address bar');
+    await search.click();
+    await search.pressSequentially('typed', { delay: 40 });
+    await page.getByText('2 of 24 releases', { exact: true }).waitFor();
+    record(await page.evaluate(() => document.activeElement?.getAttribute('name') === 'q'), 'functional: home live search keeps focus while results refresh');
+    await search.fill('');
+    await page.selectOption('select[name=channel]', 'Preview');
+    await page.getByText('8 of 24 releases', { exact: true }).waitFor();
 
-    await page.getByRole('button', { name: 'Overlays', exact: true }).click();
-    await page.locator('button[command="show-modal"][commandfor="pg-dialog"]').waitFor();
-    await page.getByRole('button', { name: 'Scoped theme', exact: true }).click();
-    await page.getByText('Warm ruled scope', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Scoped themes' }).click();
+    await page.getByText('Invoice 1042 · Warm').waitFor();
+    await page.getByRole('button', { name: 'Mark as paid' }).nth(1).click();
+    await page.getByText('Paid on 9 January', { exact: true }).waitFor();
 
-    await page.getByRole('button', { name: 'Browser lambdas', exact: true }).click();
-    await page.getByRole('button', { name: 'Toggle highlight', exact: true }).click();
-    await page.locator('.site-preview-active').waitFor();
-    await page.getByText('Client interactions: 1', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Increment alpha', exact: true }).click();
-    await page.getByText('alpha count: 1', { exact: true }).waitFor();
-    await page.getByText('beta count: 0', { exact: true }).waitFor();
-    record(true, 'functional: home workbench switches across all five tabs and runs client lambdas');
+    await page.getByRole('button', { name: 'Browser-only form' }).click();
+    await page.getByLabel('What went wrong?').fill('It broke');
+    await page.locator('[data-text]').filter({ hasText: '8 of 240 characters' }).waitFor();
+    await page.getByLabel('API token').fill('secret');
+    await page.getByRole('button', { name: 'Show' }).click();
+    record(await page.getByLabel('API token').getAttribute('type') === 'text', 'functional: home token field toggles between password and text without a request');
+    await page.getByRole('button', { name: 'Send ticket' }).click();
+    await page.getByText('Describe the problem in at least 10 characters.', { exact: true }).first().waitFor();
+    await page.reload({ waitUntil: 'load' });
+    await page.getByLabel('What went wrong?').waitFor();
+    record(true, 'functional: home workbench runs all four examples and a reload restores the tab');
 
     // 2. Copy button
     const copyBtn = page.locator('.site-copy-btn').first();
@@ -472,7 +486,7 @@ async function runFunctionalChecks() {
 
     // 8. Streams: Deferred SSR, live progress job, keyed todos
     await page.goto(base + '/streams', { waitUntil: 'load' });
-    await page.getByText('Streamed after initial HTML shell').waitFor();
+    await page.getByText('Streamed after initial HTML shell').first().waitFor();
     await page.getByRole('button', { name: 'Start job', exact: true }).click();
     await page.getByText(/Imported 1,250 rows/).waitFor({ timeout: 10000 });
     await page.getByPlaceholder('Add a task...').fill('Verify browser SSE append');

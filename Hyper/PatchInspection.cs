@@ -20,7 +20,7 @@ public readonly record struct PatchOp(PatchOpKind Kind, string? Target);
 /// <param name="Kind">The kind of the step that produced the HTML.</param>
 /// <param name="Target">The target of the step, as in <see cref="PatchOp.Target"/>.</param>
 /// <param name="Html">The HTML that the browser receives for the step, as text.</param>
-internal sealed record PatchFragment(PatchOpKind Kind, string? Target, string Html);
+public sealed record PatchFragment(PatchOpKind Kind, string? Target, string Html);
 
 public sealed partial class Patch
 {
@@ -64,7 +64,7 @@ public sealed partial class Patch
     /// </remarks>
     /// <param name="services">The services of the host, as built by <c>AddHyper</c>.</param>
     /// <returns>The fragments, in the order of sending.</returns>
-    internal async Task<IReadOnlyList<PatchFragment>> RenderAsync(IServiceProvider services)
+    public async Task<IReadOnlyList<PatchFragment>> RenderAsync(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
         var http = new DefaultHttpContext { RequestServices = services };
