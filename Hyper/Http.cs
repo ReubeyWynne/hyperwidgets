@@ -82,6 +82,8 @@ public static class HyperEndpointExtensions
         endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
+        if (options.ViewerEnabled)
+            endpoints.MapGet($"{clean}/hyper-viewer.js", Viewer.Module.Asset.WriteAsync);
         if (datastarFile is not null)
         {
             if (!File.Exists(datastarFile))

@@ -12,6 +12,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/BoxDecoration.cs` | Typed decoration of an existing widget element |
+| `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
 | `Hyper/CoordinateSpace.cs` | `Scene` and `Place` share coordinates between SVG drawings and keyed HTML widgets. |
 | `Hyper/PathGeometry.cs` | Shared SVG and marker paths with distance and tangent sampling |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |

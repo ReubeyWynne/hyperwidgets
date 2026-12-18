@@ -7,6 +7,17 @@ namespace Hyper;
 /// </summary>
 public static class Widgets
 {
+    public static Widget InteractiveViewer(string key, string label, Widget child, double minScale = 1, double maxScale = 4)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        if (!double.IsFinite(minScale) || minScale <= 0 || minScale > 1) throw new ArgumentOutOfRangeException(nameof(minScale));
+        if (!double.IsFinite(maxScale) || maxScale < 1) throw new ArgumentOutOfRangeException(nameof(maxScale));
+        return Container(Container(child).Class("hw-viewer-layer"), key: key)
+            .Attr("role", "region").Attr("aria-label", label).Attr("tabindex", "0")
+            .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}"));
+    }
+
     /// <summary>Builds an inert placeholder from a widget tree. Components build once during projection.</summary>
     /// <remarks>Supply a layout for unrecognised leaves through fallback. Its output is also projected.</remarks>
     public static Widget Skeleton(Widget source, Func<Widget, Widget?>? fallback = null) =>
