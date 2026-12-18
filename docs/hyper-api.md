@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 115 types and 1079 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 118 types and 1091 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -29,6 +29,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.CsrfMode`](#hyper-csrfmode) (4)
 - [`Hyper.Css`](#hyper-css) (5)
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
+- [`Hyper.Curve`](#hyper-curve) (5)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
@@ -71,6 +72,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
+- [`Hyper.Motion`](#hyper-motion) (4)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (3)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
@@ -522,6 +525,19 @@ public sealed class Hyper.CssStyle
     public object? Top { get; init; }
     public object? Transform { get; init; }
     public object? Width { get; init; }
+```
+
+<a id="hyper-curve"></a>
+
+## Hyper.Curve
+
+```csharp
+public enum Hyper.Curve
+    public Curve()
+    EaseIn = 1
+    EaseInOut = 3
+    EaseOut = 2
+    Linear = 0
 ```
 
 <a id="hyper-datastaractionattribute"></a>
@@ -1180,6 +1196,29 @@ public enum Hyper.MainAxisSize
     public MainAxisSize()
     Max = 1
     Min = 0
+```
+
+<a id="hyper-motion"></a>
+
+## Hyper.Motion
+
+```csharp
+public sealed class Hyper.Motion
+    public static Hyper.Motion Color(int milliseconds, Hyper.Curve curve = EaseOut)
+    public static Hyper.Motion Opacity(int milliseconds, Hyper.Curve curve = EaseOut)
+    public static Hyper.Motion Position(int milliseconds, Hyper.Curve curve = Linear)
+    public static Hyper.Motion Transform(int milliseconds, Hyper.Curve curve = EaseOut)
+```
+
+<a id="hyper-motionextensions"></a>
+
+## Hyper.MotionExtensions
+
+```csharp
+public static class Hyper.MotionExtensions
+    public static Hyper.Widget Animate(this Hyper.Widget child, params Hyper.Motion[] motions)
+    public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
+    public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
 ```
 
 <a id="hyper-mouseevent"></a>
