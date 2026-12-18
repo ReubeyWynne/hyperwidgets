@@ -16,7 +16,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
     private static readonly BoxDecoration ServiceRow = new() { BottomBorder = new(Colors.Border), Padding = EdgeInsets.Symmetric(vertical: 8) };
 
     protected override Widget Scaffold() =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+        Column(key: "rail-desk", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             Wrap(spacing: 16, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Headline("HyperRail"),
                 Text("Castlefield · Shared simulation", style: TextStyle.Muted),
@@ -31,7 +31,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 Button("Zoom in", () => Viewer.ZoomBy(View, 1.4), ButtonVariant.Outline),
                 Button("Zoom out", () => Viewer.ZoomBy(View, .714285714), ButtonVariant.Outline),
                 Button("Fit", () => Viewer.Fit(View), ButtonVariant.Ghost),
-                Text(() => $"{Math.Round(Zoom.Value * 100)}%", Figures, key: "rail-zoom"),
+                Text(() => $"{Math.Floor(Zoom.Value * 100 + .5)}%", Figures, key: "rail-zoom"),
                 Button("1×", Send(new Dispatch(RailAction.Normal)), ButtonVariant.Ghost),
                 Button("2×", Send(new Dispatch(RailAction.Fast)), ButtonVariant.Ghost),
             ]),

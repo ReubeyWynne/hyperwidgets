@@ -361,6 +361,10 @@ try {
             await press('Fit');
             await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
             await page.evaluate(() => scrollTo(0, 0));
+            if (process.env.RAIL_SHOTS) {
+              const desk = page.locator("#rail-desk");
+              await desk.screenshot({ path: `${process.env.RAIL_SHOTS}/${vp.name}-${scheme}.png` });
+            }
           },
         });
       }
