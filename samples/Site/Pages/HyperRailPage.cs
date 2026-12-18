@@ -54,7 +54,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
 
     private static Widget Clock(RailFrame frame) =>
         Row(key: "rail-clock", spacing: 10, children: [
-            Text("Oxford Road", Light),
+            Text($"{frame.Completed} crossings", Light),
             Spacer(),
             Text($"{frame.Speed}×", Light with { Color = RailMap.Muted }),
             Text($"{frame.Clock:HH:mm}", Light with { Color = RailMap.Amber }),
@@ -136,7 +136,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
             {
                 var next = network.Read();
                 List<Widget> changes = [];
-                if (previous is null || previous.Clock != next.Clock || previous.Speed != next.Speed)
+                if (previous is null || previous.Completed != next.Completed || previous.Clock != next.Clock || previous.Speed != next.Speed)
                     changes.Add(Clock(next));
                 if (previous?.Occupant != next.Occupant)
                     changes.Add(RailMap.Reserved(next.Occupant));

@@ -47,7 +47,7 @@ public sealed class RailNetwork(TimeProvider time)
         {
             Advance();
             return new(tick, tick < normalAt ? 2 : 1, (int)Math.Max(0, (releaseAt - tick + 4) / 5),
-                priority, [.. trains]);
+                priority, [.. trains], completed);
         }
     }
 
