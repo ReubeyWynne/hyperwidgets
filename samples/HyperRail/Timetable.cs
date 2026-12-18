@@ -56,6 +56,18 @@ public static class Timetable
         new("2L", 470, 900, Liverpool, Trafford, Deansgate, Oxford)
     ];
 
+    private static readonly ImmutableArray<ImmutableArray<Platform>> Paths =
+        [.. Patterns.SelectMany(pattern => new[] { Plan(pattern, false), Plan(pattern, true) })];
+
+    private static ImmutableArray<Platform> Plan(Pattern pattern, bool reverse)
+    {
+        var stops = reverse ? pattern.Stops.Reverse().ToArray() : pattern.Stops;
+        return [.. stops.Select(s => new Platform(s, Number(s, reverse, stops[0], stops[^1])))];
+    }
+
+    public static readonly ImmutableArray<(Platform From, Platform To)> Connections =
+        [.. Paths.SelectMany(path => path.Zip(path.Skip(1))).Distinct()];
+
     private static int Number(Station station, bool reverse, Station origin, Station end)
     {
         var pair = station switch
@@ -70,6 +82,7 @@ public static class Timetable
             Oxford when origin == Oxford || end == Oxford => 3,
             _ => 1
         };
+        if (station == Rochdale && (origin == Airport || end == Airport)) reverse = !reverse;
         return pair + (reverse ? 1 : 0);
     }
 
@@ -84,18 +97,16 @@ public static class Timetable
                 if (second < offset || (second - offset) % pattern.Interval != 0) continue;
                 int run = (second - offset) / pattern.Interval;
                 int id = 1 + (run * Patterns.Length + i) * 2 + direction;
-                bool reverse = direction == 1;
-                var stations = reverse ? pattern.Stops.Reverse().ToArray() : pattern.Stops;
+                var stations = Paths[2 * i + direction];
                 var calls = ImmutableArray.CreateBuilder<Call>(stations.Length);
                 int arrival = second;
                 for (int j = 0; j < stations.Length; j++)
                 {
-                    var station = stations[j];
-                    int platform = Number(station, reverse, stations[0], stations[^1]);
+                    var station = stations[j].Station;
                     int depart = arrival + (j == stations.Length - 1 ? 0 : station is Victoria or Piccadilly ? 75 : 45);
-                    calls.Add(new(new(station, platform), arrival, depart));
+                    calls.Add(new(stations[j], arrival, depart));
                     if (j + 1 < stations.Length)
-                        arrival = depart + Track(station, stations[j + 1]).Metres / Railway.Cruise + 25;
+                        arrival = depart + Track(station, stations[j + 1].Station).Metres / Railway.Cruise + 25;
                 }
                 var code = $"{pattern.Prefix}{(2 * run + direction) % 100:00}";
                 int late = (id * 37 % 17) switch { 0 => 300, 3 or 7 => 135, 4 or 12 => 65, _ => 0 };

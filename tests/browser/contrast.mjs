@@ -377,6 +377,12 @@ async function checkViewerIsolation() {
     assert.equal(await desk.locator('#rail-zoom').innerText(), '125%');
     await desk.locator('#rail-follow').click();
     await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '300%');
+    await desk.waitForFunction(id => {
+      const target = document.querySelector('#rail-marker-' + id);
+      const box = target.getBoundingClientRect();
+      const view = document.querySelector('#rail-view').getBoundingClientRect();
+      return target.innerText.trim() && box.x >= view.x && box.right <= view.right && box.y >= view.y && box.bottom <= view.bottom;
+    }, id);
     await captureRail(desk, 'tracking');
     await map.press('Home');
     await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');

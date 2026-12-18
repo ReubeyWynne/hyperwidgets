@@ -36,6 +36,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
                 ]),
                 Report(0, 0, 0).Show(() => Stats.Value),
             ]), Panel(Frame, Station.Piccadilly, null, []), secondaryWidth: 310, spacing: 20),
+            Notice(""),
             Subscription(Station.Piccadilly, 0),
             Wrap(spacing: 18, runSpacing: 6, children: [
                 Link("https://github.com/ReubeyWynne/hyperwidgets/tree/main/samples/HyperRail", Text("Simulation source"), navigation: LinkNavigation.Document),
@@ -60,6 +61,8 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
     private static Widget Report(int events, long bytes, double render) =>
         Text($"{events:N0} events · {bytes / 1024d:N1} KiB · {render:N1} ms rendering", Quiet, key: "rail-report");
 
+    private static Widget Notice(string text) => Text(text, Quiet, key: "rail-notice").AsStatus();
+
     private static Widget Subscription(Station station, int id) =>
         Container(SizedBox(height: 0, key: $"rail-feed-{station}-{id}")
             .Init(Send(new Live(station, id), closeWhenRemoved: true)), key: "rail-subscription");
@@ -75,7 +78,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             .OrderBy(c => c.Stop.Arrival + c.Train.Delay).ToArray();
         return [
             Heading(HeadingLevel.H2, Name(station), TextStyle.Title),
-            Text("Arrivals and departures", Quiet),
+            Text("Select a train to follow it or hold a departure.", Quiet),
             .. calls.Take(9).Select(c => BoardRow(c.Train, c.Stop, station)),
             .. (calls.Length == 0 ? new[] { Text("No trains due", Quiet) } : Array.Empty<Widget>()),
             .. frame.Trains.Where(t => t.HoldUntil > 0 && calls.All(c => c.Train != t))
@@ -115,7 +118,9 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             blocker is null ? Text(StatusOf(train), Figures) :
                 Button($"Waiting for {blocker.Service.Code}", Send(new Inspect(station, blocker.Service.Id)), ButtonVariant.Outline),
             .. DispatchControls(train, next, forecast),
-            Row(children: [Text("Scheduled", Quiet), Spacer(), Text("Actual", Quiet)]),
+            .. frame.Trains.Where(t => t.BlockedBy == id).Select(t =>
+                Button($"{t.Service.Code} waiting for this train", Send(new Inspect(station, t.Service.Id)), ButtonVariant.Outline)),
+            Row(children: [Text("Scheduled arrival", Quiet), Spacer(), Text("Actual", Quiet)]),
             .. train.Service.Calls.Select((call, index) => StopRow(train, call, index))
         ];
     }
@@ -143,8 +148,9 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
         else if (train.CanHold)
         {
             yield return Button($"Hold at {next} for 2 min", Send(new Dispatch(id, train.Next, true)), ButtonVariant.Outline, key: "rail-hold");
+            yield return Text("Holds affect everyone on this railway.", Quiet);
             var others = forecast.Where(f => f.Service.Id != id).ToArray();
-            yield return Text(others.Length == 0 ? "No other departures affected in the next 15 min." :
+            yield return Text(others.Length == 0 ? "No other delays forecast over 15 min." :
                 $"Forecast for {others.Length} other {(others.Length == 1 ? "service" : "services")} over 15 min", Quiet, key: "rail-forecast");
             foreach (var effect in others.Take(2))
                 yield return Text($"{effect.Service.Code} · {Name(effect.Platform.Station)} · {effect.Held - effect.Normal:+0;-0} s", Figures with { NoWrap = false });
@@ -161,7 +167,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
     public sealed partial record Inspect(Station Place, int Id)
     {
         public static Patch Handle(Inspect route) => Enum.IsDefined(route.Place) && route.Id >= 0
-            ? Patch.Widgets(Subscription(route.Place, route.Id)) : Patch.None;
+            ? Patch.Widgets(Subscription(route.Place, route.Id), Notice("")) : Patch.None;
     }
 
     [Route("POST /hyperrail/dispatch/{Id}/{Index}/{Hold}")]
@@ -169,8 +175,8 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
     {
         public static Patch Handle(Dispatch route, RailNetwork network)
         {
-            network.Dispatch(new(route.Id, route.Index), route.Hold);
-            return Patch.None;
+            bool accepted = network.Dispatch(new(route.Id, route.Index), route.Hold);
+            return Patch.Widgets(Notice(accepted ? "" : "That departure has already changed."));
         }
     }
 

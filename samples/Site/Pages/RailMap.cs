@@ -41,11 +41,13 @@ internal static partial class RailMap
     };
 
     public static string Name(Station station) => Points[station].Name;
-    private static readonly Dictionary<Section, PathGeometry> Lines = Timetable.Sections
-        .SelectMany(t => new[] { t, t.Reverse }).ToDictionary(t => t, Path);
+    private static readonly Dictionary<(Platform From, Platform To), PathGeometry> Lines =
+        Timetable.Connections.ToDictionary(t => t, t => Path(t.From, t.To));
     private static readonly SvgNode Drawing = SvgNode.Freeze(Background());
 
-    private static int Level(Platform p) => Points[p.Station].Y + (p.Number % 2 == 1 ? -12 : 12) +
+    private static int Level(Platform p) => Island(p) + (p.Number % 2 == 1 ? -12 : 12);
+
+    private static int Island(Platform p) => Points[p.Station].Y +
         ((p.Station, p.Number) switch
         {
             (Piccadilly, 1 or 2) => -42,
@@ -57,14 +59,15 @@ internal static partial class RailMap
             _ => 0
         });
 
-    private static PathGeometry Path(Section track)
+    private static PathGeometry Path(Platform from, Platform to)
     {
+        var track = Timetable.Track(from.Station, to.Station);
         var forward = Timetable.Sections.Contains(track);
         var a = Points[track.From];
         var b = Points[track.To];
         var offset = forward ? -12 : 12;
         int sign = Math.Sign(b.X - a.X);
-        int start = a.Y + offset, end = b.Y + offset;
+        int start = Level(from), end = Level(to);
         var path = PathGeometry.Begin(a.X, start);
         if (track.From == Airport || track.To == Airport)
         {
@@ -73,11 +76,13 @@ internal static partial class RailMap
                 .LineTo(x, end - (forward ? 16 : -16)).QuadraticTo(x, end, x - 16, end).LineTo(b.X, end);
         }
         if (start == end) return path.LineTo(b.X, end);
-        int bend = Math.Min(Math.Abs(b.X - a.X) / 2 - 18, Math.Abs(end - start) / 2);
+        int bend = Math.Min(Math.Abs(b.X - a.X) / 2 - 31, Math.Abs(end - start) / 2);
         int middle = (a.X + b.X) / 2;
         if (track.From == Stalybridge && track.To == Piccadilly || track.From == Piccadilly && track.To == Stalybridge)
             middle -= 12;
-        if (track.From == Stockport || track.To == Stockport) middle += 12;
+        if (track.From == Stockport || track.To == Stockport) middle += 10;
+        if (track.From == Crescent && track.To == Deansgate || track.From == Deansgate && track.To == Crescent)
+            middle -= offset;
         int rise = Math.Sign(end - start);
         return path.LineTo(middle - sign * (bend + 4), start)
             .QuadraticTo(middle - sign * bend, start, middle - sign * (bend - 5), start + rise * 6)
@@ -98,8 +103,9 @@ internal static partial class RailMap
         nodes.Add(river.Draw(new Stroke(Color.Rgb(0x183949), 23)));
         nodes.Add(river.Draw(new Stroke(Color.Rgb(0x102d3d), 19)));
         foreach (var path in Lines.Values) nodes.Add(path.Draw(new Stroke(Bed, 12, StrokeCap.Round)));
-        foreach (var (track, path) in Lines)
+        foreach (var (leg, path) in Lines)
         {
+            var track = Timetable.Track(leg.From.Station, leg.To.Station);
             nodes.Add(path.Draw(new Stroke(Rail, 4, StrokeCap.Round)));
             for (int i = 1; i < track.Blocks; i++)
             {
@@ -110,23 +116,12 @@ internal static partial class RailMap
         foreach (var (station, point) in Points)
         {
             var x = point.X;
-            int[] pairs = station switch
+            foreach (int y in Lines.Keys.Where(k => k.From.Station == station)
+                .Select(k => Island(k.From)).Distinct())
             {
-                Piccadilly => [13, 1, 3, 7], Victoria => [5, 1, 3], Oxford => [1, 3], _ => [1]
-            };
-            foreach (int pair in pairs)
-            {
-                int y = Level(new(station, pair)) + 12;
-                nodes.Add(SvgNode.Line(x-26,y,x+26,y,new Stroke(Color.Rgb(0x94adbb),7,StrokeCap.Round)));
+                nodes.Add(SvgNode.Line(x - 26, y, x + 26, y, new Stroke(Color.Rgb(0x94adbb), 7, StrokeCap.Round)));
                 foreach (int dy in new[] { -12, 12 })
-                {
-                    if (y != point.Y)
-                    {
-                        int sign = station == Oxford ? -1 : 1;
-                        nodes.Add(SvgNode.Line(x+sign*23,y+dy,x+sign*69,point.Y+dy,new Stroke(Rail,3)));
-                    }
-                    nodes.Add(SvgNode.Line(x-23,y+dy,x+23,y+dy,new Stroke(Ink,4,StrokeCap.Round)));
-                }
+                    nodes.Add(SvgNode.Line(x - 23, y + dy, x + 23, y + dy, new Stroke(Ink, 4, StrokeCap.Round)));
             }
         }
         return [.. nodes];
@@ -160,8 +155,8 @@ internal static partial class RailMap
         if (train != null)
             for (int i = 1; i < train.Calls.Length; i++)
             {
-                var section = Timetable.Track(train.Calls[i - 1].Platform.Station, train.Calls[i].Platform.Station);
-                route.Add(Lines[section].Draw(new Stroke(Mint, 7, StrokeCap.Round)));
+                var section = (train.Calls[i - 1].Platform, train.Calls[i].Platform);
+                route.Add(Lines[section].Draw(new Stroke(Color.Rgb(0x679bff), 6, StrokeCap.Round)));
             }
         return Map.Place(0, 0, Map.Scene(route, []), Alignment.TopLeft, "rail-route");
     }
@@ -194,11 +189,8 @@ internal static partial class RailMap
         if (train.Moving)
         {
             var progress = (double)train.Metres / train.Track.Metres;
-            (x, y, angle) = Lines[train.Track].Sample(progress);
             var from = train.Service.Calls[train.Index].Platform;
-            var to = train.Call.Platform;
-            y += (Level(from) - Lines[train.Track].Sample(0).Y) * Math.Max(0, 1 - progress * 5);
-            y += (Level(to) - Lines[train.Track].Sample(1).Y) * Math.Max(0, progress * 5 - 4);
+            (x, y, angle) = Lines[(from, train.Call.Platform)].Sample(progress);
         }
         return (x, y, Math.Round(angle / 15) * 15);
     }
@@ -245,14 +237,14 @@ internal static partial class RailMap
             Container(width: Length.Cqi(.72), height: Length.Cqi(.98), color: colour, radius: 2)
         ]).Decorate(new BoxDecoration { Color = Surface, Padding = EdgeInsets.All(1), Radius = 3 })
             .Transform(rotation: angle);
-        var number = Text(train.Service.Code, Caption with { Color = Surface })
+        var number = Text(train.Service.Code, Caption with { Color = Surface, Size = Length.Rem(.8125) })
             .Decorate(new BoxDecoration { Color = colour, Padding = EdgeInsets.All(2), Radius = 2 })
             .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) })
-            .Show(() => Width.Value * Zoom.Value > 1300);
-        var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1300), number], Alignment.Center),
+            .Show(() => Width.Value * Zoom.Value > 1030);
+        var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1030), number], Alignment.Center),
             Send(new HyperRailPage.Inspect(station, train.Service.Id)))
             .Attr("aria-label", $"{train.Service.Code} to {Name(train.Service.Destination)}")
-            .Decorate(new BoxDecoration { Padding = EdgeInsets.All(3) });
+            .Decorate(new BoxDecoration { Padding = EdgeInsets.All(5) });
         return Map.Place(x, y, marker, key: MarkerId(train.Service.Id))
             .Signals("_fleet", position)
             .Style(() => new() { Left = left.Value, Top = top.Value })
