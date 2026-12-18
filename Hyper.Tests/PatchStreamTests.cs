@@ -29,12 +29,12 @@ public sealed class PatchStreamTests
     private static Page BrokenPage() =>
         new TestPage(() => Wrap(children: [Expanded(Text("Bad"))]));
 
-    private static (DefaultHttpContext Http, MemoryStream Body) Context(CancellationToken aborted = default, string? lastEventId = null, bool details = false)
+    private static (DefaultHttpContext Http, MemoryStream Body) Context(CancellationToken? aborted = null, string? lastEventId = null, bool details = false)
     {
         var http = new DefaultHttpContext();
         var body = new MemoryStream();
         http.Response.Body = body;
-        http.RequestAborted = aborted;
+        http.RequestAborted = aborted ?? TestContext.Current.CancellationToken;
         if (lastEventId is not null) http.Request.Headers["Last-Event-ID"] = lastEventId;
         if (details)
             http.RequestServices = new ServiceCollection().AddHyper(o => o.ShowLayoutErrorDetails = true).BuildServiceProvider();
@@ -43,7 +43,7 @@ public sealed class PatchStreamTests
 
     private static string Sent(MemoryStream body) => Encoding.UTF8.GetString(body.ToArray());
 
-    private static async Task<string> Run(IResult result, CancellationToken aborted = default, string? lastEventId = null, bool details = false)
+    private static async Task<string> Run(IResult result, CancellationToken? aborted = null, string? lastEventId = null, bool details = false)
     {
         var (http, body) = Context(aborted, lastEventId, details);
         await result.ExecuteAsync(http);
@@ -130,9 +130,9 @@ public sealed class PatchStreamTests
 
         var (http, body) = Context(cts.Token);
         var pump = Patch.Stream(_ => Patches()).ExecuteAsync(http);
-        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         cts.Cancel();
-        await pump.WaitAsync(TimeSpan.FromSeconds(10));
+        await pump.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         var sse = Sent(body);
         Assert.Contains("id: 1\n\n", sse);

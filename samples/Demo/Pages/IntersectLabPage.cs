@@ -63,7 +63,7 @@ public sealed partial record LabSentinel(int Index) : Component
 {
     public static string KeyFor(int index) => $"lab-next-{index}";
 
-    public override string? Key => KeyFor(Index);
+    public override Key? Key => KeyFor(Index);
 
     protected override Widget Build() =>
         Container(height: 40, child: Text($"Loading row {Index}"))

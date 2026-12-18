@@ -32,11 +32,11 @@ public static class SiteUi
         .With(TokNum, "#155e75", "#67e8f9")
         .With(TokAttr, "#0b5c56", "#5eead4");
 
-    public static ThemeData WarmScoped { get; } = (AppTheme with { Name = "warm" })
+    public static ThemeData WarmScoped { get; } = AppTheme.Named("warm")
         .With(Colors.Accent, "#c2410c", "#fb923c")
         .With(Tokens.PanelStyle, "ruled");
 
-    public static ThemeData MonoRuledScoped { get; } = (AppTheme with { Name = "blueprint" })
+    public static ThemeData MonoRuledScoped { get; } = AppTheme.Named("blueprint")
         .With(Colors.Accent, "#1d4ed8", "#93c5fd")
         .With(Tokens.LabelStyle, "mono")
         .With(Tokens.PanelStyle, "ruled");

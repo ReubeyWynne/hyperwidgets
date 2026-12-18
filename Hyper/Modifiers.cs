@@ -95,7 +95,7 @@ public static class WidgetModifiers
 
     /// <summary>
     /// Gives the element a <c>view-transition-name</c>, so that a patch sent with
-    /// <see cref="Patch.WithViewTransition"/> animates it from its old box to its new one. Each name must be unique on
+    /// <c>Patch.WithViewTransition</c> animates it from its old box to its new one. Each name must be unique on
     /// the page, so a widget's key is a good name. The name gets the prefix <c>hw-</c>, which keeps it a valid identifier.
     /// </summary>
     public static Widget ViewTransition(this Widget child, string name) =>
@@ -184,6 +184,14 @@ public static class WidgetModifiers
         }
         return System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
+
+    /// <summary>
+    /// Declares one signal with its initial value: <c>data-signals:name</c>. The same <see cref="Signal{T}"/> binds
+    /// the input and reads the value on the server, so the name is written once.
+    /// With <paramref name="ifMissing"/>, a patch of the element leaves the browser's current value alone.
+    /// </summary>
+    public static Widget Signals<T>(this Widget child, Signal<T> signal, T initial, bool ifMissing = false) =>
+        Node(child).Add($"data-signals:{ClientNames.Kebab(signal.Name)}{(ifMissing ? "__ifmissing" : "")}", ClientJson.Value(initial));
 
     /// <summary>Declares a signals group with its initial values: <c>data-signals</c>.</summary>
     /// <remarks>

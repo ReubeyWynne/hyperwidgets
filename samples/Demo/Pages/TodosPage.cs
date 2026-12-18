@@ -83,7 +83,7 @@ public sealed partial record TodosRegion : Region
 
 public sealed partial record TodoSummary(IReadOnlyList<Todo> Todos) : Component
 {
-    public override string? Key => "todo-summary";
+    public override Key? Key => "todo-summary";
 
     protected override Widget Build()
     {
@@ -95,7 +95,7 @@ public sealed partial record TodoSummary(IReadOnlyList<Todo> Todos) : Component
 /// <summary>A keyed, independently renderable row with its data and actions supplied by the region.</summary>
 public sealed partial record TodoItem(Todo Todo, Expr Toggle, Expr Delete) : Component
 {
-    public override string? Key => KeyFor(Todo.Id);
+    public override Key? Key => KeyFor(Todo.Id);
 
     public static string KeyFor(int id) => $"todo-{id}";
 

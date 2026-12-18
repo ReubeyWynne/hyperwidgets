@@ -16,7 +16,7 @@ public static class Ui
     /// derives the soft tint, the text on the accent and the focus ring, and the kit's container style queries switch
     /// the cards to rules. Program.cs registers it.
     /// </summary>
-    public static ThemeData Promo { get; } = (Drafting.Theme with { Name = "promo" })
+    public static ThemeData Promo { get; } = Drafting.Theme.Named("promo")
         .With(Colors.Accent, "#c2410c", "#fb923c")
         .With(Tokens.PanelStyle, "ruled");
 }

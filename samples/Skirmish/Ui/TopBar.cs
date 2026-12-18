@@ -11,7 +11,7 @@ namespace Skirmish.Ui;
 /// </remarks>
 public sealed partial record TopBar(Alliance Alliance, string Town) : Component
 {
-    public override string? Key => "topbar";
+    public override Key? Key => "topbar";
 
     protected override Widget Build() =>
         Container(padding: EdgeInsets.Symmetric(horizontal: 16, vertical: 8), child:

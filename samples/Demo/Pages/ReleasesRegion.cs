@@ -3,7 +3,7 @@ namespace Demo.Pages;
 [Region("/regions/releases/{Scope}")]
 public sealed partial record ReleasesRegion(string Scope, string? Sort = null) : Region
 {
-    public override string? Key => Scope == "kit" ? "kit-releases" : $"releases-{Scope}";
+    public override Key? Key => Scope == "kit" ? "kit-releases" : $"releases-{Scope}";
 
     protected override Widget Placeholder() =>
         Text("Loading releases...", style: TextStyle.Muted);

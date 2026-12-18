@@ -136,7 +136,7 @@ public sealed record KeywordToken(string Name) : Token(Name);
 
 /// <summary>
 /// A token that holds a CSS image, such as a <c>url()</c> or a gradient. A theme can give it one image or a light and a
-/// dark image, which the stylesheet joins with <c>light-dark()</c>. Read it with <see cref="Var"/> in a
+/// dark image, which the stylesheet joins with <c>light-dark()</c>. Read it with <c>Var</c> in a
 /// <c>background-image</c> or a <c>mask-image</c>.
 /// </summary>
 public sealed record ImageToken(string Name) : Token(Name);
@@ -238,6 +238,12 @@ public sealed partial record ThemeData
             ? value
             : throw new ArgumentException($"'{value}' isn't a valid theme name. Use lower-case letters, digits and hyphens.");
     }
+
+    /// <summary>
+    /// Returns a copy that is a scoped theme with this name, so a chain can continue without parentheses:
+    /// <c>Drafting.Theme.Named("warm").With(Colors.Accent, "#c2410c", "#fb923c")</c>.
+    /// </summary>
+    public ThemeData Named(string name) => this with { Name = name };
 
     /// <summary>The colour tokens, each with a light and a dark value, or one value for both modes.</summary>
     public ImmutableDictionary<ColorToken, (string Light, string? Dark)> Colors { get; init; } =

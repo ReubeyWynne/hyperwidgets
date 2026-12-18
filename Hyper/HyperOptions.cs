@@ -106,7 +106,7 @@ public sealed class HyperOptions
     /// <summary>
     /// Adds markup to the <c>&lt;head&gt;</c> of every page, after the title and before Hyper's styles and scripts. Use it for
     /// a favicon, a web manifest link or a meta tag. The markup is written as given, so pass only text that you wrote, never
-    /// request data. A <c>script</c> element here has no nonce, so under <see cref="HyperEndpointExtensions.UseScriptNonces"/> load code with
+    /// request data. A <c>script</c> element here has no nonce, so under <c>UseScriptNonces</c> load code with
     /// <see cref="AddModule"/> instead.
     /// </summary>
     public HyperOptions AddHeadElement(string html)
@@ -315,7 +315,7 @@ public sealed class HyperOptions
     }
 
     /// <summary>
-    /// Registers a theme that the <see cref="Widgets.Theme(ThemeData, Widget, Brightness?, string?)"/> widget can apply
+    /// Registers a theme that the <c>Theme</c> widget can apply
     /// to part of a page. Every page's stylesheet carries one class per registered theme.
     /// </summary>
     public HyperOptions AddTheme(ThemeData scoped)

@@ -64,7 +64,7 @@ public sealed partial record SiteShell(Widget Body) : Component
 
 public sealed partial record SiteNav : Component
 {
-    public override string? Key => "site-nav";
+    public override Key? Key => "site-nav";
 
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [

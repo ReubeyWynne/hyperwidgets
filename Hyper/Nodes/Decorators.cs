@@ -12,9 +12,9 @@ namespace Hyper.Nodes;
 /// </summary>
 internal sealed record Attributes(Widget Child) : Widget
 {
-    private string? key;
+    private Key? key;
 
-    public override string? Key
+    public override Key? Key
     {
         get => key ?? Child.Key;
         init => key = value;
@@ -24,8 +24,8 @@ internal sealed record Attributes(Widget Child) : Widget
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
-    internal override string? RegionKey => Key ?? Child.RegionKey;
-    public override string? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
+    internal override Key? RegionKey => Key ?? Child.RegionKey;
+    public override Key? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx) =>
         Child.Render((key is null ? ctx : ForwardKey(ctx)).WithRootAttrs(Attrs, Classes));
@@ -52,8 +52,8 @@ internal sealed record Theme(Widget Child) : Widget
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
-    internal override string? RegionKey => Key ?? Child.RegionKey;
-    public override string? ElementId => Key ?? Child.ElementId;
+    internal override Key? RegionKey => Key ?? Child.RegionKey;
+    public override Key? ElementId => Key ?? Child.ElementId;
 
     protected internal override void RenderCore(RenderContext ctx)
     {

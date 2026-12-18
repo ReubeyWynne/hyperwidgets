@@ -9,6 +9,9 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Hyper.Generated</InterceptorsNamespaces>
     <!-- A generator that throws is only warning CS8785, and the build then looks clean without its output. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8785</WarningsAsErrors>
+    <!-- A warning is a defect that nobody has fixed yet, so the build fails on any new one. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
   </PropertyGroup>
 
   <!--

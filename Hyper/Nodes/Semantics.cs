@@ -24,7 +24,7 @@ internal sealed record RawButton(Widget Child) : Widget
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.Element("button", Key, fill).Attr("type", Submit ? "submit" : "button");
-        if (Command is { } command) el.Attr("commandfor", command.Target).Attr("command", command.Name);
+        if (Command is { } command) el.Attr("commandfor", command.Target.Value).Attr("command", command.Name);
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
         else if (Command is null && !Submit) el.Attr("disabled");
         el.Open();

@@ -120,7 +120,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
     private static Widget[] Journey(Snapshot frame, Train train, Station station, IReadOnlyList<Consequence> forecast)
     {
         int id = train.Service.Id;
-        var marker = MarkerId(id);
+        var marker = MarkerId(id).Value;
         var next = Name(train.Call.Platform.Station);
         var blocker = frame.Trains.FirstOrDefault(t => t.Service.Id == train.BlockedBy);
         return [

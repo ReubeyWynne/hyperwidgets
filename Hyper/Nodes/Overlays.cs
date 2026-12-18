@@ -29,8 +29,8 @@ internal sealed record CustomProperty(string PropertyName, string Value, Widget 
 {
     protected override string DiagnosticName => "Var";
 
-    internal override string? RegionKey => Key ?? Child.RegionKey;
-    public override string? ElementId => Key ?? Child.ElementId;
+    internal override Key? RegionKey => Key ?? Child.RegionKey;
+    public override Key? ElementId => Key ?? Child.ElementId;
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 

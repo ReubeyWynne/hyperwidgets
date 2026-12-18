@@ -38,15 +38,15 @@ public abstract record Region : Widget
 
     protected virtual Length? Height => null;
 
-    /// <summary>The default DOM id derived by the generator from the region's route path without query parameters.</summary>
+    /// <summary>The text that the default <see cref="Key"/> comes from. The generator builds it from the region's route path without query parameters, and <see cref="Hyper.Key.From(string)"/> turns it into a valid key, so <c>/regions/releases/kit</c> becomes <c>regions-releases-kit</c>.</summary>
     protected abstract string DefaultKey { get; }
 
     /// <summary>The URL used to refresh or lazy-load this region, including query parameters.</summary>
     protected abstract string RefreshUrl { get; }
 
-    public override string? Key
+    public override Key? Key
     {
-        get => DefaultKey;
+        get => Hyper.Key.From(DefaultKey);
         init
         {
             if (value is not null)
@@ -55,7 +55,7 @@ public abstract record Region : Widget
     }
 
     internal string EffectiveKey =>
-        Key is { Length: > 0 } k ? k
+        Key is { } k ? k.Value
         : throw new InvalidOperationException($"{GetType().Name}.Key must not be null or empty.");
 
     private string ContentKey => EffectiveKey + "-content";

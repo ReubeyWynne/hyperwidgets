@@ -124,7 +124,7 @@ public static ThemeData BrandTheme { get; } = Drafting.Theme
     .With(Colors.Accent, "#0f52ba", "#60a5fa")
     .With(Colors.Canvas, "#fafaf9", "#0c0e12");
 
-public static ThemeData DenseSidebar { get; } = (BrandTheme with { Name = "dense-side" })
+public static ThemeData DenseSidebar { get; } = BrandTheme.Named("dense-side")
     .With(Tokens.PanelStyle, "ruled")
     .With(Tokens.LabelStyle, "mono");
 

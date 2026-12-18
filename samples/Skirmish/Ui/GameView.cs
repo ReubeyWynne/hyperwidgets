@@ -150,7 +150,7 @@ public static class GameView
     /// The rows to move so that the rows that stayed end up in their new order: every row outside the longest run that
     /// is already in order. For the short lists of this page, a simple quadratic search is enough.
     /// </summary>
-    private static HashSet<string> Moved(List<string> before, List<string> after)
+    private static HashSet<Key> Moved(List<Key> before, List<Key> after)
     {
         if (before.SequenceEqual(after)) return [];
         var position = before.Select((key, i) => (key, i)).ToDictionary(p => p.key, p => p.i);
@@ -166,7 +166,7 @@ public static class GameView
                 if (at[j] < at[i] && length[j] + 1 > length[i]) { length[i] = length[j] + 1; previous[i] = j; }
             if (best < 0 || length[i] > length[best]) best = i;
         }
-        var keep = new HashSet<string>();
+        var keep = new HashSet<Key>();
         for (var i = best; i >= 0; i = previous[i]) keep.Add(after[i]);
         return [.. after.Where(k => !keep.Contains(k))];
     }

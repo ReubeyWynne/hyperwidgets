@@ -33,7 +33,7 @@ public static class Widgets
         Space spacing = default,
         SemanticTag tag = default,
         bool hairlines = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Flex(Axis.Vertical, children)
         {
             MainAxisAlignment = mainAxisAlignment,
@@ -53,7 +53,7 @@ public static class Widgets
         Space spacing = default,
         SemanticTag tag = default,
         bool hairlines = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Flex(Axis.Horizontal, children)
         {
             MainAxisAlignment = mainAxisAlignment,
@@ -65,19 +65,19 @@ public static class Widgets
             Key = key,
         };
 
-    public static Widget Expanded(Widget child, int flex = 1, string? key = null) =>
+    public static Widget Expanded(Widget child, int flex = 1, Key? key = null) =>
         new Nodes.Expanded(child, flex) { Key = key };
 
-    public static Widget Flexible(Widget child, int flex = 1, FlexFit fit = FlexFit.Loose, string? key = null) =>
+    public static Widget Flexible(Widget child, int flex = 1, FlexFit fit = FlexFit.Loose, Key? key = null) =>
         new Nodes.Flexible(child, flex, fit) { Key = key };
 
     public static Widget Spacer(int flex = 1) =>
         new Nodes.Expanded(new Nodes.Box { Label = "SizedBox" }, flex);
 
-    public static Widget SizedBox(Length? width = null, Length? height = null, Widget? child = null, string? key = null) =>
+    public static Widget SizedBox(Length? width = null, Length? height = null, Widget? child = null, Key? key = null) =>
         new Nodes.Box { Width = width, Height = height, Child = child, Label = "SizedBox", Key = key };
 
-    public static Widget Padding(EdgeInsets padding, Widget child, string? key = null) =>
+    public static Widget Padding(EdgeInsets padding, Widget child, Key? key = null) =>
         new Nodes.Box { Padding = padding, Child = child, Label = "Padding", Key = key };
 
     public static Widget Container(
@@ -89,7 +89,7 @@ public static class Widgets
         Radius? radius = null,
         BorderSide? border = null,
         SemanticTag tag = default,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Box
         {
             Child = child, Width = width, Height = height, Padding = padding,
@@ -102,7 +102,7 @@ public static class Widgets
         Length? maxWidth = null,
         Length? minHeight = null,
         Length? maxHeight = null,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.ConstrainedBox(child)
         {
             MinWidth = minWidth, MaxWidth = maxWidth, MinHeight = minHeight, MaxHeight = maxHeight, Key = key,
@@ -116,7 +116,7 @@ public static class Widgets
         CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Start,
         bool balance = false,
         bool hairlines = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Wrap(children)
         {
             Spacing = spacing, RunSpacing = runSpacing, Alignment = alignment, CrossAxisAlignment = crossAxisAlignment,
@@ -129,7 +129,7 @@ public static class Widgets
         Space spacing = default,
         Space runSpacing = default,
         bool hairlines = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.AutoGrid(minChildWidth, children) { Spacing = spacing, RunSpacing = runSpacing, Hairlines = hairlines, Key = key };
 
     public static Widget Split(
@@ -138,20 +138,20 @@ public static class Widgets
         Widget secondary,
         Length secondaryWidth,
         Space spacing = default,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Split(breakpoint, primary, secondary, secondaryWidth) { Spacing = spacing, Key = key };
 
-    public static Widget Center(Widget child, string? key = null) =>
+    public static Widget Center(Widget child, Key? key = null) =>
         new Nodes.Align(child, Alignment.Center) { Key = key };
 
-    public static Widget Align(Alignment alignment, Widget child, string? key = null) =>
+    public static Widget Align(Alignment alignment, Widget child, Key? key = null) =>
         new Nodes.Align(child, alignment) { Key = key };
 
     public static Widget Stack(
         IReadOnlyList<Widget?> children,
         Alignment? alignment = null,
         StackFit fit = StackFit.Loose,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Stack(children) { Alignment = alignment ?? Alignment.TopLeft, Fit = fit, Key = key };
 
     public static Widget Positioned(
@@ -160,46 +160,46 @@ public static class Widgets
         Length? top = null,
         Length? right = null,
         Length? bottom = null,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.Positioned(child) { Left = left, Top = top, Right = right, Bottom = bottom, Key = key };
 
-    public static Widget Scroll(Widget child, Axis direction = Axis.Vertical, string? key = null) =>
+    public static Widget Scroll(Widget child, Axis direction = Axis.Vertical, Key? key = null) =>
         new Nodes.Scroll(child, direction) { Key = key };
 
     // Semantic landmarks
 
-    public static Widget Main(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+    public static Widget Main(Widget child, EdgeInsets? padding = null, Color? color = null, Key? key = null) =>
         Container(child: child, padding: padding, color: color, tag: SemanticTag.Main, key: key);
 
-    public static Widget Nav(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+    public static Widget Nav(Widget child, EdgeInsets? padding = null, Color? color = null, Key? key = null) =>
         Container(child: child, padding: padding, color: color, tag: SemanticTag.Nav, key: key);
 
-    public static Widget Header(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+    public static Widget Header(Widget child, EdgeInsets? padding = null, Color? color = null, Key? key = null) =>
         Container(child: child, padding: padding, color: color, tag: SemanticTag.Header, key: key);
 
-    public static Widget Footer(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+    public static Widget Footer(Widget child, EdgeInsets? padding = null, Color? color = null, Key? key = null) =>
         Container(child: child, padding: padding, color: color, tag: SemanticTag.Footer, key: key);
 
-    public static Widget Section(Widget child, EdgeInsets? padding = null, Color? color = null, string? key = null) =>
+    public static Widget Section(Widget child, EdgeInsets? padding = null, Color? color = null, Key? key = null) =>
         Container(child: child, padding: padding, color: color, tag: SemanticTag.Section, key: key);
 
     // Content & unstyled primitives
 
-    public static Widget Text(string value, TextStyle? style = null, string? key = null) =>
+    public static Widget Text(string value, TextStyle? style = null, Key? key = null) =>
         new Nodes.Text { Value = value, Style = style, Key = key };
 
     /// <summary>Text that Datastar keeps equal to an expression, such as a signal.</summary>
-    public static Widget Text(Expr bind, TextStyle? style = null, string? key = null) =>
+    public static Widget Text(Expr bind, TextStyle? style = null, Key? key = null) =>
         new Nodes.Text { Bound = bind, Style = style, Key = key };
 
     /// <summary>Text that Datastar keeps equal to a translated lambda.</summary>
-    public static Widget Text([ClientLambda] Func<string> bind, TextStyle? style = null, string? key = null) =>
+    public static Widget Text([ClientLambda] Func<string> bind, TextStyle? style = null, Key? key = null) =>
         throw ClientCode.NotTranslated();
 
-    public static Widget Heading(HeadingLevel level, string value, TextStyle? style = null, string? key = null) =>
+    public static Widget Heading(HeadingLevel level, string value, TextStyle? style = null, Key? key = null) =>
         new Nodes.Text { Value = value, Style = style, Heading = level, Key = key };
 
-    public static Widget RichText(IReadOnlyList<TextSpan> spans, TextStyle? style = null, string? key = null) =>
+    public static Widget RichText(IReadOnlyList<TextSpan> spans, TextStyle? style = null, Key? key = null) =>
         new Nodes.RichText(spans) { Style = style, Key = key };
 
     public static TextSpan Span(string value, TextStyle? style = null) => new Nodes.PlainSpan(value, style);
@@ -209,7 +209,7 @@ public static class Widgets
     public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
     public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
-    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, string? key = null, bool submit = false) =>
+    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null, bool submit = false) =>
         new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit };
 
     /// <summary>
@@ -223,7 +223,7 @@ public static class Widgets
         Expr onSubmit,
         CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Stretch,
         Space spacing = default,
-        string? key = null) =>
+        Key? key = null) =>
         Column(children, crossAxisAlignment: crossAxisAlignment, mainAxisSize: MainAxisSize.Min, spacing: spacing, tag: SemanticTag.Form, key: key)
             .Attr("data-on:submit__prevent", onSubmit);
 
@@ -238,7 +238,7 @@ public static class Widgets
         IReadOnlyList<IReadOnlyList<Widget?>> rows,
         IReadOnlyList<string?>? rowKeys = null,
         string? caption = null,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.RawTable(headers, rows) { RowKeys = rowKeys, Caption = caption, Key = key };
 
     public static Widget RawInput(
@@ -248,7 +248,7 @@ public static class Widgets
         string? name = null,
         string? autocomplete = null,
         Expr? onSubmit = null,
-        string? key = null,
+        Key? key = null,
         bool disabled = false,
         bool readOnly = false,
         bool required = false,
@@ -275,7 +275,7 @@ public static class Widgets
         Signal<T> bind,
         string? name = null,
         Expr? onSubmit = null,
-        string? key = null,
+        Key? key = null,
         bool disabled = false,
         bool readOnly = false,
         bool required = false,
@@ -310,7 +310,7 @@ public static class Widgets
         string? name = null,
         bool disabled = false,
         bool required = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.RawFileInput(bind)
         {
             Accept = accept, Multiple = multiple, FieldName = name, Disabled = disabled, Required = required, Key = key,
@@ -326,7 +326,7 @@ public static class Widgets
         bool disabled = false,
         bool readOnly = false,
         bool required = false,
-        string? key = null) =>
+        Key? key = null) =>
         new Nodes.RawTextArea(bind)
         {
             Rows = rows, Placeholder = placeholder, FieldName = name, MaxLength = maxLength,
@@ -340,7 +340,7 @@ public static class Widgets
         string? name = null,
         bool disabled = false,
         bool required = false,
-        string? key = null)
+        Key? key = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         return new Nodes.RawSelect(bind, options) { FieldName = name, Disabled = disabled, Required = required, Key = key };
@@ -357,7 +357,7 @@ public static class Widgets
         string name,
         string? label = null,
         bool disabled = false,
-        string? key = null)
+        Key? key = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -375,15 +375,15 @@ public static class Widgets
     public static Widget RawDialog(string key, Widget child, DialogClosedBy closedBy = DialogClosedBy.Any) =>
         new Nodes.RawDialog(child) { ClosedBy = closedBy, Key = key };
 
-    public static Widget RawCheckbox(Signal<bool> bind, Widget label, string? key = null) =>
+    public static Widget RawCheckbox(Signal<bool> bind, Widget label, Key? key = null) =>
         new Nodes.RawCheckbox(bind, label) { Key = key };
 
     /// <summary>A link that fetches a patch by default or loads a document with <see cref="LinkNavigation.Document"/>.</summary>
-    public static Widget Link(string href, Widget child, string? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
         new Nodes.Link(href, child) { Key = key, Navigation = navigation };
 
     /// <summary>A link to a route's URL.</summary>
-    public static Widget Link(IRoute route, Widget child, string? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    public static Widget Link(IRoute route, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
         Link(route.Url, child, key, navigation);
 
     /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
@@ -392,7 +392,7 @@ public static class Widgets
         string alt,
         ImageLoading loading = ImageLoading.Auto,
         FetchPriority fetchPriority = FetchPriority.Auto,
-        string? key = null)
+        Key? key = null)
     {
         if (fetchPriority == FetchPriority.High && loading == ImageLoading.Lazy)
             throw new ArgumentException("An image can't combine FetchPriority.High with ImageLoading.Lazy.", nameof(fetchPriority));
@@ -406,7 +406,7 @@ public static class Widgets
         IReadOnlyList<PictureSource> sources,
         ImageLoading loading = ImageLoading.Auto,
         FetchPriority fetchPriority = FetchPriority.Auto,
-        string? key = null)
+        Key? key = null)
     {
         if (fetchPriority == FetchPriority.High && loading == ImageLoading.Lazy)
             throw new ArgumentException("An image can't combine FetchPriority.High with ImageLoading.Lazy.", nameof(fetchPriority));
@@ -414,7 +414,7 @@ public static class Widgets
     }
 
     /// <summary>An inline SVG drawing of a fixed size. Patch it as a whole by its key.</summary>
-    public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, string? key = null) =>
+    public static Widget Svg(double width, double height, IReadOnlyList<SvgNode> children, string? viewBox = null, Key? key = null) =>
         new Nodes.Svg(width, height, children) { ViewBox = viewBox, Key = key };
 
     // Streaming
@@ -434,11 +434,11 @@ public static class Widgets
     // Theming
 
     /// <summary>Renders the child and everything inside it in one mode, whatever mode the page is in.</summary>
-    public static Widget Theme(Brightness brightness, Widget child, string? key = null) =>
+    public static Widget Theme(Brightness brightness, Widget child, Key? key = null) =>
         new Nodes.Theme(child) { Brightness = brightness, Key = key };
 
     /// <summary>Applies a scoped theme to the child. Register the theme with <see cref="HyperOptions.AddTheme"/> first.</summary>
-    public static Widget Theme(ThemeData data, Widget child, Brightness? brightness = null, string? key = null) =>
+    public static Widget Theme(ThemeData data, Widget child, Brightness? brightness = null, Key? key = null) =>
         new Nodes.Theme(child) { Data = data, Brightness = brightness, Key = key };
 
     // Client actions. Each one becomes a Datastar expression in a data-on attribute.

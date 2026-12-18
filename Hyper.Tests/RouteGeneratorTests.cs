@@ -617,7 +617,7 @@ public sealed class RouteGeneratorTests
                         app.MapAcmeBillingRoutes();
                     }
                 }
-                """, Parse)],
+                """, Parse, cancellationToken: TestContext.Current.CancellationToken)],
             [.. References, first, second],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         Assert.Empty(Errors(host));

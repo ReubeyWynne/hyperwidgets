@@ -10,7 +10,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
 
     private static readonly string[] MemberKindOrder = ["Constructor", "Property", "Operator", "Method", "Enum value"];
 
-    public override string? Key => $"api-ref-{Slug}";
+    public override Key? Key => $"api-ref-{Slug}";
 
     private string ExplorerKey => $"api-explorer-{Slug}";
 
@@ -173,7 +173,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
             .Class("site-toc");
     }
 
-    private static string DetailsKey(ApiTypeDoc type) => $"{type.AnchorId}-details";
+    private static Key DetailsKey(ApiTypeDoc type) => Key.From($"{type.AnchorId}-details");
 
     private string TypeUrl(ApiTypeDoc type, string? fragment = null) =>
         $"/docs/{Slug}?type={Uri.EscapeDataString(type.AnchorId)}#{fragment ?? type.AnchorId}";
@@ -222,7 +222,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     private Widget RenderPlaceholder(ApiTypeDoc type, bool showBoilerplate) =>
         Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
             Text("Members load when this section comes into view.", style: TextStyle.Muted),
-            Link(TypeUrl(type, DetailsKey(type)), Text("Open full details"), navigation: LinkNavigation.Document)
+            Link(TypeUrl(type, DetailsKey(type).Value), Text("Open full details"), navigation: LinkNavigation.Document)
                 .Class("site-anchor"),
         ])
             .Class("site-api-lazy")

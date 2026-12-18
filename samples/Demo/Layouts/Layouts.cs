@@ -19,7 +19,7 @@ public sealed partial record SiteLayout(Widget Body) : Component
 
 public sealed partial record SiteNav : Component
 {
-    public override string? Key => "nav";
+    public override Key? Key => "nav";
 
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [

@@ -12,7 +12,7 @@ public abstract record Widget
     /// The DOM id of the element that this widget renders. A key makes the widget a patch target:
     /// Datastar morphs incoming elements into the page by matching ids.
     /// </summary>
-    public virtual string? Key { get; init; }
+    public virtual Key? Key { get; init; }
 
     /// <summary>The name that layout errors use in the widget path.</summary>
     protected virtual string DiagnosticName => GetType().Name;
@@ -34,10 +34,10 @@ public abstract record Widget
     /// The key of the element that this widget renders, including a key that a wrapper passes through from its child,
     /// such as the attributes that <c>.Class</c> adds. A patch of the widget targets the element with this key.
     /// </summary>
-    internal virtual string? RegionKey => Key;
+    internal virtual Key? RegionKey => Key;
 
     /// <summary>The widget's declared DOM id, including an id that a decorator passes through from its child.</summary>
-    public virtual string? ElementId => Key;
+    public virtual Key? ElementId => Key;
 
     /// <summary>Whether this widget can be recorded into a compiled template's static HTML.</summary>
     /// <remarks>Return false if rendering reads request data. As a template hole, the widget still renders per request.</remarks>
@@ -61,7 +61,7 @@ public abstract record Widget
     protected static void RenderChild(Widget child, RenderContext ctx) => child.Render(ctx);
 
     /// <summary>Passes this widget's key down to the element that a child renders.</summary>
-    protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key);
+    protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key.Value);
 }
 
 /// <summary>

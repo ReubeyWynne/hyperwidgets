@@ -23,7 +23,7 @@ public sealed record RenderContext
     public string Path => Node?.ToString() ?? "";
 
     /// <summary>Starts an element. The element takes the fill styles and any pending root attributes.</summary>
-    public El Element(string tag, string? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
+    public El Element(string tag, Key? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
 
     /// <summary>A context for a child element: new constraints and no pending root attributes.</summary>
     public RenderContext Child(LayoutContext layout) => this with { Layout = layout, Root = RootAttrs.Empty };
@@ -202,11 +202,11 @@ public sealed class El
     private readonly List<(string Name, string? Value)> attrs;
     private int start = -1;
 
-    internal El(RenderContext ctx, string tag, string? key, (bool Width, bool Height) fill)
+    internal El(RenderContext ctx, string tag, Key? key, (bool Width, bool Height) fill)
     {
         this.ctx = ctx;
         this.tag = tag;
-        id = key;
+        id = key?.Value;
         if (ctx.Root.Id is { } rootId)
         {
             if (id is not null && id != rootId)

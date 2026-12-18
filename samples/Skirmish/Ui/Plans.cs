@@ -37,7 +37,7 @@ public static class PlanLook
 /// <summary>The alliance's open plans in the side column, with a button that opens the whole board.</summary>
 public sealed partial record PlansPanel(IReadOnlyList<PlanRow> Rows) : Component
 {
-    public override string? Key => "plans";
+    public override Key? Key => "plans";
 
     protected override Widget Build() =>
         Panel("War plans",
@@ -57,7 +57,7 @@ public sealed partial record PlansPanel(IReadOnlyList<PlanRow> Rows) : Component
 public sealed partial record PlanRow(string RowKey, string Target, Alliance TargetAlliance, Status Status, string State, string Detail,
     bool Mine, long LaunchAtMs, bool Counting, OpenPlan Open, bool InBoard) : Component
 {
-    public override string? Key => RowKey;
+    public override Key? Key => RowKey;
 
     protected override Widget Build()
     {
@@ -122,7 +122,7 @@ public sealed partial record PlanBoard(PlanBoardList List) : Component
 /// <summary>The board's rows. The list is a live key, so plans change while the dialog is open.</summary>
 public sealed partial record PlanBoardList(IReadOnlyList<PlanBoardRow> Rows) : Component
 {
-    public override string? Key => "plan-board-list";
+    public override Key? Key => "plan-board-list";
 
     protected override Widget Build() =>
         RowList.WithEmptyNote(List(Rows), "Your alliance hasn't planned anything yet.").Class("find-list");
@@ -138,7 +138,7 @@ public sealed partial record PlanBoardList(IReadOnlyList<PlanBoardRow> Rows) : C
 /// <summary>One plan on the board. It shows itself when the filter is "all", its state, or "mine" for a plan that the player joined.</summary>
 public sealed partial record PlanBoardRow(PlanRow Row, string State) : Component
 {
-    public override string? Key => $"plan-board-row-{Row.RowKey}";
+    public override Key? Key => $"plan-board-row-{Row.RowKey}";
 
     protected override Widget Build()
     {

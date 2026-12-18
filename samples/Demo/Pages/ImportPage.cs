@@ -66,7 +66,7 @@ public sealed partial record ImportPage(ImportJob? Job) : Page
 /// </summary>
 public sealed partial record ImportPanel(ImportJob? Job) : Component
 {
-    public override string? Key => "import-panel";
+    public override Key? Key => "import-panel";
 
     protected override Widget Build() => Job is null
         ? Panel(

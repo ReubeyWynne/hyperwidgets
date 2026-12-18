@@ -16,19 +16,19 @@ public sealed class CoordinateSpace
         Height = height;
     }
 
-    public Widget Scene(IReadOnlyList<SvgNode> drawing, IReadOnlyList<Widget> children, string? key = null) =>
+    public Widget Scene(IReadOnlyList<SvgNode> drawing, IReadOnlyList<Widget> children, Key? key = null) =>
         Widgets.Stack([
             Widgets.Svg(Width, Height, drawing, FormattableString.Invariant($"0 0 {Width} {Height}")).Class("hw-scene-art"),
             .. children,
         ], key: key).Class("hw-scene");
 
-    public Widget Follow(PathGeometry path, double progress, Widget child, bool orient = false, string? key = null)
+    public Widget Follow(PathGeometry path, double progress, Widget child, bool orient = false, Key? key = null)
     {
         var (x, y, angle) = path.Sample(progress);
         return Place(x, y, orient ? child.Transform(rotation: angle) : child, key: key);
     }
 
-    public Widget Place(double x, double y, Widget child, Alignment anchor = default, string? key = null)
+    public Widget Place(double x, double y, Widget child, Alignment anchor = default, Key? key = null)
     {
         if (!double.IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x));
         if (!double.IsFinite(y)) throw new ArgumentOutOfRangeException(nameof(y));
