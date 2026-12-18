@@ -57,4 +57,13 @@ public sealed class WorkbenchTests
         Assert.True(store.Remove(first, 4));
         Assert.False(store.Remove(first, 4));
     }
+
+    [Fact]
+    public void ReleaseSearchFiltersByChannelAndText()
+    {
+        Assert.Equal(ReleaseCatalog.Archive.Count, ReleaseCatalog.Search(null, null).Count);
+        Assert.All(ReleaseCatalog.Search("", "Preview"), r => Assert.Equal("Preview", r.Channel));
+        Assert.Empty(ReleaseCatalog.Search("no such release text", ""));
+        Assert.Equal(ReleaseCatalog.Search("TYPED", "").Count, ReleaseCatalog.Search("  typed ", null).Count);
+    }
 }

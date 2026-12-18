@@ -82,7 +82,7 @@ public sealed partial record WorkbenchRegion(string? Tab = null) : Region
     // excerpt: search
     [Command("POST /search")]
     public Patch Search(Signals signals) =>
-        Patch.Widgets(SearchResults((signals.Get(SearchQuery) ?? "").Trim(), signals.Get(SearchChannel) ?? ""));
+        Patch.Widgets(ResultsList(ReleaseCatalog.Search(signals.Get(SearchQuery), signals.Get(SearchChannel))));
 
     private Widget SearchDemo() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
@@ -91,18 +91,11 @@ public sealed partial record WorkbenchRegion(string? Tab = null) : Region
                     .On("input__debounce.200ms", Actions.Search())),
                 SizedBox(width: 160, child: Select(SearchChannel, ChannelChoices, name: "channel").On("change", Actions.Search())),
             ]),
-            SearchResults("", ""),
+            ResultsList(ReleaseCatalog.Search(null, null)),
         ]).Signals(SearchQuery, "", ifMissing: true).Signals(SearchChannel, "", ifMissing: true);
 
-    private static Widget SearchResults(string query, string channel)
+    private static Widget ResultsList(IReadOnlyList<ReleaseRow> hits)
     {
-        var hits = ReleaseCatalog.Archive
-            .Where(r => channel.Length == 0 || r.Channel == channel)
-            .Where(r => query.Length == 0
-                || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || r.Summary.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
         return Column(key: SearchResultsKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Tabular($"{hits.Count} of {ReleaseCatalog.Archive.Count} releases", style: TextStyle.Muted).AsStatus(),
             hits.Count == 0

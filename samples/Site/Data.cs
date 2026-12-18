@@ -27,6 +27,18 @@ public static class ReleaseCatalog
     /// <summary>Releases for the workbench's search example: a few real-looking entries for each channel.</summary>
     public static IReadOnlyList<ReleaseRow> Archive { get; } = BuildArchive();
 
+    /// <summary>Filters the archive by channel and by a case-insensitive match on version or summary. Blank values match everything.</summary>
+    public static IReadOnlyList<ReleaseRow> Search(string? query, string? channel)
+    {
+        query = query?.Trim() ?? "";
+        return Archive
+            .Where(r => string.IsNullOrEmpty(channel) || r.Channel == channel)
+            .Where(r => query.Length == 0
+                || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || r.Summary.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
     private static List<ReleaseRow> BuildArchive()
     {
         string[] summaries =
