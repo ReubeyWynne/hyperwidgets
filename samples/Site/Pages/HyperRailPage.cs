@@ -113,7 +113,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         }
     }
 
-    [Route("POST /hyperrail/next/{Line:int}")]
+    [Route("POST /hyperrail/next/{Line}")]
     public sealed partial record Prioritise(int Line)
     {
         public static Patch Handle(Prioritise route, RailNetwork network)
