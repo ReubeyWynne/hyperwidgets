@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 118 types and 1091 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 119 types and 1098 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -22,7 +22,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
 - [`Hyper.Component`](#hyper-component) (15)
-- [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (5)
+- [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (6)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
 - [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (3)
@@ -82,6 +82,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
+- [`Hyper.PathGeometry`](#hyper-pathgeometry) (6)
 - [`Hyper.PictureSource`](#hyper-picturesource) (15)
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
@@ -433,6 +434,7 @@ public sealed class Hyper.CoordinateSpace
     public CoordinateSpace(double width, double height)
     public double Height { get; }
     public double Width { get; }
+    public Hyper.Widget Follow(Hyper.PathGeometry path, double progress, Hyper.Widget child, bool orient = false, string? key = null)
     public Hyper.Widget Place(double x, double y, Hyper.Widget child, Hyper.Alignment anchor = default(Hyper.Alignment), string? key = null)
     public Hyper.Widget Scene(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> drawing, System.Collections.Generic.IReadOnlyList<Hyper.Widget> children, string? key = null)
 ```
@@ -1376,6 +1378,20 @@ public sealed class Hyper.PatchStreamStats
     public int Patches { get; private set; }
     public System.TimeSpan RenderTime { get; private set; }
     public int Renders { get; private set; }
+```
+
+<a id="hyper-pathgeometry"></a>
+
+## Hyper.PathGeometry
+
+```csharp
+public sealed class Hyper.PathGeometry
+    public double Length { get; }
+    public static Hyper.PathGeometry Begin(double x, double y)
+    public Hyper.SvgNode Draw(Hyper.Stroke stroke)
+    public Hyper.PathGeometry LineTo(double x, double y)
+    public Hyper.PathGeometry QuadraticTo(double controlX, double controlY, double x, double y)
+    public (double X, double Y, double Angle) Sample(double progress)
 ```
 
 <a id="hyper-picturesource"></a>

@@ -173,3 +173,13 @@ Widget Train(double x) => map.Place(x, 156, Text("A1"), key: "train-a1").Animate
 ```
 
 Keep the same key when patching. The browser interpolates the new left and top offsets over 250 milliseconds. Omit the modifier on a discontinuous move such as a reset. Combine transitions with `.Animate(Motion.Color(150), Motion.Transform(200))`. The transform uses pixel offsets, rotation in degrees and a scale factor. The browser applies updates immediately when the user requests reduced motion.
+
+## Use one path for a track and its markers.
+
+```csharp
+var route = PathGeometry.Begin(10, 40).LineTo(90, 40).QuadraticTo(120, 40, 120, 70);
+var track = route.Draw(new Stroke(Color.Current, 2));
+var train = map.Follow(route, .4, Text("›"), orient: true, key: "train").Animate(Motion.Position(250));
+```
+
+Build each route once. Progress runs from zero to one by distance. Each quadratic adds 24 straight segments. The browser interpolates directly between successive samples, so send a sample at sharp turns. Use `SvgNode.Group` for drawing layers and `SvgNode.Freeze` for static artwork.
