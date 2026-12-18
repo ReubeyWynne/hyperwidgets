@@ -93,7 +93,7 @@ public sealed partial record SiteNav : Component
         ]);
 
     private static Widget NavHeading(string title) =>
-        Padding(EdgeInsets.Only(top: 14, left: 10, right: 10, bottom: 4), Label(title));
+        Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading"));
 }
 
 public sealed record NavLink(string Label, IRoute Route) : Widget
