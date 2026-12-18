@@ -4,6 +4,7 @@ using Microsoft.Extensions.FileProviders;
 using Site;
 using Site.Docs;
 using Site.Layouts;
+using Site.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,9 @@ var publicOrigin = new SiteOrigin(new Uri(
 
 builder.Services.AddSingleton(new Site.Pages.RailNetwork(TimeProvider.System));
 builder.Services.AddSingleton<TeamStore>();
+builder.Services.AddSingleton<ReleaseArchive>();
+builder.Services.AddSingleton<TicketDesk>();
+builder.Services.AddScoped<WireEcho>();
 builder.Services.AddSingleton<TodosDemoStore>();
 builder.Services.AddSingleton<StreamJobs>();
 builder.Services.AddSingleton(publicOrigin);

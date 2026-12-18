@@ -7,16 +7,7 @@ public sealed record SiteOrigin(Uri Value)
     public string Url(string path) => new Uri(Value, path).AbsoluteUri;
 }
 
-/// <summary>The state of the support form in the workbench that only the browser needs, so it never reaches the server.</summary>
-[SignalName("_ticket")]
-public sealed class TicketSignals : ClientSignals
-{
-    public bool RevealToken { get; set; }
-    public bool Sent { get; set; }
-}
-
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
-[JsonSerializable(typeof(TicketSignals))]
 [JsonSerializable(typeof(string))]
 public sealed partial class SiteJson : JsonSerializerContext;
 
@@ -26,18 +17,6 @@ public static class ReleaseCatalog
 {
     /// <summary>Releases for the workbench's search example: a few real-looking entries for each channel.</summary>
     public static IReadOnlyList<ReleaseRow> Archive { get; } = BuildArchive();
-
-    /// <summary>Filters the archive by channel and by a case-insensitive match on version or summary. Blank values match everything.</summary>
-    public static IReadOnlyList<ReleaseRow> Search(string? query, string? channel)
-    {
-        query = query?.Trim() ?? "";
-        return Archive
-            .Where(r => string.IsNullOrEmpty(channel) || r.Channel == channel)
-            .Where(r => query.Length == 0
-                || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || r.Summary.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-    }
 
     private static List<ReleaseRow> BuildArchive()
     {
@@ -357,4 +336,43 @@ public static class BenchmarkData
         new("Stateless app-chosen patches", "900 HTTP/2 streams", "0.4 GB", "90% of 1 core", "< 230 ms"),
         new("Cached whole-page HTML diffing", "900 HTTP/2 streams", "1.1 GB", "Higher GC", "~1,800 ms"),
     ];
+}
+
+/// <summary>Searches the release archive. Regions ask for it in their command parameters.</summary>
+public sealed class ReleaseArchive
+{
+    public int Count => ReleaseCatalog.Archive.Count;
+
+    /// <summary>Filters by channel and by a case-insensitive match on version or summary. Blank values match everything.</summary>
+    public IReadOnlyList<ReleaseRow> Search(string? query, string? channel)
+    {
+        query = query?.Trim() ?? "";
+        return ReleaseCatalog.Archive
+            .Where(r => string.IsNullOrEmpty(channel) || r.Channel == channel)
+            .Where(r => query.Length == 0
+                || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || r.Summary.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+}
+
+/// <summary>What the support desk decided about a ticket.</summary>
+public abstract record TicketOutcome
+{
+    public sealed record Filed(string Via) : TicketOutcome;
+
+    public sealed record Rejected(string Reason) : TicketOutcome;
+}
+
+/// <summary>The server-side rules for a support ticket, which the browser cannot check on its own.</summary>
+public sealed class TicketDesk
+{
+    public TicketOutcome File(string message, string contact, string phone)
+    {
+        if (message.Trim().Length < 10)
+            return new TicketOutcome.Rejected("Describe the problem in at least 10 characters.");
+        if (contact == "phone" && phone.Trim().Length < 7)
+            return new TicketOutcome.Rejected("Enter a phone number so that we can call you.");
+        return new TicketOutcome.Filed(contact == "phone" ? "phone" : "email");
+    }
 }

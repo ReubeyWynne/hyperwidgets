@@ -14,13 +14,6 @@ public static partial class Wire
     public static Widget Idle(Key key, string hint) =>
         Container(key: key, child: Panel("What the server sent", Text(hint, style: TextStyle.Muted)));
 
-    /// <summary>Adds a pane to a patch that shows the HTML and the other steps that the patch sends.</summary>
-    public static async Task<Patch> Echo(Patch patch, Key key, IServiceProvider services, string title)
-    {
-        var pane = await Pane(key, patch, services, title);
-        return patch + Patch.Widgets(pane);
-    }
-
     /// <summary>The pane for the patch that a command or a load sent.</summary>
     public static async Task<Widget> Pane(Key key, Patch patch, IServiceProvider services, string title)
     {
@@ -93,4 +86,14 @@ public static partial class Wire
 
     [GeneratedRegex(@"^</?([A-Za-z][A-Za-z0-9-]*)")]
     private static partial Regex TagName();
+}
+
+/// <summary>
+/// A service that a command asks for in its parameters. It adds a pane to a patch that shows the HTML and the other
+/// steps that the patch sends, so a command never looks up services itself.
+/// </summary>
+public sealed class WireEcho(IServiceProvider services)
+{
+    public async Task<Patch> Echo(Patch patch, Key pane, string title) =>
+        patch + Patch.Widgets(await Wire.Pane(pane, patch, services, title));
 }
