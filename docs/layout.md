@@ -164,12 +164,3 @@ var scene = map.Scene([SvgNode.Circle(400, 156, 7, stroke, ink)],
 ```
 
 The browser hides the label when the nearest inline-size container is narrower than 480 pixels. The marker keeps its key and padding. Register custom breakpoints with `AddBreakpoint`. Hidden content also leaves the accessibility tree, so keep essential information available elsewhere.
-
-## Animate changes to a keyed element.
-
-```csharp
-var movement = Motion.Position(250);
-Widget Train(double x) => map.Place(x, 156, Text("A1"), key: "train-a1").Animate(movement);
-```
-
-Keep the same key when patching. The browser interpolates the new left and top offsets over 250 milliseconds. Omit the modifier on a discontinuous move such as a reset. Combine transitions with `.Animate(Motion.Color(150), Motion.Transform(200))`. The transform uses pixel offsets, rotation in degrees and a scale factor. The browser applies updates immediately when the user requests reduced motion.
