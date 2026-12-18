@@ -284,6 +284,19 @@ public static class Kit
                 .Class("ui-popover").Var("--ui-anchor", AnchorName(key)),
         ]);
 
+    /// <summary>
+    /// A short description that appears beside <paramref name="trigger"/> on hover and keyboard focus. It is a
+    /// <c>popover="hint"</c>, so showing it leaves an open menu or popover open. Touch does not show it, so keep the
+    /// trigger's own label meaningful. The trigger gets <c>aria-describedby</c>, and a tooltip gives no new actions.
+    /// </summary>
+    public static Widget Tooltip(string key, Widget trigger, string text) =>
+        Column(mainAxisSize: MainAxisSize.Min, children: [
+            trigger.Class("ui-tip-trigger").Var("--ui-anchor", AnchorName(key))
+                .Attr("data-ui-tip", key).Attr("aria-describedby", key),
+            Container(key: key, child: Text(text)).Popover(PopoverMode.Hint)
+                .Class("ui-tip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
+        ]);
+
     /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
     public static Widget Menu(string key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
         Column(mainAxisSize: MainAxisSize.Min, children: [

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 209 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 211 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -11,7 +11,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (36)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (37)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -22,7 +22,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
-- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
+- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (19)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
 <a id="hyper-ui-buttonvariant"></a>
@@ -177,6 +177,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, string? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, string? key = null)
+    public static Hyper.Widget Tooltip(string key, Hyper.Widget trigger, string text)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
 
@@ -351,6 +352,7 @@ public static class Hyper.UI.Tokens
     public static Hyper.LengthToken CardPadding { get; }
     public static Hyper.LengthToken ControlHeight { get; }
     public static Hyper.LengthToken ControlPadding { get; }
+    public static Hyper.KeywordToken CornerShape { get; }
     public static Hyper.FontToken Heading { get; }
     public static Hyper.KeywordToken IndicatorStyle { get; }
     public static Hyper.KeywordToken LabelStyle { get; }

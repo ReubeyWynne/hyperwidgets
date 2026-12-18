@@ -448,7 +448,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             {{html}}
             <head>
             <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
             <meta name="text-scale" content="scale">
             <meta name="color-scheme" content="{{scheme}}">
             <title>

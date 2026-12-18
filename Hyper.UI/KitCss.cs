@@ -88,6 +88,17 @@ internal static class KitCss
           .ui-popover{position-anchor:var(--ui-anchor);inset:auto;margin:4px 0;position-area:block-end span-inline-end;
             position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;min-width:max(180px,anchor-size(width))}
         }
+        .ui-tip-trigger{anchor-name:var(--ui-anchor)}
+        .ui-tip{max-width:min(280px,100vw - 16px);padding:4px 8px;font-size:var(--ui-small-size);line-height:1.35;
+          background:var(--ui-surface-raised);color:var(--hw-ink);border:1px solid var(--ui-border-strong);
+          border-radius:var(--hw-radius-sm);box-shadow:0 4px 12px rgb(0 0 0/.12);pointer-events:none}
+        @supports (position-area:block-end){
+          .ui-tip{position-anchor:var(--ui-anchor);inset:auto;margin:4px 0;position-area:block-end;justify-self:anchor-center;
+            position-try-fallbacks:flip-block,flip-inline}
+        }
+        @supports (corner-shape:bevel){
+          .ui-btn,.ui-card,.ui-popover,.ui-tip,.ui-dialog,.ui-sheet-panel,.ui-menu-item{corner-shape:var(--ui-corner-shape,round)}
+        }
         .ui-menu-item{flex-direction:row;align-items:center;align-self:stretch;gap:8px;text-align:start;
           min-height:max(30px,var(--ui-hit));padding:0 10px;border-radius:var(--hw-radius-sm)}
         .ui-menu-item:hover,.ui-menu-item:focus-visible{background:var(--ui-accent-soft);outline:0}
@@ -257,6 +268,7 @@ internal static class KitCss
 /// The keyboard on a phone covers the page without changing <c>dvh</c>, so an open sheet pads itself by its height.
 /// A narrow drawer locks the rest of the shell with <c>inert</c>, menus add fallback arrow-key navigation when
 /// <c>focusgroup</c> is absent, and dialogs fall back to bounding-box light dismiss when <c>closedBy</c> is absent.
+/// A tooltip is a hint popover that opens on hover and keyboard focus of its trigger. Hint popovers leave open menus alone.
 /// </summary>
 internal static class KitScript
 {
@@ -378,6 +390,13 @@ internal static class KitScript
             const menu = link.closest('[focusgroup~="menu"]')?.closest('[popover]');
             if (menu?.matches(':popover-open')) menu.hidePopover();
           });
+          const tipOf = e => { const t = e.target.closest?.('[data-ui-tip]'); return t && document.getElementById(t.dataset.uiTip); };
+          const showTip = e => { const p = tipOf(e); if (p && !p.matches(':popover-open')) p.showPopover(); };
+          const hideTip = e => { const p = tipOf(e); if (p?.matches(':popover-open')) p.hidePopover(); };
+          document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') showTip(e); });
+          document.addEventListener('pointerout', e => { if (!e.target.closest?.('[data-ui-tip]')?.contains(e.relatedTarget)) hideTip(e); });
+          document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) showTip(e); });
+          document.addEventListener('focusout', hideTip);
           if (!('closedBy' in HTMLDialogElement.prototype)) {
             document.addEventListener('click', e => {
               const d = e.target;

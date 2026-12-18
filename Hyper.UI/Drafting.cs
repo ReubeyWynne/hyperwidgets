@@ -56,7 +56,8 @@ public static class Drafting
         // Structure.
         .With(Tokens.LabelStyle, "plain")
         .With(Tokens.IndicatorStyle, "rule")
-        .With(Tokens.PanelStyle, "boxed");
+        .With(Tokens.PanelStyle, "boxed")
+        .With(Tokens.CornerShape, "round");
 }
 
 /// <summary>Registers the kit with a host.</summary>

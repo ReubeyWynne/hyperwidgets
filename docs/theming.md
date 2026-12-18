@@ -140,4 +140,5 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `LabelStyle` | `--ui-label` | `plain` (`mono` for uppercase monospace micro-labels) |
 | `IndicatorStyle` | `--ui-indicator` | `rule` (`fill` for background-only active nav items) |
 | `PanelStyle` | `--ui-panel` | `boxed` (`ruled` for top and bottom hairline rules only) |
+| `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
