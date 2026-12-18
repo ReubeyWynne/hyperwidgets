@@ -30,26 +30,26 @@ public sealed partial record TeamRegion(string Id) : Region
 
     // excerpt: invite
     [Command("POST /invite")]
-    public async Task<Patch> Invite(Signals signals, TeamStore store, IServiceProvider services)
+    public Patch Invite(string name, string email, string role, TeamStore store)
     {
-        var name = (signals.Get(Name) ?? "").Trim();
-        var email = (signals.Get(Email) ?? "").Trim();
-        var role = signals.Get(Role) == "Viewer" ? "Viewer" : "Editor";
+        name = name.Trim();
+        email = email.Trim();
+        role = role == "Viewer" ? "Viewer" : "Editor";
 
         var nameError = name.Length is 0 or > 60 ? "Enter a name of up to 60 characters." : null;
         var emailError = !email.Contains('@') || email.Length > 120 ? "Enter an email address such as ada@example.com."
             : store.HasEmail(Id, email) ? "Someone on this team already has that address."
             : null;
         if (nameError is not null || emailError is not null)
-            return await Wire.Echo(Patch.Widgets(InviteForm(nameError, emailError)), PaneKey, services, "The form came back with its errors.");
+            return Patch.Widgets(InviteForm(nameError, emailError));
 
         if (store.Add(Id, name, email, role) is not { } member)
-            return await Wire.Echo(Patch.Widgets(InviteForm(formError: $"This team is full. It has {TeamStore.MaxMembers} seats.")), PaneKey, services, "The team is full.");
+            return Patch.Widgets(InviteForm(formError: $"This team is full. It has {TeamStore.MaxMembers} seats."));
 
         var patch = Patch.Append(ListKey, MemberRow(member))
             + Patch.Widgets(Seats(store.All(Id).Count), InviteSent(member))
             + Patch.Signals(Name, "") + Patch.Signals(Email, "");
-        return await Wire.Echo(patch, PaneKey, services, $"{member.Name} joined, so the list gained a row.");
+        return patch;
     }
     // end excerpt
 
@@ -58,14 +58,14 @@ public sealed partial record TeamRegion(string Id) : Region
 
     // excerpt: remove
     [Command("POST /{memberId}/remove")]
-    public async Task<Patch> Remove(int memberId, TeamStore store, IServiceProvider services)
+    public Patch Remove(int memberId, TeamStore store)
     {
         if (store.All(Id).FirstOrDefault(m => m.Id == memberId) is not { Role: not "Owner" })
             return Patch.None;
 
         store.Remove(Id, memberId);
         var patch = Patch.Remove(RowKey(memberId)) + Patch.Widgets(Seats(store.All(Id).Count));
-        return await Wire.Echo(patch, PaneKey, services, "The row left the list and the seat count changed.");
+        return patch;
     }
     // end excerpt
 

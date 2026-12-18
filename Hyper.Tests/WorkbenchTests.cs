@@ -9,10 +9,10 @@ public sealed class WorkbenchTests
     [InlineData("TeamRegion.cs", "invite")]
     [InlineData("TeamRegion.cs", "remove")]
     [InlineData("TeamRegion.cs", "content")]
-    [InlineData("WorkbenchRegion.cs", "search")]
-    [InlineData("WorkbenchRegion.cs", "theme")]
-    [InlineData("WorkbenchRegion.cs", "helpers")]
-    [InlineData("WorkbenchRegion.cs", "ticket")]
+    [InlineData("SearchRegion.cs", "search")]
+    [InlineData("ThemeDemo.cs", "theme")]
+    [InlineData("SupportRegion.cs", "form")]
+    [InlineData("SupportRegion.cs", "send")]
     [InlineData("SiteUi.cs", "scoped-themes")]
     public void EveryCodePaneReadsItsBlockFromTheSourceFile(string file, string name)
     {
@@ -56,5 +56,15 @@ public sealed class WorkbenchTests
         Assert.Equal(3, store.All(second).Count);
         Assert.True(store.Remove(first, 4));
         Assert.False(store.Remove(first, 4));
+    }
+
+    [Fact]
+    public void ReleaseSearchFiltersByChannelAndText()
+    {
+        var archive = new ReleaseArchive();
+        Assert.Equal(ReleaseCatalog.Archive.Count, archive.Search(null, null).Count);
+        Assert.All(archive.Search("", "Preview"), r => Assert.Equal("Preview", r.Channel));
+        Assert.Empty(archive.Search("no such release text", ""));
+        Assert.Equal(archive.Search("TYPED", "").Count, archive.Search("  typed ", null).Count);
     }
 }
