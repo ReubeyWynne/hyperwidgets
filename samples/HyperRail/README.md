@@ -38,4 +38,4 @@ The forecast runs two independent copies of the same state. It compares departur
 
 Manchester inspired the routes. The service patterns, entry delays, journey times, track lengths and platform assignments are fictional. The model represents trains as points and treats each direction separately. Four simplified junctions lock conflicting arrivals and departures until the train clears the points. The model omits train lengths and detailed signalling rules.
 
-The site runs one shared railway per process at eight times normal speed. It advances when a request reads or changes the railway, with catch-up capped at one simulated hour. Restarting the site resets the timetable.
+The site runs one shared railway per process. It starts at eight times normal speed, and the speed buttons on the page pause it or set it to 1, 4, 8 or 16 times for every viewer. It advances when a request reads or changes the railway, with catch-up capped at one simulated hour. Restarting the site resets the timetable.

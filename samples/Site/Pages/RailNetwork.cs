@@ -4,11 +4,14 @@ namespace Site.Pages;
 
 public sealed class RailNetwork
 {
-    public const int Rate = 8;
+    public const int DefaultSpeed = 8;
+    public static readonly IReadOnlyList<int> Speeds = [0, 1, 4, 8, 16];
     private readonly Lock gate = new();
     private readonly Railway railway = new();
     private readonly TimeProvider time;
-    private readonly long start;
+    private long stamp;
+    private double carry;
+    private int speed = DefaultSpeed;
     private Snapshot frame;
     private readonly Dictionary<Stop, Consequence[]> predictions = [];
     private long elapsed;
@@ -18,7 +21,25 @@ public sealed class RailNetwork
         this.time = time;
         railway.Advance(3600);
         frame = railway.Read();
-        start = time.GetTimestamp();
+        stamp = time.GetTimestamp();
+    }
+
+    /// <summary>Simulated seconds per real second. Zero pauses the railway.</summary>
+    public int Speed
+    {
+        get { lock (gate) return speed; }
+    }
+
+    /// <summary>Changes the speed for every viewer. Time up to now still runs at the old speed.</summary>
+    public bool SetSpeed(int value)
+    {
+        if (!Speeds.Contains(value)) return false;
+        lock (gate)
+        {
+            Advance();
+            speed = value;
+            return true;
+        }
     }
 
     public Snapshot Read()
@@ -54,10 +75,15 @@ public sealed class RailNetwork
 
     private void Advance()
     {
-        var now = (long)(time.GetElapsedTime(start).TotalSeconds * Rate);
-        if (now <= elapsed) return;
+        var current = time.GetTimestamp();
+        carry += time.GetElapsedTime(stamp, current).TotalSeconds * speed;
+        stamp = current;
+        var whole = (long)carry;
+        if (whole <= 0) return;
+        carry -= whole;
+        var now = elapsed + whole;
         if (now / 30 != elapsed / 30) predictions.Clear();
-        railway.Advance((int)Math.Min(3600, now - elapsed));
+        railway.Advance((int)Math.Min(3600, whole));
         elapsed = now;
         frame = railway.Read();
     }

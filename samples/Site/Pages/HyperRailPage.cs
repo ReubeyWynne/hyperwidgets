@@ -4,7 +4,7 @@ using static Site.Pages.RailMap;
 
 namespace Site.Pages;
 
-public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : Page
+public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, int Speed) : Page
 {
     public override string Title => "HyperRail · Manchester | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/hyperrail",
@@ -24,7 +24,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
                 Headline("HyperRail"), Text("Manchester · Simulation", Quiet),
             ]),
             Split(Breakpoint.Md, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Clock(Frame),
+                Clock(Frame, Speed),
                 ViewerBoard(Frame),
                 Wrap(spacing: 14, runSpacing: 6, children: [
                     Legend(Mint, "On time"), Legend(Amber, "Late"), Legend(Red, "Held or blocked")
@@ -44,13 +44,29 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             ])
         ]);
 
-    private static Widget Clock(Snapshot frame) =>
-        Row(key: "rail-clock", spacing: 10, children: [
-            Text($"{frame.Trains.Length} trains", Figures with { Color = Ink }),
-            Spacer(),
-            Text($"{RailNetwork.Rate}×", Figures with { Color = Ink }),
-            Text(Time(frame.Seconds), Figures with { Color = Amber })
+    private static Widget Clock(Snapshot frame, int speed) =>
+        Column(key: "rail-clock", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            Row(spacing: 10, children: [
+                Text($"{frame.Trains.Length} trains", Figures with { Color = Ink }),
+                Spacer(),
+                Text(Time(frame.Seconds), Figures with { Color = Amber })
+            ]),
+            Row(spacing: 4, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Text("Speed", Figures with { Color = Ink }),
+                Spacer(),
+                .. RailNetwork.Speeds.Select(value => SpeedButton(value, speed))
+            ])
         ]).Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 12, vertical: 8), Color = Surface });
+
+    private static Widget SpeedButton(int value, int current) =>
+        RawButton(Text(value == 0 ? "Pause" : $"{value}×", Figures with { Color = value == current ? Amber : Ink }),
+                Send(new SetSpeed(value)), key: $"rail-speed-{value}")
+            .Decorate(new BoxDecoration
+            {
+                Padding = EdgeInsets.Symmetric(horizontal: 8, vertical: 8),
+                Outline = value == current ? new BorderSide(Amber) : null,
+            })
+            .Attr("aria-pressed", value == current ? "true" : "false");
 
     private static Widget Legend(Color colour, string label) =>
         Row(mainAxisSize: MainAxisSize.Min, spacing: 6, children: [
@@ -160,7 +176,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
     [Route("GET /hyperrail")]
     public sealed partial record Show
     {
-        public static HyperRailPage Handle(Show route, SiteOrigin origin, RailNetwork network) => new(origin, network.Read());
+        public static HyperRailPage Handle(Show route, SiteOrigin origin, RailNetwork network) => new(origin, network.Read(), network.Speed);
     }
 
     [Route("GET /hyperrail/inspect/{Place}/{Id}")]
@@ -180,6 +196,16 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
         }
     }
 
+    [Route("POST /hyperrail/speed/{Value}")]
+    public sealed partial record SetSpeed(int Value)
+    {
+        public static Patch Handle(SetSpeed route, RailNetwork network)
+        {
+            bool accepted = network.SetSpeed(route.Value);
+            return Patch.Widgets(Clock(network.Read(), network.Speed), Notice(accepted ? "" : "That speed isn't available."));
+        }
+    }
+
     [Route("GET /hyperrail/live/{Place}/{Id}")]
     public sealed partial record Live(Station Place, int Id)
     {
@@ -189,18 +215,20 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
         {
             if (!Enum.IsDefined(Place) || Id < 0) yield break;
             Snapshot? previous = null;
+            int speed = -1;
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
             do
             {
                 var next = network.Read();
+                var currentSpeed = network.Speed;
                 var selected = next.Trains.FirstOrDefault(t => t.Service.Id == Id);
                 var patch = Changes(previous, next);
                 List<Widget> updates = [];
                 foreach (var junction in Enum.GetValues<Junction>())
                     if (previous == null || previous.Routes.ContainsKey(junction) != next.Routes.ContainsKey(junction))
                         updates.Add(Signal(next, junction));
-                if (previous == null || previous.Seconds / 60 != next.Seconds / 60 || previous.Trains.Length != next.Trains.Length)
-                    updates.Add(Clock(next));
+                if (previous == null || previous.Seconds / 60 != next.Seconds / 60 || previous.Trains.Length != next.Trains.Length || speed != currentSpeed)
+                    updates.Add(Clock(next, currentSpeed));
                 if (previous == null || selected == null && previous.Trains.Any(t => t.Service.Id == Id))
                     updates.Add(RailMap.Route(selected?.Service));
                 if (previous == null || selected != null || previous.Seconds / 30 != next.Seconds / 30 ||
@@ -212,6 +240,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
                     updates.Add(Report(stats.Patches, stats.Bytes, stats.RenderTime.TotalMilliseconds).Show(() => Stats.Value));
                 }
                 previous = next;
+                speed = currentSpeed;
                 yield return patch + Patch.Widgets(updates);
             } while (await timer.WaitForNextTickAsync(request.Aborted));
         }
