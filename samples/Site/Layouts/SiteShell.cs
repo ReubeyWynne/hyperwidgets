@@ -15,7 +15,7 @@ public sealed partial record SiteShell(Widget Body) : Component
             navigation: new SiteNav(),
             actions: Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
-                    Svg(14, 14, SearchIconNodes, viewBox: "0 0 16 16").Attr("aria-hidden", "true"),
+                    Icon(IconName.Search, 14),
                     Text("Search"),
                     Mono("/").Class("site-kbd"),
                 ]), variant: ButtonVariant.Outline, command: Command.ShowModal("site-search"))
@@ -34,12 +34,6 @@ public sealed partial record SiteShell(Widget Body) : Component
                 ])).Class("site-body-inner")).Class("site-body-pad"),
                 new SiteSearchDialog(),
             ]));
-
-    private static readonly SvgNode[] SearchIconNodes =
-    [
-        SvgNode.Circle(6.5, 6.5, 4.5, ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.5")),
-        SvgNode.Line(10, 10, 14, 14, ("stroke", "currentColor"), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
-    ];
 
     private static Widget FooterBar() =>
         Container(tag: SemanticTag.Footer, child: Column(
@@ -68,35 +62,35 @@ public sealed partial record SiteNav : Component
 
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-            new NavLink("Overview", new HomePage.Show()),
-            new NavLink("Getting started", new DocPage.Show("getting-started")),
-            new NavLink("Search", new SearchPage.Show()),
+            new NavLink("Overview", new HomePage.Show(), IconName.Home),
+            new NavLink("Getting started", new DocPage.Show("getting-started"), IconName.Play),
+            new NavLink("Search", new SearchPage.Show(), IconName.Search),
             NavHeading("Playground"),
-            new NavLink("Showcase", new ShowcasePage.Show()),
-            new NavLink("HyperRail", new HyperRailPage.Show()),
-            new NavLink("Kit gallery", new KitGalleryPage.Show()),
-            new NavLink("Layout lab", new LayoutLabPage.Show()),
-            new NavLink("Forms", new FormsPage.Show()),
-            new NavLink("Streams and patches", new StreamsPage.Show()),
-            new NavLink("Benchmarks", new BenchmarksPage.Show()),
+            new NavLink("Showcase", new ShowcasePage.Show(), IconName.Star),
+            new NavLink("HyperRail", new HyperRailPage.Show(), IconName.Zap),
+            new NavLink("Kit gallery", new KitGalleryPage.Show(), IconName.Layout),
+            new NavLink("Layout lab", new LayoutLabPage.Show(), IconName.Settings),
+            new NavLink("Forms", new FormsPage.Show(), IconName.Edit),
+            new NavLink("Streams and patches", new StreamsPage.Show(), IconName.Refresh),
+            new NavLink("Benchmarks", new BenchmarksPage.Show(), IconName.Gauge),
             NavHeading("Guides"),
             .. DocCatalog.All
                 .Where(d => d.Group == DocGroup.Guides && d.Slug != "getting-started")
-                .Select(d => new NavLink(d.Title, new DocPage.Show(d.Slug))),
+                .Select(d => new NavLink(d.Title, new DocPage.Show(d.Slug), DocIcons.For(d.Slug))),
             NavHeading("Reference"),
             .. DocCatalog.All
                 .Where(d => d.Group == DocGroup.Reference)
-                .Select(d => new NavLink(d.Title, new DocPage.Show(d.Slug))),
+                .Select(d => new NavLink(d.Title, new DocPage.Show(d.Slug), DocIcons.For(d.Slug))),
             NavHeading("Project"),
-            Link("https://github.com/ReubeyWynne/hyperwidgets", Text("GitHub repository"), navigation: LinkNavigation.Document).Class("ui-nav-item"),
-            Link("https://www.nuget.org/packages/HyperWidgets", Text("NuGet packages"), navigation: LinkNavigation.Document).Class("ui-nav-item"),
+            Link("https://github.com/ReubeyWynne/hyperwidgets", Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(IconName.Code), Text("GitHub repository")]), navigation: LinkNavigation.Document).Class("ui-nav-item"),
+            Link("https://www.nuget.org/packages/HyperWidgets", Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(IconName.Download), Text("NuGet packages")]), navigation: LinkNavigation.Document).Class("ui-nav-item"),
         ]);
 
     private static Widget NavHeading(string title) =>
         Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading"));
 }
 
-public sealed record NavLink(string Label, IRoute Route) : Widget
+public sealed record NavLink(string Label, IRoute Route, IconName? Icon = null) : Widget
 {
     protected override bool CanBakeTemplate => false;
 
@@ -104,6 +98,32 @@ public sealed record NavLink(string Label, IRoute Route) : Widget
     {
         var path = context.Request.PagePath;
         var active = string.Equals(path, Route.Url, StringComparison.OrdinalIgnoreCase);
-        RenderChild(NavItem(Label, Route, active), ForwardKey(context));
+        RenderChild(NavItem(Label, Route, active, icon: Icon), ForwardKey(context));
     }
+}
+
+/// <summary>The icon that marks each document in the navigation and on the home page.</summary>
+public static class DocIcons
+{
+    public static IconName For(string slug) => slug switch
+    {
+        "getting-started" => IconName.Play,
+        "architecture" => IconName.Layout,
+        "layout" => IconName.Layout,
+        "patches-and-streams" => IconName.Refresh,
+        "ordered-streaming" => IconName.Download,
+        "routes" => IconName.Link,
+        "regions" => IconName.Folder,
+        "client-code" => IconName.Code,
+        "kit" => IconName.Star,
+        "theming" => IconName.Sun,
+        "templates" => IconName.File,
+        "hosting" => IconName.Upload,
+        "testing" => IconName.Check,
+        "cookbook" => IconName.Book,
+        "hyper-api" or "hyper-ui-api" => IconName.Terminal,
+        "diagnostics" => IconName.Warning,
+        "source-map" => IconName.Folder,
+        _ => IconName.File,
+    };
 }

@@ -19,6 +19,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Group | Widgets |
 |---|---|
 | Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
+| Icons | `Icon`, `IconButton` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
@@ -35,6 +36,8 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 `FileField` (`RawFileInput` in the core) binds a `Signal<UploadedFile[]>`. The browser reads each file and Datastar sends its name, media type and base64 contents with the signals, so a command reads `signals.Get(Attachment)` and calls `ReadBytes()`. Because the bytes travel inside the JSON body, this suits small files such as avatars and documents. Large uploads need an endpoint of their own.
 
 `Form` wraps fields in a native `<form>`, and `SubmitButton` submits it. The browser checks `required`, `min`, `max`, `step`, `pattern` and `maxlength` first and shows its own messages, so `onSubmit` (usually a `Post`) runs only for a valid form and the page never reloads. Enter inside a field submits the form as well. The server still checks every value, and it reports a problem the way it reports everything else: it patches a `Field` with its `error` text, or any other widget. The demo's `/forms` page shows a form with a number, a date, a text area and a file.
+
+`Icon(IconName.Search)` draws one of about 50 icons as inline SVG in the current text colour, so it follows the theme, light and dark mode, and a button's variant. The icons use a 24-unit grid and a 1.75 stroke that the `--ui-icon-stroke` custom property can change. `size` is in CSS pixels and defaults to 16. An icon without a `label` is hidden from assistive technology, so put its meaning in the text beside it. An icon with a `label` gets `role="img"`. `IconButton(icon, label, onPressed)` makes a square button that shows only the icon and takes its `aria-label` and `title` from `label`. `NavItem` takes an optional `icon`. For a button with text and an icon, pass a `Row` of both to `Button`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 

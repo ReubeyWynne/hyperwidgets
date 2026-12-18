@@ -42,7 +42,7 @@ The browser picks light or dark values using CSS `light-dark()`, deriving foregr
 
 ## Included widgets
 
-- **Shells and surfaces:** `AppShell`, `NavItem`, `Card`, `Panel`, `Rule`, `StatusDot`, `ThemeToggle`, `WithDensity`
+- **Shells and surfaces:** `AppShell`, `NavItem`, `Icon`, `IconButton`, `Card`, `Panel`, `Rule`, `StatusDot`, `ThemeToggle`, `WithDensity`
 - **Public site helpers:** `SiteHeader`, `SiteSection`, `SiteHero`, `SiteHeroLayout`, `SiteGallery`, `SiteFooter`
 - **Forms and inputs:** `Form`, `Field`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Button`, `SubmitButton`
 - **Native HTML overlays:** `Dialog`, `Sheet`, `Menu`, `MenuItem`, `Popover`, driven declaratively by `Command.ShowModal(...)` and `Command.Close(...)`

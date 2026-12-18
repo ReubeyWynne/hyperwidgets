@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 20 types and 211 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 21 types and 265 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -11,7 +11,8 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (37)
+- [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (39)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -136,6 +137,66 @@ public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
 ```
 
+<a id="hyper-ui-iconname"></a>
+
+## Hyper.UI.IconName
+
+```csharp
+public enum Hyper.UI.IconName
+    public IconName()
+    ArrowDown = 0
+    ArrowLeft = 1
+    ArrowRight = 2
+    ArrowUp = 3
+    Bell = 4
+    Book = 5
+    Calendar = 6
+    Check = 7
+    ChevronDown = 8
+    ChevronLeft = 9
+    ChevronRight = 10
+    ChevronUp = 11
+    Clock = 12
+    Close = 13
+    Code = 14
+    Copy = 15
+    Download = 16
+    Edit = 17
+    Error = 18
+    ExternalLink = 19
+    Eye = 20
+    File = 21
+    Filter = 22
+    Folder = 23
+    Gauge = 24
+    Heart = 25
+    Help = 26
+    Home = 27
+    Info = 28
+    Layout = 29
+    Link = 30
+    Lock = 31
+    Mail = 32
+    Menu = 33
+    Minus = 34
+    Moon = 35
+    More = 36
+    Pause = 37
+    Play = 38
+    Plus = 39
+    Refresh = 40
+    Search = 41
+    Settings = 42
+    Star = 43
+    Sun = 44
+    Terminal = 45
+    Trash = 46
+    Upload = 47
+    User = 48
+    Warning = 49
+    Zap = 50
+```
+
 <a id="hyper-ui-kit"></a>
 
 ## Hyper.UI.Kit
@@ -154,12 +215,14 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
+    public static Hyper.Widget Icon(Hyper.UI.IconName icon, double size = 16, string? label = null, Hyper.Key? key = null)
+    public static Hyper.Widget IconButton(Hyper.UI.IconName icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Ghost, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget InputField<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Label(string text, Hyper.Key? key = null)
     public static Hyper.Widget Menu(Hyper.Key key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
-    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null)
-    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null)
+    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.IconName? icon = null)
+    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.IconName? icon = null)
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)

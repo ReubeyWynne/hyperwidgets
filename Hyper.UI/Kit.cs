@@ -90,6 +90,26 @@ public static class Kit
             key: key)
         .Attr("title", "Switch between the system, light and dark themes");
 
+    // Icons
+
+    /// <summary>
+    /// A small drawing from the kit's icon set, painted in the current text colour. Pass <paramref name="label"/> when the icon
+    /// carries meaning alone, and the icon gets <c>role="img"</c>. Without a label it is hidden from assistive technology,
+    /// so put the meaning in the text beside it. <paramref name="size"/> is in CSS pixels.
+    /// </summary>
+    public static Widget Icon(IconName icon, double size = 16, string? label = null, Key? key = null)
+    {
+        var drawing = Svg(size, size, IconShapes.Of(icon), "0 0 24 24", key).Class("ui-icon");
+        return label is null
+            ? drawing.Attr("aria-hidden", "true")
+            : drawing.Attr("role", "img").Attr("aria-label", label);
+    }
+
+    /// <summary>A square button that shows only an icon. <paramref name="label"/> names it for assistive technology and for the hover title.</summary>
+    public static Widget IconButton(IconName icon, string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Ghost,
+        Command? command = null, Key? key = null) =>
+        Button(Icon(icon), onPressed, variant, command, key).Class("ui-icon-btn").Attr("aria-label", label).Attr("title", label);
+
     // Fields
 
     /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
@@ -230,15 +250,18 @@ public static class Kit
     // Navigation
 
     /// <summary>A navigation link. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, string href, bool active, Key? key = null)
+    public static Widget NavItem(string label, string href, bool active, Key? key = null, IconName? icon = null)
     {
-        var link = Link(href, Text(label), key).Class("ui-nav-item");
+        Widget content = icon is { } name
+            ? Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(name), Text(label)])
+            : Text(label);
+        var link = Link(href, content, key).Class("ui-nav-item");
         return active ? link.Attr("aria-current", "page") : link;
     }
 
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, IRoute route, bool active, Key? key = null) =>
-        NavItem(label, route.Url, active, key);
+    public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, IconName? icon = null) =>
+        NavItem(label, route.Url, active, key, icon);
 
     /// <summary>
     /// The page frame: a top bar, a navigation column and a scrolling body. On a container at least 900 px wide the

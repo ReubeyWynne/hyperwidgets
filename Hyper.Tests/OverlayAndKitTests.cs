@@ -152,6 +152,34 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void EveryIconDrawsAtLeastOneShape()
+    {
+        foreach (var icon in Enum.GetValues<IconName>())
+            Assert.Contains("<path", Html(Kit.Icon(icon)).Replace("<circle", "<path").Replace("<rect", "<path"));
+    }
+
+    [Fact]
+    public void AnIconIsHiddenUnlessItHasALabel()
+    {
+        var plain = Html(Kit.Icon(IconName.Search));
+        Assert.Contains("aria-hidden=\"true\"", plain);
+        Assert.Contains("viewBox=\"0 0 24 24\"", plain);
+        Assert.Contains("ui-icon", plain);
+        var labelled = Html(Kit.Icon(IconName.Warning, 20, "Warning"));
+        Assert.Contains("role=\"img\"", labelled);
+        Assert.Contains("aria-label=\"Warning\"", labelled);
+        Assert.DoesNotContain("aria-hidden", labelled);
+    }
+
+    [Fact]
+    public void AnIconButtonNamesItselfForAssistiveTechnology()
+    {
+        var html = Html(Kit.IconButton(IconName.Close, "Close", onPressed: Js("1")));
+        Assert.Contains("aria-label=\"Close\"", html);
+        Assert.Contains("ui-icon-btn", html);
+    }
+
+    [Fact]
     public void APopoverAnchorsItsContentToItsTrigger()
     {
         var html = Html(Kit.Popover("info", Text("Info"), Text("Body")));
