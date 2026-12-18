@@ -327,34 +327,97 @@ async function checkSummary(vp, scheme) {
   }
 }
 
+async function checkViewerIsolation() {
+  const context = await getContext('light', 'no-preference');
+  const pages = await Promise.all([context.newPage(), context.newPage()]);
+  const [desk, observer] = pages;
+  try {
+    await Promise.all(pages.map(async page => {
+      page.setDefaultTimeout(8000);
+      await page.goto(base + '/hyperrail');
+      await page.waitForFunction(() => document.querySelector('#rail-zoom')?.innerText === '100%');
+    }));
+    const requests = [];
+    desk.on('request', req => { if (req.method() === 'POST') requests.push(req.url()); });
+    const map = desk.locator('#rail-view');
+    await map.press('+');
+    await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '125%');
+    const layer = map.locator(':scope > div').first();
+    const before = await layer.evaluate(el => el.style.transform);
+    const box = await map.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await desk.mouse.move(x, y);
+    await desk.mouse.down();
+    await desk.mouse.move(x + 32, y + 10, { steps: 4 });
+    await desk.mouse.up();
+    await desk.waitForFunction(original => document.querySelector('#rail-view > div').style.transform !== original, before);
+    assert.equal(requests.length, 0);
+    assert.equal(await observer.locator('#rail-zoom').innerText(), '100%');
+    await desk.getByRole('button', { name: 'Hold entries' }).click();
+    await observer.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('Held'));
+    await observer.waitForSelector('[id^=rail-next-]');
+    const button = observer.locator('[id^=rail-next-]').first();
+    const id = (await button.getAttribute('id')).slice('rail-next-'.length);
+    await button.click();
+    await desk.waitForFunction(id => {
+      const text = document.querySelector('#rail-status').textContent;
+      return !text.includes('Held') && text.includes(id);
+    }, id);
+    assert.equal(await desk.locator('#rail-zoom').innerText(), '125%');
+    await desk.getByRole('button', { name: 'Automatic' }).click();
+  } finally {
+    await Promise.all(pages.map(page => page.close()));
+  }
+}
+
 try {
+  if (process.env.SITE_SUMMARY) await checkViewerIsolation();
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
       for (const scheme of ['light', 'dark']) {
         await runRoute(vp, scheme, '/hyperrail', {
-          reducedMotion: 'reduce',
+          reducedMotion: scheme === 'light' ? 'reduce' : 'no-preference',
           afterLoad: async page => {
-            assert.equal(await page.locator('[id^=rail-marker-]').count(), 12);
-            const marker = page.locator('#rail-marker-A1');
-            const anchor = await marker.evaluate(el => {
-              const box = el.getBoundingClientRect();
-              const map = el.closest('#rail-map').getBoundingClientRect();
-              return [Math.abs(box.x + box.width / 2 - map.x - map.width * parseFloat(el.style.left) / 100),
-                Math.abs(box.y + box.height / 2 - map.y - map.height * parseFloat(el.style.top) / 100)];
-            });
-            assert.ok(anchor.every(delta => delta < 1), 'The marker centre must match its scene coordinates');
-            const compact = await page.locator('#rail-map').evaluate(el => el.clientWidth < 620);
-            assert.equal(await marker.locator('span').isVisible(), !compact);
-            assert.equal(await page.locator('#rail-status').getAttribute('role'), 'status');
-            assert.equal(await page.locator('#rail-map').getAttribute('aria-hidden'), 'true');
-            const start = await marker.evaluate(el => el.getBoundingClientRect().left);
-            await page.waitForFunction(x => document.querySelector('#rail-marker-A1').getBoundingClientRect().left !== x, start);
+            page.setDefaultTimeout(6500);
+            assert.equal(await page.locator('[id^=rail-marker-]').count(), 4);
+            const view = page.locator('#rail-view');
+            const marker = page.locator('#rail-marker-1P04');
+            const map = page.locator('#rail-map');
+            assert.equal(await map.getAttribute('aria-hidden'), 'true');
+            assert.equal(await marker.locator('span').isVisible(), await map.evaluate(el => el.clientWidth >= 600));
+            const bounds = await map.boundingBox();
+            const route = await page.locator('#rail-route').boundingBox();
+            assert.ok(Math.abs(bounds.width - 2 * bounds.height) < 1);
+            assert.ok(Math.abs(bounds.y - route.y) < 1 && Math.abs(bounds.height - route.height) < 1);
+            if (scheme === "dark") {
+              await page.waitForFunction(() => [...document.querySelectorAll("[id^=rail-marker-]")].some(el =>
+                el.getAnimations().some(a => a.transitionProperty === "left" && a.playState === "running")));
+            }
+            const duration = await marker.evaluate(el => getComputedStyle(el).transitionDuration);
+            assert.equal(duration.includes('0.2s'), scheme === 'dark');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            const press = name => page.getByRole('button', { name, exact: true }).click();
+            await press('Zoom in');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '140%');
+            await view.press('Home');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            await press('1P04');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '230%');
+            await press('Hold entries');
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('Held'));
             await page.waitForFunction(() => parseInt(document.querySelector('#rail-report').textContent) > 1);
-            await page.getByRole('button', { name: 'Close Piccadilly' }).click();
-            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('closed'));
-            await page.getByRole('button', { name: 'Reopen' }).click();
-            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('open'));
+            assert.equal(await page.locator('#rail-zoom').innerText(), '230%');
+            await press('Automatic');
+            await page.waitForFunction(() => !document.querySelector('#rail-status').textContent.includes('Held'));
+            await press('Fit');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            await page.locator('#rail-desk').evaluate(el => {
+              for (let p = el.parentElement; p; p = p.parentElement) p.scrollTop = 0;
+            });
+            if (process.env.RAIL_SHOTS) {
+              await page.screenshot({ path: `${process.env.RAIL_SHOTS}/${vp.name}-${scheme}.png` });
+            }
           },
         });
       }
