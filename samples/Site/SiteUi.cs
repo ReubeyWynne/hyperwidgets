@@ -106,6 +106,7 @@ public static class SiteUi
           transition:background-color 110ms ease}
         .site-guide-item:hover{background:var(--ui-surface-subtle)}
         .site-guide-title{font-weight:600;color:var(--hw-ink)}
+        .site-guide-icon{color:var(--ui-accent)}
 
         .site-heading-row{flex-direction:row;align-items:baseline;gap:8px;scroll-margin-top:20px;margin-top:10px;
           min-inline-size:0;max-inline-size:100%}

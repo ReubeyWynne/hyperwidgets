@@ -152,6 +152,67 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void EveryIconDrawsAtLeastOneShape()
+    {
+        foreach (var icon in Enum.GetValues<IconName>())
+            Assert.Contains("<path", Html(Kit.Icon(icon)).Replace("<circle", "<path").Replace("<rect", "<path"));
+    }
+
+    [Fact]
+    public void AnIconIsHiddenUnlessItHasALabel()
+    {
+        var plain = Html(Kit.Icon(IconName.Search));
+        Assert.Contains("aria-hidden=\"true\"", plain);
+        Assert.Contains("viewBox=\"0 0 24 24\"", plain);
+        Assert.Contains("ui-icon", plain);
+        var labelled = Html(Kit.Icon(IconName.Warning, 20, "Warning"));
+        Assert.Contains("role=\"img\"", labelled);
+        Assert.Contains("aria-label=\"Warning\"", labelled);
+        Assert.DoesNotContain("aria-hidden", labelled);
+    }
+
+    [Fact]
+    public void AnIconComesFromAnSvgString()
+    {
+        var html = Html(Kit.Icon(SvgIcon.Parse(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M2 8h12\"/><g><circle cx=\"8\" cy=\"8\" r=\"3\"></circle></g></svg>")));
+        Assert.Contains("viewBox=\"0 0 16 16\"", html);
+        Assert.Contains("<path d=\"M2 8h12\"", html);
+        Assert.Contains("<circle cx=\"8\" cy=\"8\" r=\"3\"", html);
+        Assert.Contains("stroke-width=\"2\"", html);
+    }
+
+    [Fact]
+    public void AnSvgStringWithoutPaintIsDrawnAsAFilledGlyph()
+    {
+        var html = Html(Kit.Icon(SvgIcon.Parse("<svg viewBox=\"0 0 24 24\"><path d=\"M12 2 2 22h20z\"/></svg>")));
+        Assert.Contains("fill=\"currentColor\"", html);
+        Assert.Contains("stroke=\"none\"", html);
+    }
+
+    [Theory]
+    [InlineData("<svg><script>alert(1)</script></svg>")]
+    [InlineData("<svg><path d=\"M0 0\" onclick=\"alert(1)\"/></svg>")]
+    [InlineData("<svg><path d=\"M0 0\" style=\"fill:red\"/></svg>")]
+    [InlineData("<svg><a href=\"javascript:alert(1)\"><path d=\"M0 0\"/></a></svg>")]
+    [InlineData("<svg><foreignObject><div/></foreignObject></svg>")]
+    [InlineData("<svg><path d=\"M0 0\" fill=\"url(#x)\"/></svg>")]
+    [InlineData("<svg viewBox=\"0 0 24\"><path d=\"M0 0\"/></svg>")]
+    [InlineData("<div/>")]
+    [InlineData("<!DOCTYPE svg [<!ENTITY x \"y\">]><svg><path d=\"M0 0\"/></svg>")]
+    [InlineData("<svg><path")]
+    public void AnSvgStringThatIsNotAPlainDrawingIsRefused(string markup) =>
+        Assert.Throws<FormatException>(() => SvgIcon.Parse(markup));
+
+    [Fact]
+    public void AnIconButtonNamesItselfForAssistiveTechnology()
+    {
+        var html = Html(Kit.IconButton(IconName.Close, "Close", onPressed: Js("1")));
+        Assert.Contains("aria-label=\"Close\"", html);
+        Assert.Contains("ui-icon-btn", html);
+    }
+
+    [Fact]
     public void APopoverAnchorsItsContentToItsTrigger()
     {
         var html = Html(Kit.Popover("info", Text("Info"), Text("Body")));

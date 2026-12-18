@@ -21,6 +21,9 @@ internal static class KitCss
           letter-spacing:.06em;text-transform:uppercase}}
         .ui-rule{align-self:stretch;height:0;border-top:1px solid var(--ui-border)}
 
+        .ui-icon{flex:none;fill:none;stroke:currentColor;stroke-width:var(--ui-icon-stroke,1.75);stroke-linecap:round;stroke-linejoin:round}
+        .ui-icon-btn{padding:0;aspect-ratio:1;min-inline-size:max(var(--ui-control-h),var(--ui-hit))}
+
         .ui-btn{flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
           min-height:max(var(--ui-control-h),var(--ui-hit));padding:0 var(--ui-control-px);
           border:1px solid transparent;border-radius:var(--hw-radius-md);font-weight:500;
@@ -74,7 +77,7 @@ internal static class KitCss
         .ui-status.ui-danger{color:var(--ui-danger)}.ui-status.ui-neutral{color:var(--ui-ink-muted)}
         .ui-status > .hw-t{color:var(--hw-ink)}
 
-        .ui-nav-item{flex-direction:row;align-items:center;align-self:stretch;min-height:max(var(--ui-control-h),var(--ui-hit));
+        .ui-nav-item{flex-direction:row;align-items:center;align-self:stretch;gap:8px;min-height:max(var(--ui-control-h),var(--ui-hit));
           padding:0 10px;color:var(--ui-ink-muted);border-inline-start:2px solid transparent;font-weight:500}
         .ui-nav-item.w>.hw-t.hw-fw{align-self:center}
         .ui-nav-item:hover{background:var(--ui-surface-subtle);color:var(--hw-ink)}

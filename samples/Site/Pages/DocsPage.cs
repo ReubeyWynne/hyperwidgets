@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Site.Docs;
+using Site.Layouts;
 
 namespace Site.Pages;
 
@@ -38,7 +39,10 @@ public sealed partial record DocsIndexPage(SiteOrigin Origin) : Page
     private static Widget DocCard(DocEntry doc) =>
         Link(new DocPage.Show(doc.Slug),
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
-                Text(doc.Title).Class("site-guide-title"),
+                Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
+                    Icon(DocIcons.For(doc.Slug), 18).Class("site-guide-icon"),
+                    Text(doc.Title).Class("site-guide-title"),
+                ]),
                 Text(doc.Summary, style: TextStyle.Muted),
             ])).Class("site-guide-item");
 
