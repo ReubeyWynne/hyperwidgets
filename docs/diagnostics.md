@@ -6,7 +6,7 @@ The `Hyper.Generators` package ships Roslyn source generators and analysers that
 
 | ID | Severity | Source | Summary |
 |---|---|---|---|
-| `HW0001` | Info | `TemplateGenerator` | Component renders without a compiled template |
+| `HW0001` | Info | `TemplateGenerator`, `MethodTemplateGenerator` | Component or widget method renders without a compiled template |
 | `HW0002` | Error | `ClientGenerator` | Lambda cannot be translated into a Datastar expression |
 | `HW0003` | Error | `ClientGenerator` | `[DatastarAttribute]` or `[DatastarAction]` declaration is invalid |
 | `HW0004` | Warning | `RawScriptAnalyzer` | Non-constant string passed to `Js(string)` or `Patch.Script(string)` |
@@ -79,7 +79,7 @@ public static partial Widget PanZoom(this Widget child, Camera camera);
 
 <a id="hw0004"></a>
 
-### `HW0004`: Raw script string is not a constant
+## `HW0004`: Raw script string is not a constant
 
 `RawScriptAnalyzer` warns (`HW0004`) whenever `Js(string)` or `Patch.Script(string)` receives a variable, parameter, or interpolated string instead of a compile-time constant literal. Non-constant strings risk cross-site script injection if user input reaches the expression.
 

@@ -48,13 +48,40 @@ The generator turns `if (c) return a; return b;` into `c ? a : b`, so the condit
 
 Local variables must come before the first `if` statement, because a local inside a branch would only be evaluated when that branch runs. A `Build` with loops or `switch` statements doesn't compile. Every component in the demo compiles.
 
+## A method that returns a widget compiles too
+
+A region needs no setup. Every instance or static method of a `Region` that returns `Widget` compiles, and you write it as you would write `Build`:
+
+```csharp
+private Widget TicketForm() =>
+    Form(onSubmit: Actions.Send(), children: [
+        Field("What went wrong?", TextArea(Message, rows: 4, name: "message")),
+        SubmitButton("Send ticket"),
+    ]);
+```
+
+Outside a region, mark the method with `[Template]`. Its containing type must be a `partial` class, record or (for a static method) struct:
+
+```csharp
+public static partial class Cards
+{
+    [Template]
+    public static Widget Invoice(string number, bool paid) =>
+        Card(Row(children: [Text($"Invoice {number}"), paid ? Text("Paid") : Text("Due")]));
+}
+```
+
+The generator adds a component type to the containing type for each such method and intercepts each call to the method, so a call such as `TicketForm()` returns the compiled widget with no change at the call site. The same rules apply as for `Build`, and parameters count as data. The compiled component takes its key from the `key:` argument of the root widget, so a patch can still carry it.
+
+Calls that the compiler can't intercept render normally: a method group such as `items.Select(Row)`, a call through a delegate, and a call in generated code. Write `items.Select(i => Row(i))` instead. `[Load]` and `[Command]` methods aren't compiled, because the generated routes call them directly. `HW0001` reports a method that can't compile.
+
 ## The runtime records each template on first use
 
 The runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component copies the stored text and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.
 
 ## These rules keep the output identical to normal rendering
 
-1. Child components and custom widget types are holes, even with constant inputs. Components use their own templates, and custom primitives render in the current layout and request context.
+1. Child components and custom widget types are holes, even with constant inputs. Components use their own templates, and custom primitives render in the current layout and request context. A call to a method of your own app that returns a widget is a hole as well, because the method can read or change its arguments. Only calls into Hyper and Hyper.UI stay in the template.
 2. Holes inside a branch of `? :` are only evaluated when that branch is taken.
 3. A component falls back to normal rendering when its template can't be proven correct. Examples are a `Stack` whose children are holes, a `Deferred` section in the static parts, a widget that opts out of static recording through `CanBakeTemplate`, a hole that disappears from the output, and escaping that isn't character by character.
 4. A `Patch.PageElements` request that needs an element inside a template renders that component normally. A request for the template's root element uses the template.

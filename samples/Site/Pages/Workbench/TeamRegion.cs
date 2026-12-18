@@ -77,7 +77,7 @@ public sealed partial record TeamRegion(string Id) : Region
                 Button("Invite teammate", command: Command.ShowModal(InviteDialog)),
             ]),
             Column(key: ListKey, tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8,
-                children: [.. members.Select(MemberRow)]),
+                children: [.. members.Select(m => MemberRow(m))]),
             Dialog(InviteDialog, "Invite a teammate", InviteForm()),
         ]).Signals(Name, "", ifMissing: true).Signals(Email, "", ifMissing: true).Signals(Role, "Editor", ifMissing: true);
 

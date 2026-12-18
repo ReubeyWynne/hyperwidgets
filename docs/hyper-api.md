@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 123 types and 1143 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 124 types and 1144 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -108,6 +108,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
 - [`Hyper.SvgNode`](#hyper-svgnode) (24)
+- [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
 - [`Hyper.TextAlign`](#hyper-textalign) (5)
@@ -1847,6 +1848,16 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     public override string ToString()
     public static bool operator ==(Hyper.SvgNode? left, Hyper.SvgNode? right)
     public static bool operator !=(Hyper.SvgNode? left, Hyper.SvgNode? right)
+```
+
+<a id="hyper-templateattribute"></a>
+
+## Hyper.TemplateAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
+public sealed class Hyper.TemplateAttribute : System.Attribute
+    public TemplateAttribute()
 ```
 
 <a id="hyper-templatemarkers"></a>

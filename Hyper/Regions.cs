@@ -17,6 +17,13 @@ public sealed class RegionAttribute(string template) : Attribute
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class LoadAttribute : Attribute;
 
+/// <summary>
+/// Compiles a static or instance method that returns <see cref="Widget"/> into a template, as a <c>partial</c> component's
+/// <c>Build</c> is. The containing type must be <c>partial</c>. The widget methods of a <see cref="Region"/> compile without it.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+public sealed class TemplateAttribute : Attribute;
+
 /// <summary>Marks a write endpoint on a <see cref="Region"/>, with a verb and a path relative to the region template.</summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class CommandAttribute(string route) : Attribute

@@ -16,7 +16,7 @@ namespace Hyper.Generators;
 [Generator]
 public sealed class TemplateGenerator : IIncrementalGenerator
 {
-    private static readonly DiagnosticDescriptor NotCompiled = new(
+    internal static readonly DiagnosticDescriptor NotCompiled = new(
         id: "HW0001",
         title: "Component isn't compiled to a template",
         messageFormat: "{0} renders without a template: {1}",
@@ -133,7 +133,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
     /// Walks a Build expression. Parts that don't depend on the component's data stay as written. Data-dependent parts
     /// become holes (strings, child widgets, lists of widgets) or structure values, which select the template.
     /// </summary>
-    private sealed class Analyzer(SemanticModel model, CancellationToken ct)
+    internal sealed class Analyzer(SemanticModel model, CancellationToken ct)
     {
         private readonly List<string> guards = [];
         private readonly HashSet<ISymbol> valueLocals = new(SymbolEqualityComparer.Default);
@@ -484,10 +484,15 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return $"[{string.Join(", ", elements)}]";
         }
 
-        /// <summary>A call can stay in the marked tree when its target doesn't depend on the data. Only its arguments do.</summary>
+        /// <summary>
+        /// A call can stay in the marked tree when its target doesn't depend on the data and passes its arguments into the
+        /// widget as they are. Only Hyper and Hyper.UI promise that. A method of the app can read or change its arguments,
+        /// as <c>Highlight(code)</c> does, so a call that returns a widget is a hole and runs on every request.
+        /// </summary>
         private bool CanRewriteCall(InvocationExpressionSyntax inv)
         {
             if (model.GetSymbolInfo(inv, ct).Symbol is not IMethodSymbol method) return false;
+            if (Types.IsWidget(method.ReturnType) && !IsHyperMember(method.OriginalDefinition)) return false;
             if (method.IsStatic) return true;
             if (IsWidgetExtensionCall(inv, out _)) return true;
             return inv.Expression is MemberAccessExpressionSyntax ma && !IsData(ma.Expression);
