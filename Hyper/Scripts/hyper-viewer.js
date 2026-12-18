@@ -27,9 +27,9 @@ attribute({
       active = false;
       emit('settled');
     }
+    const bound = (v, size) => scale < 1 ? size * (1 - scale) / 2 : clamp(v, size * (1 - scale), 0);
     function paint() {
       frame = 0;
-      const bound = (v, size) => scale < 1 ? size * (1 - scale) / 2 : clamp(v, size * (1 - scale), 0);
       x = bound(x, el.clientWidth);
       y = bound(y, el.clientHeight);
       layer.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
@@ -77,8 +77,8 @@ attribute({
       if (!view.width || !view.height) return;
       const oldX = x, oldY = y, oldScale = scale;
       scale = clamp(next, min, max);
-      x = el.clientWidth * (.5 - scale * (box.left + box.width / 2 - view.left) / view.width);
-      y = el.clientHeight * (.5 - scale * (box.top + box.height / 2 - view.top) / view.height);
+      x = bound(el.clientWidth * (.5 - scale * (box.left + box.width / 2 - view.left) / view.width), el.clientWidth);
+      y = bound(el.clientHeight * (.5 - scale * (box.top + box.height / 2 - view.top) / view.height), el.clientHeight);
       if (scale !== oldScale || Math.abs(oldX - x) > .1 || Math.abs(oldY - y) > .1) update();
       return true;
     }
