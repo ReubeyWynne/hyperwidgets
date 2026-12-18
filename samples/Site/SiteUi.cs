@@ -43,6 +43,80 @@ public static class SiteUi
         .With(Tokens.PanelStyle, "ruled");
     // end excerpt
 
+    // The settings dialog swaps the whole page between these. Each one only changes token values.
+    public static ThemeData SoftScoped { get; } = AppTheme.Named("soft")
+        .With(Colors.Canvas, "#faf8ff", "#14111c")
+        .With(Colors.Surface, "#ffffff", "#1c1828")
+        .With(Colors.SurfaceSubtle, "#f2eefc", "#241f33")
+        .With(Colors.SurfaceRaised, "#ffffff", "#2a2439")
+        .With(Colors.Ink, "#1e1b2e", "#f3f0ff")
+        .With(Colors.InkMuted, "#5b5675", "#a9a2c4")
+        .With(Colors.InkSubtle, "#7d779a", "#7f78a0")
+        .With(Colors.Border, "#e3ddf5", "#352e4a")
+        .With(Colors.BorderStrong, "#5b21b6", "#a78bfa")
+        .With(Colors.Primary, "#5b21b6", "#a78bfa")
+        .With(Colors.OnPrimary, "#ffffff", "#14111c")
+        .With(Colors.Accent, "#7c3aed", "#a78bfa")
+        .With(CoreTokens.RadiusSm, 8).With(CoreTokens.RadiusMd, 14).With(CoreTokens.RadiusLg, 22)
+        .With(Tokens.ControlHeight, 38)
+        .With(Tokens.ControlPadding, 16)
+        .With(Tokens.CardPadding, 22)
+        .With(Tokens.IndicatorStyle, "fill")
+        .With(Tokens.CornerShape, "squircle");
+
+    public static ThemeData TerminalScoped { get; } = AppTheme.Named("terminal")
+        .With(Colors.Canvas, "#f1f5f0", "#040805")
+        .With(Colors.Surface, "#f8fbf7", "#0a120b")
+        .With(Colors.SurfaceSubtle, "#e4ece2", "#101b11")
+        .With(Colors.SurfaceRaised, "#f8fbf7", "#122014")
+        .With(Colors.Ink, "#0f1d11", "#b7f5c0")
+        .With(Colors.InkMuted, "#3f5a43", "#6fb77c")
+        .With(Colors.InkSubtle, "#5f7a63", "#4c8657")
+        .With(Colors.Border, "#c5d5c3", "#1e3a22")
+        .With(Colors.BorderStrong, "#0f1d11", "#4ade80")
+        .With(Colors.Primary, "#14532d", "#4ade80")
+        .With(Colors.OnPrimary, "#f1f5f0", "#040805")
+        .With(Colors.Accent, "#15803d", "#4ade80")
+        .With(Tokens.Sans, "ui-monospace, 'SFMono-Regular', Menlo, monospace")
+        .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 0).With(CoreTokens.RadiusLg, 0)
+        .With(Tokens.ControlHeight, 30)
+        .With(Tokens.LabelStyle, "mono")
+        .With(Tokens.IndicatorStyle, "fill")
+        .With(Tokens.PanelStyle, "ruled")
+        .With(Tokens.CornerShape, "square");
+
+    public static ThemeData EditorialScoped { get; } = AppTheme.Named("editorial")
+        .With(Colors.Canvas, "#fbf7ef", "#17140f")
+        .With(Colors.Surface, "#fffdf8", "#1e1a14")
+        .With(Colors.SurfaceSubtle, "#f3ecdd", "#272218")
+        .With(Colors.SurfaceRaised, "#fffdf8", "#2b261b")
+        .With(Colors.Ink, "#241c10", "#f5ecd9")
+        .With(Colors.InkMuted, "#665a45", "#b3a68b")
+        .With(Colors.InkSubtle, "#8a7d65", "#8d806a")
+        .With(Colors.Border, "#e2d6bd", "#3a3225")
+        .With(Colors.BorderStrong, "#241c10", "#d9c89e")
+        .With(Colors.Primary, "#241c10", "#f5ecd9")
+        .With(Colors.OnPrimary, "#fbf7ef", "#17140f")
+        .With(Colors.Accent, "#9f1239", "#fb7185")
+        .With(Tokens.Heading, "Georgia, 'Times New Roman', serif")
+        .With(TextRoles.Display, Length.Clamp(Length.Rem(2), Length.Rem(1.5) + Length.Vi(2.4), Length.Rem(3.25)), FontWeight.W700)
+        .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 0).With(CoreTokens.RadiusLg, 0)
+        .With(Tokens.CardPadding, 20)
+        .With(Tokens.PanelStyle, "ruled")
+        .With(Tokens.CornerShape, "square");
+
+    /// <summary>One entry of the settings dialog's theme picker. A null theme is the root Drafting look.</summary>
+    public sealed record SkinChoice(string Name, string Label, string Blurb, ThemeData? Theme);
+
+    public static IReadOnlyList<SkinChoice> Skins { get; } = [
+        new("drafting", "Drafting", "Hairline rules and a teal accent. The default.", null),
+        new("soft", "Soft", "Violet, big squircle corners and roomy controls.", SoftScoped),
+        new("terminal", "Terminal", "Monospace, square corners and phosphor green.", TerminalScoped),
+        new("editorial", "Editorial", "Warm paper, a serif heading font and ruled panels.", EditorialScoped),
+        new("warm", "Warm", "Drafting with an orange accent and ruled panels.", WarmScoped),
+        new("blueprint", "Blueprint", "Mono labels, ruled panels and a blue accent.", MonoRuledScoped),
+    ];
+
     public static Widget BrandMark(double size = 20) =>
         Svg(size, size, [
             SvgNode.Rect(1, 1, 62, 62, ("rx", "4"), ("fill", "#111213"), ("stroke", "#282b30"), ("stroke-width", "2")),
@@ -60,6 +134,16 @@ public static class SiteUi
         .site-brand-row{gap:8px}
         .site-brand-name{font-size:var(--ui-title-size);font-weight:var(--ui-title-weight)}
         .site-actions-row{gap:8px}
+        .site-settings-dialog{width:min(720px,calc(100vw - 24px))}
+        .site-skin-card{flex:1 1 200px;height:auto;min-height:0;padding:0;white-space:normal;text-align:start;align-items:stretch}
+        .site-skin-face{width:100%;padding:var(--ui-card-pad);background:var(--ui-surface);color:var(--hw-ink);
+          font-family:var(--hw-font-family);border-radius:var(--hw-radius-md)}
+        .site-skin-card[aria-pressed=true]{outline:2px solid var(--ui-accent);outline-offset:2px}
+        .site-mode-btn[aria-pressed=true]{background:var(--ui-accent-soft);outline:2px solid var(--ui-accent);outline-offset:1px}
+        .site-skin input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--ui-accent)}
+        .site-skin input[type=color]{width:64px;padding:2px}
+        .site-skin-code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--ui-surface-subtle);
+          border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);font-size:var(--ui-small-size)}
         .site-version{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);color:var(--ui-ink-muted);
           padding:1px 6px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle)}
         .site-header-link{flex-direction:row;align-items:center;min-height:max(var(--ui-control-h),var(--ui-hit));
@@ -269,6 +353,126 @@ public static class SiteUi
         """;
 
     public const string Script = """
+        (() => {
+          // The settings dialog. A theme is a class on <html> that sets every token, and the token editor adds inline
+          // custom properties on <html>. The choice lives in localStorage and applies before the first paint.
+          const KEY = 'site-skin';
+          const html = document.documentElement;
+          const themes = ['soft', 'terminal', 'editorial', 'warm', 'blueprint'];
+          const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
+          const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+          let applied = [];
+          let state = load();
+
+          const apply = () => {
+            for (const c of [...html.classList]) if (c.startsWith('hw-t-')) html.classList.remove(c);
+            if (themes.includes(state.theme)) html.classList.add('hw-t-' + state.theme);
+            for (const p of applied) html.style.removeProperty(p);
+            applied = Object.keys(state.vars ?? {});
+            for (const [p, v] of Object.entries(state.vars ?? {})) html.style.setProperty(p, v);
+          };
+
+          const probe = (prop, value) => {
+            const el = document.createElement('i');
+            el.style.cssText = `display:none;${prop}:${value}`;
+            document.body.append(el);
+            const out = getComputedStyle(el)[prop];
+            el.remove();
+            return out;
+          };
+          const hex = css => {
+            const ctx = document.createElement('canvas').getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillStyle = css;
+            return ctx.fillStyle;
+          };
+          const token = name => getComputedStyle(html).getPropertyValue(name).trim();
+          const px = name => Math.round(parseFloat(probe('width', `var(${name})`)) || 0);
+
+          const csharp = () => {
+            const v = state.vars ?? {};
+            const base = themes.includes(state.theme)
+              ? `SiteUi.${state.theme[0].toUpperCase()}${state.theme.slice(1)}Scoped` : 'Drafting.Theme';
+            const q = s => JSON.stringify(s);
+            const n = s => parseFloat(s);
+            const lines = [`${base}.Named("mine")`];
+            if (v['--ui-accent']) lines.push(`    .With(Colors.Accent, ${q(v['--ui-accent'])})`);
+            if (v['--hw-radius-md']) lines.push(
+              `    .With(CoreTokens.RadiusSm, ${n(v['--hw-radius-sm'])}).With(CoreTokens.RadiusMd, ${n(v['--hw-radius-md'])}).With(CoreTokens.RadiusLg, ${n(v['--hw-radius-lg'])})`);
+            if (v['--ui-control-h']) lines.push(`    .With(Tokens.ControlHeight, ${n(v['--ui-control-h'])})`);
+            if (v['--ui-card-pad']) lines.push(`    .With(Tokens.CardPadding, ${n(v['--ui-card-pad'])})`);
+            if (v['--hw-font-family']) lines.push(`    .With(Tokens.Sans, ${q(v['--hw-font-family'])})`);
+            if (v['--ui-corner-shape']) lines.push(`    .With(Tokens.CornerShape, ${q(v['--ui-corner-shape'])})`);
+            if (v['--ui-panel']) lines.push(`    .With(Tokens.PanelStyle, ${q(v['--ui-panel'])})`);
+            if (v['--ui-label']) lines.push(`    .With(Tokens.LabelStyle, ${q(v['--ui-label'])})`);
+            if (v['--ui-indicator']) lines.push(`    .With(Tokens.IndicatorStyle, ${q(v['--ui-indicator'])})`);
+            return lines.join('\n') + ';';
+          };
+
+          const sync = () => {
+            for (const el of document.querySelectorAll('[data-skin-var]')) {
+              const name = el.dataset.skinVar;
+              let value;
+              if (name === '--ui-accent') value = hex(probe('color', 'var(--ui-accent)'));
+              else if (name === 'radius') value = px('--hw-radius-md');
+              else if (name === '--ui-control-h' || name === '--ui-card-pad') value = px(name);
+              else value = token(name);
+              if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(value))) continue;
+              el.value = value;
+            }
+            for (const el of document.querySelectorAll('[data-skin]'))
+              el.setAttribute('aria-pressed', String((state.theme ?? 'drafting') === el.dataset.skin));
+            const mode = html.dataset.theme ?? 'system';
+            for (const el of document.querySelectorAll('[data-mode]'))
+              el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
+            const code = document.querySelector('.site-skin-code');
+            if (code) code.textContent = csharp();
+          };
+
+          const setVars = vars => {
+            state = { ...state, vars: { ...(state.vars ?? {}), ...vars } };
+            save(state);
+            apply();
+            sync();
+          };
+
+          window.siteSkin = {
+            choose(name) {
+              state = { theme: name === 'drafting' ? undefined : name, vars: {} };
+              save(state);
+              apply();
+              sync();
+            },
+            reset() { this.choose('drafting'); },
+            set(prop, value) { setVars({ [prop]: value }); },
+            radius(r) {
+              r = Number(r);
+              setVars({ '--hw-radius-sm': `${r / 2}px`, '--hw-radius-md': `${r}px`, '--hw-radius-lg': `${r * 1.5}px` });
+            },
+            mode(next) {
+              const meta = document.querySelector('meta[name=color-scheme]');
+              if (next === 'system') {
+                delete html.dataset.theme;
+                document.cookie = 'hw-theme=; path=/; max-age=0; samesite=lax';
+              } else {
+                html.dataset.theme = next;
+                document.cookie = `hw-theme=${next}; path=/; max-age=31536000; samesite=lax`;
+              }
+              if (meta) meta.content = next === 'system' ? 'light dark' : next;
+              sync();
+            },
+            copy() { navigator.clipboard?.writeText(csharp()).catch(() => {}); },
+            sync,
+          };
+
+          apply();
+          document.addEventListener('DOMContentLoaded', () => {
+            const dialog = document.getElementById('site-settings');
+            if (dialog) new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            sync();
+          });
+        })();
+
         (() => {
           const setCopyFeedback = (btn, label, resetLabel, liveMsg) => {
             const txt = btn.querySelector('.site-copy-txt') ?? btn;

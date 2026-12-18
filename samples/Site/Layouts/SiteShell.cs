@@ -25,7 +25,11 @@ public sealed partial record SiteShell(Widget Body) : Component
                     .Class("site-header-link"),
                 Link("https://www.nuget.org/packages/HyperWidgets", Text("NuGet"), navigation: LinkNavigation.Document)
                     .Class("site-header-link"),
-                ThemeToggle(),
+                Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+                    Icon(IconName.Settings, 14),
+                    Text("Settings"),
+                ]), variant: ButtonVariant.Ghost, command: Command.ShowModal("site-settings"))
+                    .Attr("aria-label", "Open settings"),
             ]).Class("site-actions-row"),
             body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Container(child: ConstrainedBox(maxWidth: Length.Rem(64), child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -33,6 +37,7 @@ public sealed partial record SiteShell(Widget Body) : Component
                     FooterBar(),
                 ])).Class("site-body-inner")).Class("site-body-pad"),
                 new SiteSearchDialog(),
+                new SiteSettingsDialog(),
             ]));
 
     private static Widget FooterBar() =>
