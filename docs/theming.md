@@ -142,3 +142,7 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `PanelStyle` | `--ui-panel` | `boxed` (`ruled` for top and bottom hairline rules only) |
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
+
+## The docs site's settings dialog
+
+The docs site (`samples/Site`) shows how far tokens alone go. Its Settings dialog swaps the whole page between Drafting, Soft, Terminal, Editorial, Warm and Blueprint. Each theme is a `ThemeData` with a name, registered with `options.AddTheme`, so the dialog only puts its `hw-t-<name>` class on the `<html>` element. A token editor in the same dialog sets single tokens, such as the accent, the corner radius and the panel style, as inline custom properties on `<html>`, and prints the matching C# for the `With` calls. The choice lives in `localStorage` and applies before the first paint, so the server renders the same HTML for every visitor.

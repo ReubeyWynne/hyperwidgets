@@ -26,6 +26,9 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(AppTheme).UseInteractiveViewer();
     options.AddTheme(WarmScoped);
     options.AddTheme(MonoRuledScoped);
+    options.AddTheme(SoftScoped);
+    options.AddTheme(TerminalScoped);
+    options.AddTheme(EditorialScoped);
     options.AddCss(SiteUi.Css);
     options.AddScript(SiteUi.Script);
     options.AddJsonTypes(SiteJson.Default);
