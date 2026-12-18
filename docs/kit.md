@@ -19,7 +19,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Group | Widgets |
 |---|---|
 | Text | `Headline`, `Label`, `Mono`, `Tabular`, `Rule` |
-| Icons | `Icon`, `IconButton` |
+| Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
@@ -37,7 +37,9 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 
 `Form` wraps fields in a native `<form>`, and `SubmitButton` submits it. The browser checks `required`, `min`, `max`, `step`, `pattern` and `maxlength` first and shows its own messages, so `onSubmit` (usually a `Post`) runs only for a valid form and the page never reloads. Enter inside a field submits the form as well. The server still checks every value, and it reports a problem the way it reports everything else: it patches a `Field` with its `error` text, or any other widget. The demo's `/forms` page shows a form with a number, a date, a text area and a file.
 
-`Icon(IconName.Search)` draws one of about 50 icons as inline SVG in the current text colour, so it follows the theme, light and dark mode, and a button's variant. The icons use a 24-unit grid and a 1.75 stroke that the `--ui-icon-stroke` custom property can change. `size` is in CSS pixels and defaults to 16. An icon without a `label` is hidden from assistive technology, so put its meaning in the text beside it. An icon with a `label` gets `role="img"`. `IconButton(icon, label, onPressed)` makes a square button that shows only the icon and takes its `aria-label` and `title` from `label`. `NavItem` takes an optional `icon`. For a button with text and an icon, pass a `Row` of both to `Button`.
+`Icon(IconName.Search)` draws one of about 50 built-in icons as inline SVG in the current text colour, so it follows the theme, light and dark mode, and a button's variant. The icons use a 24-unit grid and a 1.75 stroke that the `--ui-icon-stroke` custom property can change. `size` is in CSS pixels and defaults to 16. An icon without a `label` is hidden from assistive technology, so put its meaning in the text beside it. An icon with a `label` gets `role="img"`. `IconButton(icon, label, onPressed)` makes a square button that shows only the icon and takes its `aria-label` and `title` from `label`. `NavItem` takes an optional `icon`.
+
+To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. `Parse` reads an SVG string, such as the contents of an icon file, and keeps only plain shapes (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon` and `g`) with their geometry and paint attributes, and it encodes them again. Scripts, styles, links, event handlers and references to other resources make `Parse` throw a `FormatException`, so a string from any source is safe to draw. An icon that sets `fill` or `stroke` on its root element keeps them, which suits stroke sets such as Lucide, and an icon that sets neither is drawn as a filled glyph in the current colour, which suits sets such as Material. Parse once and keep the result, for example in a static field. A separate package can expose a whole set as `SvgIcon` values, and apps then use them exactly as they use `IconName`. For a button with text and an icon, pass a `Row` of both to `Button`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 

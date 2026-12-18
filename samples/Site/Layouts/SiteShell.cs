@@ -90,7 +90,7 @@ public sealed partial record SiteNav : Component
         Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading"));
 }
 
-public sealed record NavLink(string Label, IRoute Route, IconName? Icon = null) : Widget
+public sealed record NavLink(string Label, IRoute Route, SvgIcon? Icon = null) : Widget
 {
     protected override bool CanBakeTemplate => false;
 

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 21 types and 265 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 22 types and 269 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -20,6 +20,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
+- [`Hyper.UI.SvgIcon`](#hyper-ui-svgicon) (4)
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
@@ -215,14 +216,14 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
-    public static Hyper.Widget Icon(Hyper.UI.IconName icon, double size = 16, string? label = null, Hyper.Key? key = null)
-    public static Hyper.Widget IconButton(Hyper.UI.IconName icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Ghost, Hyper.Command? command = null, Hyper.Key? key = null)
+    public static Hyper.Widget Icon(Hyper.UI.SvgIcon icon, double size = 16, string? label = null, Hyper.Key? key = null)
+    public static Hyper.Widget IconButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Ghost, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget InputField<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Label(string text, Hyper.Key? key = null)
     public static Hyper.Widget Menu(Hyper.Key key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
-    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.IconName? icon = null)
-    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.IconName? icon = null)
+    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
+    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
@@ -363,6 +364,18 @@ public enum Hyper.UI.Status
     Neutral = 0
     Success = 1
     Warning = 2
+```
+
+<a id="hyper-ui-svgicon"></a>
+
+## Hyper.UI.SvgIcon
+
+```csharp
+public sealed class Hyper.UI.SvgIcon
+    public string ViewBox { get; }
+    public static Hyper.UI.SvgIcon FromShapes(string viewBox, System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> shapes)
+    public static Hyper.UI.SvgIcon Parse(string svg)
+    public static implicit operator Hyper.UI.SvgIcon(Hyper.UI.IconName icon)
 ```
 
 <a id="hyper-ui-textroles"></a>
