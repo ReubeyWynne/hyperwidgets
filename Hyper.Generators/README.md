@@ -6,7 +6,7 @@ Compile-time Roslyn source generators, analyzers, and the prebuild route tool fo
 
 Most applications do not reference this package directly. Installing `HyperWidgets` (or `HyperWidgets.UI`) pulls `HyperWidgets.Generators` in automatically with the required build targets and analyzers.
 
-> **Requirements (`0.1.0-preview.1`)**
+> **Requirements (`0.1.0-preview.2`)**
 >
 > Targets `.NET 11` (`net11.0`) and Roslyn `5.12.0`. Requires the `.NET 11` SDK to compile projects and run the route prebuild tool.
 
