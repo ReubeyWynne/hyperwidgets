@@ -18,6 +18,7 @@ public class RailwayTests
         HashSet<int> seen = [];
         int peak = 0;
         bool queued = false;
+        HashSet<Junction> used = [];
         for (int second = 0; second < 86400; second += 5)
         {
             railway.Advance(5);
@@ -28,7 +29,13 @@ public class RailwayTests
                 var id = train.Service.Id;
                 seen.Add(id);
                 if (train.Moving)
+                {
                     Assert.Equal(id, snapshot.Blocks[new(train.Track, train.Metres / Section.BlockLength)]);
+                    if (train.Metres < 420 && Junctions.Between(train.Track.From, train.Track.To) is { } exit)
+                        Assert.Equal(id, snapshot.Routes[exit]);
+                    if (train.Metres > train.Track.Metres - 420 && Junctions.Between(train.Track.To, train.Track.From) is { } entrance)
+                        Assert.Equal(id, snapshot.Routes[entrance]);
+                }
                 else
                     Assert.Equal(id, snapshot.Platforms[train.Call.Platform]);
                 if (train.BlockedBy is { } blocker)
@@ -40,10 +47,12 @@ public class RailwayTests
                 Assert.True(second - train.Arrivals[0] < 3600, $"{train.Service.Code} is stuck at {second}");
             }
             Assert.Equal(seen.Count, snapshot.Completed + snapshot.Trains.Length);
-            Assert.All(snapshot.Blocks.Values.Concat(snapshot.Platforms.Values), id =>
+            used.UnionWith(snapshot.Routes.Keys);
+            Assert.All(snapshot.Blocks.Values.Concat(snapshot.Platforms.Values).Concat(snapshot.Routes.Values), id =>
                 Assert.Contains(snapshot.Trains, t => t.Service.Id == id));
         }
         Assert.True(queued);
+        Assert.Equal(Enum.GetValues<Junction>().Length, used.Count);
         Assert.InRange(peak, 20, 70);
         Assert.True(railway.Read().Completed > 1750);
     }

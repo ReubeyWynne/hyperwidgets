@@ -25,19 +25,19 @@ internal static partial class RailMap
     {
         [Bolton] = new("Bolton", "Bolton", 82, 88, 82, 34),
         [Wigan] = new("Wigan", "Wigan", 82, 262, 82, 320),
-        [Crescent] = new("Salford Crescent", "SLD", 274, 175, 274, 108),
-        [Central] = new("Salford Central", "SFD", 464, 175, 464, 234),
+        [Crescent] = new("Salford Crescent", "SLD", 274, 175, 312, 94),
+        [Central] = new("Salford Central", "SFD", 464, 175, 425, 236),
         [Victoria] = new("Victoria", "Victoria", 659, 175, 659, 82),
         [Rochdale] = new("Rochdale", "Rochdale", 900, 87, 890, 32),
-        [Stalybridge] = new("Stalybridge", "SYB", 910, 288, 902, 226),
+        [Stalybridge] = new("Stalybridge", "SYB", 910, 288, 896, 212),
         [Liverpool] = new("Liverpool", "LIV", 82, 593, 82, 655),
-        [Trafford] = new("Trafford Park", "TRA", 222, 593, 225, 658),
-        [Deansgate] = new("Deansgate", "Deansgate", 364, 470, 372, 536),
-        [Oxford] = new("Oxford Road", "Oxford Rd", 531, 470, 510, 391),
-        [Piccadilly] = new("Piccadilly", "Piccadilly", 707, 470, 713, 388),
+        [Trafford] = new("Trafford Park", "TRA", 222, 593, 248, 658),
+        [Deansgate] = new("Deansgate", "Deansgate", 364, 470, 411, 552),
+        [Oxford] = new("Oxford Road", "Oxford Rd", 531, 470, 492, 414),
+        [Piccadilly] = new("Piccadilly", "Piccadilly", 707, 470, 718, 353),
         [Sheffield] = new("Sheffield", "SHF", 917, 470, 916, 408),
         [Airport] = new("Manchester Airport", "Airport", 682, 719, 682, 769),
-        [Stockport] = new("Stockport", "Stockport", 911, 638, 892, 696)
+        [Stockport] = new("Stockport", "Stockport", 911, 638, 886, 716)
     };
 
     public static string Name(Station station) => Points[station].Name;
@@ -135,6 +135,7 @@ internal static partial class RailMap
     public static Widget ViewerBoard(Snapshot frame) =>
         InteractiveViewer(View, "Manchester railway. Select a station or a train.", Map.Scene([Drawing], [
             Route(null),
+            .. Enum.GetValues<Junction>().Select(j => Signal(frame, j)),
             Fleet(frame),
             .. Points.Select(p => Label(p.Key, p.Value))
         ], key: "rail-map").Decorate(new BoxDecoration { Color = Surface }).QueryContainer())
@@ -163,6 +164,22 @@ internal static partial class RailMap
                 route.Add(Lines[section].Draw(new Stroke(Mint, 7, StrokeCap.Round)));
             }
         return Map.Place(0, 0, Map.Scene(route, []), Alignment.TopLeft, "rail-route");
+    }
+
+    public static Widget Signal(Snapshot frame, Junction junction)
+    {
+        var (x, y) = junction switch
+        {
+            Junction.Castlefield => (321, 507),
+            Junction.PiccadillyEast => (804, 460),
+            Junction.Salford => (215, 178),
+            Junction.VictoriaEast => (762, 180),
+            _ => throw new ArgumentOutOfRangeException(nameof(junction))
+        };
+        var reserved = frame.Routes.ContainsKey(junction);
+        var lamp = Container(width: 8, height: 8, radius: Radius.Full, color: reserved ? Red : Mint,
+            border: new BorderSide(Surface)).Animate(Motion.Color(160));
+        return Map.Place(x, y, lamp.AriaHidden(), key: $"rail-junction-{junction}");
     }
 
     public static Widget Fleet(Snapshot frame) =>
@@ -231,8 +248,8 @@ internal static partial class RailMap
         var number = Text(train.Service.Code, Caption with { Color = Surface })
             .Decorate(new BoxDecoration { Color = colour, Padding = EdgeInsets.All(2), Radius = 2 })
             .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) })
-            .Show(() => Width.Value * Zoom.Value > 1550);
-        var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1550), number], Alignment.Center),
+            .Show(() => Width.Value * Zoom.Value > 1300);
+        var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1300), number], Alignment.Center),
             Send(new HyperRailPage.Inspect(station, train.Service.Id)))
             .Attr("aria-label", $"{train.Service.Code} to {Name(train.Service.Destination)}")
             .Decorate(new BoxDecoration { Padding = EdgeInsets.All(3) });

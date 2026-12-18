@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 121 types and 1113 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 121 types and 1114 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -119,7 +119,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
-- [`Hyper.Viewer`](#hyper-viewer) (7)
+- [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
@@ -2049,6 +2049,7 @@ public static class Hyper.Viewer
     public static readonly Hyper.EventName<Hyper.ViewerEvent> Started
     public static void Fit(string id)
     public static void Focus(string id, string targetId, double scale)
+    public static void Follow(string id, string targetId, double scale)
     public static void ZoomBy(string id, double factor)
 ```
 

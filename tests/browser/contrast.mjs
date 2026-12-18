@@ -119,7 +119,7 @@ async function extractDiagnostics(page) {
       if (ctrl.querySelector('img, picture, h1, h2, h3, h4, p')) continue;
       const visibleSpans = [...ctrl.querySelectorAll('span.hw-t')].filter(s => effectiveOpacity(s) >= 0.5);
       if (visibleSpans.length > 1) continue;
-      const text = (ctrl.innerText || ctrl.textContent || '').trim();
+      const text = (ctrl.innerText ?? ctrl.textContent ?? '').trim();
       if (!text) continue;
       auditedControls.add(ctrl);
       addBox(ctrl, visibleSpans[0] ?? ctrl, text, true);

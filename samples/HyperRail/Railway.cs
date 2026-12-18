@@ -16,7 +16,8 @@ public sealed record Train(Service Service, int Index, int Metres, int Speed, in
 }
 
 public sealed record Snapshot(int Seconds, int Completed, ImmutableArray<Train> Trains,
-    ImmutableDictionary<Block, int> Blocks, ImmutableDictionary<Platform, int> Platforms);
+    ImmutableDictionary<Block, int> Blocks, ImmutableDictionary<Platform, int> Platforms,
+    ImmutableDictionary<Junction, int> Routes);
 
 public sealed partial class Railway
 {
@@ -40,12 +41,13 @@ public sealed partial class Railway
     private readonly List<Working> active = [];
     private readonly Dictionary<Block, int> blocks = [];
     private readonly Dictionary<Platform, int> platforms = [];
+    private readonly Dictionary<Junction, int> routes = [];
     private int seconds, completed;
 
     public Railway() { }
 
     public Snapshot Read() => new(seconds, completed, [.. active.Select(t => t.Read())],
-        blocks.ToImmutableDictionary(), platforms.ToImmutableDictionary());
+        blocks.ToImmutableDictionary(), platforms.ToImmutableDictionary(), routes.ToImmutableDictionary());
 
     public void Advance(int duration)
     {
@@ -103,11 +105,13 @@ public sealed partial class Railway
         if (train.Distance == 0)
         {
             var first = new Block(track, 0);
-            if (!blocks.TryAdd(first, id))
+            if (blocks.TryGetValue(first, out var ahead))
             {
-                train.Blocker = blocks[first];
+                train.Blocker = ahead;
                 return;
             }
+            if (!ClearRoute(train, track.From, track.To)) return;
+            blocks.Add(first, id);
             platforms.Remove(from.Platform);
             train.Held = false;
             train.Delay = seconds - from.Departure;
@@ -125,11 +129,13 @@ public sealed partial class Railway
                 limit = boundary - 1;
             }
         }
-        if (track.Metres - train.Distance <= Approach + Braking + Cruise &&
-            !platforms.TryAdd(to.Platform, id) && platforms[to.Platform] != id)
+        if (track.Metres - train.Distance <= Approach + Braking + Cruise)
         {
-            train.Blocker = platforms[to.Platform];
-            limit = track.Metres - Approach;
+            if (platforms.TryGetValue(to.Platform, out var owner) && owner != id)
+                train.Blocker = owner;
+            else if (ClearRoute(train, track.To, track.From))
+                platforms[to.Platform] = id;
+            if (train.Blocker != null) limit = track.Metres - Approach;
         }
 
         int remaining = limit - train.Distance;
@@ -137,12 +143,25 @@ public sealed partial class Railway
         while (speed * (speed + 1) / 2 > remaining) speed--;
         train.Speed = speed;
         train.Distance += speed;
+        if (train.Distance >= Approach && train.Distance - speed < Approach &&
+            Junctions.Between(track.From, track.To) is { } exit)
+            routes.Remove(exit);
         if (train.Distance >= boundary) blocks.Remove(new(track, index));
         if (train.Distance != track.Metres) return;
 
+        if (Junctions.Between(track.To, track.From) is { } entrance) routes.Remove(entrance);
         train.Index++;
         train.Speed = train.Distance = 0;
         Arrive(train);
+    }
+
+    private bool ClearRoute(Working train, Station end, Station approach)
+    {
+        if (Junctions.Between(end, approach) is not { } junction) return true;
+        int id = train.Service.Id;
+        if (routes.TryAdd(junction, id) || routes[junction] == id) return true;
+        train.Blocker = routes[junction];
+        return false;
     }
 
     public bool Hold(Stop stop)

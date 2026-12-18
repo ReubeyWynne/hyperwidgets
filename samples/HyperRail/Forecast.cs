@@ -14,6 +14,7 @@ public sealed partial class Railway
         pending = [.. source.pending.Select(t => t.Copy())];
         blocks = new(source.blocks);
         platforms = new(source.platforms);
+        routes = new(source.routes);
     }
 
     public ImmutableArray<Consequence> PreviewHold(Stop stop)

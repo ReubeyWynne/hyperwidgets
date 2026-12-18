@@ -23,7 +23,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             Wrap(spacing: 14, runSpacing: 5, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Headline("HyperRail"), Text("Manchester · Simulation", Quiet),
             ]),
-            Split(Breakpoint.Lg, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Split(Breakpoint.Md, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Clock(Frame),
                 ViewerBoard(Frame),
                 Wrap(spacing: 14, runSpacing: 6, children: [
@@ -35,7 +35,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
                     Spacer(), Button("Stream stats", () => Stats.Value = !Stats.Value, ButtonVariant.Ghost)
                 ]),
                 Report(0, 0, 0).Show(() => Stats.Value),
-            ]), Panel(Frame, Station.Piccadilly, null, []), secondaryWidth: 330, spacing: 20),
+            ]), Panel(Frame, Station.Piccadilly, null, []), secondaryWidth: 310, spacing: 20),
             Subscription(Station.Piccadilly, 0),
             Wrap(spacing: 18, runSpacing: 6, children: [
                 Link("https://github.com/ReubeyWynne/hyperwidgets/tree/main/samples/HyperRail", Text("Simulation source"), navigation: LinkNavigation.Document),
@@ -74,7 +74,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             .Where(c => c.Platform.Station == station).Select(c => (Train: t, Stop: c)))
             .OrderBy(c => c.Stop.Arrival + c.Train.Delay).ToArray();
         return [
-            Heading(HeadingLevel.H2, Name(station), TextStyle.Headline),
+            Heading(HeadingLevel.H2, Name(station), TextStyle.Title),
             Text("Arrivals and departures", Quiet),
             .. calls.Take(9).Select(c => BoardRow(c.Train, c.Stop, station)),
             .. (calls.Length == 0 ? new[] { Text("No trains due", Quiet) } : Array.Empty<Widget>()),
@@ -114,7 +114,8 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
             Text(train.Moving ? $"{train.Speed * 2.237:0} mph · Approaching {next}" : $"At {next} · Platform {train.Call.Platform.Number}", Quiet),
             blocker is null ? Text(StatusOf(train), Figures) :
                 Button($"Waiting for {blocker.Service.Code}", Send(new Inspect(station, blocker.Service.Id)), ButtonVariant.Outline),
-            .. DispatchControls(frame, train, next, forecast),
+            .. DispatchControls(train, next, forecast),
+            Row(children: [Text("Scheduled", Quiet), Spacer(), Text("Actual", Quiet)]),
             .. train.Service.Calls.Select((call, index) => StopRow(train, call, index))
         ];
     }
@@ -130,7 +131,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
         ]), Send(new Inspect(call.Platform.Station, 0))).Decorate(Rule);
     }
 
-    private static IEnumerable<Widget> DispatchControls(Snapshot frame, Train train, string next, IReadOnlyList<Consequence> forecast)
+    private static IEnumerable<Widget> DispatchControls(Train train, string next, IReadOnlyList<Consequence> forecast)
     {
         int id = train.Service.Id;
         if (train.HoldUntil > 0)
@@ -189,6 +190,9 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame) : 
                 var selected = next.Trains.FirstOrDefault(t => t.Service.Id == Id);
                 var patch = Changes(previous, next);
                 List<Widget> updates = [];
+                foreach (var junction in Enum.GetValues<Junction>())
+                    if (previous == null || previous.Routes.ContainsKey(junction) != next.Routes.ContainsKey(junction))
+                        updates.Add(Signal(next, junction));
                 if (previous == null || previous.Seconds / 60 != next.Seconds / 60 || previous.Trains.Length != next.Trains.Length)
                     updates.Add(Clock(next));
                 if (previous == null || selected == null && previous.Trains.Any(t => t.Service.Id == Id))
