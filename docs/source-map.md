@@ -74,6 +74,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | File | Contents |
 |---|---|
 | `Hyper.Generators/TemplateGenerator.cs` | Compiles `partial` components into static UTF-8 templates (`HW0001`) |
+| `Hyper.Generators/RegionTemplateGenerator.cs` | Compiles region methods that carry `[Template]` and intercepts their calls (`HW0001`, `HW0005`) |
 | `Hyper.Generators/ClientGenerator.cs`, `Hyper.Generators/ClientTranslator.cs` | Translates browser lambdas into Datastar expressions, interceptors and plugin methods (`HW0002`, `HW0003`) |
 | `Hyper.Generators/RawScriptAnalyzer.cs` | Warns on non-constant strings passed to `Js(string)` or `Patch.Script(string)` (`HW0004`) |
 | `Hyper.Generators/RouteGenerator.cs` | Route validation, `IRoute` generation and endpoint registrations (`HWR100` to `HWR111`) |

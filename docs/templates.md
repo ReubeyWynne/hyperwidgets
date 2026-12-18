@@ -48,6 +48,21 @@ The generator turns `if (c) return a; return b;` into `c ? a : b`, so the condit
 
 Local variables must come before the first `if` statement, because a local inside a branch would only be evaluated when that branch runs. A `Build` with loops or `switch` statements doesn't compile. Every component in the demo compiles.
 
+## A region method compiles with `[Template]`
+
+A method on a `Region` that builds a widget can compile the same way. Mark an instance method that returns `Widget` with `[Template]`, and write it as you would write `Build`:
+
+```csharp
+[Template]
+private Widget TicketForm() =>
+    Form(onSubmit: Actions.Send(), children: [
+        Field("What went wrong?", TextArea(Message, rows: 4, name: "message")),
+        SubmitButton("Send ticket"),
+    ]);
+```
+
+The generator adds a component type to the region for the method and intercepts each call to it, so a call such as `TicketForm()` returns the compiled widget. The same rules apply as for `Build`, and the method can take parameters, which then count as data. `HW0001` reports a method that can't compile. A load or a command can't take the attribute, because the generated routes call them directly. `HW0005` (Info) lists every other region method that returns a widget without `[Template]`.
+
 ## The runtime records each template on first use
 
 The runtime renders the tree once with markers in the holes and splits the output at the markers. The marker for a string carries a probe of every ASCII character, so the runtime learns how the library escaped that hole, for example for HTML or a JavaScript string. After that, rendering the component copies the stored text and fills in the holes. Each template is specific to the component's layout context, so the CSS is always the same as normal rendering produces.

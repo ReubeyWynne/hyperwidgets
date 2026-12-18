@@ -16,7 +16,7 @@ namespace Hyper.Generators;
 [Generator]
 public sealed class TemplateGenerator : IIncrementalGenerator
 {
-    private static readonly DiagnosticDescriptor NotCompiled = new(
+    internal static readonly DiagnosticDescriptor NotCompiled = new(
         id: "HW0001",
         title: "Component isn't compiled to a template",
         messageFormat: "{0} renders without a template: {1}",
@@ -133,7 +133,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
     /// Walks a Build expression. Parts that don't depend on the component's data stay as written. Data-dependent parts
     /// become holes (strings, child widgets, lists of widgets) or structure values, which select the template.
     /// </summary>
-    private sealed class Analyzer(SemanticModel model, CancellationToken ct)
+    internal sealed class Analyzer(SemanticModel model, CancellationToken ct)
     {
         private readonly List<string> guards = [];
         private readonly HashSet<ISymbol> valueLocals = new(SymbolEqualityComparer.Default);
