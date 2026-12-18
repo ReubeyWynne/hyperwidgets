@@ -19,28 +19,31 @@ public sealed partial record SupportRegion : Region
 
     protected override Widget Placeholder() => Text("Loading the form...", style: TextStyle.Muted);
 
-    // excerpt: form
     [Load]
     public Widget Load() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-            Form(spacing: Space.Md, onSubmit: Actions.Send(), children: [
-                Field("What went wrong?", TextArea(Message, rows: 4, maxLength: 240, required: true, name: "message")),
-                new CharacterCount(Message, 240),
-                new SecretField("API token", Token, "It stays in this browser and is never sent to the server."),
-                RadioGroup(Contact, ContactChoices, name: "contact", label: "Contact me by"),
-                Field("Phone number", TextField(Phone, type: InputType.Tel, name: "phone", autocomplete: "tel"))
-                    .Show(() => Contact.Value == "phone"),
-                SubmitButton("Send ticket"),
-                Container(key: Result, child: Text("", style: TextStyle.Muted)),
-            ]),
+            TicketForm(),
             Wire.Idle(Pane, "Send the form to see what the server returns. Typing, counting and showing the token never reach it."),
+        ]);
+
+    // excerpt: form
+    private Widget TicketForm() =>
+        Form(spacing: Space.Md, onSubmit: Actions.Send(), children: [
+            Field("What went wrong?", TextArea(Message, rows: 4, maxLength: 240, required: true, name: "message")),
+            new CharacterCount(Message, 240),
+            new SecretField("API token", Token, "It stays in this browser and is never sent to the server."),
+            RadioGroup(Contact, ContactChoices, name: "contact", label: "Contact me by"),
+            Field("Phone number", TextField(Phone, type: InputType.Tel, name: "phone", autocomplete: "tel"))
+                .Show(() => Contact.Value == "phone"),
+            SubmitButton("Send ticket"),
+            Container(key: Result, child: Text("", style: TextStyle.Muted)),
         ]).Signals(Message, "", ifMissing: true).Signals(Token, "", ifMissing: true)
           .Signals(Contact, "email", ifMissing: true).Signals(Phone, "", ifMissing: true);
     // end excerpt
 
     // excerpt: send
     [Command("POST /")]
-    public async Task<Patch> Send(string message, string contact, string phone, TicketDesk desk, WireEcho wire)
+    public Patch Send(string message, string contact, string phone, TicketDesk desk)
     {
         Widget result = desk.File(message, contact, phone) switch
         {
@@ -48,8 +51,7 @@ public sealed partial record SupportRegion : Region
             TicketOutcome.Rejected(var reason) => Text(reason).Class("ui-hint ui-error"),
             _ => throw new InvalidOperationException("Unknown ticket outcome."),
         };
-        return await wire.Echo(Patch.Widgets(Container(key: Result, child: result)), Pane,
-            "The browser checked the form first. The server then checked the rules that only it can.");
+        return Patch.Widgets(Container(key: Result, child: result));
     }
     // end excerpt
 }

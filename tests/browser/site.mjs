@@ -335,7 +335,7 @@ async function runFunctionalChecks() {
     await page.getByText('4 of 8 seats used').first().waitFor();
     await page.getByRole('button', { name: 'Done' }).click();
     await page.getByText('Katherine Johnson', { exact: true }).first().waitFor();
-    record((await page.locator('[id$="-wire"]').innerText()).includes('Append to'), 'functional: home invite appends a row and shows the HTML that the server sent');
+    record((await page.locator('[id$="-wire"]').innerText()).includes('mode append'), 'functional: home invite appends a row and shows the HTML that the server sent');
 
     await page.getByRole('button', { name: 'Live search' }).click();
     const search = page.getByPlaceholder('Search versions and summaries');

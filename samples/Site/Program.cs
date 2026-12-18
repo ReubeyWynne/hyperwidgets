@@ -17,7 +17,6 @@ builder.Services.AddSingleton(new Site.Pages.RailNetwork(TimeProvider.System));
 builder.Services.AddSingleton<TeamStore>();
 builder.Services.AddSingleton<ReleaseArchive>();
 builder.Services.AddSingleton<TicketDesk>();
-builder.Services.AddScoped<WireEcho>();
 builder.Services.AddSingleton<TodosDemoStore>();
 builder.Services.AddSingleton<StreamJobs>();
 builder.Services.AddSingleton(publicOrigin);
@@ -77,6 +76,7 @@ app.MapHyperAssets(datastarFile: localDatastar);
 app.MapGet("/healthz", () => Results.NoContent());
 app.MapSiteDiscoveryEndpoints();
 
+app.UseWirePanes();
 var site = app.MapGroup("").WithLayout((body, _) => new SiteShell(body));
 site.MapRoutes();
 
