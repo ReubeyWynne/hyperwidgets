@@ -46,7 +46,7 @@ public sealed partial record SmallPage(int Items = 10) : Page
 
 public sealed partial record TodoRow(int Number) : Component
 {
-    public override string? Key => $"todo-{Number}";
+    public override Key? Key => $"todo-{Number}";
 
     protected override Widget Build() =>
         Container(
@@ -71,7 +71,7 @@ public sealed partial record TablePage(int Rows) : Page
 
 public sealed partial record TableRow(int Number) : Component
 {
-    public override string? Key => $"row-{Number}";
+    public override Key? Key => $"row-{Number}";
 
     protected override Widget Build() =>
         Row(spacing: 8, children: [
@@ -131,7 +131,7 @@ public sealed partial record StatusPage(int Count) : Page
 
 public sealed partial record StatusRow(int Number, string? Owner) : Component
 {
-    public override string? Key => $"status-{Number}";
+    public override Key? Key => $"status-{Number}";
 
     protected override Widget Build()
     {
@@ -168,7 +168,7 @@ public sealed partial record ChainPage(int Count) : Page
 
 public sealed partial record ChainRow(int Number, string Label) : Component
 {
-    public override string? Key => $"chain-{Number}";
+    public override Key? Key => $"chain-{Number}";
 
     // Number is an int, so the raw code can't carry text. The benchmark keeps raw code on purpose, to measure it.
 #pragma warning disable HW0004
@@ -205,7 +205,7 @@ public sealed partial record LambdaPage(int Count) : Page
 
 public sealed partial record LambdaRow(int Number, string Label) : Component
 {
-    public override string? Key => $"lambda-{Number}";
+    public override Key? Key => $"lambda-{Number}";
 
     protected override Widget Build() =>
         Row(spacing: 8, children: [

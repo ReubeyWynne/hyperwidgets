@@ -76,7 +76,7 @@ internal static class PageRenderer
     /// </summary>
     public static async Task<Fragment> AloneAsync(Widget widget, HttpContext http)
     {
-        var key = widget.RegionKey!;
+        var key = widget.RegionKey!.Value;
         var capture = new HashSet<string> { key };
         var shared = new RenderShared(capture);
         var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http), Layout = LayoutContext.Patch };

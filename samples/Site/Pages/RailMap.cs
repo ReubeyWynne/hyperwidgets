@@ -180,7 +180,7 @@ internal static partial class RailMap
     public static Widget Fleet(Snapshot frame) =>
         Map.Place(0, 0, Map.Scene([], [.. frame.Trains.Select(Marker)]), Alignment.TopLeft, "rail-fleet");
 
-    public static string MarkerId(int id) => $"rail-marker-{id}";
+    public static Key MarkerId(int id) => $"rail-marker-{id}";
 
     private static (double X, double Y, double Angle) Position(Train train)
     {

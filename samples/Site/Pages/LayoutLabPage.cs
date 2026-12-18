@@ -43,7 +43,7 @@ public sealed partial record LayoutLabRegion(
 {
     private static readonly Signal<string> DummyFieldSignal = new("layoutProbeField");
 
-    public override string? Key => "layout-lab";
+    public override Key? Key => "layout-lab";
 
     protected override Widget Placeholder() => Text("Loading layout lab...", style: TextStyle.Muted);
 

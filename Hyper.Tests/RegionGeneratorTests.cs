@@ -167,7 +167,7 @@ public sealed class RegionGeneratorTests
         [Region("/regions/orders/{Scope}")]
         public sealed partial record OrdersTable(string Scope, string? Sort = null, int Page = 1) : Region
         {
-            public string ExposeKey => Key!;
+            public string ExposeKey => Key!.Value;
             public string ExposeRefreshUrl => RefreshUrl;
             public Expr RefreshCurrentExpr => Actions.Refresh();
             public Expr RefreshSortedExpr(string? sort, int page) => Actions.Refresh(this with { Sort = sort, Page = page });
@@ -316,16 +316,16 @@ public sealed class RegionGeneratorTests
 
         // DefaultKey ignores query parameters while RefreshUrl and Actions include them.
         var table = Activator.CreateInstance(tableType, "open", "date", 2)!;
-        Assert.Equal("/regions/orders/open", tableType.GetProperty("ExposeKey")!.GetValue(table));
+        Assert.Equal("regions-orders-open", tableType.GetProperty("ExposeKey")!.GetValue(table));
         Assert.Equal("/regions/orders/open?sort=date&page=2", tableType.GetProperty("ExposeRefreshUrl")!.GetValue(table));
         var refreshExpr = (Expr)tableType.GetProperty("RefreshCurrentExpr")!.GetValue(table)!;
-        Assert.Equal("@hyperRegion(\"/regions/orders/open\", \"get\", \"/regions/orders/open?sort=date\\u0026page=2\", false)", refreshExpr.Code);
+        Assert.Equal("@hyperRegion(\"regions-orders-open\", \"get\", \"/regions/orders/open?sort=date\\u0026page=2\", false)", refreshExpr.Code);
         var refreshSorted = (Expr)tableType.GetMethod("RefreshSortedExpr")!.Invoke(table, ["total", 1])!;
-        Assert.Equal("@hyperRegion(\"/regions/orders/open\", \"get\", \"/regions/orders/open?sort=total\\u0026page=1\", false)", refreshSorted.Code);
+        Assert.Equal("@hyperRegion(\"regions-orders-open\", \"get\", \"/regions/orders/open?sort=total\\u0026page=1\", false)", refreshSorted.Code);
         var archiveExpr = (Expr)tableType.GetMethod("ArchiveExpr")!.Invoke(table, [42])!;
-        Assert.Equal("@hyperRegion(\"/regions/orders/open\", \"post\", \"/regions/orders/open/42/archive?sort=date\\u0026page=2\", true)", archiveExpr.Code);
+        Assert.Equal("@hyperRegion(\"regions-orders-open\", \"post\", \"/regions/orders/open/42/archive?sort=date\\u0026page=2\", true)", archiveExpr.Code);
         var cancelExpr = (Expr)tableType.GetMethod("CancelSameNameExpr")!.Invoke(table, ["item-9"])!;
-        Assert.Equal("@hyperRegion(\"/regions/orders/open\", \"delete\", \"/regions/orders/open/item-9/cancel?sort=date\\u0026page=2\", true)", cancelExpr.Code);
+        Assert.Equal("@hyperRegion(\"regions-orders-open\", \"delete\", \"/regions/orders/open/item-9/cancel?sort=date\\u0026page=2\", true)", cancelExpr.Code);
 
         // Kestrel round-trip verifying SSR, GET refresh, DI isolation on [Command], async [Load], and metadata forwarding.
         var builder = WebApplication.CreateBuilder();
@@ -388,7 +388,7 @@ public sealed class RegionGeneratorTests
             using var refreshResp = await client.SendAsync(refreshReq, ct);
             Assert.Equal(HttpStatusCode.OK, refreshResp.StatusCode);
             var refreshSse = await refreshResp.Content.ReadAsStringAsync(ct);
-            Assert.Contains("id=\"/regions/orders/open-content\"", refreshSse);
+            Assert.Contains("id=\"regions-orders-open-content\"", refreshSse);
             Assert.Contains("orders:open:total:4:bob:/regions/orders/open:total:keyed-ok:none:True:True", refreshSse);
             Assert.Equal(2, loadHitsField.GetValue(loadTracker));
 
@@ -397,7 +397,7 @@ public sealed class RegionGeneratorTests
             using var cmdResp = await client.PostAsync("/regions/orders/closed/99/archive?sort=name&page=5", content: null, ct);
             Assert.Equal(HttpStatusCode.OK, cmdResp.StatusCode);
             var cmdSse = await cmdResp.Content.ReadAsStringAsync(ct);
-            Assert.Contains("id=\"/regions/orders/closed-content\"", cmdSse);
+            Assert.Contains("id=\"regions-orders-closed-content\"", cmdSse);
             Assert.Contains("archived:99:closed:name:5", cmdSse);
             Assert.Equal(beforeLoadHits, (int)loadHitsField.GetValue(loadTracker)!);
             Assert.Equal(1, (int)cmdHitsField.GetValue(cmdTracker)!);
@@ -483,7 +483,7 @@ public sealed class RegionGeneratorTests
             [Region("/regions/widget/{Id}")]
             public sealed partial record WidgetRegion(int Id, string? Filter = null) : Region
             {
-                public string ExposeKey => Key!;
+                public string ExposeKey => Key!.Value;
                 public Expr PingExpr => Actions.Ping();
                 protected override Widget Placeholder() => Text("...");
                 [Load] public Widget Load() => Text("ok");
@@ -502,9 +502,9 @@ public sealed class RegionGeneratorTests
         var asm = EmitAssembly(normalOutput);
         var type = asm.GetType("DesignDemo.WidgetRegion", throwOnError: true)!;
         var instance = Activator.CreateInstance(type, 7, "new")!;
-        Assert.Equal("/regions/widget/7", type.GetProperty("ExposeKey")!.GetValue(instance));
+        Assert.Equal("regions-widget-7", type.GetProperty("ExposeKey")!.GetValue(instance));
         var ping = (Expr)type.GetProperty("PingExpr")!.GetValue(instance)!;
-        Assert.Equal("@hyperRegion(\"/regions/widget/7\", \"post\", \"/regions/widget/7/ping?filter=new\", true)", ping.Code);
+        Assert.Equal("@hyperRegion(\"regions-widget-7\", \"post\", \"/regions/widget/7/ping?filter=new\", true)", ping.Code);
 
         // With DesignTimeBuild=true and no prebuild: adds MapRoutes stub.
         var (dtResult, dtOutput) = RunDesignTime(source, designTimeBuild: true);

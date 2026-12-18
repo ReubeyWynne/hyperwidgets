@@ -356,7 +356,7 @@ internal static class RegionLowering
         sb.AppendLine("public global::Hyper.Expr Refresh() => __region.RefreshExpr(__region.__LoadRouteFor());");
         sb.AppendLine($"public global::Hyper.Expr Refresh({regionName} target) {{");
         sb.AppendLine("global::System.ArgumentNullException.ThrowIfNull(target);");
-        sb.AppendLine("if (!string.Equals(target.Key, __region.Key, global::System.StringComparison.Ordinal))");
+        sb.AppendLine("if (target.Key != __region.Key)");
         sb.AppendLine("throw new global::System.ArgumentException($\"Refresh target key '{target.Key}' does not match region key '{__region.Key}'.\", nameof(target));");
         sb.AppendLine("return __region.RefreshExpr(target.__LoadRouteFor());");
         sb.AppendLine("}");

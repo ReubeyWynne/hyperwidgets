@@ -36,7 +36,7 @@ Optional `Group` on `[Region]` maps the region's lowered `[Load]` and `[Command]
 
 ## `Key`, `DefaultKey` and `RefreshUrl`
 
-Hyper derives `DefaultKey` from the template's path segments only, ignoring query parameters, so sorting or paging refreshes keep the same outer container in the DOM (`#releases-all` or `/regions/releases/kit`).
+Hyper derives `DefaultKey` from the template's path segments only, ignoring query parameters, so sorting or paging refreshes keep the same outer container in the DOM (`#regions-releases-kit` for `/regions/releases/kit`).
 
 - Override `Key` from path parameters (for example `Key => Scope == "kit" ? "kit-releases" : $"releases-{Scope}"`) if you want a custom id or mount multiple regions safely.
 - Never pass `Key` in an object initialiser (`new MyRegion(...) { Key = "x" }` throws `NotSupportedException`), because both SSR and commands derive the same key from path parameters.

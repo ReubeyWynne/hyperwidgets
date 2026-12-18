@@ -28,17 +28,17 @@ public static class Kit
     // Text
 
     /// <summary>A page or section heading in the kit's heading font. Level 1 uses the headline role, and the others the title role.</summary>
-    public static Widget Headline(string text, HeadingLevel level = HeadingLevel.H1, string? key = null) =>
+    public static Widget Headline(string text, HeadingLevel level = HeadingLevel.H1, Key? key = null) =>
         Heading(level, text, style: level == HeadingLevel.H1 ? TextStyle.Headline : TextStyle.Title, key: key).Class("ui-heading");
 
     /// <summary>A micro-label: monospace capitals in Drafting, set by the <see cref="Tokens.LabelStyle"/> token.</summary>
-    public static Widget Label(string text, string? key = null) => Text(text, key: key).Class("ui-label");
+    public static Widget Label(string text, Key? key = null) => Text(text, key: key).Class("ui-label");
 
     /// <summary>Numbers and codes in the monospace font, with digits of equal width.</summary>
-    public static Widget Mono(string text, TextStyle? style = null, string? key = null) => Text(text, style: style, key: key).Class("ui-mono");
+    public static Widget Mono(string text, TextStyle? style = null, Key? key = null) => Text(text, style: style, key: key).Class("ui-mono");
 
     /// <summary>Numbers in the body font with digits of equal width, so columns and counters stay aligned without a monospace font.</summary>
-    public static Widget Tabular(string text, TextStyle? style = null, string? key = null) => Text(text, style: style, key: key).Class("ui-tabular");
+    public static Widget Tabular(string text, TextStyle? style = null, Key? key = null) => Text(text, style: style, key: key).Class("ui-tabular");
 
     /// <summary>A hairline rule across the parent.</summary>
     public static Widget Rule() => SizedBox().Class("ui-rule");
@@ -47,21 +47,21 @@ public static class Kit
 
     /// <summary>A button with a text label. Pass <paramref name="onPressed"/> to run an action, or <paramref name="command"/> to open or close a popover or dialog.</summary>
     public static Widget Button(string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
-        Command? command = null, string? key = null) =>
+        Command? command = null, Key? key = null) =>
         Button(Text(label), onPressed, variant, command, key);
 
     /// <summary>A button that runs a translated lambda.</summary>
     public static Widget Button(string label, [ClientLambda] Action onPressed, ButtonVariant variant = ButtonVariant.Primary,
-        Command? command = null, string? key = null) =>
+        Command? command = null, Key? key = null) =>
         throw ClientCode.NotTranslated();
 
     /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
-        Command? command = null, string? key = null) =>
+        Command? command = null, Key? key = null) =>
         RawButton(label, onPressed, command, key).Class(ButtonClass(variant));
 
     /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields.</summary>
-    public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, string? key = null) =>
+    public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null) =>
         RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant));
 
     private static string ButtonClass(ButtonVariant variant) => variant switch
@@ -78,7 +78,7 @@ public static class Kit
     /// it changes an attribute on the html element and stores the choice in a cookie for the next page load.
     /// The label comes from CSS, so the HTML is the same for every user and every mode.
     /// </summary>
-    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Ghost, string? key = null) =>
+    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Ghost, Key? key = null) =>
         Button(
             Row(mainAxisSize: MainAxisSize.Min, children: [
                 Text("Theme: System").Class("hw-mode hw-mode-system"),
@@ -94,7 +94,7 @@ public static class Kit
 
     /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
     public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null,
-        InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, string? key = null,
+        InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, Key? key = null,
         bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null,
         string? min = null, string? max = null, string? step = null)
     {
@@ -110,7 +110,7 @@ public static class Kit
     /// </summary>
     public static Widget InputField<T>(Signal<T> bind, string? name = null, Expr? onSubmit = null, bool disabled = false,
         bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null,
-        bool invalid = false, string? key = null)
+        bool invalid = false, Key? key = null)
     {
         var input = RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step).Class("ui-field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
@@ -121,7 +121,7 @@ public static class Kit
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
     public static Widget FileField(Signal<UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null,
-        bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
     {
         var input = RawFileInput(bind, accept, multiple, name, disabled, required, key).Class("ui-field ui-file");
         return invalid ? input.Attr("aria-invalid", "true") : input;
@@ -132,12 +132,12 @@ public static class Kit
     /// inside it. Enter in a field submits it too. Show the server's verdict with <see cref="Field"/>'s <c>error</c>, and
     /// send the form's own state back as a patch, as every other action does.
     /// </summary>
-    public static Widget Form(IReadOnlyList<Widget?> children, Expr onSubmit, Space spacing = default, string? key = null) =>
+    public static Widget Form(IReadOnlyList<Widget?> children, Expr onSubmit, Space spacing = default, Key? key = null) =>
         RawForm(children, onSubmit, spacing: spacing.IsZero ? Space.Md : spacing, key: key);
 
     /// <summary>A multi-line text input bound to a signal. It takes all of the available width.</summary>
     public static Widget TextArea(Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null,
-        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? key = null)
+        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
     {
         var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area");
         return invalid ? area.Attr("aria-invalid", "true") : area;
@@ -145,7 +145,7 @@ public static class Kit
 
     /// <summary>A native select bound to a signal that holds the value of the chosen option.</summary>
     public static Widget Select(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string? name = null,
-        bool disabled = false, bool required = false, bool invalid = false, string? key = null)
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
     {
         var select = RawSelect(bind, options, name, disabled, required, key).Class("ui-field ui-select");
         return invalid ? select.Attr("aria-invalid", "true") : select;
@@ -153,11 +153,11 @@ public static class Kit
 
     /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
     public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
-        string? label = null, bool disabled = false, string? key = null) =>
+        string? label = null, bool disabled = false, Key? key = null) =>
         RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios");
 
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
-    public static Widget Checkbox(Signal<bool> bind, string label, string? key = null) =>
+    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
 
     /// <summary>
@@ -165,9 +165,9 @@ public static class Kit
     /// The label points at the control's key or an explicitly supplied id. Otherwise the id comes from the field's
     /// key or label. Pass a key when one page has two fields with the same label.
     /// </summary>
-    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, string? key = null, string? controlId = null)
+    public static Widget Field(string label, Widget control, string? hint = null, string? error = null, Key? key = null, string? controlId = null)
     {
-        var existingId = control.ElementId ?? controlId;
+        var existingId = control.ElementId?.Value ?? controlId;
         controlId = existingId ?? (key is null ? "ui-field-" + Css.Ident(label) : key + "-control");
         var description = error ?? hint;
         var descriptionId = description is null ? null : controlId + "-description";
@@ -196,18 +196,18 @@ public static class Kit
     // Surfaces
 
     /// <summary>A bordered surface. With <see cref="Tokens.PanelStyle"/> set to <c>ruled</c>, only rules above and below remain.</summary>
-    public static Widget Card(Widget child, string? key = null) =>
+    public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card");
 
     /// <summary>A card with a title, an optional trailing widget and a rule under the header.</summary>
-    public static Widget Panel(string title, Widget child, Widget? trailing = null, string? key = null) =>
+    public static Widget Panel(string title, Widget child, Widget? trailing = null, Key? key = null) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Row(children: [Expanded(Text(title, style: TextStyle.Title).Class("ui-panel-title")), trailing]).Class("ui-panel-head"),
             child,
         ]), key);
 
     /// <summary>A coloured dot with a text, such as "Synced". The text carries the meaning, so the dot is never the only cue.</summary>
-    public static Widget StatusDot(Status status, string text, string? key = null) =>
+    public static Widget StatusDot(Status status, string text, Key? key = null) =>
         Row(mainAxisSize: MainAxisSize.Min, key: key, children: [
             SizedBox().Class("ui-dot"),
             Text(text),
@@ -230,14 +230,14 @@ public static class Kit
     // Navigation
 
     /// <summary>A navigation link. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, string href, bool active, string? key = null)
+    public static Widget NavItem(string label, string href, bool active, Key? key = null)
     {
         var link = Link(href, Text(label), key).Class("ui-nav-item");
         return active ? link.Attr("aria-current", "page") : link;
     }
 
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, IRoute route, bool active, string? key = null) =>
+    public static Widget NavItem(string label, IRoute route, bool active, Key? key = null) =>
         NavItem(label, route.Url, active, key);
 
     /// <summary>
@@ -251,23 +251,23 @@ public static class Kit
     // Public sites
 
     /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
-    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links, string? key = null) =>
+    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links, Key? key = null) =>
         new SiteHeader(brand, links) { Key = key };
 
     /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
-    public static Widget SiteSection(Widget child, bool fullBleed = false, string? key = null) =>
+    public static Widget SiteSection(Widget child, bool fullBleed = false, Key? key = null) =>
         new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
 
     /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
-    public static Widget SiteHero(Widget content, Widget media, SiteHeroLayout layout = SiteHeroLayout.Split, string? key = null) =>
+    public static Widget SiteHero(Widget content, Widget media, SiteHeroLayout layout = SiteHeroLayout.Split, Key? key = null) =>
         new SiteHero(content, media, layout) { Key = key };
 
     /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
-    public static Widget SiteGallery(IReadOnlyList<Widget> items, string? key = null) =>
+    public static Widget SiteGallery(IReadOnlyList<Widget> items, Key? key = null) =>
         new SiteGallery(items) { Key = key };
 
     /// <summary>A full-width site footer with centred content and gutters.</summary>
-    public static Widget SiteFooter(Widget child, string? key = null) =>
+    public static Widget SiteFooter(Widget child, Key? key = null) =>
         new SiteBand("footer", "ui-site-footer", child, FullBleed: false) { Key = key };
 
     // Overlays
@@ -371,7 +371,7 @@ public static class Kit
     /// too, and a column marked <see cref="DataColumn{T}.Sticky"/> stays at the start edge.
     /// </summary>
     public static Widget DataList<T>(IReadOnlyList<T> rows, IReadOnlyList<DataColumn<T>> columns,
-        Func<T, string>? rowKey = null, Widget? empty = null, Length? maxHeight = null, string? key = null) =>
+        Func<T, string>? rowKey = null, Widget? empty = null, Length? maxHeight = null, Key? key = null) =>
         new DataList<T>(rows, columns) { RowKey = rowKey, Empty = empty, MaxHeight = maxHeight, Key = key };
 }
 
@@ -388,11 +388,11 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
     public LinkNavigation Navigation { get; init; }
 
     /// <summary>The key of the item's element, for patches.</summary>
-    public string? Key { get; init; }
+    public Key? Key { get; init; }
 
-    public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar, string? key = null) =>
+    public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
         new(label) { Href = href, Navigation = navigation, Key = key };
 
-    public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, string? key = null) =>
+    public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
         Link(label, route.Url, navigation, key);
 }

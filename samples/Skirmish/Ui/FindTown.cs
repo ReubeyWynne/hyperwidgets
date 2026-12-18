@@ -25,7 +25,7 @@ public sealed partial record FindTown(FindTownList List) : Component
 /// <summary>Every town, sorted by name.</summary>
 public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Component
 {
-    public override string? Key => "find-town-list";
+    public override Key? Key => "find-town-list";
 
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [.. Rows]).Class("find-list");
@@ -40,7 +40,7 @@ public sealed partial record FindTownList(IReadOnlyList<FindTownRow> Rows) : Com
 /// <summary>One town in the search list. It hides itself when the query matches neither its name nor its alliance.</summary>
 public sealed partial record FindTownRow(int TownId, string Town, Alliance Alliance, Expr Select) : Component
 {
-    public override string? Key => $"find-{TownId}";
+    public override Key? Key => $"find-{TownId}";
 
     public static FindTownRow From(TownView town, string token) =>
         new(town.Id, town.Name, town.Alliance, TownActions.Select(town, token));

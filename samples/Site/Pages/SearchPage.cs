@@ -51,7 +51,7 @@ public sealed partial record SiteSearchDialog : Component
 
 public sealed partial record SiteSearchScopes(string ActiveScope, string Target) : Component
 {
-    public override string? Key => $"site-search-{Target}-scopes";
+    public override Key? Key => $"site-search-{Target}-scopes";
 
     protected override Widget Build() =>
         Wrap(spacing: Space.Xs, runSpacing: Space.Xs, children: [
@@ -66,7 +66,7 @@ public sealed partial record SiteSearchScopes(string ActiveScope, string Target)
 
 public sealed partial record SiteSearchResults(string Query, string Scope, int Limit, string Target) : Component
 {
-    public override string? Key => $"site-search-{Target}-results";
+    public override Key? Key => $"site-search-{Target}-results";
 
     protected override Widget Build() => RenderHits();
 

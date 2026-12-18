@@ -93,6 +93,12 @@ A Datastar navigation, such as a link click, always answers `200`. The browser's
 
 The path must start with one slash. An absolute URL, a path that starts with `//` or `/\`, and a path with a control character throw `ArgumentException`, so a redirect cannot leave the site through user input.
 
+## A `Key` names an element and is checked when you write it
+
+A key becomes the element's DOM id, which patches and overlay commands use to find it. `Key` is a value object that accepts 1 to 128 ASCII letters, digits, hyphens and underscores, so a mistake such as `key: "todo 1"` throws where you wrote it. A string converts to a `Key` implicitly, which keeps `key: "todo-1"` and `override Key? Key => "todo-1"` as short as before.
+
+Data needs cleaning first. `Key.From("0.1.0-alpha.4")` replaces each run of invalid characters with one hyphen and returns `0-1-0-alpha-4`. `Key.Then("row")` adds a checked suffix. A region's default key comes from its route path through `Key.From`, so `/regions/todos` becomes `regions-todos`.
+
 ## An insert takes several items and keeps their order
 
 `Append`, `Prepend` and `After` take one or more items, and the items end up in the order that you give them:

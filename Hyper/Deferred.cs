@@ -27,7 +27,7 @@ internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widg
         // A template would store the placeholder as static text, and the section would never load.
         if (ctx.Shared.Recording is not null) throw new TemplateNotSupportedException("A template can't contain a Deferred section.");
 
-        var keyed = ctx.WithRootId(Key);
+        var keyed = ctx.WithRootId(Key?.Value);
         var start = ctx.Out.Length;
         Placeholder.Render(keyed.WithRootAttrs([("aria-busy", "true")], []));
         ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
@@ -43,7 +43,7 @@ using Hyper.Nodes;
 /// <summary>A placeholder in one render's output, and what is needed to render the content in its place.</summary>
 internal sealed record PendingSection(Deferred Widget, RenderContext Context, (bool Width, bool Height) Expands, int Start, int End)
 {
-    public string Key => Widget.Key!;
+    public string Key => Widget.Key!.Value;
 }
 
 /// <summary>Shows why a deferred section has no content, in the place of the content.</summary>

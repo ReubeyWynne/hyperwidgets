@@ -5,7 +5,7 @@ namespace Site.Pages;
 [Region("/regions/site-releases/{Scope}")]
 public sealed partial record SiteReleasesRegion(string Scope, string? Sort = null) : Region
 {
-    public override string? Key => $"site-releases-{Scope}";
+    public override Key? Key => $"site-releases-{Scope}";
 
     protected override Widget Placeholder() =>
         Text("Loading releases...", style: TextStyle.Muted);
@@ -208,7 +208,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
             int Count, Expr Dec, Expr Inc, Expr Reset)
             : Component
         {
-            public override string? Key => "playground-counter";
+            public override Key? Key => "playground-counter";
 
             protected override Widget Build() =>
                 Row(mainAxisSize: MainAxisSize.Min, spacing: 8,
@@ -313,7 +313,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
 
 public sealed partial record PlaygroundCounterCard(int Count, Expr Dec, Expr Inc, Expr Reset) : Component
 {
-    public override string? Key => "playground-counter";
+    public override Key? Key => "playground-counter";
 
     protected override Widget Build() =>
         Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [

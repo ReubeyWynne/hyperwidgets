@@ -5,7 +5,7 @@ A component whose record is `partial` compiles into a template. The generator re
 ```csharp title="TodoRow.cs"
 public sealed partial record TodoRow(int Number) : Component
 {
-    public override string? Key => $"todo-{Number}";
+    public override Key? Key => $"todo-{Number}";
 
     protected override Widget Build() =>
         Row(spacing: 12, children: [

@@ -10,7 +10,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
 
     private static readonly string[] MemberKindOrder = ["Constructor", "Property", "Operator", "Method", "Enum value"];
 
-    public override string? Key => $"api-ref-{Slug}";
+    public override Key? Key => $"api-ref-{Slug}";
 
     private string ExplorerKey => $"api-explorer-{Slug}";
 

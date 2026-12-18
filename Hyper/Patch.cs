@@ -146,10 +146,10 @@ public sealed partial class Patch : IResult
     /// <param name="listKey">The key of the list element.</param>
     /// <param name="items">The keyed items to add. Null items are skipped.</param>
     /// <exception cref="ArgumentException">An item has no key, or two items have the same key.</exception>
-    public static Patch Append(string listKey, params IEnumerable<Widget?> items)
+    public static Patch Append(Key listKey, params IEnumerable<Widget?> items)
     {
         ArgumentNullException.ThrowIfNull(listKey);
-        return Items(items, PatchOpKind.Append, listKey);
+        return Items(items, PatchOpKind.Append, listKey.Value);
     }
 
     /// <summary>
@@ -159,10 +159,10 @@ public sealed partial class Patch : IResult
     /// <param name="listKey">The key of the list element.</param>
     /// <param name="items">The keyed items to add. Null items are skipped.</param>
     /// <exception cref="ArgumentException">An item has no key, or two items have the same key.</exception>
-    public static Patch Prepend(string listKey, params IEnumerable<Widget?> items)
+    public static Patch Prepend(Key listKey, params IEnumerable<Widget?> items)
     {
         ArgumentNullException.ThrowIfNull(listKey);
-        return Items(items, PatchOpKind.Prepend, listKey);
+        return Items(items, PatchOpKind.Prepend, listKey.Value);
     }
 
     /// <summary>
@@ -172,16 +172,16 @@ public sealed partial class Patch : IResult
     /// <param name="siblingKey">The key of the element that the first item follows.</param>
     /// <param name="items">The keyed items to add. Null items are skipped.</param>
     /// <exception cref="ArgumentException">An item has no key, or two items have the same key.</exception>
-    public static Patch After(string siblingKey, params IEnumerable<Widget?> items)
+    public static Patch After(Key siblingKey, params IEnumerable<Widget?> items)
     {
         ArgumentNullException.ThrowIfNull(siblingKey);
-        return Items(items, PatchOpKind.After, siblingKey);
+        return Items(items, PatchOpKind.After, siblingKey.Value);
     }
 
     /// <summary>Removes the elements with these keys from the page. Nothing renders.</summary>
     /// <param name="keys">The keys of the elements to remove.</param>
     /// <returns>The patch, or <see cref="None"/> when there are no keys.</returns>
-    public static Patch Remove(params IEnumerable<string> keys)
+    public static Patch Remove(params IEnumerable<Key> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         var buffer = keys.TryGetNonEnumeratedCount(out var n) ? new Step[n] : new Step[4];
@@ -189,7 +189,7 @@ public sealed partial class Patch : IResult
         foreach (var key in keys)
         {
             if (count == buffer.Length) Array.Resize(ref buffer, Math.Max(4, count * 2));
-            buffer[count++] = new Step(PatchOpKind.Remove, key);
+            buffer[count++] = new Step(PatchOpKind.Remove, key.Value);
         }
         if (count == 0) return None;
         if (count != buffer.Length) Array.Resize(ref buffer, count);
@@ -406,7 +406,7 @@ public sealed partial class Patch : IResult
         {
             var at = position++;
             if (item is null) continue;
-            var key = item.RegionKey
+            var key = item.RegionKey?.Value
                 ?? throw new ArgumentException($"{item.DisplayName} at position {at} has no key, so a patch cannot find its element.", nameof(items));
             if (count == 0) firstKey = key;
             else if ((seen ??= [firstKey!]).Add(key) is false)

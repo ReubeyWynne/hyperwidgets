@@ -246,6 +246,16 @@ internal sealed class Template(Segment[] segments, HashSet<string> staticIds, in
 {
     public Segment[] Segments { get; } = segments;
 
+    /// <summary>
+    /// Checks the data that fills an element id. The recording used marker text there, which <see cref="Key"/> lets
+    /// through, so each render checks the real value and a bad key fails the same way as outside a template.
+    /// </summary>
+    public void CheckIds(TemplateValues values)
+    {
+        foreach (var hole in idHoles)
+            if (values.Holes[hole] is string s) _ = new Key(s);
+    }
+
     /// <summary>Whether a partial render (Patch.PageElements) needs an element inside this template, which only a full render can capture.</summary>
     public bool CapturesInside(IReadOnlySet<string> capture, TemplateValues values)
     {
@@ -393,7 +403,7 @@ internal static class TemplateEngine
     /// <summary>Renders the component from its template. Returns false when the normal renderer must handle it.</summary>
     public static bool TryRender(Component component, ITemplated templated, RenderContext ctx)
     {
-        var rootId = component.Key ?? ctx.Root.Id;
+        var rootId = component.Key?.Value ?? ctx.Root.Id;
         if (component.Key is not null && ctx.Root.Id is not null && component.Key != ctx.Root.Id)
             return false; // The normal renderer reports the conflict.
 
@@ -410,6 +420,7 @@ internal static class TemplateEngine
             cache.Add(new TemplateKey(values, snapshot, ctx.Layout, ctx.Root, rootId is not null), template);
         }
         if (template is null) return false;
+        template.CheckIds(values);
         if (ctx.Shared.Capture is { } capture && template.CapturesInside(capture, values)) return false;
 
         // Verification renders the normal way before and after the template. Data can change in between

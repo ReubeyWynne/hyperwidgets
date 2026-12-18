@@ -8,7 +8,7 @@ namespace Skirmish.Ui;
 /// <summary>The marches to and from the player's town, soonest first.</summary>
 public sealed partial record MarchesPanel(IReadOnlyList<MarchRow> Rows) : Component
 {
-    public override string? Key => "marches";
+    public override Key? Key => "marches";
 
     protected override Widget Build() =>
         Panel("Marches", RowList.WithEmptyNote(List(Rows), "No marches to or from your town."));
@@ -34,7 +34,7 @@ public sealed partial record MarchesPanel(IReadOnlyList<MarchRow> Rows) : Compon
 /// <summary>One march. The countdown runs in the browser from the page's clock signals.</summary>
 public sealed partial record MarchRow(int Id, string Label, bool Incoming, long Troops, long ArriveMs) : Component
 {
-    public override string? Key => $"march-row-{Id}";
+    public override Key? Key => $"march-row-{Id}";
 
     protected override Widget Build()
     {
@@ -51,7 +51,7 @@ public sealed partial record MarchRow(int Id, string Label, bool Incoming, long 
 /// <summary>The player's own battle reports, then the latest battles across the kingdom.</summary>
 public sealed partial record ReportsPanel(IReadOnlyList<ReportRow> Mine, IReadOnlyList<ReportRow> Feed) : Component
 {
-    public override string? Key => "reports";
+    public override Key? Key => "reports";
 
     protected override Widget Build() =>
         Panel("Battle reports", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
@@ -79,7 +79,7 @@ public sealed partial record ReportsPanel(IReadOnlyList<ReportRow> Mine, IReadOn
 /// <summary>One battle in a list. Selecting it opens the report in the side panel.</summary>
 public sealed partial record ReportRow(string RowKey, string Title, bool AttackerWon, string Losses, OpenReport Open) : Component
 {
-    public override string? Key => RowKey;
+    public override Key? Key => RowKey;
 
     protected override Widget Build() =>
         RawButton(
@@ -102,7 +102,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
 /// <summary>The towns with the most kills.</summary>
 public sealed partial record Leaderboard(IReadOnlyList<LeaderRow> Rows) : Component
 {
-    public override string? Key => "leaderboard";
+    public override Key? Key => "leaderboard";
 
     protected override Widget Build() => Panel("Most kills", List(Rows));
 
@@ -124,7 +124,7 @@ public sealed partial record Leaderboard(IReadOnlyList<LeaderRow> Rows) : Compon
 /// </remarks>
 public sealed partial record LeaderRow(int Rank, int TownId, Alliance Alliance, string Town, bool IsOwn, bool Online, string Kills, Expr Select) : Component
 {
-    public override string? Key => $"leader-{TownId}";
+    public override Key? Key => $"leader-{TownId}";
 
     protected override Widget Build() =>
         RawButton(

@@ -22,7 +22,7 @@ await page.goto(base + '/todos');
 await page.waitForSelector('#todo-list');
 
 const todosHostOk = await page.evaluate(() => {
-  const el = document.getElementById('/regions/todos');
+  const el = document.getElementById('regions-todos');
   window.__todosHost = el;
   return Boolean(el && el.hasAttribute('data-hyper-region'));
 });
@@ -33,7 +33,7 @@ await page.click('button:has-text("Refresh")');
 const refreshResp = await refreshWait;
 check('refresh requests GET /regions/todos', refreshResp.status() === 200, String(refreshResp.status()));
 await page.waitForTimeout(200);
-check('refresh keeps outer region element mounted', await page.evaluate(() => document.getElementById('/regions/todos') === window.__todosHost));
+check('refresh keeps outer region element mounted', await page.evaluate(() => document.getElementById('regions-todos') === window.__todosHost));
 
 // Start a slow refresh and immediately send Add; the stale GET must abort and the appended item + input focus must survive.
 let refreshIntercepted = null;
@@ -121,7 +121,7 @@ await page.evaluate(ids => {
 }, targetIds);
 
 await page.waitForTimeout(50);
-const busyDuringQueue = await page.evaluate(() => document.getElementById('/regions/todos')?.getAttribute('aria-busy'));
+const busyDuringQueue = await page.evaluate(() => document.getElementById('regions-todos')?.getAttribute('aria-busy'));
 check('aria-busy set while queued commands run', busyDuringQueue === 'true', String(busyDuringQueue));
 
 await page.waitForFunction(ids => ids.every(id => !document.getElementById(id)), targetIds);
@@ -130,7 +130,7 @@ page.off('response', deleteListener);
 await page.unroute(deleteMatcher);
 
 await page.waitForTimeout(150);
-const busyCleared = await page.evaluate(() => document.getElementById('/regions/todos')?.hasAttribute('aria-busy') === false);
+const busyCleared = await page.evaluate(() => document.getElementById('regions-todos')?.hasAttribute('aria-busy') === false);
 check('all rapid queued deletes completed', deleteResponses.length === 3, `responses=${deleteResponses.length}`);
 check('aria-busy cleared after write queue drains', busyCleared);
 

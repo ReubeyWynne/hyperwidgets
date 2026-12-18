@@ -217,7 +217,7 @@ public sealed partial record NotFoundDocPage(string Slug) : Page
 [Region("/regions/quick-counter")]
 public sealed partial record QuickCounterRegion(int Count = 0) : Region
 {
-    public override string? Key => "quick-counter";
+    public override Key? Key => "quick-counter";
 
     protected override Widget Placeholder() => Text("Loading counter...", style: TextStyle.Muted);
 
@@ -236,7 +236,7 @@ public sealed partial record QuickCounterRegion(int Count = 0) : Region
 [Region("/regions/route-builder")]
 public sealed partial record RouteBuilderRegion(string Slug = "layout", string? Tab = null) : Region
 {
-    public override string? Key => "route-builder";
+    public override Key? Key => "route-builder";
 
     protected override Widget Placeholder() => Text("Loading route preview...", style: TextStyle.Muted);
 

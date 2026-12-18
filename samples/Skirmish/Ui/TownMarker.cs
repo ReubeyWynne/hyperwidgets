@@ -12,7 +12,7 @@ namespace Skirmish.Ui;
 /// </summary>
 public sealed partial record TownMarker(int Id, string Town, int X, int Y, Alliance Alliance, bool IsBot, bool IsOwn, string Size, SelectTown Select) : Component
 {
-    public override string? Key => $"town-{Id}";
+    public override Key? Key => $"town-{Id}";
 
     public static TownMarker From(TownView town, bool isOwn, string token) => new(
         town.Id, town.Name, town.X, town.Y, town.Alliance, town.IsBot, isOwn,

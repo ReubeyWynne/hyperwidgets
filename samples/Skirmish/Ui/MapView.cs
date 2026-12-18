@@ -146,7 +146,7 @@ public static partial class MapView
 /// </summary>
 public sealed partial record MarchItem(int Id, bool Mine, bool Back, string Colour, double X, double Y, double Dx, double Dy, double Depart, double Span) : Component
 {
-    public override string? Key => $"march-{Id}";
+    public override Key? Key => $"march-{Id}";
 
     public static MarchItem From(MarchView m, TownView from, TownView to, TownView own)
     {
@@ -182,7 +182,7 @@ public sealed partial record MarchItem(int Id, bool Mine, bool Back, string Colo
 /// <summary>A ring around a town's footprint, in a drawing of its own, under the marches.</summary>
 public sealed partial record MarkItem(string Id, int X, int Y, double Margin, string Kind, string? Stroke) : Component
 {
-    public override string? Key => Id;
+    public override Key? Key => Id;
 
     protected override Widget Build()
     {

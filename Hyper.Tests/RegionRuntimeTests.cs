@@ -104,9 +104,9 @@ public sealed partial class RegionRuntimeTests
 
         var shellSoFar = collected.ToString();
         Assert.Contains("Shell Header", shellSoFar);
-        var hostEl = ExtractElement(shellSoFar, "/regions/stream-gate");
+        var hostEl = ExtractElement(shellSoFar, "regions-stream-gate");
         Assert.Contains("data-hyper-region=\"\"", hostEl);
-        Assert.Contains("id=\"/regions/stream-gate-content\"", hostEl);
+        Assert.Contains("id=\"regions-stream-gate-content\"", hostEl);
         Assert.DoesNotContain("Loaded after gate", shellSoFar);
         Assert.DoesNotContain("<template", shellSoFar);
 
@@ -124,7 +124,7 @@ public sealed partial class RegionRuntimeTests
 
         var full = collected.ToString();
         Assert.Contains("Loaded after gate", full);
-        Assert.Contains("<template for=\"/regions/stream-gate-content\">", full);
+        Assert.Contains("<template for=\"regions-stream-gate-content\">", full);
     }
 
     [Fact]
@@ -162,9 +162,9 @@ public sealed partial class RegionRuntimeTests
             services);
 
         Assert.Equal(0, tracker.Calls);
-        var hostEl = ExtractElement(html, "/regions/lazy/recent");
+        var hostEl = ExtractElement(html, "regions-lazy-recent");
         Assert.Contains("data-hyper-region=\"\"", hostEl);
-        Assert.Contains("id=\"/regions/lazy/recent-content\"", hostEl);
+        Assert.Contains("id=\"regions-lazy-recent-content\"", hostEl);
         Assert.Contains("data-hyper-load=\"/regions/lazy/recent?sort=newest\"", hostEl);
         Assert.Contains("Lazy placeholder", html);
         Assert.DoesNotContain("Lazy content loaded", html);
@@ -183,9 +183,9 @@ public sealed partial class RegionRuntimeTests
         {
             var ssr = await ExecuteToString(new HostPage(region, Stream: false), http.RequestServices);
             if (expectedHeightStyle is null)
-                Assert.DoesNotContain("style=\"height:", ExtractElement(ssr, region.Key!));
+                Assert.DoesNotContain("style=\"height:", ExtractElement(ssr, region.Key!.Value));
             else
-                Assert.Contains(expectedHeightStyle, ExtractElement(ssr, region.Key!));
+                Assert.Contains(expectedHeightStyle, ExtractElement(ssr, region.Key!.Value));
 
             var contentId = region.Key + "-content";
             var ssrContent = ExtractElement(ssr, contentId);
@@ -219,11 +219,11 @@ public sealed partial class RegionRuntimeTests
     public async Task OnErrorFallbackAndDefaultErrorRenderInPlace()
     {
         var defaultHtml = await ExecuteToString(new HostPage(new FailingDefaultRegion(), Stream: false));
-        var defaultContent = ExtractElement(defaultHtml, "/regions/fail-default-content");
+        var defaultContent = ExtractElement(defaultHtml, "regions-fail-default-content");
         Assert.Contains("This section failed to load.", defaultContent);
 
         var customHtml = await ExecuteToString(new HostPage(new FailingCustomRegion(), Stream: false));
-        var customContent = ExtractElement(customHtml, "/regions/fail-custom-content");
+        var customContent = ExtractElement(customHtml, "regions-fail-custom-content");
         Assert.Contains("Custom error: boom", customContent);
     }
 
@@ -285,12 +285,12 @@ public sealed partial class RegionRuntimeTests
     {
         var reg = new CommandOpsRegion("inbox");
         var replaceOnly = reg.ReplaceOnly();
-        Assert.Equal([new PatchOp(PatchOpKind.Widget, "/regions/ops/inbox-content")], replaceOnly.Ops);
+        Assert.Equal([new PatchOp(PatchOpKind.Widget, "regions-ops-inbox-content")], replaceOnly.Ops);
 
         var combined = reg.AppendAndSignal("m1");
         Assert.Equal([
-            new PatchOp(PatchOpKind.Widget, "/regions/ops/inbox-content"),
-            new PatchOp(PatchOpKind.Append, "/regions/ops/inbox-list"),
+            new PatchOp(PatchOpKind.Widget, "regions-ops-inbox-content"),
+            new PatchOp(PatchOpKind.Append, "regions-ops-inbox-list"),
             new PatchOp(PatchOpKind.Signals, "status"),
         ], combined.Ops);
     }

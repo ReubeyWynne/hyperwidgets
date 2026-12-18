@@ -94,7 +94,7 @@ public sealed partial record HomePage(int Count) : Page
 
 public sealed partial record CounterCard(int Count) : Component
 {
-    public override string? Key => "counter-card";
+    public override Key? Key => "counter-card";
 
     protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [

@@ -38,7 +38,7 @@ public sealed partial record HomePage(int Count) : Page
 /// <summary>A keyed partial. Endpoints patch it by sending <c>Patch.PageElements(page, "counter")</c>.</summary>
 public sealed partial record CounterCard(int Count) : Component
 {
-    public override string? Key => "counter";
+    public override Key? Key => "counter";
 
     protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [

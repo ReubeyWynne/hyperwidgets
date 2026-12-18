@@ -9,9 +9,9 @@ public readonly record struct Command
 {
     // The target goes into an attribute, which the element escapes, so it needs no other check. It may be data from a
     // compiled template, such as the key of one row's dialog.
-    private Command(string name, string target)
+    private Command(string name, Key target)
     {
-        ArgumentException.ThrowIfNullOrEmpty(target);
+        ArgumentNullException.ThrowIfNull(target);
         Name = name;
         Target = target;
     }
@@ -20,20 +20,20 @@ public readonly record struct Command
     public string Name { get; }
 
     /// <summary>The key of the element that the command acts on.</summary>
-    public string Target { get; }
+    public Key Target { get; }
 
     /// <summary>Opens a dialog as a modal, in the top layer, with the rest of the page inert.</summary>
-    public static Command ShowModal(string dialogKey) => new("show-modal", dialogKey);
+    public static Command ShowModal(Key dialogKey) => new("show-modal", dialogKey);
 
     /// <summary>Closes a dialog.</summary>
-    public static Command Close(string dialogKey) => new("close", dialogKey);
+    public static Command Close(Key dialogKey) => new("close", dialogKey);
 
     /// <summary>Asks a dialog to close. Its <c>cancel</c> event fires first, so the close can be refused.</summary>
-    public static Command RequestClose(string dialogKey) => new("request-close", dialogKey);
+    public static Command RequestClose(Key dialogKey) => new("request-close", dialogKey);
 
-    public static Command TogglePopover(string popoverKey) => new("toggle-popover", popoverKey);
-    public static Command ShowPopover(string popoverKey) => new("show-popover", popoverKey);
-    public static Command HidePopover(string popoverKey) => new("hide-popover", popoverKey);
+    public static Command TogglePopover(Key popoverKey) => new("toggle-popover", popoverKey);
+    public static Command ShowPopover(Key popoverKey) => new("show-popover", popoverKey);
+    public static Command HidePopover(Key popoverKey) => new("hide-popover", popoverKey);
 }
 
 /// <summary>How a popover closes. Auto popovers close when the user clicks outside or presses Escape, and close each other.</summary>

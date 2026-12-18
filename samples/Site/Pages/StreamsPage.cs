@@ -120,7 +120,7 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
 
 public sealed partial record StreamJobCard(StreamJob? Job, bool Expired = false) : Component
 {
-    public override string? Key => "stream-job-card";
+    public override Key? Key => "stream-job-card";
 
     protected override Widget Build()
     {
@@ -238,7 +238,7 @@ public sealed partial record TodosDemoRegion : Region
 
 public sealed partial record DemoTodoSummary(IReadOnlyList<DemoTodo> Todos) : Component
 {
-    public override string? Key => "site-todo-summary";
+    public override Key? Key => "site-todo-summary";
 
     protected override Widget Build()
     {
@@ -249,7 +249,7 @@ public sealed partial record DemoTodoSummary(IReadOnlyList<DemoTodo> Todos) : Co
 
 public sealed partial record DemoTodoItem(DemoTodo Todo, Expr Toggle, Expr Delete) : Component
 {
-    public override string? Key => KeyFor(Todo.Id);
+    public override Key? Key => KeyFor(Todo.Id);
 
     public static string KeyFor(int id) => $"site-todo-{id}";
 
