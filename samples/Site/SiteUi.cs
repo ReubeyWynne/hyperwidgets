@@ -225,7 +225,7 @@ public static class SiteUi
         .site-back-outline{display:none}
         .site-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-        .site-nav-heading{display:block;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ui-ink-subtle)}
+        .site-nav-heading{display:block;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ui-ink-muted)}
         .ui-shell-nav :has(> .site-nav-heading){margin-block-start:8px;border-block-start:1px solid var(--ui-border)}
         @container (max-width:899px){
           .ui-shell-nav{width:min(264px,78vw);padding-block:8px}
