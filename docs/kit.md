@@ -23,7 +23,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
-| Overlays | `Popover`, `Menu`, `Dialog`, `Sheet` |
+| Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
 `TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
@@ -56,6 +56,8 @@ Sheet("kit-sheet", "Filters",
 A popover sits next to its trigger through CSS anchor positioning inside `@supports (position-area: block-end)`, flipping on either or both axes when there is no room and falling back to centred placement where anchor positioning is unsupported. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
 
 `Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `KitScript` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
+
+`Tooltip(key, trigger, text)` shows a short description beside the trigger on hover and keyboard focus. It is a `popover="hint"`, so showing it leaves an open menu or popover open, and Escape closes it. The trigger gets `aria-describedby`. A few lines of kit script open it, because `interestfor` is not widely available yet. A touch screen does not show it, so give the trigger a clear label of its own. A disabled button gets no pointer events, so wrap it in an element if it needs a tooltip.
 
 ## The shell and the list adapt to their container
 
@@ -163,6 +165,8 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 5. Gestures are native scrolls. On a narrow screen a `Sheet` docks at the bottom inside a scroll-snap container, so a swipe down scrolls it away and closes it with the browser's own momentum. On a wide screen the same HTML is a centred dialog.
 6. The kit respects user preferences. `prefers-contrast`, `forced-colors` and `prefers-reduced-motion` each have rules.
 7. The kit targets Baseline Newly Available features (invoker commands, popover, container style queries, view transitions) and layers progressive-enhancement fallbacks where older engines need them (`@supports (position-area: block-end)`, `KitScript` dialog `closedby` dismiss, and `focusgroup` menu navigation).
+8. Every page declares `interactive-widget=resizes-content` in its viewport meta tag. On Chrome for Android, the on-screen keyboard then shrinks the layout viewport, so a focused field stays visible and a sheet or dialog sized in `dvh` fits above the keyboard. Browsers that ignore the setting keep the kit script, which pads an open sheet by the height that the keyboard covers.
+9. `Tokens.CornerShape` sets `corner-shape` on buttons, cards, popovers, tooltips, dialogs, sheets and menu items inside `@supports (corner-shape: bevel)`. Without that support, the corners stay round.
 
 `Field` wraps a label, control, and optional `hint` or `error`. If the control has no `Key` or explicit `id`, `Field` derives a stable id (or uses `controlId`), connects the hint/error element via `aria-describedby`, and sets `aria-invalid="true"` when `error` is supplied.
 

@@ -122,6 +122,13 @@ public static class Tokens
     /// To change one card, put the theme on an element around the card, not on the card itself.
     /// </summary>
     public static KeywordToken PanelStyle { get; } = new("ui-panel");
+
+    /// <summary>
+    /// The shape of the corners that the radius tokens round: <c>round</c>, <c>squircle</c>, <c>bevel</c>, <c>scoop</c>,
+    /// <c>notch</c> or <c>square</c>. Browsers without CSS <c>corner-shape</c> keep round corners. Unlike the
+    /// style-query tokens, this one is inherited, so a <c>Theme</c> on a card changes that card.
+    /// </summary>
+    public static KeywordToken CornerShape { get; } = new("ui-corner-shape");
 }
 
 /// <summary>Text style presets for the kit's text roles. They extend <see cref="TextStyle"/>, so app code writes <c>TextStyle.Title</c>.</summary>
