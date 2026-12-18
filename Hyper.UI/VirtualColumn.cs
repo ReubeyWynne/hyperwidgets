@@ -9,7 +9,7 @@ namespace Hyper.UI;
 /// Displays a window of fixed or measured rows in a scrolling parent. Register UseVirtualColumns on the host.
 /// Supply a stable ordering and change the version when the source, filter or sort order changes.
 /// </summary>
-public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHeight, IRoute Load)
+public sealed record VirtualColumn<T>(Key Key, Func<T, Widget> Row, int RowHeight, IRoute Load)
 {
     /// <summary>Measure rendered rows and use RowHeight as the estimate for unseen rows.</summary>
     public bool VariableHeight { get; init; }
@@ -75,8 +75,6 @@ public sealed record VirtualColumn<T>(string Key, Func<T, Widget> Row, int RowHe
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentOutOfRangeException.ThrowIfNegative(total);
-        if (string.IsNullOrEmpty(Key) || !Key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
-            throw new ArgumentException("Use a non-empty key containing ASCII letters, digits, '-' or '_'.", nameof(Key));
         if (RowHeight <= 0) throw new ArgumentOutOfRangeException(nameof(RowHeight));
         if (Overscan is < 0 or > 64) throw new ArgumentOutOfRangeException(nameof(Overscan));
         if (InitialCount is < 1 or > 128) throw new ArgumentOutOfRangeException(nameof(InitialCount));

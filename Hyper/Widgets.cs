@@ -7,9 +7,9 @@ namespace Hyper;
 /// </summary>
 public static class Widgets
 {
-    public static Widget InteractiveViewer(string key, string label, Widget child, double minScale = 1, double maxScale = 4)
+    public static Widget InteractiveViewer(Key key, string label, Widget child, double minScale = 1, double maxScale = 4)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(key);
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         if (!double.IsFinite(minScale) || minScale <= 0 || minScale > 1) throw new ArgumentOutOfRangeException(nameof(minScale));
         if (!double.IsFinite(maxScale) || maxScale < 1) throw new ArgumentOutOfRangeException(nameof(maxScale));
@@ -372,7 +372,7 @@ public static class Widgets
     /// <summary>
     /// An unstyled native dialog. Give it a key, and open it from a button with <see cref="Command.ShowModal"/>.
     /// </summary>
-    public static Widget RawDialog(string key, Widget child, DialogClosedBy closedBy = DialogClosedBy.Any) =>
+    public static Widget RawDialog(Key key, Widget child, DialogClosedBy closedBy = DialogClosedBy.Any) =>
         new Nodes.RawDialog(child) { ClosedBy = closedBy, Key = key };
 
     public static Widget RawCheckbox(Signal<bool> bind, Widget label, Key? key = null) =>
@@ -424,11 +424,11 @@ public static class Widgets
     /// content replaces it when <paramref name="load"/> finishes. On a full page load, the browser gets the rest of the page
     /// first and each section as soon as it is ready. The placeholder and the content must fill the same axes.
     /// </summary>
-    public static Widget Deferred(string key, Func<CancellationToken, Task<Widget>> load, Widget placeholder, Func<Exception, Widget>? onError = null) =>
+    public static Widget Deferred(Key key, Func<CancellationToken, Task<Widget>> load, Widget placeholder, Func<Exception, Widget>? onError = null) =>
         new Nodes.Deferred(load, placeholder) { Key = key, OnError = onError };
 
     /// <summary>A deferred section that loads data and then builds its content from the data.</summary>
-    public static Widget Deferred<T>(string key, Func<CancellationToken, Task<T>> load, Func<T, Widget> build, Widget placeholder, Func<Exception, Widget>? onError = null) =>
+    public static Widget Deferred<T>(Key key, Func<CancellationToken, Task<T>> load, Func<T, Widget> build, Widget placeholder, Func<Exception, Widget>? onError = null) =>
         new Nodes.Deferred(async ct => build(await load(ct).ConfigureAwait(false)), placeholder) { Key = key, OnError = onError };
 
     // Theming

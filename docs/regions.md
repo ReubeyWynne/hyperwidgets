@@ -111,6 +111,7 @@ Inside the region, use `Actions` to wire events:
 
 - **`Actions.Refresh()`** fetches the current region URL and patches `#<key>-content`.
 - **`Actions.Refresh(this with { Sort = "size" })`** fetches the updated state while checking that `target.Key` matches `this.Key`. Changing path parameters that alter `Key` throws `ArgumentException`.
+- **`Actions.Refresh(this with { Sort = "size" }, history: true)`** also copies the refresh URL's query string to the page address with `history.replaceState`, after the refresh finishes. A reload or a shared link then restores the state that the viewer sees, if the page's route reads the same query parameters. The page's whole query string is replaced, and the Back button is not changed.
 - **`Actions.<Command>(...)`** calls the command route with its subpath arguments while keeping the region's path and query parameters.
 
 A command can return `Patch`, `Page`, `IResult`, their `Task` or `ValueTask` wrappers, or `IAsyncEnumerable<Patch>`. Return `Replace(widget)` for a whole-content swap or sparse `Patch.Append` / `Patch.Widgets` / `Patch.Remove` edits for minimal DOM patches. Chain `.WithViewTransition(this)` onto a `Patch` inside a `[Command]` handler to scope a view transition to that region's mounted DOM element rather than the whole document.

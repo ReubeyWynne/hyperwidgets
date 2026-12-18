@@ -245,8 +245,8 @@ public static class Kit
     /// navigation sits beside the body. On a narrower one it becomes a drawer that the menu button opens, so the
     /// same navigation element serves both and no key appears twice.
     /// </summary>
-    public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, string key = "shell") =>
-        new AppShell(title, navigation, body) { Actions = actions, Key = key };
+    public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, Key? key = null) =>
+        new AppShell(title, navigation, body) { Actions = actions, Key = key ?? "shell" };
 
     // Public sites
 
@@ -276,7 +276,7 @@ public static class Kit
     /// A button that toggles a popover anchored below it. The browser positions the popover with CSS anchor
     /// positioning and closes it on a click outside or on Escape.
     /// </summary>
-    public static Widget Popover(string key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline) =>
+    public static Widget Popover(Key key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline) =>
         Column(mainAxisSize: MainAxisSize.Min, children: [
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
@@ -289,16 +289,16 @@ public static class Kit
     /// <c>popover="hint"</c>, so showing it leaves an open menu or popover open. Touch does not show it, so keep the
     /// trigger's own label meaningful. The trigger gets <c>aria-describedby</c>, and a tooltip gives no new actions.
     /// </summary>
-    public static Widget Tooltip(string key, Widget trigger, string text) =>
+    public static Widget Tooltip(Key key, Widget trigger, string text) =>
         Column(mainAxisSize: MainAxisSize.Min, children: [
             trigger.Class("ui-tip-trigger").Var("--ui-anchor", AnchorName(key))
-                .Attr("data-ui-tip", key).Attr("aria-describedby", key),
+                .Attr("data-ui-tip", key.Value).Attr("aria-describedby", key.Value),
             Container(key: key, child: Text(text)).Popover(PopoverMode.Hint)
                 .Class("ui-tip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
-    public static Widget Menu(string key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
+    public static Widget Menu(Key key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
         Column(mainAxisSize: MainAxisSize.Min, children: [
             Button(label, variant: variant, command: Command.TogglePopover(key), key: key + "-trigger")
                 .Attr("aria-haspopup", "menu")
@@ -327,7 +327,7 @@ public static class Kit
     /// A modal dialog with a title, a body and optional actions. Open it with <c>Button(..., command: Command.ShowModal(key))</c>.
     /// It closes on Escape, on a click on the backdrop and from its close button.
     /// </summary>
-    public static Widget Dialog(string key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+    public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
         RawDialog(key, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             OverlayHead(key, title),
             Container(child: body).Class("ui-overlay-body"),
@@ -339,7 +339,7 @@ public static class Kit
     /// scroll container with snap points, so a swipe moves it with the compositor's momentum and a swipe down
     /// closes it. Open it with <c>Command.ShowModal(key)</c>.
     /// </summary>
-    public static Widget Sheet(string key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+    public static Widget Sheet(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
         RawDialog(key,
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 // The scroller lays its children out bottom to top, so it starts scrolled to the panel.
@@ -354,13 +354,13 @@ public static class Kit
         .Attr("aria-labelledby", key + "-title")
         .Class("ui-sheet");
 
-    private static Widget OverlayHead(string key, string title) =>
+    private static Widget OverlayHead(Key key, string title) =>
         Row(children: [
             Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading")),
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
         ]).Class("ui-overlay-head");
 
-    private static string AnchorName(string key) => "--ui-a-" + Css.Ident(key);
+    private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
 
     // Data
 

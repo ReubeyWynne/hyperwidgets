@@ -353,12 +353,12 @@ internal static class RegionLowering
 
         // Actions struct
         sb.AppendLine($"private readonly record struct RegionActions({regionName} __region) {{");
-        sb.AppendLine("public global::Hyper.Expr Refresh() => __region.RefreshExpr(__region.__LoadRouteFor());");
-        sb.AppendLine($"public global::Hyper.Expr Refresh({regionName} target) {{");
+        sb.AppendLine("public global::Hyper.Expr Refresh(bool history = false) => __region.RefreshExpr(__region.__LoadRouteFor(), history);");
+        sb.AppendLine($"public global::Hyper.Expr Refresh({regionName} target, bool history = false) {{");
         sb.AppendLine("global::System.ArgumentNullException.ThrowIfNull(target);");
         sb.AppendLine("if (target.Key != __region.Key)");
         sb.AppendLine("throw new global::System.ArgumentException($\"Refresh target key '{target.Key}' does not match region key '{__region.Key}'.\", nameof(target));");
-        sb.AppendLine("return __region.RefreshExpr(target.__LoadRouteFor());");
+        sb.AppendLine("return __region.RefreshExpr(target.__LoadRouteFor(), history);");
         sb.AppendLine("}");
 
         foreach (var cmd in commands)
