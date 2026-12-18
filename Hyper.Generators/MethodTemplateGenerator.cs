@@ -8,28 +8,21 @@ using Microsoft.CodeAnalysis.Text;
 namespace Hyper.Generators;
 
 /// <summary>
-/// Compiles the methods of a region that carry <c>[Template]</c>. The generator records the method's widget tree
-/// like a component's <c>Build</c>, adds a small component type to the region for it, and intercepts the calls to the
-/// method so that they return that component. It also reports region methods that build a widget without the attribute.
+/// Compiles the methods that return a widget into templates. Every such method of a <c>Region</c> compiles, and a method of
+/// any other <c>partial</c> type compiles when it carries <c>[Template]</c>. The generator records the method's widget tree like
+/// a component's <c>Build</c>, adds a small component type to the containing type for it, and intercepts the calls to the
+/// method so that they return that component.
 /// </summary>
 [Generator]
-public sealed class RegionTemplateGenerator : IIncrementalGenerator
+public sealed class MethodTemplateGenerator : IIncrementalGenerator
 {
-    private static readonly DiagnosticDescriptor NotTemplated = new(
-        id: "HW0005",
-        title: "Region method builds its widget on every request",
-        messageFormat: "{0} builds a widget on every request. Add [Template] to compile it into a template.",
-        category: "Hyper",
-        defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
-
     private static readonly SymbolDisplayFormat Fq = SymbolDisplayFormat.FullyQualifiedFormat;
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var methods = context.SyntaxProvider
             .CreateSyntaxProvider(
-                static (node, _) => node is MethodDeclarationSyntax { Parent: RecordDeclarationSyntax },
+                static (node, _) => node is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax },
                 static (ctx, ct) => AnalyzeMethod(ctx, ct))
             .Where(static r => r is not null)
             .Collect();
@@ -47,7 +40,7 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
     /// <summary>What the generator learned about one method. Only plain values, so that incremental caching works.</summary>
     private sealed record MethodResult(
         string MethodId, string Name, string? Source, string? CompiledName, string? Receiver, string? Parameters, string? Arguments, string? ReturnType,
-        string? Reason, bool Report, string FilePath, TextSpan Span, LinePositionSpan LineSpan);
+        string? Reason, bool IsStatic, string FilePath, TextSpan Span, LinePositionSpan LineSpan);
 
     private sealed record Site(string MethodId, string SortKey, string Attribute);
 
@@ -56,30 +49,29 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         var decl = (MethodDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(decl, ct) is not IMethodSymbol method) return null;
         var type = method.ContainingType;
-        if (!TemplateGenerator.Types.DerivesFrom(type, "Hyper.Region") || !TemplateGenerator.Types.IsWidget(method.ReturnType)) return null;
-        if (method.IsOverride || method.IsAbstract || method.MethodKind != MethodKind.Ordinary) return null;
+        if (!IsCandidate(method, out var templated)) return null;
 
-        var attributes = method.GetAttributes().Select(a => a.AttributeClass?.ToDisplayString()).ToList();
-        var templated = attributes.Contains("Hyper.TemplateAttribute");
         var span = decl.Identifier.Span;
         var lineSpan = decl.SyntaxTree.GetLineSpan(span, ct).Span;
         var id = method.OriginalDefinition.ToDisplayString();
 
-        MethodResult Result(string? source, string? reason, bool report, string? compiled = null, string? parameters = null, string? arguments = null) =>
+        MethodResult Result(string? source, string? reason, string? compiled = null, string? parameters = null, string? arguments = null) =>
             new(id, method.Name, source, compiled, type.ToDisplayString(Fq), parameters, arguments, method.ReturnType.ToDisplayString(Fq),
-                reason, report, decl.SyntaxTree.FilePath, span, lineSpan);
+                reason, method.IsStatic, decl.SyntaxTree.FilePath, span, lineSpan);
 
-        if (!templated)
-        {
-            // A load or a command runs from generated routes, which call the method directly, so it can't be intercepted.
-            var routed = attributes.Contains("Hyper.LoadAttribute") || attributes.Contains("Hyper.CommandAttribute");
-            return routed ? null : Result(null, null, report: true);
-        }
-
-        MethodResult Skip(string reason) => Result(null, reason, report: false);
+        MethodResult Skip(string reason) => Result(null, reason);
         if (type.ContainingType is not null) return Skip("nested types aren't supported.");
-        if (type.IsGenericType || method.IsGenericMethod) return Skip("generic regions and methods aren't supported.");
-        if (method.IsStatic) return Skip("only instance methods are supported.");
+        if (type.IsGenericType || method.IsGenericMethod) return Skip("generic types and methods aren't supported.");
+        var kind = type switch
+        {
+            { IsRecord: true, TypeKind: TypeKind.Class } => "record",
+            { TypeKind: TypeKind.Class } => "class",
+            { TypeKind: TypeKind.Struct } when method.IsStatic => type.IsRecord ? "record struct" : "struct",
+            _ => null,
+        };
+        if (kind is null) return Skip("an instance method needs a class or a record, and a static method a class, a struct or a record.");
+        if (!type.DeclaringSyntaxReferences.Any(r => r.GetSyntax(ct) is TypeDeclarationSyntax t && t.Modifiers.Any(SyntaxKind.PartialKeyword)))
+            return Skip("the containing type must be partial, because the generator adds the compiled component to it.");
         if (method.ReturnType.ToDisplayString() != "Hyper.Widget") return Skip("the return type must be Widget.");
         if (method.Parameters.Any(p => p.RefKind != RefKind.None || p.IsParams || p.Type.IsRefLikeType))
             return Skip("parameters can't be ref, out, in, params or ref structs.");
@@ -98,8 +90,8 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         var compiled = CompiledName(method);
         var parameters = string.Join(", ", method.Parameters.Select(p => $"{p.Type.ToDisplayString(Fq)} @{p.Name}"));
         var arguments = string.Join(", ", method.Parameters.Select(p => $"@{p.Name}"));
-        var source = EmitMethod(decl, type, compiled, parameters, arguments, RootKey(decl, ctx.SemanticModel, ct), analyzer.Evaluations, analyzer.MarkedLocals, marked);
-        return Result(source, null, report: false, compiled, parameters, arguments);
+        var source = EmitMethod(decl, type, kind, method.IsStatic, compiled, parameters, arguments, RootKey(decl, ctx.SemanticModel, ct), analyzer.Evaluations, analyzer.MarkedLocals, marked);
+        return Result(source, null, compiled, parameters, arguments);
     }
 
     /// <summary>
@@ -137,11 +129,31 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         return $"{method.Name}_{(uint)hash:x8}";
     }
 
+    /// <summary>
+    /// Whether the method compiles into a template: a widget method of a region, or a widget method that carries
+    /// <c>[Template]</c>. Loads and commands are left out, because the generated routes call them directly, and so are
+    /// overrides, which the base class calls.
+    /// </summary>
+    private static bool IsCandidate(IMethodSymbol method, out bool templated)
+    {
+        templated = false;
+        if (!TemplateGenerator.Types.IsWidget(method.ReturnType)) return false;
+        if (method.IsOverride || method.IsAbstract || method.MethodKind != MethodKind.Ordinary) return false;
+
+        var attributes = method.GetAttributes().Select(a => a.AttributeClass?.ToDisplayString()).ToList();
+        templated = attributes.Contains("Hyper.TemplateAttribute");
+        // Every widget method of a region compiles. A method elsewhere compiles when it asks for it.
+        if (!templated && !TemplateGenerator.Types.DerivesFrom(method.ContainingType, "Hyper.Region")) return false;
+        if (attributes.Contains("Hyper.LoadAttribute") || attributes.Contains("Hyper.CommandAttribute")) return false;
+        // A method that isn't exactly Widget can't be replaced by a component, and a region doesn't have to opt out.
+        return templated || method.ReturnType.ToDisplayString() == "Hyper.Widget";
+    }
+
     private static Site? AnalyzeSite(GeneratorSyntaxContext ctx, CancellationToken ct)
     {
         var invocation = (InvocationExpressionSyntax)ctx.Node;
         if (ctx.SemanticModel.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol method) return null;
-        if (!method.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Hyper.TemplateAttribute")) return null;
+        if (!IsCandidate(method.OriginalDefinition, out _)) return null;
         if (ctx.SemanticModel.GetInterceptableLocation(invocation, ct) is not { } location) return null;
         return new Site(
             method.OriginalDefinition.ToDisplayString(),
@@ -159,8 +171,6 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
             var location = Location.Create(method.FilePath, method.Span, method.LineSpan);
             if (method.Reason is not null)
                 spc.ReportDiagnostic(Diagnostic.Create(TemplateGenerator.NotCompiled, location, method.Name, method.Reason));
-            else if (method.Report)
-                spc.ReportDiagnostic(Diagnostic.Create(NotTemplated, location, method.Name));
         }
 
         var compiled = methods.Where(m => m?.Source is not null).ToDictionary(m => m!.MethodId, m => m!);
@@ -169,11 +179,21 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         foreach (var site in sites.Where(s => s is not null && compiled.ContainsKey(s.MethodId)).OrderBy(s => s!.SortKey, StringComparer.Ordinal))
         {
             var method = compiled[site!.MethodId];
-            var parameters = method.Parameters!.Length == 0 ? "" : ", " + method.Parameters;
             interceptors.Append("        ").AppendLine(site.Attribute.Trim());
-            interceptors.Append("        public static ").Append(method.ReturnType).Append(" Intercept").Append(n++)
-                .Append("(this ").Append(method.Receiver).Append(" @this").Append(parameters).AppendLine(")");
-            interceptors.Append("            => @this.__Compiled_").Append(method.CompiledName).Append('(').Append(method.Arguments).AppendLine(");");
+            if (method.IsStatic)
+            {
+                interceptors.Append("        public static ").Append(method.ReturnType).Append(" Intercept").Append(n++)
+                    .Append('(').Append(method.Parameters).AppendLine(")");
+                interceptors.Append("            => ").Append(method.Receiver).Append(".__Compiled_").Append(method.CompiledName)
+                    .Append('(').Append(method.Arguments).AppendLine(");");
+            }
+            else
+            {
+                var parameters = method.Parameters!.Length == 0 ? "" : ", " + method.Parameters;
+                interceptors.Append("        public static ").Append(method.ReturnType).Append(" Intercept").Append(n++)
+                    .Append("(this ").Append(method.Receiver).Append(" @this").Append(parameters).AppendLine(")");
+                interceptors.Append("            => @this.__Compiled_").Append(method.CompiledName).Append('(').Append(method.Arguments).AppendLine(");");
+            }
             interceptors.AppendLine();
         }
         if (n == 0) return;
@@ -191,16 +211,16 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine("namespace Hyper.Generated");
         sb.AppendLine("{");
-        sb.AppendLine("    file static class RegionTemplateInterceptors");
+        sb.AppendLine("    file static class MethodTemplateInterceptors");
         sb.AppendLine("    {");
         sb.Append(interceptors);
         sb.AppendLine("    }");
         sb.AppendLine("}");
-        spc.AddSource("Hyper.RegionTemplateInterceptors.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
+        spc.AddSource("Hyper.MethodTemplateInterceptors.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
     private static string EmitMethod(
-        MethodDeclarationSyntax decl, INamedTypeSymbol type, string compiled, string parameters, string arguments, string? key,
+        MethodDeclarationSyntax decl, INamedTypeSymbol type, string kind, bool isStatic, string compiled, string parameters, string arguments, string? key,
         IReadOnlyList<string> evaluations, IReadOnlyList<string> markedLocals, string marked)
     {
         var sb = new StringBuilder();
@@ -219,18 +239,24 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
 
         var extra = parameters.Length == 0 ? "" : ", " + parameters;
         var forward = arguments.Length == 0 ? "" : ", " + arguments;
-        var owner = $"global::{type.ToDisplayString()}";
-        sb.Append("partial record ").AppendLine(type.Name);
+        var modifier = isStatic ? "static " : "";
+        // A static method has no owner, so the compiled component calls the type's own members by their names.
+        var owner = isStatic ? $"global::{type.ToDisplayString()}" : "__Owner";
+        var ownerParameter = isStatic ? parameters : $"global::{type.ToDisplayString()} __Owner{extra}";
+        var ownerArguments = isStatic ? arguments : "__Owner" + forward;
+        var call = isStatic ? $"{owner}." : "__Owner.";
+
+        sb.Append("partial ").Append(kind).Append(' ').AppendLine(type.Name);
         sb.AppendLine("{");
-        sb.Append("    internal global::Hyper.Widget __Compiled_").Append(compiled).Append('(').Append(parameters).Append(") => new __Template_")
-            .Append(compiled).Append("(this").Append(forward).AppendLine(");");
+        sb.Append("    internal ").Append(modifier).Append("global::Hyper.Widget __Compiled_").Append(compiled).Append('(').Append(parameters)
+            .Append(") => new __Template_").Append(compiled).Append('(').Append(isStatic ? arguments : "this" + forward).AppendLine(");");
         sb.AppendLine();
-        sb.Append("    internal void __Evaluate_").Append(compiled).Append("(global::Hyper.TemplateValues __v").Append(extra).AppendLine(")");
+        sb.Append("    internal ").Append(modifier).Append("void __Evaluate_").Append(compiled).Append("(global::Hyper.TemplateValues __v").Append(extra).AppendLine(")");
         sb.AppendLine("    {");
         foreach (var line in evaluations) sb.Append("        ").AppendLine(line);
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.Append("    internal global::Hyper.Widget __Marked_").Append(compiled).Append("(global::Hyper.TemplateMarkers __m").Append(extra).Append(')');
+        sb.Append("    internal ").Append(modifier).Append("global::Hyper.Widget __Marked_").Append(compiled).Append("(global::Hyper.TemplateMarkers __m").Append(extra).Append(')');
         if (markedLocals.Count == 0)
         {
             sb.AppendLine(" =>");
@@ -247,18 +273,18 @@ public sealed class RegionTemplateGenerator : IIncrementalGenerator
         sb.AppendLine();
         if (key is not null)
         {
-            sb.Append("    internal global::Hyper.Key? __Key_").Append(compiled).Append('(').Append(parameters).Append(") => ").Append(key).AppendLine(";");
+            sb.Append("    internal ").Append(modifier).Append("global::Hyper.Key? __Key_").Append(compiled).Append('(').Append(parameters).Append(") => ").Append(key).AppendLine(";");
             sb.AppendLine();
         }
-        sb.Append("    private sealed record __Template_").Append(compiled).Append('(').Append(owner).Append(" __Owner").Append(extra)
+        sb.Append("    private sealed record __Template_").Append(compiled).Append('(').Append(ownerParameter)
             .AppendLine(") : global::Hyper.Component, global::Hyper.ITemplated");
         sb.AppendLine("    {");
         if (key is not null)
-            sb.Append("        public override global::Hyper.Key? Key => __Owner.__Key_").Append(compiled).Append('(').Append(arguments).AppendLine(");");
-        sb.Append("        protected override global::Hyper.Widget Build() => __Owner.").Append(decl.Identifier.Text).Append('(').Append(arguments).AppendLine(");");
-        sb.Append("        void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v) => __Owner.__Evaluate_").Append(compiled)
+            sb.Append("        public override global::Hyper.Key? Key => ").Append(call).Append("__Key_").Append(compiled).Append('(').Append(arguments).AppendLine(");");
+        sb.Append("        protected override global::Hyper.Widget Build() => ").Append(call).Append(decl.Identifier.Text).Append('(').Append(arguments).AppendLine(");");
+        sb.Append("        void global::Hyper.ITemplated.Evaluate(global::Hyper.TemplateValues __v) => ").Append(call).Append("__Evaluate_").Append(compiled)
             .Append("(__v").Append(forward).AppendLine(");");
-        sb.Append("        global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) => __Owner.__Marked_").Append(compiled)
+        sb.Append("        global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) => ").Append(call).Append("__Marked_").Append(compiled)
             .Append("(__m").Append(forward).AppendLine(");");
         sb.AppendLine("    }");
         sb.AppendLine("}");

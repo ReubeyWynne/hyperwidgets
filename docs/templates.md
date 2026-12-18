@@ -48,12 +48,11 @@ The generator turns `if (c) return a; return b;` into `c ? a : b`, so the condit
 
 Local variables must come before the first `if` statement, because a local inside a branch would only be evaluated when that branch runs. A `Build` with loops or `switch` statements doesn't compile. Every component in the demo compiles.
 
-## A region method compiles with `[Template]`
+## A method that returns a widget compiles too
 
-A method on a `Region` that builds a widget can compile the same way. Mark an instance method that returns `Widget` with `[Template]`, and write it as you would write `Build`:
+A region needs no setup. Every instance or static method of a `Region` that returns `Widget` compiles, and you write it as you would write `Build`:
 
 ```csharp
-[Template]
 private Widget TicketForm() =>
     Form(onSubmit: Actions.Send(), children: [
         Field("What went wrong?", TextArea(Message, rows: 4, name: "message")),
@@ -61,7 +60,20 @@ private Widget TicketForm() =>
     ]);
 ```
 
-The generator adds a component type to the region for the method and intercepts each call to it, so a call such as `TicketForm()` returns the compiled widget. The same rules apply as for `Build`, and the method can take parameters, which then count as data. `HW0001` reports a method that can't compile. A load or a command can't take the attribute, because the generated routes call them directly. `HW0005` (Info) lists every other region method that returns a widget without `[Template]`.
+Outside a region, mark the method with `[Template]`. Its containing type must be a `partial` class, record or (for a static method) struct:
+
+```csharp
+public static partial class Cards
+{
+    [Template]
+    public static Widget Invoice(string number, bool paid) =>
+        Card(Row(children: [Text($"Invoice {number}"), paid ? Text("Paid") : Text("Due")]));
+}
+```
+
+The generator adds a component type to the containing type for each such method and intercepts each call to the method, so a call such as `TicketForm()` returns the compiled widget with no change at the call site. The same rules apply as for `Build`, and parameters count as data. The compiled component takes its key from the `key:` argument of the root widget, so a patch can still carry it.
+
+Calls that the compiler can't intercept render normally: a method group such as `items.Select(Row)`, a call through a delegate, and a call in generated code. Write `items.Select(i => Row(i))` instead. `[Load]` and `[Command]` methods aren't compiled, because the generated routes call them directly. `HW0001` reports a method that can't compile.
 
 ## The runtime records each template on first use
 

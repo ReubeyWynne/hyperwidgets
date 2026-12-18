@@ -13,7 +13,7 @@ Most applications do not reference this package directly. Installing `HyperWidge
 ## What it generates
 
 1. **Compiled UTF-8 templates (`TemplateGenerator`, `HW0001`)**
-   Compiles eligible `partial record` `Component` and `Page` types into baked static UTF-8 byte spans while leaving dynamic value holes evaluated per request. Enable `options.VerifyTemplates = true` in development to assert exact byte parity against uncompiled rendering. `RegionTemplateGenerator` (`HW0005`) does the same for `Region` methods that carry `[Template]` and intercepts their calls.
+   Compiles eligible `partial record` `Component` and `Page` types into baked static UTF-8 byte spans while leaving dynamic value holes evaluated per request. Enable `options.VerifyTemplates = true` in development to assert exact byte parity against uncompiled rendering. `MethodTemplateGenerator` does the same for the widget methods of a `Region` and for methods that carry `[Template]`, and intercepts their calls.
 
 2. **Browser lambda translator (`ClientGenerator`, `HW0002`, `HW0003`, `RawScriptAnalyzer`, `HW0004`)**
    Translates strongly typed C# lambdas over `ClientSignals` and `Signal<T>` inside `.On(...)`, `.Show(...)`, `Text(() => ...)`, and `Js(...)` into safe Datastar expressions, serialising captured server values as JSON literals. Unsupported expressions fail compilation (`HW0002` / `HW0003`) rather than emitting invalid JavaScript.

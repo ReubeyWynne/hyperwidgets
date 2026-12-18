@@ -77,15 +77,13 @@ public sealed partial record TeamRegion(string Id) : Region
                 Button("Invite teammate", command: Command.ShowModal(InviteDialog)),
             ]),
             Column(key: ListKey, tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8,
-                children: [.. members.Select(MemberRow)]),
+                children: [.. members.Select(m => MemberRow(m))]),
             Dialog(InviteDialog, "Invite a teammate", InviteForm()),
         ]).Signals(Name, "", ifMissing: true).Signals(Email, "", ifMissing: true).Signals(Role, "Editor", ifMissing: true);
 
-    [Template]
     private Widget Seats(int used) =>
         Container(key: SeatsKey, child: Tabular($"{used} of {TeamStore.MaxMembers} seats used", style: TextStyle.Muted));
 
-    [Template]
     private Widget MemberRow(TeamMember member)
     {
         var confirm = RowKey(member.Id).Then("confirm");
@@ -105,7 +103,6 @@ public sealed partial record TeamRegion(string Id) : Region
             ])));
     }
 
-    [Template]
     private Widget InviteForm(string? nameError = null, string? emailError = null, string? formError = null) =>
         Form(key: FormKey, spacing: Space.Md, onSubmit: Actions.Invite(), children: [
             Field("Name", TextField(Name, required: true, name: "name", autocomplete: "name", invalid: nameError is not null), error: nameError),
@@ -119,7 +116,6 @@ public sealed partial record TeamRegion(string Id) : Region
             ]),
         ]);
 
-    [Template]
     private Widget InviteSent(TeamMember member) =>
         Column(key: FormKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             StatusDot(Status.Success, $"Invitation sent to {member.Email}"),

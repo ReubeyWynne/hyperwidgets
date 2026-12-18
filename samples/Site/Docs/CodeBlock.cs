@@ -56,7 +56,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
             ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
     ];
 
-    public static Widget HighlightInline(string code, string language = "csharp") =>
+    public static InlineHighlightedCode HighlightInline(string code, string language = "csharp") =>
         new InlineHighlightedCode(code, language);
 
     protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
@@ -142,7 +142,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         }
     }
 
-    private sealed record InlineHighlightedCode(string Code, string? Language) : Widget
+    public sealed record InlineHighlightedCode(string Code, string? Language) : Widget
     {
         protected override void RenderCore(RenderContext ctx)
         {

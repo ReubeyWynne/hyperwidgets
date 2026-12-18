@@ -6,11 +6,10 @@ The `Hyper.Generators` package ships Roslyn source generators and analysers that
 
 | ID | Severity | Source | Summary |
 |---|---|---|---|
-| `HW0001` | Info | `TemplateGenerator`, `RegionTemplateGenerator` | Component or region method renders without a compiled template |
+| `HW0001` | Info | `TemplateGenerator`, `MethodTemplateGenerator` | Component or widget method renders without a compiled template |
 | `HW0002` | Error | `ClientGenerator` | Lambda cannot be translated into a Datastar expression |
 | `HW0003` | Error | `ClientGenerator` | `[DatastarAttribute]` or `[DatastarAction]` declaration is invalid |
 | `HW0004` | Warning | `RawScriptAnalyzer` | Non-constant string passed to `Js(string)` or `Patch.Script(string)` |
-| `HW0005` | Info | `RegionTemplateGenerator` | Region method builds a widget without `[Template]` |
 | `HWR100` | Error | `RouteGenerator` | Route record or containing type is not `partial` |
 | `HWR101` | Error | `RouteGenerator` | Non-external route has no `Handle` method |
 | `HWR102` | Error | `RouteGenerator` | `External` route declares a `Handle` method |
@@ -26,7 +25,7 @@ The `Hyper.Generators` package ships Roslyn source generators and analysers that
 | `HWP100` | Error | `RegionLowering` | Invalid `[Region]`, `[Load]`, or `[Command]` declaration |
 | `HWRBUILD` | Error | `RoutePrebuild` | Prebuild manifest or I/O failure while generating endpoint mappings |
 
-## Templates and browser code (`HW0001` to `HW0005`)
+## Templates and browser code (`HW0001` to `HW0004`)
 
 <a id="hw0001"></a>
 
@@ -93,12 +92,6 @@ Button("Greet", onPressed: () => Name.Value = userName);
 ```
 
 If a dynamic raw string already contains only server-validated JSON literals or safe numbers and cannot use a lambda, suppress `HW0004` at that call site with a justification comment.
-
-<a id="hw0005"></a>
-
-### `HW0005`: Region method builds its widget on every request
-
-`RegionTemplateGenerator` reports `HW0005` (Info) for an instance or static method of a `Region` that returns a `Widget` and has no `[Template]`. Loads, commands and overrides are left out. Add `[Template]` to compile the method into a template, or ignore the message when the widget is small or changes on every request. See [Compiled templates](templates.md).
 
 ## Typed routes (`HWR100` to `HWR111`)
 

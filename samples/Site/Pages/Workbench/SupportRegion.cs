@@ -27,7 +27,6 @@ public sealed partial record SupportRegion : Region
         ]);
 
     // excerpt: form
-    [Template]
     private Widget TicketForm() =>
         Form(spacing: Space.Md, onSubmit: Actions.Send(), children: [
             Field("What went wrong?", TextArea(Message, rows: 4, maxLength: 240, required: true, name: "message")),

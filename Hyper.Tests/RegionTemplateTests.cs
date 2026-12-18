@@ -2,7 +2,7 @@ using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
-/// <summary>A region method with <c>[Template]</c> compiles into a template, and its output equals normal rendering.</summary>
+/// <summary>A widget method of a region, and a method with <c>[Template]</c> elsewhere, compile into templates whose output equals normal rendering.</summary>
 public sealed class RegionTemplateTests
 {
     private static readonly IServiceProvider Services = Hosts.Services();
@@ -13,7 +13,7 @@ public sealed class RegionTemplateTests
         var region = new TemplatedTestRegion();
 
         Assert.IsAssignableFrom<ITemplated>(region.Build("A", true));
-        Assert.IsNotAssignableFrom<ITemplated>(region.Plain("A", true));
+        Assert.IsNotAssignableFrom<ITemplated>(TestCards.PlainCard("A", true));
     }
 
     [Theory]
@@ -27,10 +27,24 @@ public sealed class RegionTemplateTests
         for (var i = 0; i < 3; i++)
         {
             var templated = await Html(region.Build(title, done));
-            var plain = await Html(region.Plain(title, done));
+            var plain = await Html(TestCards.PlainCard(title, done));
             Assert.Equal(plain, templated);
         }
     }
+
+    [Fact]
+    public async Task AStaticMethodWithTheAttributeCompilesOutsideARegion()
+    {
+        Assert.IsAssignableFrom<ITemplated>(TestCards.Badge("A", true));
+        Assert.IsNotAssignableFrom<ITemplated>(TestCards.PlainBadge("A", true));
+
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(await Html(TestCards.PlainBadge("<i>Hi</i>", i % 2 == 0)), await Html(TestCards.Badge("<i>Hi</i>", i % 2 == 0)));
+    }
+
+    [Fact]
+    public void AMethodWithoutTheAttributeOutsideARegionStaysPlain() =>
+        Assert.IsNotAssignableFrom<ITemplated>(TestCards.NotMarked("A"));
 
     private static async Task<string> Html(Widget widget)
     {
@@ -49,21 +63,30 @@ public sealed partial record TemplatedTestRegion : Region
 
     public Widget Build(string title, bool done) => Card(title, done);
 
-    public Widget Plain(string title, bool done) => PlainCard(title, done);
-
-    [Template]
     private Widget Card(string title, bool done) =>
         Column(spacing: 8, children: [
             Text(title, key: "title"),
             done ? Text("Done", key: "state") : Text("Open", key: "state"),
             Text("Static text"),
         ]);
+}
 
-    // The same body without the attribute, which renders normally.
-    private Widget PlainCard(string title, bool done) =>
+public static partial class TestCards
+{
+    [Template]
+    public static Widget Badge(string text, bool on) =>
+        Row(spacing: 4, children: [Text(text, key: "badge-text"), on ? Text("On") : Text("Off")]);
+
+    // The same body as the region's Card, without a compiler to mark it, so that it renders normally.
+    public static Widget PlainCard(string title, bool done) =>
         Column(spacing: 8, children: [
             Text(title, key: "title"),
             done ? Text("Done", key: "state") : Text("Open", key: "state"),
             Text("Static text"),
         ]);
+
+    public static Widget PlainBadge(string text, bool on) =>
+        Row(spacing: 4, children: [Text(text, key: "badge-text"), on ? Text("On") : Text("Off")]);
+
+    public static Widget NotMarked(string text) => Text(text);
 }
