@@ -25,6 +25,9 @@ public static class Viewer
     [DatastarAction("viewerFocus")]
     public static void Focus(string id, string targetId, double scale) => throw ClientCode.NotTranslated();
 
+    [DatastarAction("viewerFollow")]
+    public static void Follow(string id, string targetId, double scale) => throw ClientCode.NotTranslated();
+
     internal static class Module
     {
         internal static readonly AssetFile Asset = AssetFile.FromResource(typeof(Viewer).Assembly,

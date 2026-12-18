@@ -6,6 +6,8 @@ action({ name: 'viewerFit', apply: (_, id) => get(id)?.fit() });
 action({ name: 'viewerZoom', apply: (_, id, factor) => get(id)?.zoom(factor) });
 action({ name: 'viewerFocus', apply: (_, id, target, scale) => get(id)?.focus(target, scale) });
 
+action({ name: 'viewerFollow', apply: (_, id, target, scale) => get(id)?.follow(target, scale) });
+
 attribute({
   name: 'hyper-viewer',
   apply({ el }) {
@@ -25,9 +27,9 @@ attribute({
       active = false;
       emit('settled');
     }
+    const bound = (v, size) => scale < 1 ? size * (1 - scale) / 2 : clamp(v, size * (1 - scale), 0);
     function paint() {
       frame = 0;
-      const bound = (v, size) => scale < 1 ? size * (1 - scale) / 2 : clamp(v, size * (1 - scale), 0);
       x = bound(x, el.clientWidth);
       y = bound(y, el.clientHeight);
       layer.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
@@ -41,8 +43,14 @@ attribute({
       active = true;
       frame ||= requestAnimationFrame(paint);
     }
+    let tracking = 0;
+    function stop() {
+      cancelAnimationFrame(tracking);
+      tracking = 0;
+    }
     function zoom(factor, cx = el.clientWidth / 2, cy = el.clientHeight / 2) {
       if (!Number.isFinite(factor) || factor <= 0) return;
+      stop();
       const next = clamp(scale * factor, min, max);
       x = cx - (cx - x) * next / scale;
       y = cy - (cy - y) * next / scale;
@@ -50,19 +58,29 @@ attribute({
       update();
     }
     function fit() {
+      stop();
       x = y = 0;
       scale = 1;
       update();
+    }
+    function follow(id, next) {
+      stop();
+      function track() {
+        if (focus(id, next)) tracking = requestAnimationFrame(track);
+      }
+      track();
     }
     function focus(id, next) {
       const target = document.getElementById(id);
       if (!target || !layer.contains(target) || !Number.isFinite(next)) return;
       const box = target.getBoundingClientRect(), view = layer.getBoundingClientRect();
       if (!view.width || !view.height) return;
+      const oldX = x, oldY = y, oldScale = scale;
       scale = clamp(next, min, max);
-      x = el.clientWidth * (.5 - scale * (box.left + box.width / 2 - view.left) / view.width);
-      y = el.clientHeight * (.5 - scale * (box.top + box.height / 2 - view.top) / view.height);
-      update();
+      x = bound(el.clientWidth * (.5 - scale * (box.left + box.width / 2 - view.left) / view.width), el.clientWidth);
+      y = bound(el.clientHeight * (.5 - scale * (box.top + box.height / 2 - view.top) / view.height), el.clientHeight);
+      if (scale !== oldScale || Math.abs(oldX - x) > .1 || Math.abs(oldY - y) > .1) update();
+      return true;
     }
     function gesture() {
       const [a, b = a] = pointers.values();
@@ -72,6 +90,7 @@ attribute({
     }
     on('pointerdown', e => {
       if (e.button !== 0 || pointers.size >= 2 || e.target.closest('a,button,input,select,textarea')) return;
+      stop();
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, e);
       update();
@@ -106,13 +125,16 @@ attribute({
         case 'ArrowDown': y -= 48; break;
         default: return;
       }
+      stop();
       e.preventDefault();
       update();
     });
-    viewers.set(el, { fit, zoom, focus });
+    on('click', stop);
+    viewers.set(el, { fit, zoom, follow, focus(id, next) { stop(); focus(id, next); } });
     const observer = new ResizeObserver(() => { frame ||= requestAnimationFrame(paint); });
     observer.observe(el);
     return () => {
+      stop();
       events.abort();
       observer.disconnect();
       cancelAnimationFrame(frame);

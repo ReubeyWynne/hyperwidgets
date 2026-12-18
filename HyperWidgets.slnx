@@ -1,6 +1,8 @@
 <Solution>
   <Project Path="Benchmarks/Benchmarks.csproj" />
   <Project Path="samples/Demo/Demo.csproj" />
+  <Project Path="samples/HyperRail/HyperRail.csproj" />
+  <Project Path="tests/HyperRail.Tests/HyperRail.Tests.csproj" />
   <Project Path="samples/Site/Site.csproj" />
   <Project Path="Hyper.Generators/Hyper.Generators.csproj" />
   <Project Path="Hyper/Hyper.csproj" />

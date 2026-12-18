@@ -12,6 +12,8 @@
 !assets/
 !assets/**
 !samples/
+!samples/HyperRail/
+!samples/HyperRail/**
 !samples/Site/
 !samples/Site/**
 **/bin

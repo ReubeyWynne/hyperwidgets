@@ -21,7 +21,7 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
 
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "HyperRail", style: TextStyle.Headline).Class("ui-heading"),
-                Text("Four trains share one track at Oxford Road. Take the signals and decide which train crosses next."),
+                Text("Follow trains across Manchester. Hold a departure and see which other services it delays."),
                 Link(new HyperRailPage.Show(), Text("Open HyperRail")).Class("ui-btn ui-outline"),
             ]),
 

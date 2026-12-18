@@ -6,6 +6,7 @@ COPY Hyper.Generators/ Hyper.Generators/
 COPY Hyper.UI/ Hyper.UI/
 COPY docs/ docs/
 COPY assets/ assets/
+COPY samples/HyperRail/ samples/HyperRail/
 COPY samples/Site/ samples/Site/
 RUN dotnet publish samples/Site/Site.csproj -c Release -o /out
 

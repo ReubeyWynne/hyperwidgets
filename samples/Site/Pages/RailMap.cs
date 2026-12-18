@@ -1,121 +1,253 @@
+using HyperRail;
+using static HyperRail.Station;
+
 namespace Site.Pages;
 
-internal static class RailMap
+internal static partial class RailMap
 {
-    public static readonly Color Surface = Color.Rgb(0x0b1923);
-    public static readonly Color Ink = Color.Rgb(0xecf5fa);
-    public static readonly Color Muted = Color.Rgb(0xabc0cb);
-    public static readonly Color Amber = Color.Rgb(0xffc35b);
-    public static readonly Color[] Lines = [Color.Rgb(0x68e4ce), Color.Rgb(0x95caff), Amber, Color.Rgb(0xf4a7cc)];
-    public static readonly Breakpoint Compact = Breakpoint.Custom("rail-compact", 600);
-    private static readonly CoordinateSpace Map = new(1000, 500);
-    private static readonly int[] Levels = [94, 152, 348, 406];
-    private static readonly PathGeometry[] Paths = Levels.Select(Through).ToArray();
-    private static readonly SvgNode Drawing = SvgNode.Freeze(Background());
-    private static readonly Motion Movement = Motion.Position(200);
-    private static readonly Motion Turn = Motion.Transform(200, Curve.Linear);
-    private static readonly TextStyle Station = new(Length.Clamp(Length.Rem(.8125), Length.Cqi(1.95), Length.Rem(1.1)),
+    public const string View = "rail-view";
+    public static readonly Signal<double> Zoom = new("_railZoom");
+    private static readonly Signal<double> Width = new("_railWidth");
+    public static readonly Color Surface = Color.Rgb(0x091923);
+    public static readonly Color Ink = Color.Rgb(0xe9f5ff);
+    public static readonly Color Mint = Color.Rgb(0x5af0d0);
+    public static readonly Color Amber = Color.Rgb(0xffc55c);
+    public static readonly Color Red = Color.Rgb(0xff8875);
+    private static readonly Color Rail = Color.Rgb(0x627f92);
+    private static readonly Color Bed = Color.Rgb(0x152f3e);
+    private static readonly CoordinateSpace Map = new(1000, 800);
+    private static readonly TextStyle Caption = new(Length.Clamp(Length.Rem(.8125), Length.Cqi(2.05), Length.Rem(1.1)),
         FontWeight.W600, Ink) { NoWrap = true, LineHeight = 1.1 };
-    private static readonly TextStyle Badge = new(Length.Rem(.8125), FontWeight.Bold, Surface)
-        { NoWrap = true, LineHeight = 1, Tabular = true };
+    private static readonly Motion Movement = Motion.Position(500);
+    private sealed record SitePoint(string Name, string Code, int X, int Y, int LabelX, int LabelY);
 
-    private static PathGeometry Through(int y)
+    private static readonly Dictionary<Station, SitePoint> Points = new()
     {
-        var sign = Math.Sign(250 - y);
-        var inner = 250 - sign * 98;
-        var path = PathGeometry.Begin(255, y);
-        path = y == inner ? path.LineTo(360, inner)
-            : path.QuadraticTo(287, y, 308, y + sign * 29).QuadraticTo(329, inner, 360, inner);
-        path = path.QuadraticTo(383, inner, 399, 250 - sign * 70)
-            .LineTo(423, 250 - sign * 28)
-            .QuadraticTo(439, 250, 464, 250).LineTo(536, 250)
-            .QuadraticTo(561, 250, 577, 250 - sign * 28)
-            .LineTo(601, 250 - sign * 70)
-            .QuadraticTo(617, inner, 640, inner);
-        return y == inner ? path.LineTo(745, y)
-            : path.QuadraticTo(671, inner, 692, y + sign * 29).QuadraticTo(713, y, 745, y);
+        [Bolton] = new("Bolton", "Bolton", 82, 88, 82, 34),
+        [Wigan] = new("Wigan", "Wigan", 82, 262, 82, 320),
+        [Crescent] = new("Salford Crescent", "SLD", 274, 175, 312, 94),
+        [Central] = new("Salford Central", "SFD", 464, 175, 425, 236),
+        [Victoria] = new("Victoria", "Victoria", 659, 175, 659, 82),
+        [Rochdale] = new("Rochdale", "Rochdale", 900, 87, 890, 32),
+        [Stalybridge] = new("Stalybridge", "SYB", 910, 288, 896, 212),
+        [Liverpool] = new("Liverpool", "LIV", 82, 593, 82, 655),
+        [Trafford] = new("Trafford Park", "TRA", 222, 593, 248, 658),
+        [Deansgate] = new("Deansgate", "Deansgate", 364, 470, 411, 552),
+        [Oxford] = new("Oxford Road", "Oxford Rd", 531, 470, 492, 414),
+        [Piccadilly] = new("Piccadilly", "Piccadilly", 707, 470, 718, 353),
+        [Sheffield] = new("Sheffield", "SHF", 917, 470, 916, 408),
+        [Airport] = new("Manchester Airport", "Airport", 682, 719, 682, 769),
+        [Stockport] = new("Stockport", "Stockport", 911, 638, 886, 716)
+    };
+
+    public static string Name(Station station) => Points[station].Name;
+    private static readonly Dictionary<(Platform From, Platform To), PathGeometry> Lines =
+        Timetable.Connections.ToDictionary(t => t, t => Path(t.From, t.To));
+    private static readonly SvgNode Drawing = SvgNode.Freeze(Background());
+
+    private static int Level(Platform p) => Island(p) + (p.Number % 2 == 1 ? -12 : 12);
+
+    private static int Island(Platform p) => Points[p.Station].Y +
+        ((p.Station, p.Number) switch
+        {
+            (Piccadilly, 1 or 2) => -42,
+            (Piccadilly, 3 or 4) => 42,
+            (Piccadilly, 7 or 8) => 84,
+            (Victoria, 1 or 2) => -42,
+            (Victoria, 3 or 4) => 42,
+            (Oxford, 3 or 4) => 42,
+            _ => 0
+        });
+
+    private static PathGeometry Path(Platform from, Platform to)
+    {
+        var track = Timetable.Track(from.Station, to.Station);
+        var forward = Timetable.Sections.Contains(track);
+        var a = Points[track.From];
+        var b = Points[track.To];
+        var offset = forward ? -12 : 12;
+        int sign = Math.Sign(b.X - a.X);
+        int start = Level(from), end = Level(to);
+        var path = PathGeometry.Begin(a.X, start);
+        if (track.From == Airport || track.To == Airport)
+        {
+            int x = 770 - offset;
+            return path.LineTo(x - 16, start).QuadraticTo(x, start, x, start + (forward ? 16 : -16))
+                .LineTo(x, end - (forward ? 16 : -16)).QuadraticTo(x, end, x - 16, end).LineTo(b.X, end);
+        }
+        if (start == end) return path.LineTo(b.X, end);
+        int bend = Math.Min(Math.Abs(b.X - a.X) / 2 - 31, Math.Abs(end - start) / 2);
+        int middle = (a.X + b.X) / 2;
+        if (track.From == Stalybridge && track.To == Piccadilly || track.From == Piccadilly && track.To == Stalybridge)
+            middle -= 12;
+        if (track.From == Stockport || track.To == Stockport) middle += 10;
+        if (track.From == Crescent && track.To == Deansgate || track.From == Deansgate && track.To == Crescent)
+            middle -= offset;
+        int rise = Math.Sign(end - start);
+        return path.LineTo(middle - sign * (bend + 4), start)
+            .QuadraticTo(middle - sign * bend, start, middle - sign * (bend - 5), start + rise * 6)
+            .LineTo(middle + sign * (bend - 5), end - rise * 6)
+            .QuadraticTo(middle + sign * bend, end, middle + sign * (bend + 4), end)
+            .LineTo(b.X, end);
     }
 
     private static SvgNode[] Background()
     {
-        var grid = new Stroke(Color.Rgb(0x142936), 1);
-        var shapes = new List<SvgNode>();
-        for (int x = 20; x < 1000; x += 40) shapes.Add(SvgNode.Line(x, 0, x, 500, grid));
-        for (int y = 10; y < 500; y += 40) shapes.Add(SvgNode.Line(0, y, 1000, y, grid));
-        var bank = PathGeometry.Begin(346, -10).LineTo(346, 45).QuadraticTo(346, 80, 313, 113)
-            .LineTo(225, 201).QuadraticTo(180, 246, 218, 284).LineTo(360, 426).QuadraticTo(397, 463, 397, 515);
-        shapes.Add(bank.Draw(new Stroke(Color.Rgb(0x204153), 20)));
-        shapes.Add(bank.Draw(new Stroke(Color.Rgb(0x122e41), 17)));
-        var rail = new Stroke(Color.Rgb(0x597887), 5, StrokeCap.Round);
-        var deck = new Stroke(Color.Rgb(0x203c4c), 14, StrokeCap.Round);
-        for (var i = 0; i < Levels.Length; i++)
+        List<SvgNode> nodes = [];
+        var grid = new Stroke(Color.Rgb(0x102530), 1);
+        for (int x = 0; x < 1000; x += 40) nodes.Add(SvgNode.Line(x, 0, x, 800, grid));
+        for (int y = 0; y < 800; y += 40) nodes.Add(SvgNode.Line(0, y, 1000, y, grid));
+        var river = PathGeometry.Begin(390,-5).LineTo(390,68).QuadraticTo(390,102,412,122)
+            .LineTo(498,208).QuadraticTo(548,258,489,304).LineTo(330,412)
+            .QuadraticTo(309,426,278,426).LineTo(120,426).QuadraticTo(98,426,72,452).LineTo(-8,532);
+        nodes.Add(river.Draw(new Stroke(Color.Rgb(0x183949), 23)));
+        nodes.Add(river.Draw(new Stroke(Color.Rgb(0x102d3d), 19)));
+        foreach (var path in Lines.Values) nodes.Add(path.Draw(new Stroke(Bed, 12, StrokeCap.Round)));
+        foreach (var (leg, path) in Lines)
         {
-            var y = Levels[i];
-            var line = new Stroke(Lines[i], 4, StrokeCap.Round);
-            foreach (var x in new[] { 52, 948 })
+            var track = Timetable.Track(leg.From.Station, leg.To.Station);
+            nodes.Add(path.Draw(new Stroke(Rail, 4, StrokeCap.Round)));
+            for (int i = 1; i < track.Blocks; i++)
             {
-                var direction = x == 52 ? 1 : -1;
-                shapes.Add(SvgNode.Line(x, y, x + direction * 203, y, deck));
-                shapes.Add(SvgNode.Line(x, y, x + direction * 203, y, line));
-                shapes.Add(SvgNode.Line(x - direction * 12, y - 11, x - direction * 12, y + 11, rail));
-                shapes.Add(SvgNode.Circle(x, y, 8, line, Surface));
-                shapes.Add(SvgNode.Line(x + direction * 20, y + 15, x + direction * 104, y + 15,
-                    new Stroke(Color.Rgb(0x526c79), 6)));
+                var (x, y, _) = path.Sample((double)i / track.Blocks);
+                nodes.Add(SvgNode.Circle(x, y, 3.5, new Stroke(Rail, 1.5), Surface));
             }
-            shapes.Add(Paths[i].Draw(deck));
         }
-        foreach (var path in Paths) shapes.Add(path.Draw(rail));
-        foreach (var x in new[] { 360, 640 })
-            foreach (var y in new[] { 152, 348 })
-                shapes.Add(SvgNode.Circle(x, y, 6, new Stroke(Muted, 2), Surface));
-        foreach (var y in new[] { 228, 272 })
-            shapes.Add(SvgNode.Line(451, y, 549, y, new Stroke(Muted, 5, StrokeCap.Round)));
-        return [.. shapes];
-    }
-
-    public static Widget Board(RailFrame frame) =>
-        Map.Scene([Drawing], [
-            Reserved(frame.Occupant),
-            Map.Place(42, 50, Text("Bolton", Station), Alignment.CenterLeft),
-            Map.Place(958, 50, Text("Piccadilly", Station), Alignment.CenterRight),
-            Map.Place(42, 462, Text("Liverpool", Station), Alignment.CenterLeft),
-            Map.Place(958, 462, Text("Airport", Station), Alignment.CenterRight),
-            Map.Place(500, 94, Text("Oxford Road", Station)),
-            Map.Place(500, 406, Text("Castlefield", Station with { Color = Muted }).HideBelow(Compact)),
-            .. frame.Trains.Select(Lamp),
-            .. frame.Trains.Select(Marker),
-        ], key: "rail-map").Decorate(new BoxDecoration { Color = Surface }).QueryContainer().AriaHidden();
-
-    public static Widget Reserved(int occupant)
-    {
-        SvgNode[] drawing = occupant < 0 ? [] : [
-            Paths[occupant].Draw(new Stroke(Color.Mix(Lines[occupant], Surface, 25), 17, StrokeCap.Round)),
-            Paths[occupant].Draw(new Stroke(Lines[occupant], 6, StrokeCap.Round)),
-        ];
-        return Map.Place(0, 0, Map.Scene(drawing, []), Alignment.TopLeft, "rail-route");
-    }
-
-    public static Widget Lamp(RailTrain train)
-    {
-        var colour = train.Inside ? Color.Rgb(0x7cffa0) : train.Inbound ? Color.Rgb(0xff7366) : Color.Rgb(0x456373);
-        var lamp = Container(width: 10, height: 10, radius: Radius.Full, color: colour, border: new BorderSide(Surface))
-            .Animate(Motion.Color(160));
-        return Map.Place(train.Westbound ? 745 : 255, Levels[train.Line] - 23, lamp, key: $"rail-light-{train.Id}");
-    }
-
-    public static Widget Marker(RailTrain train)
-    {
-        var p = train.Position;
-        var (x, y, angle) = p switch
+        foreach (var (station, point) in Points)
         {
-            < RailTrain.Entry => (52 + 203d * p / RailTrain.Entry, (double)Levels[train.Line], 0d),
-            > RailTrain.Exit => (745 + 203d * (p - RailTrain.Exit) / RailTrain.Entry, (double)Levels[train.Line], 0d),
-            _ => Paths[train.Line].Sample((p - RailTrain.Entry) / 48d),
+            var x = point.X;
+            foreach (int y in Lines.Keys.Where(k => k.From.Station == station)
+                .Select(k => Island(k.From)).Distinct())
+            {
+                nodes.Add(SvgNode.Line(x - 26, y, x + 26, y, new Stroke(Color.Rgb(0x94adbb), 7, StrokeCap.Round)));
+                foreach (int dy in new[] { -12, 12 })
+                    nodes.Add(SvgNode.Line(x - 23, y + dy, x + 23, y + dy, new Stroke(Ink, 4, StrokeCap.Round)));
+            }
+        }
+        return [.. nodes];
+    }
+
+    public static Widget ViewerBoard(Snapshot frame) =>
+        InteractiveViewer(View, "Manchester railway. Select a station or a train.", Map.Scene([Drawing], [
+            Route(null),
+            .. Enum.GetValues<Junction>().Select(j => Signal(frame, j)),
+            Fleet(frame),
+            .. Points.Select(p => Label(p.Key, p.Value))
+        ], key: "rail-map").Decorate(new BoxDecoration { Color = Surface }).QueryContainer())
+            .On(Viewer.Changed, e => { Zoom.Value = e.Scale; Width.Value = e.Width * e.Scale; });
+
+    private static Widget Label(Station station, SitePoint point)
+    {
+        var name = point.Name;
+        var code = point.Code;
+        var caption = Text(() => Width.Value * Zoom.Value >= 605 ? name : code, Caption);
+        return Map.Place(point.LabelX, point.LabelY,
+            RawButton(caption, Send(new HyperRailPage.Inspect(station, 0)))
+                .Attr("aria-label", name + " departures")
+                .Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 3, vertical: 4), Color = Surface })
+                .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) }),
+            key: $"rail-station-{station}");
+    }
+
+    public static Widget Route(Service? train)
+    {
+        List<SvgNode> route = [];
+        if (train != null)
+            for (int i = 1; i < train.Calls.Length; i++)
+            {
+                var section = (train.Calls[i - 1].Platform, train.Calls[i].Platform);
+                route.Add(Lines[section].Draw(new Stroke(Color.Rgb(0x679bff), 6, StrokeCap.Round)));
+            }
+        return Map.Place(0, 0, Map.Scene(route, []), Alignment.TopLeft, "rail-route");
+    }
+
+    public static Widget Signal(Snapshot frame, Junction junction)
+    {
+        var (x, y) = junction switch
+        {
+            Junction.Castlefield => (321, 507),
+            Junction.PiccadillyEast => (804, 460),
+            Junction.Salford => (215, 178),
+            Junction.VictoriaEast => (762, 180),
+            _ => throw new ArgumentOutOfRangeException(nameof(junction))
         };
-        var badge = Container(Text(train.Id, Badge).HideBelow(Compact),
-            padding: EdgeInsets.Symmetric(horizontal: 7, vertical: 4), color: Lines[train.Line],
-            radius: 4, border: new BorderSide(Surface));
-        return Map.Place(x, y, badge, key: $"rail-marker-{train.Id}")
-            .Transform(rotation: angle).Animate(Movement, Turn);
+        var reserved = frame.Routes.ContainsKey(junction);
+        var lamp = Container(width: 8, height: 8, radius: Radius.Full, color: reserved ? Red : Mint,
+            border: new BorderSide(Surface)).Animate(Motion.Color(160));
+        return Map.Place(x, y, lamp.AriaHidden(), key: $"rail-junction-{junction}");
+    }
+
+    public static Widget Fleet(Snapshot frame) =>
+        Map.Place(0, 0, Map.Scene([], [.. frame.Trains.Select(Marker)]), Alignment.TopLeft, "rail-fleet");
+
+    public static string MarkerId(int id) => $"rail-marker-{id}";
+
+    private static (double X, double Y, double Angle) Position(Train train)
+    {
+        var station = train.Call.Platform.Station;
+        double x = Points[station].X, y = Level(train.Call.Platform), angle = 0;
+        if (train.Moving)
+        {
+            var progress = (double)train.Metres / train.Track.Metres;
+            var from = train.Service.Calls[train.Index].Platform;
+            (x, y, angle) = Lines[(from, train.Call.Platform)].Sample(progress);
+        }
+        return (x, y, Math.Round(angle / 15) * 15);
+    }
+
+    private static Color Livery(Train train) => train.HoldUntil > 0 || train.BlockedBy != null ? Red : train.Delay >= 60 ? Amber : Mint;
+    private static void Locate(Train train, Dictionary<string, string?> values)
+    {
+        var (x, y, _) = Position(train);
+        values[$"x{train.Service.Id}"] = Length.Percent(Math.Round(x / 10, 3)).Css;
+        values[$"y{train.Service.Id}"] = Length.Percent(Math.Round(y / 8, 3)).Css;
+    }
+
+    public static Patch Changes(Snapshot? previous, Snapshot next)
+    {
+        if (previous is null) return Patch.Widgets(Fleet(next));
+        var before = previous.Trains.ToDictionary(t => t.Service.Id);
+        List<Widget> changed = [], added = [];
+        Dictionary<string, string?> values = [];
+        foreach (var train in next.Trains)
+        {
+            if (!before.Remove(train.Service.Id, out var old))
+                added.Add(Marker(train));
+            else if (old.Stop != train.Stop || Livery(old) != Livery(train) || Position(old).Angle != Position(train).Angle)
+                changed.Add(Marker(train));
+            if (old is null || old.Metres != train.Metres || old.Index != train.Index)
+                Locate(train, values);
+        }
+        foreach (var id in before.Keys) values[$"x{id}"] = values[$"y{id}"] = null;
+        return Patch.Remove(before.Keys.Select(MarkerId)) + Patch.Append("rail-fleet", added)
+            + Patch.Widgets(changed.ToArray()) + Patch.Signals("_fleet", values);
+    }
+
+    private static Widget Marker(Train train)
+    {
+        var (x, y, angle) = Position(train);
+        var station = train.Call.Platform.Station;
+        var colour = Livery(train);
+        var left = new Signal<string>($"_fleet.x{train.Service.Id}");
+        var top = new Signal<string>($"_fleet.y{train.Service.Id}");
+        Dictionary<string, string?> position = [];
+        Locate(train, position);
+        var badge = Row(mainAxisSize: MainAxisSize.Min, spacing: 2, children: [
+            Container(width: Length.Cqi(1.55), height: Length.Cqi(.98), color: colour, radius: 2),
+            Container(width: Length.Cqi(.72), height: Length.Cqi(.98), color: colour, radius: 2)
+        ]).Decorate(new BoxDecoration { Color = Surface, Padding = EdgeInsets.All(1), Radius = 3 })
+            .Transform(rotation: angle);
+        var number = Text(train.Service.Code, Caption with { Color = Surface, Size = Length.Rem(.8125) })
+            .Decorate(new BoxDecoration { Color = colour, Padding = EdgeInsets.All(2), Radius = 2 })
+            .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) })
+            .Show(() => Width.Value * Zoom.Value > 1030);
+        var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1030), number], Alignment.Center),
+            Send(new HyperRailPage.Inspect(station, train.Service.Id)))
+            .Attr("aria-label", $"{train.Service.Code} to {Name(train.Service.Destination)}")
+            .Decorate(new BoxDecoration { Padding = EdgeInsets.All(5) });
+        return Map.Place(x, y, marker, key: MarkerId(train.Service.Id))
+            .Signals("_fleet", position)
+            .Style(() => new() { Left = left.Value, Top = top.Value })
+            .Animate(Movement);
     }
 }
