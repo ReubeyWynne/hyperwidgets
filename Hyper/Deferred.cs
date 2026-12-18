@@ -27,7 +27,7 @@ internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widg
         // A template would store the placeholder as static text, and the section would never load.
         if (ctx.Shared.Recording is not null) throw new TemplateNotSupportedException("A template can't contain a Deferred section.");
 
-        var keyed = ctx.WithRootId(Key?.Value);
+        var keyed = ctx.WithRootId(Key!.Value);
         var start = ctx.Out.Length;
         Placeholder.Render(keyed.WithRootAttrs([("aria-busy", "true")], []));
         ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));

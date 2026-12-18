@@ -95,7 +95,7 @@ public static class WidgetModifiers
 
     /// <summary>
     /// Gives the element a <c>view-transition-name</c>, so that a patch sent with
-    /// <see cref="Patch.WithViewTransition"/> animates it from its old box to its new one. Each name must be unique on
+    /// <c>Patch.WithViewTransition</c> animates it from its old box to its new one. Each name must be unique on
     /// the page, so a widget's key is a good name. The name gets the prefix <c>hw-</c>, which keeps it a valid identifier.
     /// </summary>
     public static Widget ViewTransition(this Widget child, string name) =>

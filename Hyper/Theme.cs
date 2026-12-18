@@ -136,7 +136,7 @@ public sealed record KeywordToken(string Name) : Token(Name);
 
 /// <summary>
 /// A token that holds a CSS image, such as a <c>url()</c> or a gradient. A theme can give it one image or a light and a
-/// dark image, which the stylesheet joins with <c>light-dark()</c>. Read it with <see cref="Var"/> in a
+/// dark image, which the stylesheet joins with <c>light-dark()</c>. Read it with <c>Var</c> in a
 /// <c>background-image</c> or a <c>mask-image</c>.
 /// </summary>
 public sealed record ImageToken(string Name) : Token(Name);

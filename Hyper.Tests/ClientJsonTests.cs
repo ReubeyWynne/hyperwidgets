@@ -5,7 +5,7 @@ public sealed class ClientJsonTests
 {
     public static TheoryData<object?> Values() =>
     [
-        null, true, false, 0, -7, int.MaxValue, 0L, long.MinValue,
+        (object?)null, true, false, 0, -7, int.MaxValue, 0L, long.MinValue,
         0.0, -0.0, 1.5, 100.0, 123.4, 1e-7, 1e21, 0.1 + 0.2, double.MaxValue, double.Epsilon,
         "", "/play/abc123/select/5", "Find a town", "a:b,c;d!e?f(g)[h]{i}=j*k#l%m~n|o^p q",
     ];

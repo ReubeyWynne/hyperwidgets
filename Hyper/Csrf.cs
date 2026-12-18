@@ -74,11 +74,13 @@ public static class CsrfExtensions
     {
         var options = endpoints.ServiceProvider.GetService<HyperOptions>()
             ?? throw new InvalidOperationException("Call builder.Services.AddHyper() before MapHyperCsrf.");
-        endpoints.MapGet(options.CsrfTokenUrl, (HttpContext http, IAntiforgery antiforgery) =>
+        // A RequestDelegate needs no reflection to bind parameters, so the endpoint is safe for trimming and Native AOT.
+        endpoints.MapGet(options.CsrfTokenUrl, (RequestDelegate)(http =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken ?? "", "text/plain");
-        }).DisableAntiforgery();
+            var antiforgery = http.RequestServices.GetRequiredService<IAntiforgery>();
+            return Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken ?? "", "text/plain").ExecuteAsync(http);
+        })).DisableAntiforgery();
         return endpoints;
     }
 
