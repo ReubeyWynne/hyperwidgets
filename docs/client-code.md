@@ -37,6 +37,15 @@ site.MapPost("/todos", (Signals signals, TodoStore store) =>
 
 A `ClientSignals` class is a group of signals. Its name comes from `[SignalName]`, or from the class name in camel case. `signals.Get<Camera>()` reads the group from a request. A group whose name starts with an underscore stays in the browser and never reaches the server.
 
+A single signal needs no group. Declare the same `Signal<T>` that binds the input, and give it its initial value, so the name appears once:
+
+```csharp title="SearchSignals.cs"
+public static readonly Signal<string> Query = new("query");
+
+Column(children: [TextField(Query), Text(() => "Searching for " + Query.Value)])
+    .Signals(Query, "", ifMissing: true);   // data-signals:query__ifmissing='""'
+```
+
 ## `InstanceKey` gives each repeated group its own name
 
 Set `InstanceKey` when the page renders several instances of one signal type. The key becomes a suffix of the group's name, so each instance gets its own group, such as `panel_left`:
@@ -89,6 +98,7 @@ A whole chain becomes one wrapper widget, and the element gets the attributes in
 | `Init(action)` | `data-init` |
 | `OnIntersect(action, edge, thresholdPercent, once)` | `data-on-intersect`, with `__exit`, `__once` and `__threshold.N` |
 | `Show(when)` | `data-show` |
+| `Signals(signal, initial, ifMissing)` | `data-signals:name` for one typed `Signal<T>` |
 | `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
 | `ClassWhen(name, when)`, `Style(() => new() { ... })`, `StyleFrom(prop, expr)`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-style:prop`, `data-attr:name` |
 | `Popover(mode)`, `Var(property, value)`, `ViewTransition(name)` | `popover`, `--property` inline style, `view-transition-name: hw-...` |

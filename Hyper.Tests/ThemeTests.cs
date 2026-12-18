@@ -76,6 +76,15 @@ public sealed class ThemeTests
     }
 
     [Fact]
+    public void NamedReturnsAScopedCopyAndRejectsAnInvalidName()
+    {
+        var scoped = ThemeData.Default.Named("promo");
+        Assert.Equal("promo", scoped.Name);
+        Assert.Null(ThemeData.Default.Name);
+        Assert.Throws<ArgumentException>(() => ThemeData.Default.Named("Not Valid"));
+    }
+
+    [Fact]
     public void AnUnregisteredThemeThrows()
     {
         var theme = ThemeData.Default with { Name = "never-registered" };
@@ -85,7 +94,7 @@ public sealed class ThemeTests
     [Fact]
     public void ARegisteredThemeAddsItsClassAndItsRules()
     {
-        var theme = (ThemeData.Default with { Name = "tests-teal" }).With(CoreTokens.Focus, "#0f766e", "#2dd4bf");
+        var theme = ThemeData.Default.Named("tests-teal").With(CoreTokens.Focus, "#0f766e", "#2dd4bf");
         var services = Hosts.Services(o => o.AddTheme(theme));
 
         Assert.Contains("class=\"w hw-fw hw-fh hw-t-tests-teal hw-t\"", Html(Theme(theme, Text("x")), services: services));
@@ -116,7 +125,7 @@ public sealed class ThemeTests
     [Fact]
     public void ContrastAndDarkModeFallbacksCoverOlderBrowsers()
     {
-        var promo = (Drafting.Theme with { Name = "promo" }).With(Colors.Accent, "#c2410c", "#fb923c");
+        var promo = Drafting.Theme.Named("promo").With(Colors.Accent, "#c2410c", "#fb923c");
         var css = ThemeCss.Build(Drafting.Theme, [promo]);
 
         Assert.Contains("@supports not (color:contrast-color(red)){:root{--ui-on-accent:light-dark(#fff,#000);}.hw-t-promo{--ui-on-accent:light-dark(#fff,#000);}}", css);

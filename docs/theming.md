@@ -45,7 +45,7 @@ Text("3", style: new TextStyle(Weight: FontWeight.Bold, Color: Color.ContrastWit
 CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, child)` renders the subtree in dark mode whatever mode the page is in. `Theme(promo, child)` applies a scoped theme, which the app registers with `options.AddTheme`, so that every page's stylesheet has its class:
 
 ```csharp
-public static ThemeData Promo { get; } = (Drafting.Theme with { Name = "promo" })
+public static ThemeData Promo { get; } = Drafting.Theme.Named("promo")
     .With(Colors.Accent, "#c2410c", "#fb923c")
     .With(Tokens.LabelStyle, "plain")
     .With(Tokens.PanelStyle, "ruled");

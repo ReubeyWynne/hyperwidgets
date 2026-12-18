@@ -239,6 +239,12 @@ public sealed partial record ThemeData
             : throw new ArgumentException($"'{value}' isn't a valid theme name. Use lower-case letters, digits and hyphens.");
     }
 
+    /// <summary>
+    /// Returns a copy that is a scoped theme with this name, so a chain can continue without parentheses:
+    /// <c>Drafting.Theme.Named("warm").With(Colors.Accent, "#c2410c", "#fb923c")</c>.
+    /// </summary>
+    public ThemeData Named(string name) => this with { Name = name };
+
     /// <summary>The colour tokens, each with a light and a dark value, or one value for both modes.</summary>
     public ImmutableDictionary<ColorToken, (string Light, string? Dark)> Colors { get; init; } =
         ImmutableDictionary<ColorToken, (string Light, string? Dark)>.Empty;

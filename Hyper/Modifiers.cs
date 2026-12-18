@@ -185,6 +185,14 @@ public static class WidgetModifiers
         return System.Text.Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>
+    /// Declares one signal with its initial value: <c>data-signals:name</c>. The same <see cref="Signal{T}"/> binds
+    /// the input and reads the value on the server, so the name is written once.
+    /// With <paramref name="ifMissing"/>, a patch of the element leaves the browser's current value alone.
+    /// </summary>
+    public static Widget Signals<T>(this Widget child, Signal<T> signal, T initial, bool ifMissing = false) =>
+        Node(child).Add($"data-signals:{ClientNames.Kebab(signal.Name)}{(ifMissing ? "__ifmissing" : "")}", ClientJson.Value(initial));
+
     /// <summary>Declares a signals group with its initial values: <c>data-signals</c>.</summary>
     /// <remarks>
     /// Each group gets its own keyed attribute, such as <c>data-signals:_camera</c>, so one element can declare several.

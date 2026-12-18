@@ -35,7 +35,7 @@ builder.Services.AddHyper(options =>
 Customise palette tokens globally with `With`, or define secondary scoped themes (`options.AddTheme(...)`) applied to subtrees without server branching:
 
 ```csharp
-var warmAccent = Drafting.Theme.With(Colors.Accent, "#c2410c", "#fb923c");
+var warmAccent = Drafting.Theme.Named("warm").With(Colors.Accent, "#c2410c", "#fb923c");
 ```
 
 The browser picks light or dark values using CSS `light-dark()`, deriving foreground contrast pairs automatically.

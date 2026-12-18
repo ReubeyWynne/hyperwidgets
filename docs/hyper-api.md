@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 121 types and 1114 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 121 types and 1116 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -115,7 +115,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
 - [`Hyper.TextStyle`](#hyper-textstyle) (20)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
-- [`Hyper.ThemeData`](#hyper-themedata) (22)
+- [`Hyper.ThemeData`](#hyper-themedata) (23)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
@@ -123,7 +123,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (32)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (33)
 - [`Hyper.Widgets`](#hyper-widgets) (63)
 
 <a id="hyper-alignment"></a>
@@ -1968,6 +1968,7 @@ public sealed record Hyper.ThemeData : System.IEquatable<Hyper.ThemeData>
     public bool Equals(Hyper.ThemeData? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
+    public Hyper.ThemeData Named(string name)
     public override string ToString()
     public Hyper.ThemeData With(Hyper.ColorToken token, string both)
     public Hyper.ThemeData With(Hyper.ColorToken token, string light, string dark)
@@ -2140,6 +2141,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget Signals(this Hyper.Widget child, Hyper.ClientSignals initial, bool ifMissing = false)
     public static Hyper.Widget Signals(this Hyper.Widget child, string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values, bool ifMissing = false)
     public static Hyper.Widget Signals(this Hyper.Widget child, string objectLiteral, bool ifMissing = false)
+    public static Hyper.Widget Signals<T>(this Hyper.Widget child, Hyper.Signal<T> signal, T initial, bool ifMissing = false)
     public static Hyper.Widget Style(this Hyper.Widget child, Hyper.Expr style)
     public static Hyper.Widget Style(this Hyper.Widget child, [ClientLambda] System.Func<Hyper.CssStyle> style)
     public static Hyper.Widget StyleFrom(this Hyper.Widget child, string property, Hyper.Expr value)

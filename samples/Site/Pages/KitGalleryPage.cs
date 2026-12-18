@@ -75,7 +75,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("kit-sheet")),
                     Text(() => "Last action: " + LastAction.Value, style: TextStyle.Muted)
                         .Show(() => LastAction.Value != "")
-                        .Signals("{kitGalleryAction: ''}", ifMissing: true),
+                        .Signals(LastAction, "", ifMissing: true),
                 ]),
             ])),
 

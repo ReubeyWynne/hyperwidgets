@@ -35,7 +35,7 @@ public sealed partial record SiteSearchDialog : Component
                     HintPair("Enter", "open"),
                     HintPair("Esc", "close"),
                 ]).Class("site-search-hints"),
-            ]).Signals("{siteSearchQuery: '', siteSearchScope: 'All'}", ifMissing: true),
+            ]).Signals(SearchSignals.ModalQuery, "", ifMissing: true).Signals(SearchSignals.ModalScope, "All", ifMissing: true),
             actions: [
                 Link(new SearchPage.Show(), Text("Open full search")).Class("ui-btn ui-outline"),
                 Button("Close", variant: ButtonVariant.Ghost, command: Command.Close("site-search")),

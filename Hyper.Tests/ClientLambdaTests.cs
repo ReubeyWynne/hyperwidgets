@@ -156,6 +156,8 @@ public sealed partial class ClientLambdaTests
         var widget = Text("x").Signals(new Camera { Zoom = 0.9 }, ifMissing: true);
         Assert.Equal("{\"x\":0,\"y\":0,\"zoom\":0.9,\"dragging\":false,\"clicks\":0}", Attr(widget, "data-signals:_camera__ifmissing"));
         Assert.Equal("{\"name\":\"Bo\"}", Attr(Text("x").Signals(new Profile { Name = "Bo" }), "data-signals:profile"));
+        Assert.Equal("\"\"", Attr(Text("x").Signals(new Signal<string>("siteQuery"), "", ifMissing: true), "data-signals:site-query__ifmissing"));
+        Assert.Equal("true", Attr(Text("x").Signals(new Signal<bool>("showDone"), true), "data-signals:show-done"));
     }
 
     private static string Render(Widget widget)

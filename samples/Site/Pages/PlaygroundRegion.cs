@@ -123,7 +123,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
             ]),
             Text(() => "Last action: " + OverlayAction.Value, style: TextStyle.Muted)
                 .Show(() => OverlayAction.Value != "")
-                .Signals("{playgroundOverlayAction: ''}", ifMissing: true),
+                .Signals(OverlayAction, "", ifMissing: true),
             Dialog("pg-dialog", "Invite a teammate",
                 Field("Email", TextField(InviteEmail, type: InputType.Email, placeholder: "ada@example.com"),
                     hint: "Receives a seven-day invite link."),
@@ -271,7 +271,7 @@ public sealed partial record PlaygroundRegion(string? Tab = null) : Region
 
     private const string ThemingCode = """
         public static ThemeData WarmScoped { get; } =
-            (Drafting.Theme with { Name = "warm" })
+            Drafting.Theme.Named("warm")
                 .With(Colors.Accent, "#c2410c", "#fb923c")
                 .With(Tokens.PanelStyle, "ruled");
 

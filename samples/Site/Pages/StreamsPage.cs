@@ -230,7 +230,7 @@ public sealed partial record TodosDemoRegion : Region
             ]),
             Column(key: ListKey, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8,
                 children: todos.Count == 0 ? [Empty()] : [.. todos.Select(Item)]),
-        ]).Signals("{siteTodoNewTitle: '', siteTodoShowDone: true}", ifMissing: true);
+        ]).Signals(NewTitle, "", ifMissing: true).Signals(ShowDone, true, ifMissing: true);
 
     private static Widget Empty() => Text("Nothing left to do.", key: EmptyKey, style: TextStyle.Muted);
     private DemoTodoItem Item(DemoTodo todo) => new(todo, Actions.Toggle(todo.Id), Actions.Delete(todo.Id));
