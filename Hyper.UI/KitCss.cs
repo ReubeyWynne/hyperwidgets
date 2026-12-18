@@ -46,7 +46,10 @@ internal static class KitCss
         .ui-field:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-1px;border-color:var(--ui-accent)}
         .ui-field:is([aria-invalid=true],:user-invalid){border-color:var(--ui-danger)}
         .ui-area{padding-block:8px;resize:vertical;field-sizing:content;min-height:calc(var(--ui-control-h) * 2)}
-        .ui-select{padding-inline-end:6px}
+        .ui-select{display:block;appearance:none;padding-block:calc((max(var(--ui-control-h),var(--ui-hit)) - 1lh - 2px) / 2);padding-inline-end:32px;background-repeat:no-repeat;background-size:5px 5px,5px 5px;
+          background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+          background-image:linear-gradient(45deg,transparent 50%,var(--ui-ink-muted) 50%),linear-gradient(135deg,var(--ui-ink-muted) 50%,transparent 50%)}
+        .ui-select:dir(rtl){background-position:17px 50%,12px 50%}
         .ui-file{padding-inline-start:4px;font-size:var(--ui-small-size)}
         .ui-file::file-selector-button{margin-inline-end:10px;padding:3px 10px;border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle);color:inherit;font:inherit;cursor:pointer}
         .ui-field:disabled{opacity:.5;cursor:not-allowed}
