@@ -362,29 +362,23 @@ async function checkViewerIsolation() {
     await desk.waitForFunction(original => document.querySelector('#rail-view > div').style.transform !== original, before);
     assert.equal(requests.length, 0);
     assert.equal(await observer.locator('#rail-zoom').innerText(), '100%');
+    // The railway is shared and runs at 8x real time, so pause it while the test picks a departure.
+    // Otherwise the train can reach its next stop before the click and the server rejects the hold.
+    await desk.locator('#rail-speed-0').click();
+    await desk.waitForSelector('#rail-speed-0[aria-pressed=true]');
     const row = desk.locator('[id^=rail-row-]').filter({ hasNotText: 'From ' }).last();
     const id = (await row.getAttribute('id')).slice('rail-row-'.length);
     await desk.locator('#rail-row-' + id).click();
     await desk.waitForSelector('#rail-forecast');
     await captureRail(desk, 'forecast');
-    // The railway runs at 8x real time, so the train can reach its next stop between the render
-    // and the click. The server then answers "That departure has already changed." and the live
-    // stream re-renders the button for the new stop, so the test clicks again until a hold sticks.
-    for (let attempt = 0; ; attempt++) {
-      await desk.locator('#rail-hold').click();
-      const held = await desk.waitForFunction(() =>
-        document.querySelector('#rail-release') ? true
-          : document.body.innerText.includes('That departure has already changed.') ? false : null)
-        .then(handle => handle.jsonValue());
-      if (held) break;
-      assert.ok(attempt < 4, 'No hold was accepted after five attempts');
-      await desk.waitForSelector('#rail-hold');
-    }
+    await desk.locator('#rail-hold').click();
+    await desk.waitForSelector('#rail-release');
     const observed = observer.locator('#rail-row-' + id);
     await observer.waitForFunction(id => document.querySelector('#rail-row-' + id)?.innerText.includes('Held'), id);
     await observed.click();
     await observer.locator('#rail-release').click();
     await desk.waitForSelector('#rail-release', { state: 'detached' });
+    await desk.locator('#rail-speed-8').click();
     assert.equal(await desk.locator('#rail-zoom').innerText(), '125%');
     await desk.locator('#rail-follow').click();
     await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '300%');
