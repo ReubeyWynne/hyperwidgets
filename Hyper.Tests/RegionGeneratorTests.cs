@@ -171,6 +171,7 @@ public sealed class RegionGeneratorTests
             public string ExposeRefreshUrl => RefreshUrl;
             public Expr RefreshCurrentExpr => Actions.Refresh();
             public Expr RefreshSortedExpr(string? sort, int page) => Actions.Refresh(this with { Sort = sort, Page = page });
+            public Expr RefreshWithHistoryExpr(string? sort, int page) => Actions.Refresh(this with { Sort = sort, Page = page }, history: true);
             public Expr ArchiveExpr(int orderId) => Actions.Archive(orderId);
             public Expr CancelSameNameExpr(string __region) => Actions.Cancel(__region);
 
@@ -322,6 +323,8 @@ public sealed class RegionGeneratorTests
         Assert.Equal("@hyperRegion(\"regions-orders-open\", \"get\", \"/regions/orders/open?sort=date\\u0026page=2\", false)", refreshExpr.Code);
         var refreshSorted = (Expr)tableType.GetMethod("RefreshSortedExpr")!.Invoke(table, ["total", 1])!;
         Assert.Equal("@hyperRegion(\"regions-orders-open\", \"get\", \"/regions/orders/open?sort=total\\u0026page=1\", false)", refreshSorted.Code);
+        var refreshRemembered = (Expr)tableType.GetMethod("RefreshWithHistoryExpr")!.Invoke(table, ["total", 1])!;
+        Assert.Equal("@hyperRegion(\"regions-orders-open\", \"get\", \"/regions/orders/open?sort=total\\u0026page=1\", false, true)", refreshRemembered.Code);
         var archiveExpr = (Expr)tableType.GetMethod("ArchiveExpr")!.Invoke(table, [42])!;
         Assert.Equal("@hyperRegion(\"regions-orders-open\", \"post\", \"/regions/orders/open/42/archive?sort=date\\u0026page=2\", true)", archiveExpr.Code);
         var cancelExpr = (Expr)tableType.GetMethod("CancelSameNameExpr")!.Invoke(table, ["item-9"])!;

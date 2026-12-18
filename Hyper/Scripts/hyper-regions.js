@@ -3,7 +3,7 @@ const regions = new WeakMap();
 
 action({
   name: 'hyperRegion',
-  async apply(ctx, id, method, url, write) {
+  async apply(ctx, id, method, url, write, remember) {
     const el = document.getElementById(id);
     if (!el?.hasAttribute('data-hyper-region')) return;
     const state = region(el);
@@ -43,6 +43,11 @@ action({
     state.read = controller;
     try {
       await actions[method](ctx, url, { requestCancellation: controller });
+      // The refresh URL's query string becomes the page's, so a reload or a shared link restores this state.
+      if (remember && state.read === controller && !controller.signal.aborted) {
+        const next = location.pathname + new URL(url, location.href).search + location.hash;
+        if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next);
+      }
     } finally {
       if (state.read === controller) state.read = null;
     }

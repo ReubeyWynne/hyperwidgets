@@ -79,19 +79,23 @@ public abstract record Region : Widget
         return Patch.Widgets(WrapContent(content) with { Key = ContentKey });
     }
 
-    protected Expr RefreshExpr(IRoute route) => RequestExpr(route, write: false);
+    /// <summary>
+    /// Refreshes this region. With <paramref name="history"/>, the page address takes the query string of the refresh URL
+    /// once the refresh finishes, so the state that a link or a reload restores matches what the viewer sees.
+    /// </summary>
+    protected Expr RefreshExpr(IRoute route, bool history = false) => RequestExpr(route, write: false, history);
 
     /// <summary>Sends a write and cancels any pending refresh of this region.</summary>
     protected Expr CommandExpr(IRoute route) => RequestExpr(route, write: true);
 
-    private Expr RequestExpr(IRoute route, bool write)
+    private Expr RequestExpr(IRoute route, bool write, bool history = false)
     {
         ArgumentNullException.ThrowIfNull(route);
         ArgumentException.ThrowIfNullOrWhiteSpace(route.Url);
         var verb = ClientCode.VerbName(route);
         if ((verb == "get") == write)
             throw new ArgumentException(write ? "A command needs a write route." : "A refresh needs a GET route.", nameof(route));
-        return new($"@hyperRegion({ClientJson.String(EffectiveKey)}, {ClientJson.String(verb)}, {ClientJson.String(route.Url)}, {(write ? "true" : "false")})");
+        return new($"@hyperRegion({ClientJson.String(EffectiveKey)}, {ClientJson.String(verb)}, {ClientJson.String(route.Url)}, {(write ? "true" : "false")}{(history ? ", true" : "")})");
     }
 
     protected static async Task<bool> AuthorizeAsync(HttpContext http, IReadOnlyList<IAuthorizeData> policies)

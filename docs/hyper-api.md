@@ -1518,7 +1518,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected virtual Hyper.Widget? OnUnauthorized()
     protected abstract Hyper.Widget Placeholder()
     protected override bool PrintMembers(System.Text.StringBuilder builder)
-    protected Hyper.Expr RefreshExpr(Hyper.IRoute route)
+    protected Hyper.Expr RefreshExpr(Hyper.IRoute route, bool history = false)
     protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
     protected Hyper.Patch Replace(Hyper.Widget content)
     public override string ToString()
