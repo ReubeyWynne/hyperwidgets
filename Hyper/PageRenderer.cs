@@ -474,11 +474,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               <script{NonceMarker} type="module" async src="{Html.Attr(url)}"{sri}></script>
               <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
               """;
+        var viewerModule = !options.ViewerEnabled ? "" : prefix is null
+            ? $"""<script{NonceMarker} type="module">{Viewer.Module.Asset.Text}</script>"""
+            : $"""<script{NonceMarker} type="module" src="{Html.Attr(prefix)}/hyper-viewer.js?v={Viewer.Module.Asset.Hash}"></script>""";
         var after = $$"""
             {{string.Concat(extra.Select(e => e + "\n"))}}{{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
-            {{regionModule}}
+            {{regionModule}}{{viewerModule}}
             {{string.Concat(modules.Select(m => $"<script{NonceMarker} type=\"module\" src=\"{Html.Attr(m)}\"></script>\n"))}}</head>
             <body data-on:popstate__window="{{Html.Attr(PopState)}}">
             """;

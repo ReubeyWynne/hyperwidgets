@@ -178,6 +178,20 @@ public sealed class HyperOptions
         internal set { Change(); field = value; }
     }
 
+    internal bool ViewerEnabled { get; private set; }
+
+    public HyperOptions UseInteractiveViewer()
+    {
+        Change();
+        if (ViewerEnabled) return this;
+        ViewerEnabled = true;
+        return AddComponentCss("""
+            [data-hyper-viewer]{overflow:hidden;touch-action:none;user-select:none;cursor:grab;min-width:0}
+            [data-hyper-viewer]:active{cursor:grabbing}
+            [data-hyper-viewer]>.hw-viewer-layer{transform-origin:0 0;width:100%}
+            """);
+    }
+
     private ImmutableList<string> modules = [];
 
     /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>

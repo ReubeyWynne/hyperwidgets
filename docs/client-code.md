@@ -122,3 +122,20 @@ An attribute plugin method adds `data-pan-zoom` with a JSON object of its argume
 
 `options.AddModule("/map.js")` loads the plugin's module on every page. The page shell writes an import map that points `datastar` at `HyperOptions.DatastarUrl`, so the module can `import { attribute, effect, root } from 'datastar'` and get the page's own copy.
 
+## A viewer keeps its position in the browser.
+
+Register `options.UseInteractiveViewer()` inside `AddHyper`. The host includes the Datastar module only when registered. A viewer needs no signals. To display the zoom, bind a local signal through the usual translated event handler.
+
+```csharp
+static readonly Signal<double> Zoom = new("_zoom");
+
+Widget Map(Widget scene) =>
+    InteractiveViewer("network", "Rail network", scene)
+        .On(Viewer.Changed, e => Zoom.Value = e.Scale);
+
+Widget Reset() => Button("Fit", onPressed: () => Viewer.Fit("network"));
+```
+
+Drag, pinch or focus the viewer and use the wheel, arrow keys, plus, minus or Home. `Viewer.ZoomBy(id, factor)` zooms around the centre. `Viewer.Focus(id, targetId, scale)` centres a descendant within the available pan range. Scale limits must include 1.
+
+`Viewer.Started` and `Viewer.Ended` bracket a gesture. `Viewer.Changed` reports the visible rectangle in unscaled CSS pixels at most once per animation frame. Use `Viewer.Settled` for server work after 140 ms of inactivity. Resize also updates the rectangle. Patch children inside the viewer to preserve its position.

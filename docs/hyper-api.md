@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 119 types and 1098 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 121 types and 1112 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -119,10 +119,12 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
+- [`Hyper.Viewer`](#hyper-viewer) (7)
+- [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (32)
-- [`Hyper.Widgets`](#hyper-widgets) (62)
+- [`Hyper.Widgets`](#hyper-widgets) (63)
 
 <a id="hyper-alignment"></a>
 
@@ -2034,6 +2036,35 @@ public sealed record Hyper.UploadedFile : System.IEquatable<Hyper.UploadedFile>
     public static bool operator !=(Hyper.UploadedFile? left, Hyper.UploadedFile? right)
 ```
 
+<a id="hyper-viewer"></a>
+
+## Hyper.Viewer
+
+```csharp
+public static class Hyper.Viewer
+    public static readonly Hyper.EventName<Hyper.ViewerEvent> Changed
+    public static readonly Hyper.EventName<Hyper.ViewerEvent> Ended
+    public static readonly Hyper.EventName<Hyper.ViewerEvent> Settled
+    public static readonly Hyper.EventName<Hyper.ViewerEvent> Started
+    public static void Fit(string id)
+    public static void Focus(string id, string targetId, double scale)
+    public static void ZoomBy(string id, double factor)
+```
+
+<a id="hyper-viewerevent"></a>
+
+## Hyper.ViewerEvent
+
+```csharp
+public sealed class Hyper.ViewerEvent : Hyper.DomEvent
+    public ViewerEvent()
+    public double Height { get; }
+    public double Scale { get; }
+    public double Width { get; }
+    public double X { get; }
+    public double Y { get; }
+```
+
 <a id="hyper-wheelevent"></a>
 
 ## Hyper.WheelEvent
@@ -2140,6 +2171,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, string? key = null)
     public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
     public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
+    public static Hyper.Widget InteractiveViewer(string key, string label, Hyper.Widget child, double minScale = 1, double maxScale = 4)
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)

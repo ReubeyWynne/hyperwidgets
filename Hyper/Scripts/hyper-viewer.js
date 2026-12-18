@@ -1,0 +1,123 @@
+import { action, attribute } from 'datastar';
+
+const viewers = new WeakMap();
+const get = id => viewers.get(document.getElementById(id));
+action({ name: 'viewerFit', apply: (_, id) => get(id)?.fit() });
+action({ name: 'viewerZoom', apply: (_, id, factor) => get(id)?.zoom(factor) });
+action({ name: 'viewerFocus', apply: (_, id, target, scale) => get(id)?.focus(target, scale) });
+
+attribute({
+  name: 'hyper-viewer',
+  apply({ el }) {
+    const [min, max] = el.getAttribute('data-hyper-viewer').split(',').map(Number);
+    const layer = el.firstElementChild;
+    const pointers = new Map();
+    const events = new AbortController();
+    let x = 0, y = 0, scale = 1, frame = 0, timer = 0, active = false;
+    const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+    const on = (type, handler) => el.addEventListener(type, handler, { signal: events.signal, passive: false });
+    const emit = type => el.dispatchEvent(Object.assign(new Event('viewer-' + type), {
+      x: -x / scale, y: -y / scale, scale, width: el.clientWidth / scale, height: el.clientHeight / scale
+    }));
+    function finish() {
+      if (pointers.size) return;
+      if (active) emit('end');
+      active = false;
+      emit('settled');
+    }
+    function paint() {
+      frame = 0;
+      const bound = (v, size) => scale < 1 ? size * (1 - scale) / 2 : clamp(v, size * (1 - scale), 0);
+      x = bound(x, el.clientWidth);
+      y = bound(y, el.clientHeight);
+      layer.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
+      emit('change');
+      clearTimeout(timer);
+      if (!pointers.size) timer = setTimeout(finish, 140);
+    }
+    function update() {
+      clearTimeout(timer);
+      if (!active) emit('start');
+      active = true;
+      frame ||= requestAnimationFrame(paint);
+    }
+    function zoom(factor, cx = el.clientWidth / 2, cy = el.clientHeight / 2) {
+      if (!Number.isFinite(factor) || factor <= 0) return;
+      const next = clamp(scale * factor, min, max);
+      x = cx - (cx - x) * next / scale;
+      y = cy - (cy - y) * next / scale;
+      scale = next;
+      update();
+    }
+    function fit() {
+      x = y = 0;
+      scale = 1;
+      update();
+    }
+    function focus(id, next) {
+      const target = document.getElementById(id);
+      if (!target || !layer.contains(target) || !Number.isFinite(next)) return;
+      const box = target.getBoundingClientRect(), view = layer.getBoundingClientRect();
+      if (!view.width || !view.height) return;
+      scale = clamp(next, min, max);
+      x = el.clientWidth * (.5 - scale * (box.left + box.width / 2 - view.left) / view.width);
+      y = el.clientHeight * (.5 - scale * (box.top + box.height / 2 - view.top) / view.height);
+      update();
+    }
+    function gesture() {
+      const [a, b = a] = pointers.values();
+      const rect = el.getBoundingClientRect();
+      return [(a.clientX + b.clientX) / 2 - rect.left, (a.clientY + b.clientY) / 2 - rect.top,
+        Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)];
+    }
+    on('pointerdown', e => {
+      if (e.button !== 0 || pointers.size >= 2 || e.target.closest('a,button,input,select,textarea')) return;
+      el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, e);
+      update();
+    });
+    on('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      const [ax, ay, before] = gesture();
+      pointers.set(e.pointerId, e);
+      const [bx, by, after] = gesture();
+      x += bx - ax;
+      y += by - ay;
+      zoom(before && after ? after / before : 1, bx, by);
+    });
+    on('lostpointercapture', e => {
+      if (pointers.delete(e.pointerId)) update();
+    });
+    on('wheel', e => {
+      if (e.ctrlKey || e.metaKey || document.activeElement !== el) return;
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      zoom(Math.exp(-Math.sign(e.deltaY) * .15), e.clientX - rect.left, e.clientY - rect.top);
+    });
+    on('keydown', e => {
+      if (e.target !== el || e.altKey || e.ctrlKey || e.metaKey) return;
+      switch (e.key) {
+        case '+': case '=': zoom(1.25); break;
+        case '-': zoom(.8); break;
+        case 'Home': case '0': fit(); break;
+        case 'ArrowLeft': x += 48; break;
+        case 'ArrowRight': x -= 48; break;
+        case 'ArrowUp': y += 48; break;
+        case 'ArrowDown': y -= 48; break;
+        default: return;
+      }
+      e.preventDefault();
+      update();
+    });
+    viewers.set(el, { fit, zoom, focus });
+    const observer = new ResizeObserver(() => { frame ||= requestAnimationFrame(paint); });
+    observer.observe(el);
+    return () => {
+      events.abort();
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      viewers.delete(el);
+    };
+  }
+});
