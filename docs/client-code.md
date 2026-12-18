@@ -139,3 +139,5 @@ Widget Reset() => Button("Fit", onPressed: () => Viewer.Fit("network"));
 Drag, pinch or focus the viewer and use the wheel, arrow keys, plus, minus or Home. `Viewer.ZoomBy(id, factor)` zooms around the centre. `Viewer.Focus(id, targetId, scale)` centres a descendant within the available pan range. Scale limits must include 1.
 
 `Viewer.Started` and `Viewer.Ended` bracket a gesture. `Viewer.Changed` reports the visible rectangle in unscaled CSS pixels at most once per animation frame. Use `Viewer.Settled` for server work after 140 ms of inactivity. Resize also updates the rectangle. Patch children inside the viewer to preserve its position.
+
+Call `Viewer.Follow("network", "train-42", 3)` in a translated button handler to track a moving element at three times the normal scale. Tracking stays in the browser. Moving the view manually, clicking the diagram, fitting the view or removing the target ends tracking.

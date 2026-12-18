@@ -23,45 +23,24 @@ public sealed class HyperRailTests
     }
 
     [Fact]
-    public void HoldingTheSignalsLetsTheCurrentTrainClearBeforeTheNextGrant()
+    public void ViewersShareTheClockAndOnlyOneCanHoldTheSameDeparture()
     {
         var clock = new Clock();
         var network = new RailNetwork(clock);
-        network.Change(RailAction.Hold);
-        clock.Tick = 40;
-        var held = network.Read();
-        Assert.Equal(-1, held.Occupant);
-        Assert.True(held.Trains[1].Waiting);
-        Assert.True(held.Trains[2].Waiting);
-        Assert.Equal(2, held.Next);
-        network.Prioritise(1);
-        var reserved = network.Read();
-        Assert.True(reserved.Slots[1] < reserved.Slots[2]);
-        clock.Tick++;
-        Assert.Equal(1, network.Read().Occupant);
-        network.Prioritise(2);
-        clock.Tick++;
-        Assert.Equal(1, network.Read().Occupant);
-        clock.Tick = 90;
-        Assert.Equal(2, network.Read().Occupant);
-    }
-
-    [Fact]
-    public void AutomaticDispatchRecoversAndNeverGrantsConflictingRoutes()
-    {
-        var clock = new Clock();
-        var network = new RailNetwork(clock);
-        network.Change(RailAction.Hold);
-        network.Change(RailAction.Fast);
-        var served = new HashSet<int>();
-        for (clock.Tick = 1; clock.Tick < 1000; clock.Tick++)
+        var before = network.Read();
+        var stop = before.Trains.First(t => t.CanHold).Stop;
+        int accepted = 0;
+        Parallel.For(0, 16, _ =>
         {
-            var frame = network.Read();
-            Assert.InRange(frame.Trains.Count(t => t.Inside), 0, 1);
-            if (clock.Tick > 75 && frame.Occupant >= 0) served.Add(frame.Occupant);
-        }
-        Assert.Equal(4, served.Count);
-        Assert.Equal(1, network.Read().Speed);
-        Assert.Equal(0, network.Read().HoldSeconds);
+            if (network.Dispatch(stop, true)) Interlocked.Increment(ref accepted);
+        });
+        Assert.Equal(1, accepted);
+        Assert.True(before.Trains.First(t => t.Stop == stop).CanHold);
+        Assert.False(network.Read().Trains.First(t => t.Stop == stop).CanHold);
+        clock.Tick = 10;
+        var after = network.Read();
+        Assert.Equal(before.Seconds + 2 * RailNetwork.Rate, after.Seconds);
+        Assert.Same(after, network.Read());
+        Assert.True(network.Dispatch(stop, false));
     }
 }

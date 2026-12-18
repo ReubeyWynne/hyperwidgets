@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <ProjectReference Include="../HyperRail/HyperRail.csproj" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
     <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />

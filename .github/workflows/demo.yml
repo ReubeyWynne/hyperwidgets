@@ -15,6 +15,7 @@ on:
       - 'docs/**'
       - 'assets/**'
       - 'samples/Site/**'
+      - 'samples/HyperRail/**'
       - 'tests/browser/contrast.mjs'
   push:
     branches: [main]
