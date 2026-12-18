@@ -327,7 +327,51 @@ async function checkSummary(vp, scheme) {
   }
 }
 
+async function checkViewerIsolation() {
+  const context = await getContext('light', 'no-preference');
+  const pages = await Promise.all([context.newPage(), context.newPage()]);
+  const [desk, observer] = pages;
+  try {
+    await Promise.all(pages.map(async page => {
+      page.setDefaultTimeout(8000);
+      await page.goto(base + '/hyperrail');
+      await page.waitForFunction(() => document.querySelector('#rail-zoom')?.innerText === '100%');
+    }));
+    const requests = [];
+    desk.on('request', req => { if (req.method() === 'POST') requests.push(req.url()); });
+    const map = desk.locator('#rail-view');
+    await map.press('+');
+    await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '125%');
+    const layer = map.locator(':scope > div').first();
+    const before = await layer.evaluate(el => el.style.transform);
+    const box = await map.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await desk.mouse.move(x, y);
+    await desk.mouse.down();
+    await desk.mouse.move(x + 32, y + 10, { steps: 4 });
+    await desk.mouse.up();
+    await desk.waitForFunction(original => document.querySelector('#rail-view > div').style.transform !== original, before);
+    assert.equal(requests.length, 0);
+    assert.equal(await observer.locator('#rail-zoom').innerText(), '100%');
+    await desk.getByRole('button', { name: 'Hold entries' }).click();
+    await observer.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('Held'));
+    await observer.waitForSelector('[id^=rail-next-]');
+    const button = observer.locator('[id^=rail-next-]').first();
+    const id = (await button.getAttribute('id')).slice('rail-next-'.length);
+    await button.click();
+    await desk.waitForFunction(id => {
+      const text = document.querySelector('#rail-status').textContent;
+      return !text.includes('Held') && text.includes(id);
+    }, id);
+    assert.equal(await desk.locator('#rail-zoom').innerText(), '125%');
+    await desk.getByRole('button', { name: 'Automatic' }).click();
+  } finally {
+    await Promise.all(pages.map(page => page.close()));
+  }
+}
+
 try {
+  if (process.env.SITE_SUMMARY) await checkViewerIsolation();
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
@@ -342,6 +386,10 @@ try {
             const map = page.locator('#rail-map');
             assert.equal(await map.getAttribute('aria-hidden'), 'true');
             assert.equal(await marker.locator('span').isVisible(), await map.evaluate(el => el.clientWidth >= 600));
+            const bounds = await map.boundingBox();
+            const route = await page.locator('#rail-route').boundingBox();
+            assert.ok(Math.abs(bounds.width - 2 * bounds.height) < 1);
+            assert.ok(Math.abs(bounds.y - route.y) < 1 && Math.abs(bounds.height - route.height) < 1);
             const duration = await marker.evaluate(el => getComputedStyle(el).transitionDuration);
             assert.equal(duration.includes('0.2s'), scheme === 'dark');
             await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
@@ -360,10 +408,11 @@ try {
             await page.waitForFunction(() => !document.querySelector('#rail-status').textContent.includes('Held'));
             await press('Fit');
             await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
-            await page.evaluate(() => scrollTo(0, 0));
+            await page.locator('#rail-desk').evaluate(el => {
+              for (let p = el.parentElement; p; p = p.parentElement) p.scrollTop = 0;
+            });
             if (process.env.RAIL_SHOTS) {
-              const desk = page.locator("#rail-desk");
-              await desk.screenshot({ path: `${process.env.RAIL_SHOTS}/${vp.name}-${scheme}.png` });
+              await page.screenshot({ path: `${process.env.RAIL_SHOTS}/${vp.name}-${scheme}.png` });
             }
           },
         });

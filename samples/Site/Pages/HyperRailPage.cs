@@ -27,21 +27,20 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                     .On(Viewer.Changed, e => Zoom.Value = e.Scale),
                 StatusLine(Frame),
             ]).Decorate(new BoxDecoration { Color = RailMap.Surface, Radius = Radius.Md }),
-            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+            Wrap(spacing: 5, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button("Zoom in", () => Viewer.ZoomBy(View, 1.4), ButtonVariant.Outline),
                 Button("Zoom out", () => Viewer.ZoomBy(View, .714285714), ButtonVariant.Outline),
                 Button("Fit", () => Viewer.Fit(View), ButtonVariant.Ghost),
                 Text(() => $"{Math.Floor(Zoom.Value * 100 + .5)}%", Figures, key: "rail-zoom"),
-                Button("1×", Send(new Dispatch(RailAction.Normal)), ButtonVariant.Ghost),
-                Button("2×", Send(new Dispatch(RailAction.Fast)), ButtonVariant.Ghost),
+                Speed(Frame.Speed),
             ]),
             Rule(),
             Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                Heading(HeadingLevel.H2, "Signal desk", style: TextStyle.Headline),
+                Heading(HeadingLevel.H2, "Signals", style: TextStyle.Title),
                 Button("Hold entries", Send(new Dispatch(RailAction.Hold)), ButtonVariant.Outline),
                 Button("Automatic", Send(new Dispatch(RailAction.Auto)), ButtonVariant.Outline),
             ]),
-            Text("One train can cross at a time. Choose who goes next or let the longest wait take priority.", style: TextStyle.Muted),
+            Text("Select a train to find it. Automatic dispatch gives priority to the longest wait.", style: TextStyle.Muted),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children:
                 Frame.Trains.Select(t => Service(t, Frame)).ToArray()),
             Wrap(spacing: 16, runSpacing: 6, children: [
@@ -51,6 +50,10 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                     Text("C# source"), navigation: LinkNavigation.Document),
             ]),
         ]).Init(Send(new Live(), closeWhenRemoved: true));
+
+    private static Widget Speed(int speed) =>
+        Button(speed == 1 ? "2×" : "1×", Send(new Dispatch(speed == 1 ? RailAction.Fast : RailAction.Normal)),
+            ButtonVariant.Outline, key: "rail-speed");
 
     private static Widget Clock(RailFrame frame) =>
         Row(key: "rail-clock", spacing: 10, children: [
@@ -66,7 +69,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         var next = frame.HoldSeconds > 0 ? $"Held · {frame.HoldSeconds}s" :
             frame.Next >= 0 ? $"Next · {frame.Trains[frame.Next].Id}" : "Automatic";
         return Row(key: "rail-status", spacing: 8, children: [
-            Text(occupied, Light),
+            Text(occupied, Light).AsStatus(),
             Spacer(),
             Text(next, Light with { Color = frame.HoldSeconds > 0 ? RailMap.Amber : RailMap.Ink }),
         ]).Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 16, vertical: 12) });
@@ -138,6 +141,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
                 List<Widget> changes = [];
                 if (previous is null || previous.Completed != next.Completed || previous.Clock != next.Clock || previous.Speed != next.Speed)
                     changes.Add(Clock(next));
+                if (previous?.Speed != next.Speed) changes.Add(Speed(next.Speed));
                 if (previous?.Occupant != next.Occupant)
                     changes.Add(RailMap.Reserved(next.Occupant));
                 if (previous is null || previous.Occupant != next.Occupant || previous.Next != next.Next || previous.HoldSeconds != next.HoldSeconds)
