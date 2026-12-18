@@ -46,6 +46,14 @@ public sealed class RegionTemplateTests
     public void AMethodWithoutTheAttributeOutsideARegionStaysPlain() =>
         Assert.IsNotAssignableFrom<ITemplated>(TestCards.NotMarked("A"));
 
+    [Fact]
+    public async Task AHelperThatChangesItsArgumentIsNotBakedIntoTheTemplate()
+    {
+        Assert.IsAssignableFrom<ITemplated>(TestCards.Greeting("ada"));
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(await Html(TestCards.PlainGreeting(i % 2 == 0 ? $"user {i} <&>" : $"guest {i}")), await Html(TestCards.Greeting(i % 2 == 0 ? $"user {i} <&>" : $"guest {i}")));
+    }
+
     private static async Task<string> Html(Widget widget)
     {
         var fragments = await Patch.Widgets(Container(key: "box", child: widget)).RenderAsync(Services);
@@ -89,4 +97,12 @@ public static partial class TestCards
         Row(spacing: 4, children: [Text(text, key: "badge-text"), on ? Text("On") : Text("Off")]);
 
     public static Widget NotMarked(string text) => Text(text);
+
+    // Label reads its argument. A template that passed it through as a hole would pick a branch for the marker text instead.
+    private static Widget Label(string name) => name.StartsWith("user", StringComparison.Ordinal) ? Text("User: " + name) : Text(name);
+
+    [Template]
+    public static Widget Greeting(string name) => Column(children: [Text("Hello"), Label(name)]);
+
+    public static Widget PlainGreeting(string name) => Column(children: [Text("Hello"), Label(name)]);
 }

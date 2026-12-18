@@ -484,10 +484,15 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return $"[{string.Join(", ", elements)}]";
         }
 
-        /// <summary>A call can stay in the marked tree when its target doesn't depend on the data. Only its arguments do.</summary>
+        /// <summary>
+        /// A call can stay in the marked tree when its target doesn't depend on the data and passes its arguments into the
+        /// widget as they are. Only Hyper and Hyper.UI promise that. A method of the app can read or change its arguments,
+        /// as <c>Highlight(code)</c> does, so a call that returns a widget is a hole and runs on every request.
+        /// </summary>
         private bool CanRewriteCall(InvocationExpressionSyntax inv)
         {
             if (model.GetSymbolInfo(inv, ct).Symbol is not IMethodSymbol method) return false;
+            if (Types.IsWidget(method.ReturnType) && !IsHyperMember(method.OriginalDefinition)) return false;
             if (method.IsStatic) return true;
             if (IsWidgetExtensionCall(inv, out _)) return true;
             return inv.Expression is MemberAccessExpressionSyntax ma && !IsData(ma.Expression);
