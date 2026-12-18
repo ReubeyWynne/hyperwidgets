@@ -333,28 +333,34 @@ try {
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
       for (const scheme of ['light', 'dark']) {
         await runRoute(vp, scheme, '/hyperrail', {
-          reducedMotion: 'reduce',
+          reducedMotion: scheme === 'light' ? 'reduce' : 'no-preference',
           afterLoad: async page => {
-            assert.equal(await page.locator('[id^=rail-marker-]').count(), 12);
-            const marker = page.locator('#rail-marker-A1');
-            const anchor = await marker.evaluate(el => {
-              const box = el.getBoundingClientRect();
-              const map = el.closest('#rail-map').getBoundingClientRect();
-              return [Math.abs(box.x + box.width / 2 - map.x - map.width * parseFloat(el.style.left) / 100),
-                Math.abs(box.y + box.height / 2 - map.y - map.height * parseFloat(el.style.top) / 100)];
-            });
-            assert.ok(anchor.every(delta => delta < 1), 'The marker centre must match its scene coordinates');
-            const compact = await page.locator('#rail-map').evaluate(el => el.clientWidth < 620);
-            assert.equal(await marker.locator('span').isVisible(), !compact);
-            assert.equal(await page.locator('#rail-status').getAttribute('role'), 'status');
-            assert.equal(await page.locator('#rail-map').getAttribute('aria-hidden'), 'true');
-            const start = await marker.evaluate(el => el.getBoundingClientRect().left);
-            await page.waitForFunction(x => document.querySelector('#rail-marker-A1').getBoundingClientRect().left !== x, start);
+            page.setDefaultTimeout(6500);
+            assert.equal(await page.locator('[id^=rail-marker-]').count(), 4);
+            const view = page.locator('#rail-view');
+            const marker = page.locator('#rail-marker-1P04');
+            const map = page.locator('#rail-map');
+            assert.equal(await map.getAttribute('aria-hidden'), 'true');
+            assert.equal(await marker.locator('span').isVisible(), await map.evaluate(el => el.clientWidth >= 600));
+            const duration = await marker.evaluate(el => getComputedStyle(el).transitionDuration);
+            assert.equal(duration.includes('0.2s'), scheme === 'dark');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            const press = name => page.getByRole('button', { name, exact: true }).click();
+            await press('Zoom in');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '140%');
+            await view.press('Home');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            await press('1P04');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '230%');
+            await press('Hold entries');
+            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('Held'));
             await page.waitForFunction(() => parseInt(document.querySelector('#rail-report').textContent) > 1);
-            await page.getByRole('button', { name: 'Close Piccadilly' }).click();
-            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('closed'));
-            await page.getByRole('button', { name: 'Reopen' }).click();
-            await page.waitForFunction(() => document.querySelector('#rail-status').textContent.includes('open'));
+            assert.equal(await page.locator('#rail-zoom').innerText(), '230%');
+            await press('Automatic');
+            await page.waitForFunction(() => !document.querySelector('#rail-status').textContent.includes('Held'));
+            await press('Fit');
+            await page.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '100%');
+            await page.evaluate(() => scrollTo(0, 0));
           },
         });
       }

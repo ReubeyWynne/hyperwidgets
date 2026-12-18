@@ -7,7 +7,7 @@ public sealed class HyperRailTests
     private sealed class Clock : TimeProvider
     {
         public long Tick { get; set; }
-        public override long TimestampFrequency => 2;
+        public override long TimestampFrequency => 5;
         public override long GetTimestamp() => Tick;
     }
 
@@ -23,25 +23,43 @@ public sealed class HyperRailTests
     }
 
     [Fact]
-    public void ClosureQueuesEveryLineAndExpiresWithoutAnotherRequest()
+    public void HoldingTheSignalsLetsTheCurrentTrainClearBeforeTheNextGrant()
     {
         var clock = new Clock();
         var network = new RailNetwork(clock);
-        network.Change(RailAction.Fast);
-        network.Change(RailAction.Close);
-        clock.Tick = 30;
-        var frame = network.Read();
-        Assert.True(frame.Closed);
-        Assert.Equal(4, frame.Speed);
-        Assert.Equal(12, frame.Trains.Length);
-        Assert.All(frame.Trains, train => Assert.True(train.Held));
-        foreach (var line in frame.Trains.GroupBy(train => train.Line))
-            Assert.Equal(new[] { 23, 29, 35 }, line.Select(train => train.Position).Order().ToArray());
+        network.Change(RailAction.Hold);
+        clock.Tick = 40;
+        var held = network.Read();
+        Assert.Equal(-1, held.Occupant);
+        Assert.True(held.Trains[1].Waiting);
+        Assert.True(held.Trains[2].Waiting);
+        Assert.Equal(2, held.Next);
+        network.Prioritise(1);
+        clock.Tick++;
+        Assert.Equal(1, network.Read().Occupant);
+        network.Prioritise(2);
+        clock.Tick++;
+        Assert.Equal(1, network.Read().Occupant);
+        clock.Tick = 90;
+        Assert.Equal(2, network.Read().Occupant);
+    }
 
-        clock.Tick = 100;
-        frame = network.Read();
-        Assert.False(frame.Closed);
-        Assert.Equal(1, frame.Speed);
-        Assert.All(frame.Trains, train => Assert.False(train.Held));
+    [Fact]
+    public void AutomaticDispatchRecoversAndNeverGrantsConflictingRoutes()
+    {
+        var clock = new Clock();
+        var network = new RailNetwork(clock);
+        network.Change(RailAction.Hold);
+        network.Change(RailAction.Fast);
+        var served = new HashSet<int>();
+        for (clock.Tick = 1; clock.Tick < 1000; clock.Tick++)
+        {
+            var frame = network.Read();
+            Assert.InRange(frame.Trains.Count(t => t.Inside), 0, 1);
+            if (clock.Tick > 75 && frame.Occupant >= 0) served.Add(frame.Occupant);
+        }
+        Assert.Equal(4, served.Count);
+        Assert.Equal(1, network.Read().Speed);
+        Assert.Equal(0, network.Read().HoldSeconds);
     }
 }

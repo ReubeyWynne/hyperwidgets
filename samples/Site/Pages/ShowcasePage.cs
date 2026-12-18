@@ -15,13 +15,13 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
                     Text("Showcase"),
                 ]).Class("site-breadcrumbs"),
                 Headline("Showcase"),
-                Text("Production-shaped samples built on one declarative C# model across multiplayer games, editorial sites, and live dashboards.",
+                Text("Explore the examples or open their C# source.",
                     style: TextStyle.Muted),
             ]),
 
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "HyperRail", style: TextStyle.Headline).Class("ui-heading"),
-                Text("Close Manchester Piccadilly and watch trains queue across four simulated lines. Each browser receives the changes over one live stream."),
+                Text("Four trains share one track at Oxford Road. Take the signals and decide which train crosses next."),
                 Link(new HyperRailPage.Show(), Text("Open HyperRail")).Class("ui-btn ui-outline"),
             ]),
 

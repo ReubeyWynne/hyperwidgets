@@ -20,11 +20,11 @@ builder.Services.AddSingleton(publicOrigin);
 
 builder.Services.AddHyper(options =>
 {
-    options.UseHyperUI(AppTheme);
+    options.UseHyperUI(AppTheme).UseInteractiveViewer();
     options.AddTheme(WarmScoped);
     options.AddTheme(MonoRuledScoped);
     options.AddCss(SiteUi.Css);
-    options.AddBreakpoint(Site.Pages.HyperRailPage.Compact);
+    options.AddBreakpoint(Site.Pages.RailMap.Compact);
     options.AddScript(SiteUi.Script);
     options.AddJsonTypes(SiteJson.Default);
     options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");

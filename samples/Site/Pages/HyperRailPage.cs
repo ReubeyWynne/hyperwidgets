@@ -3,113 +3,104 @@ using Site.Docs;
 
 namespace Site.Pages;
 
-public enum RailAction { Close, Open, Normal, Fast }
-
 public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) : Page
 {
-    public override string Title => "HyperRail | hyperwidgets";
+    public override string Title => "HyperRail · Castlefield | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/hyperrail",
-        "Dispatch trains through Manchester Piccadilly in a shared C# simulation.");
+        "Dispatch four trains through a shared single-track section at Manchester Oxford Road.");
+
+    private const string View = "rail-view";
+    private static readonly Signal<double> Zoom = new("_railZoom");
+    private static readonly TextStyle Figures = new(Weight: FontWeight.W600) { Tabular = true, NoWrap = true };
+    private static readonly TextStyle Light = Figures with { Color = RailMap.Ink };
+    private static readonly BoxDecoration ServiceRow = new() { BottomBorder = new(Colors.Border), Padding = EdgeInsets.Symmetric(vertical: 8) };
 
     protected override Widget Scaffold() =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-            Headline("HyperRail"),
-            Text("Close Manchester Piccadilly to queue incoming trains. Everyone on this server shares the simulation. The station reopens automatically after 45 seconds."),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-                Button("Close Piccadilly", onPressed: Send(new Dispatch(RailAction.Close))),
-                Button("Reopen", onPressed: Send(new Dispatch(RailAction.Open)), variant: ButtonVariant.Outline),
-                Button("1×", onPressed: Send(new Dispatch(RailAction.Normal)), variant: ButtonVariant.Outline),
-                Button("4×", onPressed: Send(new Dispatch(RailAction.Fast)), variant: ButtonVariant.Outline),
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            Wrap(spacing: 16, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Headline("HyperRail"),
+                Text("Castlefield · Shared simulation", style: TextStyle.Muted),
             ]),
-            Status(Frame),
-            Map(Frame),
-            Heading(HeadingLevel.H2, "Services via Piccadilly", style: TextStyle.Headline),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch,
-                children: Frame.Trains.Select(Service).ToArray()),
-            Report(0, 0),
-            Text("Each tab receives a snapshot on connection. After that, the server sends only changed markers and service rows. The counters exclude this report.", style: TextStyle.Muted),
-            Wrap(spacing: 12, runSpacing: 8, children: [
-                Link(new DocPage.Show("patches-and-streams"), Text("How patches work")),
-                Link("https://github.com/ReubeyWynne/hyperwidgets/blob/main/samples/Site/Pages/HyperRailPage.cs",
-                    Text("View C# source"), navigation: LinkNavigation.Document),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                Clock(Frame),
+                InteractiveViewer(View, "Castlefield track diagram", RailMap.Board(Frame))
+                    .On(Viewer.Changed, e => Zoom.Value = e.Scale),
+                StatusLine(Frame),
+            ]).Decorate(new BoxDecoration { Color = RailMap.Surface, Radius = Radius.Md }),
+            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Button("Zoom in", () => Viewer.ZoomBy(View, 1.4), ButtonVariant.Outline),
+                Button("Zoom out", () => Viewer.ZoomBy(View, .714285714), ButtonVariant.Outline),
+                Button("Fit", () => Viewer.Fit(View), ButtonVariant.Ghost),
+                Text(() => $"{Math.Round(Zoom.Value * 100)}%", Figures, key: "rail-zoom"),
+                Button("1×", Send(new Dispatch(RailAction.Normal)), ButtonVariant.Ghost),
+                Button("2×", Send(new Dispatch(RailAction.Fast)), ButtonVariant.Ghost),
+            ]),
+            Rule(),
+            Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Heading(HeadingLevel.H2, "Signal desk", style: TextStyle.Headline),
+                Button("Hold entries", Send(new Dispatch(RailAction.Hold)), ButtonVariant.Outline),
+                Button("Automatic", Send(new Dispatch(RailAction.Auto)), ButtonVariant.Outline),
+            ]),
+            Text("One train can cross at a time. Choose who goes next or let the longest wait take priority.", style: TextStyle.Muted),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children:
+                Frame.Trains.Select(t => Service(t, Frame)).ToArray()),
+            Wrap(spacing: 16, runSpacing: 6, children: [
+                Report(0, 0),
+                Link(new DocPage.Show("layout"), Text("Scene API")),
+                Link("https://github.com/ReubeyWynne/hyperwidgets/tree/main/samples/Site/Pages",
+                    Text("C# source"), navigation: LinkNavigation.Document),
             ]),
         ]).Init(Send(new Live(), closeWhenRemoved: true));
 
-    private static readonly string[] From = ["Liverpool", "Bolton", "Airport", "Crewe"];
-    private static readonly string[] To = ["Leeds", "York", "Sheffield", "Buxton"];
-    private static readonly Color Surface = Color.Rgb(0x102131);
-    private static readonly Color[] Colours = [Color.Rgb(0x54e2c5), Color.Rgb(0xffbe62), Color.Rgb(0xc3a3ff), Color.Rgb(0x74c5ff)];
-    private static readonly TextStyle Station = new(Length.Clamp(Length.Rem(.8125), Length.Vi(1.5), Length.Rem(1)), FontWeight.W600, Color.Rgb(0xf3f8ff))
-        { LineHeight = 1.15, NoWrap = true };
-    private static readonly TextStyle Badge = new(Length.Rem(.8125), FontWeight.Bold, Color.Rgb(0x071624))
-        { LineHeight = 1.15, Tabular = true };
-    private static readonly BoxDecoration Board = new() { Color = Surface };
-    private static readonly BoxDecoration ServiceRow = new() { BottomBorder = new(Color.Current), Padding = EdgeInsets.Symmetric(vertical: 7) };
-    private static readonly BoxDecoration NumberColumn = new() { MinWidth = Length.Rem(2) };
-    private static readonly TextStyle Number = new(Weight: FontWeight.Bold) { Tabular = true };
-    public static readonly Breakpoint Compact = Breakpoint.Custom("rail-compact", 620);
+    private static Widget Clock(RailFrame frame) =>
+        Row(key: "rail-clock", spacing: 10, children: [
+            Text("Oxford Road", Light),
+            Spacer(),
+            Text($"{frame.Speed}×", Light with { Color = RailMap.Muted }),
+            Text($"{frame.Clock:HH:mm}", Light with { Color = RailMap.Amber }),
+        ]).Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 16, vertical: 10) });
 
-    private static readonly int[] TrackX = [32, 192, 312, 488, 608, 768];
-    private static int OuterY(int line) => 48 + line * 72;
-    private static int PlatformY(int line) => 126 + line * 20;
-    private static readonly CoordinateSpace NetworkMap = new(800, 312);
-
-    private static Widget Map(RailFrame frame)
+    private static Widget StatusLine(RailFrame frame)
     {
-        List<SvgNode> tracks = [];
-        List<Widget> labels = [];
-        for (var line = 0; line < 4; line++)
-        {
-            var y = OuterY(line);
-            var mid = PlatformY(line);
-            var stroke = new Stroke(Colours[line], 4);
-            var xs = TrackX;
-            int[] ys = [y, y, mid, mid, y, y];
-            for (var i = 1; i < xs.Length; i++)
-                tracks.Add(SvgNode.Line(xs[i - 1], ys[i - 1], xs[i], ys[i], stroke));
-            foreach (var x in new[] { xs[0], 400, xs[^1] })
-                tracks.Add(SvgNode.Circle(x, x == 400 ? mid : y, 7, stroke, Surface));
-            labels.Add(NetworkMap.Place(xs[0], y - 15, Text(From[line], Station), Alignment.BottomLeft));
-            labels.Add(NetworkMap.Place(xs[^1], y - 15, Text(To[line], Station), Alignment.BottomRight));
-        }
-
-        return NetworkMap.Scene(tracks, [
-            NetworkMap.Place(400, 63, Text("Piccadilly", Station)),
-            .. labels,
-            .. frame.Trains.Select(Marker),
-        ], key: "rail-map").Decorate(Board).QueryContainer().AriaHidden();
+        var occupied = frame.Occupant < 0 ? "Line clear" : $"{frame.Trains[frame.Occupant].Id} crossing";
+        var next = frame.HoldSeconds > 0 ? $"Held · {frame.HoldSeconds}s" :
+            frame.Next >= 0 ? $"Next · {frame.Trains[frame.Next].Id}" : "Automatic";
+        return Row(key: "rail-status", spacing: 8, children: [
+            Text(occupied, Light),
+            Spacer(),
+            Text(next, Light with { Color = frame.HoldSeconds > 0 ? RailMap.Amber : RailMap.Ink }),
+        ]).Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 16, vertical: 12) });
     }
 
-    private static Widget Marker(RailTrain train)
+    private static Widget Service(RailTrain train, RailFrame frame)
     {
-        var x = TrackX[0] + (TrackX[^1] - TrackX[0]) * train.Position / 80d;
-        var distance = Math.Min(x, 800 - x);
-        var blend = Math.Clamp((distance - TrackX[1]) / (TrackX[2] - TrackX[1]), 0, 1);
-        var y = OuterY(train.Line) + (PlatformY(train.Line) - OuterY(train.Line)) * blend;
-        var badge = Container(Text(train.Id, Badge).HideBelow(Compact),
-            padding: EdgeInsets.All(4), color: Colours[train.Line], radius: Radius.Full,
-            border: new BorderSide(Surface));
-        return NetworkMap.Place(x, y, badge, key: $"rail-marker-{train.Id}");
-    }
-
-    private static Widget Service(RailTrain train) =>
-        Row(key: $"rail-row-{train.Id}", crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
-            Text(train.Id, Number).Decorate(NumberColumn),
-            Expanded(Text($"{From[train.Line]} → {To[train.Line]}")),
-            Text(train.State),
+        var west = train.Line < 2 ? "Bolton" : "Liverpool";
+        var east = train.Line < 2 ? "Piccadilly" : "Airport";
+        var route = train.Westbound ? $"{east} → {west}" : $"{west} → {east}";
+        var delay = train.Wait < 5 ? "" : $" · +{train.Wait / 5} min";
+        var marker = $"rail-marker-{train.Id}";
+        var queued = frame.Priority == train.Line;
+        return Row(key: $"rail-row-{train.Id}", spacing: 10, children: [
+            Container(width: 5, height: 32, color: RailMap.Lines[train.Line], radius: Radius.Full),
+            Button(train.Id, () => Viewer.Focus(View, marker, 2.3), ButtonVariant.Outline),
+            Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+                Text(route, Figures with { NoWrap = false }),
+                Text(train.State + delay, TextStyle.Muted),
+            ])),
+            train.Inbound
+                ? Button(queued ? "Queued" : "Send next", Send(new Prioritise(train.Line)),
+                    queued ? ButtonVariant.Accent : ButtonVariant.Outline, key: $"rail-next-{train.Id}")
+                : Text(train.Inside ? "On line" : "Clear", TextStyle.Muted),
         ]).Decorate(ServiceRow);
-
-    private static Widget Status(RailFrame frame) =>
-        Text($"Piccadilly {(frame.Closed ? "closed" : "open")} · {frame.Speed}× speed · {frame.Trains.Count(t => t.Held)} held", key: "rail-status").AsStatus();
+    }
 
     private static Widget Report(long updates, long widgets) =>
-        Text($"{updates:N0} stream updates · {widgets:N0} widgets sent", key: "rail-report");
+        Text($"{updates:N0} updates · {widgets:N0} widgets", TextStyle.Muted, key: "rail-report");
 
     [Route("GET /hyperrail")]
     public sealed partial record Show
     {
-        public static HyperRailPage Handle(Show route, SiteOrigin origin, RailNetwork network) =>
-            new(origin, network.Read());
+        public static HyperRailPage Handle(Show route, SiteOrigin origin, RailNetwork network) => new(origin, network.Read());
     }
 
     [Route("POST /hyperrail/dispatch/{ActionName}")]
@@ -122,6 +113,16 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         }
     }
 
+    [Route("POST /hyperrail/next/{Line:int}")]
+    public sealed partial record Prioritise(int Line)
+    {
+        public static Patch Handle(Prioritise route, RailNetwork network)
+        {
+            network.Prioritise(route.Line);
+            return Patch.None;
+        }
+    }
+
     [Route("GET /hyperrail/live")]
     public sealed partial record Live
     {
@@ -130,111 +131,33 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, RailFrame Frame) :
         {
             RailFrame? previous = null;
             long updates = 0, widgets = 0;
-            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
             do
             {
                 var next = network.Read();
                 List<Widget> changes = [];
-                if (previous is null || previous.Speed != next.Speed || previous.Closed != next.Closed ||
-                    previous.Trains.Count(t => t.Held) != next.Trains.Count(t => t.Held))
-                    changes.Add(Status(next));
-                for (var i = 0; i < next.Trains.Length; i++)
+                if (previous is null || previous.Clock != next.Clock || previous.Speed != next.Speed)
+                    changes.Add(Clock(next));
+                if (previous?.Occupant != next.Occupant)
+                    changes.Add(RailMap.Reserved(next.Occupant));
+                if (previous is null || previous.Occupant != next.Occupant || previous.Next != next.Next || previous.HoldSeconds != next.HoldSeconds)
+                    changes.Add(StatusLine(next));
+                foreach (var train in next.Trains)
                 {
-                    var train = next.Trains[i];
-                    var old = previous?.Trains[i];
-                    if (old?.Position != train.Position) changes.Add(Marker(train));
-                    if (old?.State != train.State) changes.Add(Service(train));
+                    var old = previous?.Trains[train.Line];
+                    if (old?.Position != train.Position) changes.Add(RailMap.Marker(train));
+                    if (old is null || old.Value.Inside != train.Inside || old.Value.Inbound != train.Inbound || old.Value.Westbound != train.Westbound)
+                        changes.Add(RailMap.Lamp(train));
+                    if (old is null || old.Value.State != train.State || old.Value.Wait / 5 != train.Wait / 5 ||
+                        (previous?.Priority == train.Line) != (next.Priority == train.Line))
+                        changes.Add(Service(train, next));
                 }
                 previous = next;
                 if (changes.Count == 0) continue;
                 widgets += changes.Count;
-                changes.Add(Report(++updates, widgets));
+                if (++updates % 5 == 0 || updates == 1) changes.Add(Report(updates, widgets));
                 yield return Patch.Widgets(changes.ToArray());
             } while (await timer.WaitForNextTickAsync(ct));
-        }
-    }
-}
-
-public sealed record RailFrame(bool Closed, int Speed, RailTrain[] Trains);
-
-public sealed record RailTrain(int Line, string Id, int Position, bool Held = false)
-{
-    public string State => Held ? "Held" : Position switch
-    {
-        < 32 => "Inbound",
-        < 40 => "Approaching",
-        40 => "At station",
-        _ => "Outbound",
-    };
-}
-
-public sealed class RailNetwork(TimeProvider time)
-{
-    private readonly Lock gate = new();
-    private readonly RailTrain[] trains = Enumerable.Range(0, 12)
-        .Select(i => new RailTrain(i / 3, $"{(char)('A' + i / 3)}{i % 3 + 1}", (i * 27 + i / 3 * 6) % 80))
-        .ToArray();
-    private long last = time.GetTimestamp();
-    private long reopen;
-    private long normal;
-    private long tick;
-
-    public RailFrame Read()
-    {
-        lock (gate)
-        {
-            Advance();
-            return new(tick < reopen, tick < normal ? 4 : 1, [.. trains]);
-        }
-    }
-
-    public void Change(RailAction action)
-    {
-        lock (gate)
-        {
-            Advance();
-            switch (action)
-            {
-                case RailAction.Close when tick >= reopen: reopen = tick + 90; break;
-                case RailAction.Open: reopen = tick; break;
-                case RailAction.Fast: normal = tick + 90; break;
-                case RailAction.Normal: normal = tick; break;
-            }
-        }
-    }
-
-    private void Advance()
-    {
-        var now = time.GetTimestamp();
-        var interval = time.TimestampFrequency / 2;
-        var elapsed = (now - last) / interval;
-        last += elapsed * interval;
-        var end = tick + elapsed;
-        while (tick < end)
-        {
-            var steps = tick < normal ? 4 : 1;
-            for (var step = 0; step < steps; step++)
-                Move();
-            tick++;
-            if (tick >= Math.Max(reopen, normal) + 80 && end - tick > 80)
-                tick += (end - tick) / 80 * 80;
-        }
-    }
-
-    private void Move()
-    {
-        Span<bool> blocked = stackalloc bool[12];
-        for (var i = 0; i < trains.Length; i++)
-        {
-            var train = trains[i];
-            var ahead = trains[i / 3 * 3 + (i + 1) % 3];
-            blocked[i] = (tick < reopen && train.Position == 35) ||
-                (ahead.Position - train.Position + 80) % 80 <= 6;
-        }
-        for (var i = 0; i < trains.Length; i++)
-        {
-            var train = trains[i];
-            trains[i] = train with { Position = blocked[i] ? train.Position : (train.Position + 1) % 80, Held = blocked[i] };
         }
     }
 }
