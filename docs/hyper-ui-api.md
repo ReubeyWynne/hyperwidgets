@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 26 types and 326 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 27 types and 351 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -11,14 +11,15 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (3)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (49)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (51)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
 - [`Hyper.UI.MotionStyles`](#hyper-ui-motionstyles) (10)
+- [`Hyper.UI.PaletteCommand`](#hyper-ui-palettecommand) (22)
 - [`Hyper.UI.RouteTab`](#hyper-ui-routetab) (13)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
@@ -158,6 +159,7 @@ public static class Hyper.UI.Drafting
 
 ```csharp
 public static class Hyper.UI.HyperUIOptions
+    public static Hyper.HyperOptions UseCommandPalette(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
     public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
 ```
@@ -237,6 +239,8 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
     public static Hyper.Widget CodeBlock(Hyper.Widget code, string copyText, string? language = null, bool showCopy = true, string? title = null, Hyper.Key? key = null)
+    public static Hyper.Widget CommandPalette(Hyper.Key key, Hyper.Signal<string> query, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string title = "Command palette", string placeholder = "Type a command or search...", Hyper.Expr? onQuery = null, string emptyText = "No matching commands.", Hyper.Widget? header = null, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
     public static Hyper.Widget CompactDialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget ConfirmDialog(Hyper.Key key, string title, string message, Hyper.Expr onConfirm, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool danger = true)
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
@@ -373,6 +377,36 @@ public static class Hyper.UI.MotionStyles
     public static Hyper.KeywordToken PressScale { get; }
     public static Hyper.KeywordToken Profile { get; }
     public static Hyper.ThemeData Relaxed { get; }
+```
+
+<a id="hyper-ui-palettecommand"></a>
+
+## Hyper.UI.PaletteCommand
+
+```csharp
+public sealed record Hyper.UI.PaletteCommand : System.IEquatable<Hyper.UI.PaletteCommand>
+    public PaletteCommand(string Label, Hyper.Expr? OnPressed = null)
+    public string? Description { get; init; }
+    public bool Disabled { get; init; }
+    public string? Group { get; init; }
+    public string? Href { get; init; }
+    public Hyper.UI.SvgIcon? Icon { get; init; }
+    public Hyper.Key? Key { get; init; }
+    public string Label { get; init; }
+    public Hyper.LinkNavigation Navigation { get; init; }
+    public Hyper.Expr? OnPressed { get; init; }
+    public string? Shortcut { get; init; }
+    public Hyper.UI.PaletteCommand <Clone>$()
+    public static Hyper.UI.PaletteCommand Action(string label, Hyper.Expr? onPressed, string? description = null, string? group = null, string? shortcut = null, Hyper.UI.SvgIcon? icon = null, bool disabled = false, Hyper.Key? key = null)
+    public void Deconstruct(out string Label, out Hyper.Expr? OnPressed)
+    public bool Equals(Hyper.UI.PaletteCommand? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public static Hyper.UI.PaletteCommand Link(string label, Hyper.IRoute route, Hyper.LinkNavigation navigation = Datastar, string? description = null, string? group = null, string? shortcut = null, Hyper.UI.SvgIcon? icon = null, bool disabled = false, Hyper.Key? key = null)
+    public static Hyper.UI.PaletteCommand Link(string label, string href, Hyper.LinkNavigation navigation = Datastar, string? description = null, string? group = null, string? shortcut = null, Hyper.UI.SvgIcon? icon = null, bool disabled = false, Hyper.Key? key = null)
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.PaletteCommand? left, Hyper.UI.PaletteCommand? right)
+    public static bool operator !=(Hyper.UI.PaletteCommand? left, Hyper.UI.PaletteCommand? right)
 ```
 
 <a id="hyper-ui-routetab"></a>

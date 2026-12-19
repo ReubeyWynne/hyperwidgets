@@ -49,6 +49,103 @@ test('search wraps keyboard selection and leaves typing alone', async (t) => {
   await page.locator('dialog').waitFor({ state: 'hidden' });
 });
 
+test('command palette skips disabled commands and blocks activation', async (t) => {
+  const page = await fixture(
+    t,
+    `<button id="opener" command="show-modal" commandfor="pal">Open</button>
+    <dialog id="pal" data-search-dialog>
+      <input data-search-input>
+      <div role="listbox">
+        <button id="first" role="option" aria-disabled="true">Disabled aria</button>
+        <button id="second" role="option">Enabled one</button>
+        <button id="third" role="option" disabled>Disabled native</button>
+        <button id="fourth" role="option">Enabled two</button>
+      </div>
+    </dialog>`,
+    'Hyper.UI/Scripts/search.js',
+  );
+  await page.evaluate(() => {
+    globalThis.hits = [];
+    for (const el of globalThis.document.querySelectorAll('[role="option"]')) {
+      el.addEventListener('click', () => globalThis.hits.push(el.id));
+    }
+  });
+  await page.focus('#opener');
+  await page.keyboard.press('Control+k');
+  const query = page.locator('[data-search-input]:focus');
+  await query.waitFor();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await query.getAttribute('aria-activedescendant'), 'second');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await query.getAttribute('aria-activedescendant'), 'fourth');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await query.getAttribute('aria-activedescendant'), 'second');
+  await page.click('#first', { force: true });
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('pal').open), true);
+  assert.deepEqual(await page.evaluate(() => globalThis.hits), []);
+  await page.focus('[data-search-input]');
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'opener');
+});
+
+test('command palette filters locally, hides empty groups and skips hidden options', async (t) => {
+  const page = await fixture(
+    t,
+    `<button id="trigger">Trigger</button>
+    <dialog id="pal" data-search-dialog data-palette-filter="local">
+      <input data-search-input>
+      <div data-palette-status role="status">3 commands</div>
+      <div role="listbox">
+        <div data-palette-group id="g-actions">
+          <button id="a1" role="option" data-command-search="Archive release Actions">Archive release</button>
+          <button id="a2" role="option" data-command-search="Publish release Actions" disabled>Publish release</button>
+        </div>
+        <div data-palette-group id="g-nav">
+          <button id="n1" role="option" data-command-search="Todos list Navigate">Todos</button>
+        </div>
+      </div>
+      <p data-palette-empty hidden>No matching commands.</p>
+    </dialog>`,
+    'Hyper.UI/Scripts/search.js',
+  );
+  await page.focus('#trigger');
+  await page.keyboard.press('Control+k');
+  const query = page.locator('[data-search-input]:focus');
+  await query.waitFor();
+  await query.fill('todos');
+  assert.equal(await page.locator('#g-actions').evaluate((el) => el.hidden), true);
+  assert.equal(await page.locator('#g-nav').evaluate((el) => el.hidden), false);
+  assert.equal(await page.locator('[data-palette-empty]').evaluate((el) => el.hidden), true);
+  assert.equal(await page.locator('[data-palette-status]').textContent(), '1 matching command');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await query.getAttribute('aria-activedescendant'), 'n1');
+  await query.fill('zzzzz');
+  assert.equal(await page.locator('[data-palette-empty]').evaluate((el) => el.hidden), false);
+  assert.equal(await page.locator('[data-palette-status]').textContent(), '0 matching commands');
+  assert.equal(await query.getAttribute('aria-activedescendant'), null);
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'trigger');
+});
+
+test('command palette restores focus when opened with commandfor button', async (t) => {
+  const page = await fixture(
+    t,
+    `<button id="cmd-btn" command="show-modal" commandfor="pal">Open palette</button>
+    <dialog id="pal" data-search-dialog>
+      <input data-search-input autofocus>
+      <div role="listbox"><button id="opt" role="option">Go</button></div>
+    </dialog>`,
+    'Hyper.UI/Scripts/search.js',
+  );
+  await page.click('#cmd-btn');
+  await page.locator('[data-search-input]:focus').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cmd-btn');
+});
+
 test('copy reports successful writes and denied permission', async (t) => {
   const page = await fixture(
     t,

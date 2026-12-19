@@ -1510,3 +1510,84 @@ a.ui-crumb:focus-visible {
 .ui-tabpanel.ui-tab-off {
   display: none;
 }
+
+/* Command palette: a modal dialog with keyboard-navigable commands and optional local filtering. */
+.ui-palette {
+  width: min(640px, calc(100vw - 24px));
+}
+.ui-palette-list {
+  max-block-size: min(48dvh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ui-palette-status {
+  font-size: var(--ui-small-size);
+}
+.ui-palette-group-label {
+  padding: 8px 10px 4px;
+}
+.ui-palette-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: max(var(--ui-control-h), var(--ui-hit));
+  padding: 8px 10px;
+  border: 0;
+  border-block-start: 1px solid var(--ui-border);
+  background: transparent;
+  color: var(--hw-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--hw-motion-hover, 0ms);
+}
+.ui-palette-option > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+.ui-palette-option-desc {
+  color: var(--ui-ink-muted);
+}
+.ui-palette-option:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--ui-surface-subtle);
+}
+.ui-palette-option[aria-selected='true'] {
+  background: var(--ui-surface-subtle);
+  outline: 2px solid var(--hw-focus);
+  outline-offset: -2px;
+}
+.ui-palette-option:disabled,
+.ui-palette-option[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ui-palette-option[hidden],
+[data-palette-group][hidden],
+.ui-palette-empty[hidden] {
+  display: none;
+}
+.ui-palette-kbd {
+  font-size: var(--ui-small-size);
+  padding: 1px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--hw-radius-sm);
+  color: var(--ui-ink-muted);
+}
+.ui-palette-hints {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--ui-border);
+  font-size: var(--ui-small-size);
+  color: var(--ui-ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-palette-option {
+    transition: none;
+  }
+}

@@ -462,6 +462,68 @@ public sealed class OverlayAndKitTests
         ContainsRule("content:attr(data-label)/''");
         ContainsRule(".ui-field:is([aria-invalid='true'],:user-invalid)");
     }
+
+    [Fact]
+    public void ACommandPaletteRendersAccessibleLocalAndServerModes()
+    {
+        var query = new Signal<string>("paletteQuery");
+        var local = Html(Kit.CommandPalette("cmd", query, [
+            PaletteCommand.Action("Archive", new Expr("$status = 'archived'"), description: "Archive item", group: "Actions", shortcut: "A"),
+            PaletteCommand.Link("Docs", "/docs", group: "Navigate"),
+            PaletteCommand.Action("Publish", onPressed: null, group: "Actions", disabled: true),
+        ], title: "Commands"));
+
+        Assert.Contains("id=\"cmd\"", local);
+        Assert.Contains("data-hw=\"command-palette\"", local);
+        Assert.Contains("data-search-dialog", local);
+        Assert.Contains("data-palette-filter=\"local\"", local);
+        Assert.Contains("role=\"combobox\"", local);
+        Assert.Contains("aria-controls=\"cmd-options\"", local);
+        Assert.Contains("role=\"listbox\"", local);
+        Assert.Contains("id=\"cmd-results\"", local);
+        Assert.Contains("role=\"group\"", local);
+        Assert.Contains("data-palette-group", local);
+        Assert.Contains("href=\"/docs\"", local);
+        Assert.Contains("data-command-search=\"Archive Archive item Actions\"", local);
+        Assert.Contains("aria-hidden=\"true\">A<", local);
+        Assert.Contains("aria-disabled=\"true\"", local);
+        Assert.Contains("disabled", local);
+        Assert.Contains("data-palette-empty", local);
+        Assert.Contains("hidden", local);
+
+        var server = Html(Kit.CommandPalette("srv", query, [], onQuery: new Expr("@post('/search')"), emptyText: "Nothing found."));
+        Assert.DoesNotContain("data-palette-filter=\"local\"", server);
+        Assert.Contains("data-on:input__debounce.150ms=\"@post('/search')\"", server);
+        Assert.Contains("Nothing found.", server);
+        Assert.Contains("0 commands", server);
+
+        var services = Hosts.Services(o => o.UseHyperUI().UseCommandPalette());
+        Assert.Contains("data-search-dialog", services.Options().ClientScriptAsset.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACommandPaletteListUsesUniqueOptionIdsAndTypedRoutes()
+    {
+        var html = Html(Kit.CommandPaletteList("pal", [
+            PaletteCommand.Link("Home", new SiteRoute("/"), key: "opt-home"),
+            PaletteCommand.Action("Run", new Expr("$ran = true")),
+            PaletteCommand.Action("Blocked", new Expr("$blocked = true"), disabled: true),
+        ], statusText: "3 items ready"));
+
+        Assert.Contains("id=\"pal-results\"", html);
+        Assert.Contains("id=\"pal-options\"", html);
+        Assert.Contains("id=\"opt-home\"", html);
+        Assert.Contains("id=\"pal-option-1\"", html);
+        Assert.Contains("id=\"pal-option-2\"", html);
+        Assert.Contains("3 items ready", html);
+        Assert.Contains("aria-disabled=\"true\"", html);
+        Assert.DoesNotContain("data-on:click=\"$blocked = true\"", html);
+    }
+
+    private sealed record SiteRoute(string Url) : IRoute
+    {
+        public string Method => "GET";
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page
