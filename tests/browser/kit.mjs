@@ -78,6 +78,26 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   const head = await p.locator('.ui-dl-head').isVisible();
   check('data list shows header on wide', head);
   check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
+  await p.reload(); await p.waitForTimeout(400);
+  {
+    const posts = [];
+    p.on('request', r => { if (r.method() !== 'GET') posts.push(r.url()); });
+    const opener = p.locator('button[command=show-modal][commandfor=kit-confirm]');
+    const count = async () => (await p.locator('text=/Confirmed \\d+ times/').textContent()).trim();
+    await opener.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('confirm dialog opens with focus on Cancel', (await p.evaluate(() => document.activeElement?.id)) === 'kit-confirm-cancel');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(150);
+    check('Escape closes the confirm dialog, confirms nothing and returns focus to the trigger',
+      !(await p.locator('#kit-confirm').isVisible()) && (await count()) === 'Confirmed 0 times' && posts.length === 0
+      && (await p.evaluate(() => document.activeElement?.getAttribute('commandfor'))) === 'kit-confirm' && (await p.evaluate(() => document.activeElement?.getAttribute('command'))) === 'show-modal');
+    await opener.click();
+    await p.click('#kit-confirm-confirm');
+    await p.waitForTimeout(200);
+    check('confirming runs the action once and closes the dialog', (await count()) === 'Confirmed 1 times' && !(await p.locator('#kit-confirm').isVisible()));
+  }
   {
     await p.reload(); await p.waitForTimeout(400);
     const tabs = p.locator('#kit-tabs [role=tab]');

@@ -24,7 +24,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem`, `Tabs`, `RouteTabs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
-| Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `Sheet` |
+| Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `ConfirmDialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
 `TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
@@ -43,6 +43,18 @@ To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. 
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 
+## Confirm destructive actions in a native dialog
+
+`ConfirmDialog` asks before an action that can't be undone. The button that starts the action opens it with `Command.ShowModal(key)`, and the confirm button runs `onConfirm` once and closes the dialog:
+
+```csharp
+Button("Delete project", variant: ButtonVariant.Danger, command: Command.ShowModal("confirm-delete")),
+
+ConfirmDialog("confirm-delete", "Delete this project?", "The project and its releases are removed.",
+    Send(new Projects.Delete(id)), confirmLabel: "Delete project"),
+```
+
+Cancel, `Escape` and a click on the backdrop close the dialog without a request, and the browser returns focus to the button that opened it. Focus starts on Cancel, so pressing Enter straight away never confirms. The dialog has `role="alertdialog"`, and its message is the accessible description. Pass `danger: false` for a confirmation that is not destructive. The server still checks the request that `onConfirm` sends.
 ## Tabs switch panels or pages
 
 `Tabs` switches between panels in the browser. A signal holds the value of the selected tab and starts as the first tab's value. A name that starts with an underscore keeps the signal off the wire:

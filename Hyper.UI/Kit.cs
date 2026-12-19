@@ -443,6 +443,20 @@ public static partial class Kit
     public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
         BuildDialog(key, title, body, actions, compact: false);
 
+    /// <summary>
+    /// A modal dialog that asks before an action that can't be undone. Open it with <c>Command.ShowModal(key)</c> from the
+    /// button that starts the action. Cancel, Escape and a click on the backdrop close it without a request, and the browser
+    /// returns focus to the button that opened it. The confirm button runs <paramref name="onConfirm"/> once and closes the
+    /// dialog. Focus starts on Cancel, so Enter alone never confirms. <paramref name="danger"/> gives the confirm button the
+    /// danger variant. The server still checks the request that <paramref name="onConfirm"/> sends.
+    /// </summary>
+    public static Widget ConfirmDialog(Key key, string title, string message, Expr onConfirm, string confirmLabel = "Confirm",
+        string cancelLabel = "Cancel", bool danger = true) =>
+        BuildDialog(key, title, Text(message, key: key + "-message"), [
+            Button(cancelLabel, variant: ButtonVariant.Outline, command: Command.Close(key), key: key + "-cancel").Attr("autofocus"),
+            Button(confirmLabel, onConfirm, danger ? ButtonVariant.Danger : ButtonVariant.Primary, Command.Close(key), key + "-confirm"),
+        ], compact: true).Attr("role", "alertdialog").Attr("aria-describedby", key + "-message");
+
     /// <summary>A compact modal dialog with a scrollable body and actions that remain visible.</summary>
     public static Widget CompactDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
         BuildDialog(key, title, body, actions, compact: true);

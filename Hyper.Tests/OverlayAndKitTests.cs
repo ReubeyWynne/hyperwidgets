@@ -41,6 +41,21 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void AConfirmDialogRunsItsActionOnlyFromTheConfirmButtonAndStartsOnCancel()
+    {
+        var html = Html(Hyper.UI.Kit.ConfirmDialog("drop", "Delete project?", "This <cannot> be undone.", Js("go()"), "Delete"));
+        Assert.Contains("role=\"alertdialog\"", html);
+        Assert.Contains("aria-describedby=\"drop-message\"", html);
+        Assert.Contains("id=\"drop-message\"", html);
+        Assert.Contains("This &lt;cannot&gt; be undone.", html);
+        Assert.Equal(1, html.Split("go()").Length - 1);
+        Assert.Equal(1, html.Split("autofocus").Length - 1);
+        var cancel = html[html.IndexOf("id=\"drop-cancel\"", StringComparison.Ordinal)..];
+        Assert.True(cancel.IndexOf("autofocus", StringComparison.Ordinal) < cancel.IndexOf("id=\"drop-confirm\"", StringComparison.Ordinal));
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "command=\"close\"").Count);
+    }
+
+    [Fact]
     public void LocalTabsRenderATablistWithPanelsThatShowOnlyTheSelectedValue()
     {
         var html = Html(Hyper.UI.Kit.Tabs("sec", new Signal<string>("_tab"),
