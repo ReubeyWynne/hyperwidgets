@@ -404,7 +404,7 @@ async function checkSettings(vp) {
     await dialog.getByLabel('Medium radius (px)').fill('11');
     assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
     await section.selectOption('Motion');
-    const profile = dialog.getByLabel('Motion profile');
+    const profile = dialog.getByLabel('Motion profile', { exact: true });
     const trigger = dialog.getByRole('button', { name: 'Choose frequency' });
     const duration = () => trigger.evaluate(el => getComputedStyle(el).transitionDuration);
     assert.equal(await profile.inputValue(), 'Precise');

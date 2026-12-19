@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 22 types and 269 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 23 types and 279 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -17,6 +17,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
+- [`Hyper.UI.MotionStyles`](#hyper-ui-motionstyles) (10)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
@@ -321,6 +322,24 @@ public sealed record Hyper.UI.MenuItem : System.IEquatable<Hyper.UI.MenuItem>
     public override string ToString()
     public static bool operator ==(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
     public static bool operator !=(Hyper.UI.MenuItem? left, Hyper.UI.MenuItem? right)
+```
+
+<a id="hyper-ui-motionstyles"></a>
+
+## Hyper.UI.MotionStyles
+
+```csharp
+public static class Hyper.UI.MotionStyles
+    public static Hyper.KeywordToken EntryScale { get; }
+    public static Hyper.ThemeData Fluid { get; }
+    public static Hyper.ThemeData Gentle { get; }
+    public static Hyper.ThemeData Instant { get; }
+    public static Hyper.ThemeData Mechanical { get; }
+    public static Hyper.ThemeData Precise { get; }
+    public static Hyper.KeywordToken PressOffset { get; }
+    public static Hyper.KeywordToken PressScale { get; }
+    public static Hyper.KeywordToken Profile { get; }
+    public static Hyper.ThemeData Relaxed { get; }
 ```
 
 <a id="hyper-ui-siteherolayout"></a>
