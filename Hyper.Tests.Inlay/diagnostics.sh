@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export NO_COLOR=1 TESTINGPLATFORM_NOCOLOR=1
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
