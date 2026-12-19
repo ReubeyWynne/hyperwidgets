@@ -143,6 +143,30 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
 
+## Motion profiles control how widgets respond.
+
+Apply a profile to a theme or a subtree. The profile changes only motion tokens, so you can pair any colour scheme with any profile.
+
+```csharp
+var soft = Drafting.Theme.Named("soft").With(MotionStyles.Fluid);
+var terminal = Drafting.Theme.Named("terminal").With(MotionStyles.Instant);
+```
+
+Drafting uses `Precise`. Choose `Fluid` for elastic presses and releases, `Gentle` for gradual fades, `Relaxed` for a small rebound or `Mechanical` for short linear transitions. `Instant` removes the transitions and press displacement.
+
+Buttons, fields, navigation and overlays use the nearest profile. To animate your own widgets, pass a role to `Motion.Position`, `Motion.Transform`, `Motion.Color` or `Motion.Opacity`.
+
+```csharp
+var marker = Text("Selected").Animate(Motion.Position(MotionRole.Reposition));
+var train = Text("Express").Animate(Motion.Position(500));
+```
+
+The marker follows the profile. The train always takes 500 ms to move when motion is enabled. Both respect the browser’s reduced motion setting.
+
+Each role exposes a timing token. For example, `soft.With(MotionRole.Hover.Timing, "140ms ease-out")` changes the hover timing. The other roles are `Press`, `Release`, `Enter`, `Exit` and `Reposition`. Use `MotionStyles.PressScale`, `PressOffset` and `EntryScale` to adjust the shape and displacement.
+
+Open Settings and select Motion to try a profile with the current theme. Reset the profile to restore the preset’s timing.
+
 ## The docs site's settings dialog
 
 The docs site (`samples/Site`) shows how far tokens alone go. Its Settings dialog swaps the whole page between Drafting, Soft, Terminal, Editorial, Warm and Blueprint. Each theme is a `ThemeData` with a name, registered with `options.AddTheme`, so the dialog only puts its `hw-t-<name>` class on the `<html>` element. A token editor in the same dialog sets single tokens, such as the accent, the corner radius and the panel style, as inline custom properties on `<html>`, and prints the matching C# for the `With` calls. The choice lives in `localStorage` and applies before the first paint, so the server renders the same HTML for every visitor.

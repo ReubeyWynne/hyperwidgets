@@ -34,10 +34,12 @@ public static class SiteUi
 
     // excerpt: scoped-themes
     public static ThemeData WarmScoped { get; } = AppTheme.Named("warm")
+        .With(MotionStyles.Relaxed)
         .With(Colors.Accent, "#c2410c", "#fb923c")
         .With(Tokens.PanelStyle, "ruled");
 
     public static ThemeData MonoRuledScoped { get; } = AppTheme.Named("blueprint")
+        .With(MotionStyles.Mechanical)
         .With(Colors.Accent, "#1d4ed8", "#93c5fd")
         .With(Tokens.LabelStyle, "mono")
         .With(Tokens.PanelStyle, "ruled");
@@ -45,6 +47,7 @@ public static class SiteUi
 
     // The settings dialog swaps the whole page between these. Each one only changes token values.
     public static ThemeData SoftScoped { get; } = AppTheme.Named("soft")
+        .With(MotionStyles.Fluid)
         .With(Colors.Canvas, "#faf8ff", "#14111c")
         .With(Colors.Surface, "#ffffff", "#1c1828")
         .With(Colors.SurfaceSubtle, "#f2eefc", "#241f33")
@@ -65,6 +68,7 @@ public static class SiteUi
         .With(Tokens.CornerShape, "squircle");
 
     public static ThemeData TerminalScoped { get; } = AppTheme.Named("terminal")
+        .With(MotionStyles.Instant)
         .With(Colors.Canvas, "#f1f5f0", "#040805")
         .With(Colors.Surface, "#f8fbf7", "#0a120b")
         .With(Colors.SurfaceSubtle, "#e4ece2", "#101b11")
@@ -86,6 +90,7 @@ public static class SiteUi
         .With(Tokens.CornerShape, "square");
 
     public static ThemeData EditorialScoped { get; } = AppTheme.Named("editorial")
+        .With(MotionStyles.Gentle)
         .With(Colors.Canvas, "#fbf7ef", "#17140f")
         .With(Colors.Surface, "#fffdf8", "#1e1a14")
         .With(Colors.SurfaceSubtle, "#f3ecdd", "#272218")
@@ -132,12 +137,32 @@ public static class SiteUi
     public static PageMetadata MetadataFor(SiteOrigin origin, string path, string description) =>
         new(description, origin.Url(path), origin.Url("/og-image.png"));
 
-    public const string Css = """
+    public static IReadOnlyList<ThemeData> Profiles { get; } = [
+        MotionStyles.Precise, MotionStyles.Fluid, MotionStyles.Instant,
+        MotionStyles.Gentle, MotionStyles.Relaxed, MotionStyles.Mechanical,
+    ];
+
+    public static string Css { get; } = string.Join("\n", Profiles.Select(profile =>
+        "[data-motion=" + profile.Values[MotionStyles.Profile] + "]{" +
+        string.Join(";", profile.Values.OrderBy(pair => pair.Key.Name, StringComparer.Ordinal)
+            .Select(pair => pair.Key.Property + ":" + pair.Value)) + "}")) + "\n" + """
         .site-brand{color:var(--hw-ink);font-weight:600;text-decoration:none}
         .site-brand-row{gap:8px}
         .site-brand-name{font-size:var(--ui-title-size);font-weight:var(--ui-title-weight)}
         .site-actions-row{gap:8px}
-        .site-settings-dialog{width:min(620px,calc(100vw - 24px));font-size:var(--hw-body-size);--ui-hit:0px}
+        .site-motion-demo{padding:14px 0;border-top:1px solid var(--ui-border)}
+        .site-motion-switch input{appearance:none;width:40px;height:24px;padding:3px;border:0;border-radius:20px;
+          background:var(--ui-ink-muted);cursor:pointer}
+        .site-motion-switch input:checked{background:var(--ui-accent)}
+        .site-motion-switch input::before{content:"";display:block;width:18px;height:18px;border-radius:50%;
+          background:var(--ui-surface);translate:0 0}
+        .site-motion-switch input:checked::before{translate:16px 0}
+        @media(prefers-reduced-motion:no-preference){
+          .site-motion-switch input::before{transition:translate var(--hw-motion-reposition,0ms)}
+          .site-motion-reduced{display:none}
+        }
+        @media(forced-colors:active){.site-motion-switch input{appearance:auto}.site-motion-switch input::before{display:none}}
+        .site-settings-dialog{transition:none;width:min(620px,calc(100vw - 24px));font-size:var(--hw-body-size);--ui-hit:0px}
         @media(pointer:coarse){.site-settings-dialog{--ui-hit:44px}}
         .site-settings-dialog:has(#site-preview[open]),#site-preview{opacity:0}
         .site-settings-dialog:has(#site-preview[open])::backdrop,#site-preview::backdrop{background:transparent}
@@ -192,7 +217,7 @@ public static class SiteUi
           padding:1px 6px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle)}
         .site-header-link{flex-direction:row;align-items:center;min-height:max(var(--ui-control-h),var(--ui-hit));
           padding:0 var(--ui-control-px);border-radius:var(--hw-radius-md);color:var(--ui-ink-muted);font-weight:500;
-          transition:background-color 110ms ease,color 110ms ease}
+          transition:background-color var(--hw-motion-hover,0ms),color var(--hw-motion-hover,0ms)}
         .site-header-link:hover{background:var(--ui-surface-subtle);color:var(--hw-ink)}
         .site-search-trigger{gap:8px}
         .site-kbd{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);color:var(--ui-ink-muted);
@@ -212,7 +237,7 @@ public static class SiteUi
         .site-copy-btn{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;
           min-height:max(26px,var(--ui-hit));padding:0 9px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);
           background:transparent;color:var(--hw-ink);font-family:inherit;font-size:var(--ui-small-size);font-weight:500;
-          white-space:nowrap;cursor:pointer;transition:background-color 110ms ease,border-color 110ms ease}
+          white-space:nowrap;cursor:pointer;transition:background-color var(--hw-motion-hover,0ms),border-color var(--hw-motion-hover,0ms)}
         .site-copy-btn:hover{background:var(--ui-surface-subtle);border-color:var(--ui-border-strong)}
         .site-copy-btn:focus-visible{outline:2px solid var(--hw-focus);outline-offset:2px}
         .site-code{display:block;inline-size:100%;max-inline-size:100%;min-inline-size:0;margin:0;padding:14px 16px;overflow-x:auto;
@@ -231,7 +256,7 @@ public static class SiteUi
         .site-metric-label{font-size:var(--ui-small-size);font-weight:600;color:var(--ui-ink-muted)}
 
         .site-guide-item{padding:12px 8px;border-top:1px solid var(--ui-border);
-          transition:background-color 110ms ease}
+          transition:background-color var(--hw-motion-hover,0ms)}
         .site-guide-item:hover{background:var(--ui-surface-subtle)}
         .site-guide-title{font-weight:600;color:var(--hw-ink)}
         .site-guide-icon{color:var(--ui-accent)}
@@ -272,7 +297,7 @@ public static class SiteUi
         .site-toc-wrap{position:sticky;top:20px;align-self:start;max-block-size:calc(100dvh - 88px);overflow-y:auto;min-inline-size:0}
         .site-toc{padding-inline-start:12px;border-inline-start:1px solid var(--ui-border)}
         .site-toc-link{padding:4px 0 4px 8px;border-inline-start:2px solid transparent;margin-inline-start:-13px;
-          font-size:var(--ui-small-size);color:var(--ui-ink-muted);transition:color 110ms ease,border-color 110ms ease}
+          font-size:var(--ui-small-size);color:var(--ui-ink-muted);transition:color var(--hw-motion-hover,0ms),border-color var(--hw-motion-hover,0ms)}
         .site-toc-sub{padding-inline-start:20px}
         .site-toc-link:hover,.site-toc-link:focus-visible{color:var(--hw-ink);text-decoration:underline;text-underline-offset:.2em}
         .site-toc-link[aria-current=location]{color:var(--hw-ink);font-weight:600;border-inline-start-color:var(--ui-accent)}
@@ -280,7 +305,7 @@ public static class SiteUi
         .site-search-dialog{width:min(680px,calc(100vw - 24px))}
         .site-search-results{max-block-size:min(44dvh,340px);overflow-y:auto}
         .site-search-hit{padding:10px 8px;border-top:1px solid var(--ui-border);align-self:stretch;
-          transition:background-color 110ms ease}
+          transition:background-color var(--hw-motion-hover,0ms)}
         .site-search-hit:hover{background:var(--ui-surface-subtle)}
         .site-search-hit-title{font-weight:600;color:var(--hw-ink)}
         .site-search-hit-meta{font-size:var(--ui-small-size);color:var(--ui-ink-muted)}
@@ -296,7 +321,7 @@ public static class SiteUi
         .site-meta-action{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-height:var(--ui-hit);
           padding:0 10px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);
           background:transparent;color:var(--hw-ink);font-family:inherit;font-size:var(--ui-small-size);font-weight:500;
-          white-space:nowrap;cursor:pointer;text-decoration:none;transition:background-color 110ms ease,border-color 110ms ease}
+          white-space:nowrap;cursor:pointer;text-decoration:none;transition:background-color var(--hw-motion-hover,0ms),border-color var(--hw-motion-hover,0ms)}
         .site-meta-action:hover{background:var(--ui-surface-subtle);border-color:var(--ui-border-strong)}
         .site-callout{--callout:var(--ui-ink-muted);padding:12px 16px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);
           background:var(--ui-surface-subtle);align-self:stretch;max-inline-size:70ch}
@@ -412,6 +437,9 @@ public static class SiteUi
             for (const c of [...html.classList]) if (c.startsWith('hw-t-')) html.classList.remove(c);
             if (themes.includes(state.theme)) html.classList.add('hw-t-' + state.theme);
             for (const p of applied) html.style.removeProperty(p);
+            const profile = state.vars?.['--ui-motion-style'];
+            if (profile) html.dataset.motion = profile;
+            else delete html.dataset.motion;
             applied = Object.keys(state.vars ?? {});
             for (const [p, v] of Object.entries(state.vars ?? {})) html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : v);
           };
@@ -434,6 +462,10 @@ public static class SiteUi
               const input = row.querySelector('[data-skin-var]');
               const name = input.dataset.skinVar;
               const value = vars[name];
+              if (name === '--ui-motion-style') {
+                if (value && [...input.options].some(o => o.value === value)) lines.push(`    .With(MotionStyles.${value})`);
+                continue;
+              }
               let args;
               if (input.dataset.part) {
                 const size = vars[name + '-size'];
@@ -456,6 +488,7 @@ public static class SiteUi
           const property = el => el.dataset.skinVar + (el.dataset.part ?? '');
           const renderPanel = () => {
             const dialog = editor();
+            dialog.dataset.motion = token('--ui-motion-style');
             const showingCode = dialog.querySelector('.site-skin-toggle').getAttribute('aria-expanded') === 'true';
             dialog.querySelector('.site-skin-tools').hidden = showingCode;
             const section = showingCode ? 'C#' : dialog.querySelector('.site-skin-section').value;

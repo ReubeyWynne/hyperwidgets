@@ -28,11 +28,31 @@ internal static class KitCss
           min-height:max(var(--ui-control-h),var(--ui-hit));padding:0 var(--ui-control-px);
           border:1px solid transparent;border-radius:var(--hw-radius-md);font-weight:500;
           --hw-bg:var(--ui-primary);background:var(--hw-bg);color:var(--ui-on-primary);
-          transition:background-color 110ms ease,border-color 110ms ease,translate 70ms ease;touch-action:manipulation}
+          touch-action:manipulation}
         .ui-btn > *{align-self:center}
         .ui-btn>.hw-t,.ui-status>.hw-t{text-box:trim-both cap alphabetic}
         .ui-btn:hover{background:color-mix(in oklab,var(--hw-bg) 86%,var(--hw-canvas))}
-        .ui-btn:active:not(:disabled){translate:0 .5px}
+        .ui-btn:active:not(:disabled){filter:brightness(.9)}
+        @media(prefers-reduced-motion:no-preference){
+          :is(.ui-nav-item,.ui-menu-item,.ui-field):not(.hw-motion){
+            transition:background-color var(--hw-motion-hover,0ms),border-color var(--hw-motion-hover,0ms)}
+          :is(.ui-btn,.ui-check input,.ui-radios input):not(.hw-motion){
+            --ui-response:var(--hw-motion-release,0ms);
+            transition:background-color var(--hw-motion-hover,0ms),border-color var(--hw-motion-hover,0ms),
+              color var(--hw-motion-hover,0ms),translate var(--ui-response),scale var(--ui-response)}
+          :is(.ui-btn:active,.ui-check:active input,.ui-radios label:active input):not(:disabled,.hw-motion){
+            --ui-response:var(--hw-motion-press,0ms);translate:var(--ui-press-offset,none);scale:var(--ui-press-scale,none)}
+          .ui-popover:not(.hw-motion){
+            opacity:0;scale:var(--ui-entry-scale,none);
+            transition:opacity var(--hw-motion-exit,0ms),scale var(--hw-motion-exit,0ms),
+              display var(--hw-motion-exit,0ms),overlay var(--hw-motion-exit,0ms);transition-behavior:allow-discrete}
+          .ui-popover:not(:popover-open){pointer-events:none}
+          :is(.ui-dialog[open],.ui-popover:popover-open):not(.hw-motion){
+            opacity:1;scale:none;transition:opacity var(--hw-motion-enter,0ms),scale var(--hw-motion-enter,0ms)}
+          @starting-style{
+            :is(.ui-dialog[open],.ui-popover:popover-open):not(.hw-motion){opacity:0;scale:var(--ui-entry-scale,none)}
+          }
+        }
         .ui-btn.ui-accent{--hw-bg:var(--ui-accent);color:var(--ui-on-accent)}
         .ui-btn.ui-outline{--hw-bg:var(--ui-surface);color:var(--hw-ink);border-color:var(--ui-border-strong)}
         .ui-btn.ui-outline:hover{background:var(--ui-surface-subtle)}
@@ -154,8 +174,8 @@ internal static class KitCss
         .ui-shell-nav{inset:0 auto 0 0;margin:0;width:min(280px,85vw);height:100dvh;padding:12px 8px;gap:2px;
           align-items:stretch;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;
           scrollbar-color:color-mix(in srgb,var(--ui-ink-muted) 55%,transparent) transparent;background:var(--ui-surface);border:0;border-inline-end:1px solid var(--ui-border);
-          translate:-100% 0;transition:translate 200ms ease,display 200ms,overlay 200ms;transition-behavior:allow-discrete}
-        .ui-shell-nav:popover-open{translate:0 0}
+          translate:-100% 0;transition:translate var(--hw-motion-exit,0ms),display var(--hw-motion-exit,0ms),overlay var(--hw-motion-exit,0ms);transition-behavior:allow-discrete}
+        .ui-shell-nav:popover-open{translate:0 0;transition:translate var(--hw-motion-enter,0ms)}
         @starting-style{.ui-shell-nav:popover-open{translate:-100% 0}}
         .ui-shell-nav::backdrop{background:rgb(0 0 0/.3)}
         @container (min-width:900px){
@@ -263,7 +283,7 @@ internal static class KitCss
           .ui-nav-item[aria-current=page]{border-inline-start-color:Highlight}
           .ui-shell-nav{scrollbar-color:auto}
         }
-        @media (prefers-reduced-motion:reduce){.ui-shell-nav,.ui-btn{transition:none}}
+        @media (prefers-reduced-motion:reduce){.ui-shell-nav,.ui-shell-nav:popover-open,.ui-btn{transition:none}}
 
         """;
 }

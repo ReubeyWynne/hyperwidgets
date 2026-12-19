@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 124 types and 1144 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 125 types and 1155 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -73,8 +73,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
-- [`Hyper.Motion`](#hyper-motion) (4)
+- [`Hyper.Motion`](#hyper-motion) (8)
 - [`Hyper.MotionExtensions`](#hyper-motionextensions) (3)
+- [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
@@ -1234,9 +1235,13 @@ public enum Hyper.MainAxisSize
 
 ```csharp
 public sealed class Hyper.Motion
+    public static Hyper.Motion Color(Hyper.MotionRole role)
     public static Hyper.Motion Color(int milliseconds, Hyper.Curve curve = EaseOut)
+    public static Hyper.Motion Opacity(Hyper.MotionRole role)
     public static Hyper.Motion Opacity(int milliseconds, Hyper.Curve curve = EaseOut)
+    public static Hyper.Motion Position(Hyper.MotionRole role)
     public static Hyper.Motion Position(int milliseconds, Hyper.Curve curve = Linear)
+    public static Hyper.Motion Transform(Hyper.MotionRole role)
     public static Hyper.Motion Transform(int milliseconds, Hyper.Curve curve = EaseOut)
 ```
 
@@ -1249,6 +1254,21 @@ public static class Hyper.MotionExtensions
     public static Hyper.Widget Animate(this Hyper.Widget child, params Hyper.Motion[] motions)
     public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
     public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
+```
+
+<a id="hyper-motionrole"></a>
+
+## Hyper.MotionRole
+
+```csharp
+public sealed class Hyper.MotionRole
+    public static Hyper.MotionRole Enter { get; }
+    public static Hyper.MotionRole Exit { get; }
+    public static Hyper.MotionRole Hover { get; }
+    public static Hyper.MotionRole Press { get; }
+    public static Hyper.MotionRole Release { get; }
+    public static Hyper.MotionRole Reposition { get; }
+    public Hyper.KeywordToken Timing { get; }
 ```
 
 <a id="hyper-mouseevent"></a>

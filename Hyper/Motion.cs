@@ -4,6 +4,20 @@ namespace Hyper;
 
 public enum Curve { Linear, EaseIn, EaseOut, EaseInOut }
 
+/// <summary>A transition timing that the nearest theme supplies.</summary>
+public sealed class MotionRole
+{
+    private MotionRole(string name) => Timing = new KeywordToken("hw-motion-" + name);
+
+    public KeywordToken Timing { get; }
+    public static MotionRole Press { get; } = new("press");
+    public static MotionRole Release { get; } = new("release");
+    public static MotionRole Hover { get; } = new("hover");
+    public static MotionRole Enter { get; } = new("enter");
+    public static MotionRole Exit { get; } = new("exit");
+    public static MotionRole Reposition { get; } = new("reposition");
+}
+
 public sealed class Motion
 {
     internal string Transition { get; }
@@ -22,6 +36,17 @@ public sealed class Motion
         var timing = $" {milliseconds.ToString(CultureInfo.InvariantCulture)}ms {easing}";
         Transition = string.Join(",", properties.Select(p => p + timing));
     }
+
+    private Motion(MotionRole role, params string[] properties)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        Transition = string.Join(",", properties.Select(p => $"{p} var({role.Timing.Property},0ms)"));
+    }
+
+    public static Motion Position(MotionRole role) => new(role, "left", "top");
+    public static Motion Color(MotionRole role) => new(role, "color", "background-color", "border-color");
+    public static Motion Opacity(MotionRole role) => new(role, "opacity");
+    public static Motion Transform(MotionRole role) => new(role, "transform");
 
     public static Motion Position(int milliseconds, Curve curve = Curve.Linear) =>
         new(milliseconds, curve, "left", "top");
