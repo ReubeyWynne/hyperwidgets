@@ -1,18 +1,19 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 23 types and 285 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 24 types and 298 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.UI.ButtonVariant`](#hyper-ui-buttonvariant) (6)
 - [`Hyper.UI.Colors`](#hyper-ui-colors) (18)
 - [`Hyper.UI.ColumnWidth`](#hyper-ui-columnwidth) (10)
+- [`Hyper.UI.Crumb`](#hyper-ui-crumb) (12)
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (45)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (46)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -84,6 +85,26 @@ public readonly record struct Hyper.UI.ColumnWidth : System.IEquatable<Hyper.UI.
     public override string ToString()
     public static bool operator ==(Hyper.UI.ColumnWidth left, Hyper.UI.ColumnWidth right)
     public static bool operator !=(Hyper.UI.ColumnWidth left, Hyper.UI.ColumnWidth right)
+```
+
+<a id="hyper-ui-crumb"></a>
+
+## Hyper.UI.Crumb
+
+```csharp
+public sealed record Hyper.UI.Crumb : System.IEquatable<Hyper.UI.Crumb>
+    public Crumb(string Label, string? Href = null)
+    public string? Href { get; init; }
+    public string Label { get; init; }
+    public Hyper.UI.Crumb <Clone>$()
+    public void Deconstruct(out string Label, out string? Href)
+    public bool Equals(Hyper.UI.Crumb? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public static Hyper.UI.Crumb To(string label, Hyper.IRoute route)
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.Crumb? left, Hyper.UI.Crumb? right)
+    public static bool operator !=(Hyper.UI.Crumb? left, Hyper.UI.Crumb? right)
 ```
 
 <a id="hyper-ui-datacolumn-1"></a>
@@ -207,6 +228,7 @@ public enum Hyper.UI.IconName
 public static class Hyper.UI.Kit
     public static Hyper.Widget AdaptiveButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Outline, Hyper.Command? command = null, Hyper.UI.SvgIcon? alternate = null)
     public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, Hyper.Key? key = null)
+    public static Hyper.Widget Breadcrumbs(System.Collections.Generic.IReadOnlyList<Hyper.UI.Crumb> items, string label = "Breadcrumb", Hyper.Key? key = null)
     public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)

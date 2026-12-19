@@ -41,6 +41,28 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void BreadcrumbsRenderALabelledOrderedListWithTheCurrentPageMarked()
+    {
+        var html = Html(Hyper.UI.Kit.Breadcrumbs([new Crumb("Home", "/"), new Crumb("Reports", "/reports"), new Crumb("Q3 <summary>", "/reports/q3")]));
+        Assert.Contains("<nav", html);
+        Assert.Contains("aria-label=\"Breadcrumb\"", html);
+        Assert.Contains("<ol", html);
+        Assert.Equal(3, html.Split("<li").Length - 1);
+        Assert.Contains("href=\"/reports\"", html);
+        Assert.Equal(1, html.Split("aria-current=\"page\"").Length - 1);
+        Assert.DoesNotContain("href=\"/reports/q3\"", html);
+        Assert.Contains("Q3 &lt;summary&gt;", html);
+    }
+
+    [Fact]
+    public void BreadcrumbsKeepAStepWithoutAnHrefAsText()
+    {
+        var html = Html(Hyper.UI.Kit.Breadcrumbs([new Crumb("Home", "/"), new Crumb("Archive"), new Crumb("Item")], label: "Trail"));
+        Assert.Contains("aria-label=\"Trail\"", html);
+        Assert.Equal(1, html.Split("<a ").Length - 1);
+    }
+
+    [Fact]
     public void AButtonWithACommandNamesItsTargetAndIsEnabled()
     {
         var html = Html(RawButton(Text("Open"), command: Command.ShowModal("confirm")));

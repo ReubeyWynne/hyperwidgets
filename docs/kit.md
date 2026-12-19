@@ -22,7 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
-| Navigation | `AppShell`, `NavItem` |
+| Navigation | `AppShell`, `NavItem`, `Breadcrumbs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
@@ -42,6 +42,20 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. `Parse` reads an SVG string, such as the contents of an icon file, and keeps only plain shapes (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon` and `g`) with their geometry and paint attributes, and it encodes them again. Scripts, styles, links, event handlers and references to other resources make `Parse` throw a `FormatException`, so a string from any source is safe to draw. An icon that sets `fill` or `stroke` on its root element keeps them, which suits stroke sets such as Lucide, and an icon that sets neither is drawn as a filled glyph in the current colour, which suits sets such as Material. Parse once and keep the result, for example in a static field. A separate package can expose a whole set as `SvgIcon` values, and apps then use them exactly as they use `IconName`. For a button with text and an icon, pass a `Row` of both to `Button`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
+
+## Breadcrumbs show the path to the current page
+
+`Breadcrumbs` takes the steps from the root to the current page and renders a `<nav>` with an `aria-label` that holds an ordered list. The last step is the current page, so it is plain text with `aria-current="page"` even when it has an href. An earlier step without an href is plain text as well. `Crumb.To(label, route)` links a step to a typed route.
+
+```csharp
+Breadcrumbs([
+    Crumb.To("Home", new HomePage.Show()),
+    new Crumb("Projects", "/projects"),
+    new Crumb("Release notes"),
+]),
+```
+
+A long label ends in an ellipsis and keeps its full text in the `title`. The separator and the truncation use logical CSS properties, so a right-to-left page mirrors them. In a container narrower than 30 rem, only the parent and the current page remain, and an ellipsis marks the steps that the browser hides. Hidden steps are hidden from assistive technology as well, so the parent must make sense on its own. Pass `label` to translate the landmark's name.
 
 ## Overlays open through invoker commands
 
