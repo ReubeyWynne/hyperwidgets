@@ -12,7 +12,8 @@ expect_failure() {
         echo "Expected $2 from $1"
         exit 1
     fi
-    grep -F -m1 "$2" build.log || { cat build.log; exit 1; }
+    grep -Fq "$2" build.log || { cat build.log; exit 1; }
+    echo "Verified $2"
 }
 
 sed -i 's/MaxBytesPerChar = 3/MaxBytesPerChar = 2/' Hyper/HtmlBuffer.cs
@@ -39,5 +40,5 @@ public class ReplayTests
 }
 CS
 expect_failure Hyper.Tests.Inlay INLAY100
-grep -F -m1 'Reproduced the expected buffer writes' build.log || { cat build.log; exit 1; }
-grep -E -m1 'Replay.test.cs.*INLAY100' build.log || { cat build.log; exit 1; }
+grep -Fq 'Reproduced the expected buffer writes' build.log || { cat build.log; exit 1; }
+grep -Eq 'Replay.test.cs.*INLAY100' build.log || { cat build.log; exit 1; }

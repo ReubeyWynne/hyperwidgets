@@ -25,7 +25,7 @@ public class ConsumerTests
     [Test]
     public void ProductionExcludesFixturesAndTestDependencies()
     {
-        var library = Assembly.LoadFile(Library);
+        var library = System.Reflection.Assembly.LoadFile(Library);
         var types = library.GetTypes().Select(type => type.FullName).ToHashSet();
         if (!types.Contains(typeof(HtmlBuffer).FullName))
             throw new InvalidOperationException("The inspected assembly does not contain Hyper.HtmlBuffer.");
