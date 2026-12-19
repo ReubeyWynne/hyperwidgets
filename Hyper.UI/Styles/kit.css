@@ -1510,3 +1510,9 @@ a.ui-crumb:focus-visible {
 .ui-tabpanel.ui-tab-off {
   display: none;
 }
+
+/* Date field: keep native date inputs within narrow containers. */
+.ui-date {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}

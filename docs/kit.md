@@ -274,6 +274,19 @@ Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog 
 
 Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
 
+## Constrained date entry keeps ISO values across locales.
+
+`Kit.DateField` wraps `InputField<DateOnly>` for a native `<input type="date">`. Pass typed `DateOnly?` bounds (`min`, `max`) and optional `stepDays`. The kit formats limits as invariant `yyyy-MM-dd` strings so every culture submits the same date-only value without time-zone shifts, while the browser displays the control in the user's locale.
+
+```csharp
+DateField(releaseDate,
+    min: new DateOnly(2024, 1, 1),
+    max: new DateOnly(2026, 12, 31),
+    required: true)
+```
+
+Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.

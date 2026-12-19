@@ -10,6 +10,8 @@ public sealed partial record KitPage : Page
     public static readonly Signal<int> Confirmed = new("confirmed");
     public static readonly Signal<string> Section = new("_section");
     public static readonly Signal<string> Email = new("email");
+    public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
+    public static readonly Signal<string> SavedDate = new("savedDate");
 
     public static KitPage Sample() => new();
 
@@ -76,6 +78,16 @@ public sealed partial record KitPage : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
+            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Send(new SaveDate()), children: [
+                Field("Release date", DateField(ReleaseDate, min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    required: true, key: "kit-date"), hint: "Accepts dates from 2024 to 2026, including leap days."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save date"),
+                    Text(() => "Saved date: " + SavedDate.Value, style: TextStyle.Muted)
+                        .Show(() => SavedDate.Value != ""),
+                ]),
+            ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
+
             Panel("Releases", new ReleasesRegion("kit")),
         ]);
 
@@ -84,6 +96,18 @@ public sealed partial record KitPage : Page
     public sealed partial record Show
     {
         public static KitPage Handle(Show route) => Sample();
+    }
+
+    /// <summary>Validates and echoes a submitted ISO date-only value.</summary>
+    [Route("POST /kit/date")]
+    public sealed partial record SaveDate
+    {
+        public static Patch Handle(SaveDate route, Signals signals)
+        {
+            var date = signals.Get(ReleaseDate);
+            var error = DateConstraints.Validate(date, new DateOnly(2024, 1, 1), new DateOnly(2026, 12, 31));
+            return Patch.Signals(SavedDate, error ?? DateConstraints.FormatIso(date));
+        }
     }
 }
 

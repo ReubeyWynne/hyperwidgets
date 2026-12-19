@@ -135,7 +135,26 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     const route = await p.evaluate(() => { const n = document.querySelector('#kit-route-tabs'); return { tag: n.tagName, label: n.getAttribute('aria-label'), current: n.querySelector('[aria-current=page]')?.textContent, tabs: n.querySelectorAll('[role=tab]').length, hrefs: [...n.querySelectorAll('a')].map(a => a.getAttribute('href')).join() }; });
     check('route tabs are links in a labelled nav with the current page marked', route.tag === 'NAV' && route.label === 'Demo pages' && route.current === 'Kit' && route.tabs === 0 && route.hrefs === '/kit,/lazy,/virtual', JSON.stringify(route));
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    await p.fill('#kit-date', '2024-02-29');
+    await p.click('button:has-text("Save date")');
+    await p.waitForTimeout(200);
+    check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
+  }
   await p.close();
+}
+
+// Localised date entry in two cultures
+for (const locale of ['en-GB', 'en-US']) {
+  const ctx = await b.newContext({ ignoreHTTPSErrors: true, locale });
+  const lp = await ctx.newPage();
+  await lp.goto(base + '/kit'); await lp.waitForTimeout(400);
+  await lp.fill('#kit-date', '2024-02-29');
+  await lp.click('button:has-text("Save date")');
+  await lp.waitForTimeout(200);
+  check(`date field preserves leap day in ${locale}`, (await lp.locator('text=Saved date: 2024-02-29').count()) === 1);
+  await ctx.close();
 }
 
 // Phone
@@ -155,6 +174,12 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
   const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
   check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
+  const phoneDate = await p.evaluate(() => {
+    const d = document.getElementById('kit-date');
+    const r = d.getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
+  });
+  check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);
