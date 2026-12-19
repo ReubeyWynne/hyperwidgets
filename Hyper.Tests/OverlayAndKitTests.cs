@@ -374,16 +374,18 @@ public sealed class OverlayAndKitTests
     public void KitStylesheetAppliesCrossBrowserSafeguardsAndPlatformEnhancements()
     {
         var services = Hosts.Services(o => o.UseHyperUI());
-        var css = services.Options().Stylesheet;
+        var css = Normalise(services.Options().Stylesheet);
+        static string Normalise(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c))).Replace(";}", "}");
+        void ContainsRule(string rule) => Assert.Contains(Normalise(rule), css);
 
-        Assert.Contains("dialog.w:modal{overscroll-behavior:contain}", css);
-        Assert.Contains("dialog.w::backdrop{overflow:hidden;overscroll-behavior:contain}", css);
-        Assert.Contains("animation:none!important", css);
-        Assert.Contains("@supports (position-area:block-end){", css);
-        Assert.Contains("flip-block,flip-inline,flip-block flip-inline", css);
-        Assert.Contains("transition:translate var(--hw-motion-exit,0ms),display var(--hw-motion-exit,0ms),overlay var(--hw-motion-exit,0ms);transition-behavior:allow-discrete", css);
-        Assert.Contains("content:attr(data-label)/\"\"", css);
-        Assert.Contains(".ui-field:is([aria-invalid=true],:user-invalid)", css);
+        ContainsRule("dialog.w:modal{overscroll-behavior:contain}");
+        ContainsRule("dialog.w::backdrop{overflow:hidden;overscroll-behavior:contain}");
+        ContainsRule("animation:none!important");
+        ContainsRule("@supports (position-area:block-end){");
+        ContainsRule("flip-block,flip-inline,flip-block flip-inline");
+        ContainsRule("transition:translate var(--hw-motion-exit,0ms),display var(--hw-motion-exit,0ms),overlay var(--hw-motion-exit,0ms);transition-behavior:allow-discrete");
+        ContainsRule("content:attr(data-label)/''");
+        ContainsRule(".ui-field:is([aria-invalid='true'],:user-invalid)");
     }
 }
 

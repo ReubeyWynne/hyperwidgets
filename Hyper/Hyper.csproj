@@ -22,10 +22,8 @@
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" Visible="false" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <EmbeddedResource Include="Scripts/hyper-storage.js" LogicalName="Hyper.Scripts.hyper-storage.js" />
-    <EmbeddedResource Include="Scripts/hyper-clipboard.js" LogicalName="Hyper.Scripts.hyper-clipboard.js" />
-    <EmbeddedResource Include="Scripts/hyper-viewer.js" LogicalName="Hyper.Scripts.hyper-viewer.js" />
-    <EmbeddedResource Include="Scripts/hyper-regions.js" LogicalName="Hyper.Scripts.hyper-regions.js" />
+    <EmbeddedResource Include="Scripts/*.js" LogicalName="Hyper.Scripts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Styles/*.css" LogicalName="Hyper.Styles.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

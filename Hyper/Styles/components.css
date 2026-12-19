@@ -1,0 +1,46 @@
+button.w {
+  cursor: pointer;
+}
+button.w:focus-visible,
+a.w:focus-visible {
+  outline: 2px solid var(--hw-focus);
+  outline-offset: 2px;
+}
+button.w:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+a.w {
+  cursor: pointer;
+}
+.hw-prose {
+  text-wrap: pretty;
+}
+.hw-prose a {
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hw-prose code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+.w.hw-mode {
+  display: none;
+}
+:root:not([data-theme]) .w.hw-mode-system,
+html[data-theme='light'] .w.hw-mode-light,
+html[data-theme='dark'] .w.hw-mode-dark {
+  display: block;
+}
+.layout-error {
+  white-space: pre-wrap;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  color: light-dark(#7f1d1d, #fecaca);
+  background: light-dark(#fee2e2, #450a0a);
+  padding: 16px;
+  border: 1px solid currentcolor;
+}

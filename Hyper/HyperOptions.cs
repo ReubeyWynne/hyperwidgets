@@ -185,11 +185,7 @@ public sealed class HyperOptions
         Change();
         if (ViewerEnabled) return this;
         ViewerEnabled = true;
-        return AddComponentCss("""
-            [data-hyper-viewer]{overflow:hidden;touch-action:none;user-select:none;cursor:grab;min-width:0}
-            [data-hyper-viewer]:active{cursor:grabbing}
-            [data-hyper-viewer]>.hw-viewer-layer{transform-origin:0 0;width:100%}
-            """);
+        return AddComponentCss(ViewerCss.Value);
     }
 
     private ImmutableList<string> modules = [];
@@ -398,8 +394,9 @@ public sealed class HyperOptions
 
     private string extraScript = "";
     private AssetFile? clientScriptAsset;
-    private static readonly Lazy<string> StorageScript = new(() =>
-        AssetFile.FromResource(typeof(HyperOptions).Assembly, "Hyper.Scripts.hyper-storage.js", "text/javascript; charset=utf-8").Text);
+    private static readonly Lazy<string> StorageScript = new(() => EmbeddedAsset.Read("Scripts.hyper-storage.js"));
+    private static readonly Lazy<string> ViewerCss = new(() => EmbeddedAsset.Read("Styles.viewer.css"));
+    private static readonly Lazy<string> CsrfTemplate = new(() => EmbeddedAsset.Read("Scripts.hyper-csrf.js"));
 
     /// <summary>
     /// Adds a classic script to <c>hyper.js</c>, the head script that every page runs before Datastar. A kit uses it
@@ -418,25 +415,7 @@ public sealed class HyperOptions
     }
 
     /// <summary>The script that adds the antiforgery token to the unsafe requests that Datastar sends.</summary>
-    private string CsrfScript => Csrf != CsrfMode.Token ? "" : """
-        (() => {
-          const send = window.fetch.bind(window), header = __HEADER__, url = __URL__;
-          let token;
-          const load = () => token ??= send(url, { credentials: 'same-origin', cache: 'no-store' })
-            .then(r => r.ok ? r.text() : Promise.reject(new Error('csrf token ' + r.status)))
-            .catch(e => { token = undefined; throw e; });
-          window.fetch = async (input, init) => {
-            const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-            const target = new URL(input instanceof Request ? input.url : String(input), location.href);
-            if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || target.origin !== location.origin)
-              return send(input, init);
-            const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-            headers.set(header, await load());
-            return send(input, { ...init, headers });
-          };
-        })();
-
-        """.Replace("__HEADER__", HyperJson.String(CsrfHeaderName)).Replace("__URL__", HyperJson.String(CsrfTokenUrl));
+    private string CsrfScript => Csrf != CsrfMode.Token ? "" : CsrfTemplate.Value.Replace("__HEADER__", HyperJson.String(CsrfHeaderName)).Replace("__URL__", HyperJson.String(CsrfTokenUrl));
 
     internal AssetFile ClientScriptAsset
     {
@@ -492,5 +471,17 @@ public static class HyperServiceExtensions
             });
             next(app);
         };
+    }
+}
+
+internal static class EmbeddedAsset
+{
+    internal static string Read(string name)
+    {
+        var resource = "Hyper." + name;
+        using var stream = typeof(HyperOptions).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Missing embedded asset '{resource}'.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 }
