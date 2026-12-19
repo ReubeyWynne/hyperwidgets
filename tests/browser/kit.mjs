@@ -162,7 +162,26 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.waitForTimeout(100);
     check('manual dismiss removes the toast', beforeDismiss === 1 && (await p.locator('#kit-toasts [data-toast-status="danger"]').count()) === 0);
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    await p.fill('#kit-date', '2024-02-29');
+    await p.click('button:has-text("Save date")');
+    await p.waitForTimeout(200);
+    check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
+  }
   await p.close();
+}
+
+// Localised date entry in two cultures
+for (const locale of ['en-GB', 'en-US']) {
+  const ctx = await b.newContext({ ignoreHTTPSErrors: true, locale });
+  const lp = await ctx.newPage();
+  await lp.goto(base + '/kit'); await lp.waitForTimeout(400);
+  await lp.fill('#kit-date', '2024-02-29');
+  await lp.click('button:has-text("Save date")');
+  await lp.waitForTimeout(200);
+  check(`date field preserves leap day in ${locale}`, (await lp.locator('text=Saved date: 2024-02-29').count()) === 1);
+  await ctx.close();
 }
 
 // Phone
@@ -195,6 +214,12 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     JSON.stringify(phoneToast));
   await p.screenshot({ path: `${shots}/toast-phone.png` });
   await p.click('#kit-toasts [data-toast-dismiss]');
+  const phoneDate = await p.evaluate(() => {
+    const d = document.getElementById('kit-date');
+    const r = d.getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
+  });
+  check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);
