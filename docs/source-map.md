@@ -10,6 +10,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Structure.cs` | Lists declared children without running component builders or loaders |
 | `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
+| `Hyper/Widgets.test.cs` | Leaf order during traversal of nested rows and columns |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/BoxDecoration.cs` | Typed decoration of an existing widget element |
 | `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
@@ -33,6 +34,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
+| `Hyper/HtmlBuffer.test.cs` | UTF-8 byte offsets and replacement of unpaired surrogates |
 | `Hyper/Nodes/Boxes.cs` | `Box` (`Container`, `SizedBox`, `Padding`), `Align`, `Center`, `Stack`, `Positioned` and `Scroll` |
 | `Hyper/Nodes/Decorators.cs` | Wrapper attribute and theme nodes (`Attributes` and `Theme`) |
 | `Hyper/Nodes/Flex.cs` | `Flex` (`Row`, `Column`), `Expanded` and `Flexible` |
@@ -49,15 +51,18 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
+| `Hyper/Patch.test.cs` | Event IDs and empty patches during composition |
 | `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |
 | `Hyper/Key.cs` | `Key`, the validated name of an element that patches and overlay commands target |
+| `Hyper/Key.test.cs` | Key validation and suffix length limits |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
 | `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
+| `Hyper/Templates.test.cs` | Sparse template storage and reuse across renders |
 | `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
 
 ## Hyper.UI (Kit)
