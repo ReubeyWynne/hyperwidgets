@@ -141,7 +141,7 @@ public static class SiteUi
         .site-settings-dialog :is(.ui-overlay-head,.ui-overlay-actions){flex:none}
         .site-settings-dialog .ui-overlay-actions>:first-child{margin-inline-end:auto}
         .site-skin{flex:1;min-height:0;min-width:0}
-        .site-skin-tools{flex:none;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ui-border)}
+        .site-skin-tools{flex:none;flex-flow:row wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ui-border)}
         .site-skin-tools .site-skin-section{flex:1 1 190px;width:auto;min-width:0}
         .site-mode-btn[aria-pressed=true]{background:var(--ui-primary);color:var(--ui-on-primary)}
         .site-skin-panel{height:min(490px,62dvh);flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px}
@@ -460,7 +460,7 @@ public static class SiteUi
                 const changed = inputs.some(el => state.vars?.[property(el)] != null);
                 row.querySelector('.site-skin-clear').disabled = !changed;
                 for (const el of inputs) {
-                  if (el === document.activeElement) continue;
+                  if (el === document.activeElement && el.type !== 'color') continue;
                   const name = property(el);
                   if (el.type === 'color') {
                     el.value = colour(name, el.dataset.scheme);
@@ -468,7 +468,8 @@ public static class SiteUi
                     probe.style.width = `var(${name})`;
                     el.value = Number(parseFloat(state.vars?.[name] ?? getComputedStyle(probe).width).toFixed(2));
                   } else {
-                    el.value = token(name);
+                    el.value = name === '--ui-font-heading' && !state.vars?.[name] && state.theme !== 'editorial'
+                      ? 'var(--hw-font-family)' : token(name);
                   }
                 }
               }

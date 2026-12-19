@@ -12,7 +12,7 @@ public sealed record SiteSettingsDialog : Component
     protected override Widget Build() =>
         Dialog("site-settings", "Settings",
             body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Wrap(spacing: 8, runSpacing: 8, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     Select(new Signal<string>("skinSection"), [.. Sections.Select(s => new ChoiceOption(s, s))])
                         .Attr("aria-label", "Theme section").Class("site-skin-section"),
                     ModeButtons(),
@@ -121,7 +121,7 @@ public sealed record SiteSettingsDialog : Component
         Row(children: [Text(label), Text(first), Text(second)]).Class("site-skin-row site-skin-columns");
 
     private static Widget Setting(string label, Token token, string member, Widget control, Widget? other = null) =>
-        Row(children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Text(label), control.Attr("data-skin-var", token.Property), other,
             IconButton(IconName.Refresh, $"Reset {label}").Class("site-skin-clear"),
         ]).Class(other is null ? "site-skin-row site-skin-single" : "site-skin-row")
@@ -152,6 +152,7 @@ public sealed record SiteSettingsDialog : Component
 
     private static Widget Font(string label, FontToken token, [CallerArgumentExpression(nameof(token))] string member = "") =>
         Setting(label, token, member, Select(Bind(member), [
+            .. (token == Tokens.Heading ? new[] { new ChoiceOption("var(--hw-font-family)", "Follow body") } : Array.Empty<ChoiceOption>()),
             new("ui-sans-serif, system-ui, -apple-system, sans-serif", "System sans"),
             new("system-ui, -apple-system, sans-serif", "Sans"),
             new("Georgia, 'Times New Roman', serif", "Serif"),
