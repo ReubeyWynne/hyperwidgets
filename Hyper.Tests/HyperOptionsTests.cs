@@ -7,6 +7,25 @@ namespace Hyper.Tests;
 /// <summary>Each host keeps its own settings, so two hosts in one process don't change each other.</summary>
 public sealed class HyperOptionsTests
 {
+    [Fact]
+    public void EmbeddedAssetsAreOptInAndRegisteredInOrder()
+    {
+        var options = new HyperOptions();
+        Assert.DoesNotContain("window.HyperClipboard", options.ClientScriptAsset.Text);
+        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js").AddScript("initExample();");
+        var script = options.ClientScriptAsset.Text;
+        Assert.Contains("window.HyperClipboard", script);
+        Assert.EndsWith("initExample();", script.TrimEnd());
+        Assert.Throws<InvalidOperationException>(() => options.AddAssets(typeof(HyperOptions), "missing.css"));
+    }
+
+    [Fact]
+    public void PersistentPreferencesMustUseBrowserLocalSignals()
+    {
+        Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new Signal<bool>("expanded"), false, "test"));
+        Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new Signal<bool>("_expanded"), false, ""));
+    }
+
     private sealed record SimplePage(Widget Body) : Page
     {
         public override string Title => "Simple";

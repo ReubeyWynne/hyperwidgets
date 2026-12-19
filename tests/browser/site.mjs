@@ -367,10 +367,10 @@ async function runFunctionalChecks() {
     record(true, 'functional: home workbench runs all four examples and a reload restores the tab');
 
     // 2. Copy button
-    const copyBtn = page.locator('.site-copy-btn').first();
+    const copyBtn = page.locator('[data-hw-part="code-block-copy"]').first();
     await copyBtn.waitFor();
     await copyBtn.click();
-    await page.waitForFunction(() => document.querySelector('.site-copy-btn')?.textContent?.trim() === 'Copied');
+    await page.waitForFunction(() => document.querySelector('[data-hw-part="code-block-copy"]')?.textContent?.trim() === 'Copied');
     record(true, 'functional: code block copy button updates label cleanly');
 
     // 3. Search modal + /search page (autofocus, <mark>, ArrowDown/Enter, SSE)
@@ -384,7 +384,7 @@ async function runFunctionalChecks() {
     const hitLink = searchModal.locator('#site-search-modal-results a[href]').filter({ hasText: 'Hyper.Patch' }).first();
     await hitLink.waitFor();
     await modalInput.press('ArrowDown');
-    await searchModal.locator('.site-search-hit[data-selected="true"]').waitFor();
+    await searchModal.locator('.site-search-hit[aria-selected="true"]').waitFor();
     await modalInput.press('Enter');
     await searchModal.waitFor({ state: 'hidden' });
     await page.waitForURL(/\/docs\//);

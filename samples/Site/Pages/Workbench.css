@@ -1,0 +1,6 @@
+.site-metric-value{font-size:clamp(1.25rem,2vi,1.625rem);font-weight:700;letter-spacing:-.02em;color:var(--hw-ink)}
+.site-metric-label{font-size:var(--ui-small-size);font-weight:600;color:var(--ui-ink-muted)}
+
+.site-preview-active{border-color:var(--ui-accent);background:var(--ui-accent-soft)}
+.site-lab-badge{color:var(--hw-ink);font-size:var(--ui-small-size);font-weight:500}
+.site-shot{display:block;inline-size:100%;max-inline-size:100%;block-size:auto;border-radius:var(--hw-radius-md)}

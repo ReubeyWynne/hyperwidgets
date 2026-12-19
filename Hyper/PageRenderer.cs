@@ -263,7 +263,8 @@ internal static class PageRenderer
             var url = ClientJson.String(PageUrl(http.Request));
             var script =
                 $"document.title = {ClientJson.String(page.Title)}; window.hyperUrl = {url}; " +
-                $"if (location.pathname + location.search !== {url}) history.pushState(null, '', {url});";
+                $"if (location.pathname + location.search !== {url}) {{ const previousUrl = location.href; history.pushState(null, '', {url}); " +
+                "window.hyperCurrentUrl = location.href; window.dispatchEvent(new CustomEvent('hyper:navigate', {detail: {type: 'push', previousUrl, url: window.hyperCurrentUrl}})); }";
             try
             {
                 await SendAppAsync(page, http, null, page.StreamSections ?? HyperOptions.For(http).StreamSections,
@@ -521,7 +522,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         AssetFile.FromResource(typeof(DocumentHead).Assembly, "Hyper.Scripts.hyper-regions.js", "text/javascript; charset=utf-8");
 
     /// <summary>
-    /// Fills streamed deferred sections in browsers without out-of-order streaming, client-only theme cycling (<c>hyperTheme</c>),
+    /// Fills streamed deferred sections in browsers without out-of-order streaming, client-only theme selection (<c>hyperTheme</c>),
     /// and the URL that Back and Forward compare against. Served as <c>hyper.js</c> when <see cref="HyperEndpointExtensions.MapHyperAssets"/>
     /// is called, or inlined otherwise.
     /// </summary>
@@ -540,10 +541,18 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
           new MutationObserver(fill).observe(document, { childList: true, subtree: true });
           document.addEventListener('DOMContentLoaded', fill);
         }
+        window.hyperCurrentUrl = location.href;
+        window.addEventListener('popstate', () => {
+          const previousUrl = window.hyperCurrentUrl ?? location.href;
+          window.hyperCurrentUrl = location.href;
+          window.dispatchEvent(new CustomEvent('hyper:navigate', {
+            detail: { type: 'pop', previousUrl, url: window.hyperCurrentUrl }
+          }));
+        });
         window.hyperTheme = {
-          cycle() {
+          set(next) {
+            if (!['system', 'light', 'dark'].includes(next)) return;
             const html = document.documentElement;
-            const next = { light: 'dark', dark: 'system' }[html.dataset.theme] ?? 'light';
             const meta = document.querySelector('meta[name=color-scheme]');
             if (next === 'system') {
               delete html.dataset.theme;
@@ -553,6 +562,11 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               document.cookie = `hw-theme=${next}; path=/; max-age=31536000; samesite=lax`;
             }
             if (meta) meta.content = next === 'system' ? 'light dark' : next;
+          },
+          cycle() {
+            const html = document.documentElement;
+            const next = { light: 'dark', dark: 'system' }[html.dataset.theme] ?? 'light';
+            this.set(next);
           },
         };
         window.hyperUrl = location.pathname + location.search;

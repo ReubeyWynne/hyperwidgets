@@ -151,3 +151,27 @@ Drag, pinch or focus the viewer and use the wheel, arrow keys, plus, minus or Ho
 `Viewer.Started` and `Viewer.Ended` bracket a gesture. `Viewer.Changed` reports the visible rectangle in unscaled CSS pixels at most once per animation frame. Use `Viewer.Settled` for server work after 140 ms of inactivity. Resize also updates the rectangle. Patch children inside the viewer to preserve its position.
 
 Call `Viewer.Follow("network", "train-42", 3)` in a translated button handler to track a moving element at three times the normal scale. Tracking stays in the browser. Moving the view manually, clicking the diagram, fitting the view or removing the target ends tracking.
+
+## Local preferences can persist across visits.
+
+Bind one browser-local signal to local storage on the parent of the controls that use it. The initial value applies when storage is unavailable or empty. Prefix the signal with an underscore to keep it out of requests.
+
+```csharp
+var alerts = new Signal<bool>("_alerts");
+Column(children: [Switch(alerts, "Notifications")])
+    .PersistedSignals(alerts, true, "preferences.alerts");
+```
+
+Use a separate element for each persistence binding. A binding uses the element's `data-effect` attribute. Store only non-sensitive preferences.
+
+## Components can register embedded assets at startup.
+
+Embed the files as resources and call `options.AddAssets(typeof(MyComponent), "Filter.css", "Filter.js")`. Hyper resolves the names relative to the type’s namespace. It appends the CSS to the application layer and the classic script to `hyper.js`. The files load once per document, so use delegated events when pages can patch the controls.
+
+Register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")` to enable copy actions. Set `data-copy` to the text, `data-copy-url` to a text resource or `data-copy-href` on a link. Mark the label with `data-copy-label` and place a live region beside the button. The helper reports success only when the clipboard write completes.
+
+## Hyper emits a navigation event when the URL changes.
+
+Listen for `hyper:navigate` on `window`. Its detail includes `previousUrl`, `url` and `type`, which is `push` or `pop`. AppShell resets its scrolling body for a new page without a fragment. Patches at the current URL leave the scroll position intact.
+
+Use `hyperTheme.set('light')`, `hyperTheme.set('dark')` or `hyperTheme.set('system')` to select a colour mode directly. The existing toggle uses the same method.

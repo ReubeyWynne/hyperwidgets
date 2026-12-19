@@ -406,6 +406,8 @@ internal static class ThemeCss
 
         sb.Append("@layer hw.layout{\n");
         sb.Append(Css.Layout);
+        sb.Append(GridLayoutModifiers.Stylesheet(new[] { Breakpoint.Sm, Breakpoint.Md, Breakpoint.Lg }
+            .Concat(breakpoints ?? Array.Empty<Breakpoint>()).DistinctBy(bp => bp.Name)));
         void HideBelow(Breakpoint bp) =>
             sb.Append("@container (width < ").Append(bp.CssWidth).Append("){.hw-hide-below-")
               .Append(bp.Name).Append("{display:none!important}}\n");

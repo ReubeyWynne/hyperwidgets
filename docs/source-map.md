@@ -16,6 +16,9 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/CoordinateSpace.cs` | `Scene` and `Place` share coordinates between SVG drawings and keyed HTML widgets. |
 | `Hyper/PathGeometry.cs` | Shared SVG and marker paths with distance and tangent sampling |
 | `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
+| `Hyper/Scripts/hyper-storage.js` | Browser-local signal persistence with an in-memory fallback |
+| `Hyper/Scripts/hyper-clipboard.js` | Optional copy actions and accessibility feedback |
+| `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
 | `Hyper/Motion.cs` | Typed transitions, transforms and opacity |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
@@ -40,6 +43,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Nodes/Table.cs` | `RawTable` native table primitive |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
+| `Hyper/GridLayout.cs` | Grid tracks, column spans and spacing rules for container breakpoints |
 | `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
@@ -61,12 +65,14 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 |---|---|
 | `Hyper.UI/MotionStyles.cs` | Profiles for control feedback, overlays and themed transitions |
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
-| `Hyper.UI/Kit.cs`, `Hyper.UI/KitCss.cs` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/Kit.cs`, `Hyper.UI/Styles/kit.css`, `Hyper.UI/Scripts/kit.js` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/FieldAffix.cs` | Prefixes and suffixes for form controls |
+| `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |
 | `Hyper.UI/Icons.cs`, `Hyper.UI/SvgIcon.cs` | The `IconName` enum with its SVG shapes, and `SvgIcon`, which draws a built-in icon or parses an SVG string for `Kit.Icon` |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
 | `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |
-| `Hyper.UI/VirtualScript.cs` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
+| `Hyper.UI/Scripts/virtual-columns.js` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
 | `Hyper.UI/Nodes/AppShell.cs` | `AppShell` responsive frame with container-queried drawer |
 | `Hyper.UI/Nodes/DataList.cs` | `DataList<T>` native table with subgrid rows, sticky header/columns and narrow card fallback |
 | `Hyper.UI/Nodes/Site.cs` | `SiteHeader`, `SiteBand` (`SiteSection`, `SiteFooter`), `SiteHero` and `SiteGallery` public-site widgets |

@@ -16,6 +16,9 @@
     <EmbeddedResource Include="..\..\docs\*.md" LogicalName="Site.Docs.%(Filename)%(Extension)" />
     <!-- The workbench shows the code that runs it, read from these files. -->
     <EmbeddedResource Include="Pages\Workbench\*.cs" LogicalName="Site.Source.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Layouts/*.css;Layouts/*.js" LogicalName="Site.Layouts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Docs/*.css;Docs/*.js" LogicalName="Site.Docs.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Pages/*.css" LogicalName="Site.Pages.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SiteUi.cs" LogicalName="Site.Source.SiteUi.cs" />
   </ItemGroup>
 

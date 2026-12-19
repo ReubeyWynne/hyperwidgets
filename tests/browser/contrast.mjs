@@ -333,14 +333,48 @@ async function captureRail(page, name) {
   }
 }
 
+async function checkCssContract(page) {
+  const values = await page.evaluate(() => {
+    const part = name => document.querySelector('[data-hw-part="' + name + '"]');
+    const bar = part('app-shell-bar');
+    const nav = part('app-shell-navigation');
+    const dialog = document.querySelector('#site-settings[data-hw="dialog"]');
+    const style = document.createElement('style');
+    style.textContent = `@layer hw.app {
+      [data-hw-part="app-shell-bar"] { --hw-shell-bar-gap: 9px; --hw-shell-bar-padding: 7px }
+      [data-hw-part="app-shell-actions"] { --hw-shell-actions-gap: 11px }
+      [data-hw="app-shell"] { --hw-shell-nav-width: 211px }
+      [data-hw-part="app-shell-navigation"] { --hw-shell-drawer-width: 211px }
+      #site-settings { --hw-dialog-width: 300px; --hw-dialog-padding: 3px }
+    }`;
+    document.head.append(style);
+    try {
+      return [
+        getComputedStyle(bar).columnGap,
+        getComputedStyle(bar).paddingInlineStart,
+        getComputedStyle(part('app-shell-actions')).columnGap,
+        getComputedStyle(nav).width,
+        getComputedStyle(dialog).width,
+        getComputedStyle(dialog.querySelector('[data-hw-part="dialog-body"]')).paddingInlineStart,
+      ];
+    } finally {
+      style.remove();
+    }
+  });
+  assert.deepEqual(values, ['9px', '7px', '11px', '211px', '300px', '3px']);
+}
+
 async function checkSettings(vp) {
   const touch = vp.name === 'mobile';
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, colorScheme: 'light', hasTouch: touch });
   page.setDefaultTimeout(5000);
   const dialog = page.locator('#site-settings');
   const section = dialog.getByLabel('Theme section');
-  const footer = dialog.locator('.ui-overlay-actions');
-  const showCode = () => footer.getByRole('button', { name: 'Show C#' }).click();
+  const footer = dialog.locator('[data-hw-part="dialog-actions"]');
+  const showCode = async () => {
+    await footer.getByRole('button', { name: 'Show C#' }).click();
+    await dialog.locator('.site-skin-code[data-ready]').waitFor();
+  };
   const back = () => footer.getByRole('button', { name: 'Back to editor' }).click();
   const open = async () => {
     const trigger = page.getByRole('button', { name: 'Open settings' });
@@ -351,12 +385,13 @@ async function checkSettings(vp) {
   try {
     await page.goto(base + '/');
     await open();
+    await checkCssContract(page);
     const names = await section.locator('option').allTextContents();
     assert.ok(!names.includes('C#'));
     for (const name of ['Reset', 'Preview', 'Show C#', 'Copy C#', 'Done']) {
       const button = footer.getByRole('button', { name, exact: true });
-      assert.equal(await button.locator('.hw-t').isVisible(), !touch);
-      assert.equal(await button.locator('.site-skin-icon').isVisible(), touch);
+      assert.equal(await button.locator('.ui-adaptive-label').isVisible(), !touch);
+      assert.equal(await button.locator('.ui-adaptive-icon-primary').isVisible(), touch);
       const box = await button.boundingBox();
       assert.ok(!touch || (box.width >= 44 && box.height >= 44), name);
     }
@@ -401,7 +436,14 @@ async function checkSettings(vp) {
     await section.selectOption('Typography');
     await dialog.getByLabel('Headline weight').selectOption('800');
     await section.selectOption('Corners and spacing');
-    await dialog.getByLabel('Medium radius (px)').fill('11');
+    const radius = dialog.getByLabel('Medium radius (px)');
+    const affix = dialog.locator('[data-hw="field-affix"]').filter({ has: page.getByLabel('Medium radius (px)') });
+    assert.equal(await affix.locator('[data-hw-part="field-suffix"]').textContent(), 'px');
+    assert.deepEqual(await affix.evaluate(el => [
+      getComputedStyle(el.parentElement).display,
+      getComputedStyle(el).gridColumnStart,
+    ]), ['grid', 'span 2']);
+    await radius.fill('11');
     assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
     await section.selectOption('Motion');
     const profile = dialog.getByLabel('Motion profile', { exact: true });
@@ -424,6 +466,7 @@ async function checkSettings(vp) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     await open();
+    assert.equal(await section.inputValue(), 'Motion');
     await showCode();
     const code = await dialog.locator('.site-skin-code').textContent();
     assert.ok(code.includes('.With(MotionStyles.Fluid)'), code);
@@ -433,6 +476,7 @@ async function checkSettings(vp) {
     assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
     assert.ok(code.includes('.With(CoreTokens.RadiusMd, Length.Px(11))'), code);
     await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    await dialog.locator('.site-skin-code[data-ready]').waitFor();
     assert.equal(await dialog.locator('.site-skin-code').textContent(), 'var mine = Drafting.Theme.Named("mine");');
     const output = dialog.locator('.site-skin-code');
     for (const preset of ['soft', 'terminal', 'blueprint', 'editorial', 'warm']) {
@@ -481,9 +525,21 @@ async function checkSettings(vp) {
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await footer.getByRole('button', { name: 'Copy C#' }).click();
     await output.waitFor();
+    await page.waitForFunction(() => document.getSelection().toString().length > 0);
     assert.equal(await page.evaluate(() => document.getSelection().toString()), copied);
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(), false);
+    await page.keyboard.press('/');
+    const search = page.locator('#site-search');
+    const query = search.locator('[data-search-input]');
+    await search.locator('[data-search-input]:focus').waitFor();
+    const hits = search.getByRole('option');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await query.getAttribute('aria-activedescendant'), await hits.last().getAttribute('id'));
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await query.getAttribute('aria-activedescendant'), await hits.first().getAttribute('id'));
+    await page.keyboard.press('Escape');
+    await search.waitFor({ state: 'hidden' });
   } finally {
     await page.close();
   }

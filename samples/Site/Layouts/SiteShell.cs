@@ -16,7 +16,7 @@ public sealed partial record SiteShell(Widget Body) : Component
             actions: Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                     Icon(IconName.Search, 14),
-                    Text("Search"),
+                    Text("Search").Class("site-search-label"),
                     Mono("/").Class("site-kbd"),
                 ]), variant: ButtonVariant.Outline, command: Command.ShowModal("site-search"))
                     .Class("site-search-trigger")
@@ -88,7 +88,7 @@ public sealed partial record SiteNav : Component
         ]);
 
     private static Widget NavHeading(string title) =>
-        Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading"));
+        Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading")).Class("site-nav-group");
 }
 
 public sealed record NavLink(string Label, IRoute Route, SvgIcon? Icon = null) : Widget

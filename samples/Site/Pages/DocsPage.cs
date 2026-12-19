@@ -148,10 +148,11 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
             var btn = rowCtx.Element("button", null, (false, false))
                 .Class("site-meta-action")
                 .Attr("type", "button")
-                .Attr("data-copy-url", MarkdownUrl);
+                .Attr("data-copy-url", MarkdownUrl)
+                .Attr("data-copy-success", "Copied Markdown");
             btn.Open();
             RenderChild(Svg(14, 14, CopyIconNodes, viewBox: "0 0 16 16").Attr("aria-hidden", "true"), rowCtx);
-            RenderChild(Text("Copy Markdown").Class("site-copy-txt"), rowCtx);
+            RenderChild(Text("Copy Markdown").Class("site-copy-txt").Attr("data-copy-label", ""), rowCtx);
             btn.Close();
 
             var live = rowCtx.Element("span", null, (false, false))
@@ -301,3 +302,4 @@ internal sealed record CompactOutline(string Summary, Widget Links) : Widget
         details.Close();
     }
 }
+

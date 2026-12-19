@@ -1,0 +1,52 @@
+using System.Text;
+using Hyper.UI;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+public sealed class CssContractTests
+{
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ComponentsExposeTheirPublicParts(bool templates)
+    {
+        Check(Kit.AppShell(Text("Brand"), Text("Navigation"), Text("Content"), Text("Actions")), "app-shell",
+            "bar", "brand", "navigation", "content", "actions");
+        Check(Kit.Dialog("standard", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
+        Check(Kit.CompactDialog("compact", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
+        Check(Kit.Button("Save"), "button");
+        Check(Kit.NavItem("Home", "/", true), "nav-item");
+        Check(Kit.Prose(Text("Article")), "prose");
+        Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
+            "toolbar", "meta", "title", "language", "copy", "pre", "code");
+        Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
+
+        void Check(Widget widget, string root, params string[] parts)
+        {
+            var result = PageRenderer.Render(widget, Hosts.Context(Hosts.For(templates)));
+            try
+            {
+                var html = Encoding.UTF8.GetString(result.Out.Written);
+                Assert.Contains($"data-hw=\"{root}\"", html);
+                foreach (var part in parts)
+                    Assert.Contains($"data-hw-part=\"{root}-{part}\"", html);
+                if (root == "field-affix")
+                    foreach (var part in new[] { "prefix", "input", "suffix" })
+                        Assert.Contains($"data-hw-part=\"field-{part}\"", html);
+            }
+            finally
+            {
+                result.Out.Dispose();
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a b")]
+    [InlineData("Dialog")]
+    [InlineData("a.b")]
+    public void PartNamesMustBeSingleLowercaseIdentifiers(string name) =>
+        Assert.Throws<ArgumentException>(() => Text("Label").Part(name));
+}

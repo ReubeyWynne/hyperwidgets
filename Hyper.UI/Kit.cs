@@ -23,7 +23,7 @@ public sealed record SiteLink(string Label, IRoute Route);
 /// they read like built-in widgets. Each one is built from Hyper's unstyled primitives and a class from the kit's
 /// stylesheet, so a template compiles it like any other widget.
 /// </summary>
-public static class Kit
+public static partial class Kit
 {
     // Text
 
@@ -58,11 +58,11 @@ public static class Kit
     /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, Key? key = null) =>
-        RawButton(label, onPressed, command, key).Class(ButtonClass(variant));
+        RawButton(label, onPressed, command, key).Class(ButtonClass(variant)).Attr("data-hw", "button");
 
     /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields.</summary>
     public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null) =>
-        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant));
+        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant)).Attr("data-hw", "button");
 
     private static string ButtonClass(ButtonVariant variant) => variant switch
     {
@@ -109,6 +109,19 @@ public static class Kit
     public static Widget IconButton(SvgIcon icon, string label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Ghost,
         Command? command = null, Key? key = null) =>
         Button(Icon(icon), onPressed, variant, command, key).Class("ui-icon-btn").Attr("aria-label", label).Attr("title", label);
+
+    /// <summary>A button that shows its label on wide screens and its labelled icon on narrow screens.</summary>
+    public static Widget AdaptiveButton(SvgIcon icon, string label, Expr? onPressed = null,
+        ButtonVariant variant = ButtonVariant.Outline, Command? command = null, SvgIcon? alternate = null)
+    {
+        return Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Icon(icon, 18).Class("ui-adaptive-icon-primary"),
+            alternate is { } alt ? Icon(alt, 18).Class("ui-adaptive-icon-alternate") : null,
+            Text(label).Class("ui-adaptive-label").Attr("data-action-label"),
+        ]),
+            onPressed, variant, command).Class(alternate is null ? "ui-adaptive-btn" : "ui-adaptive-btn ui-adaptive-has-alt")
+            .Attr("aria-label", label).Attr("title", label);
+    }
 
     // Fields
 
@@ -179,6 +192,10 @@ public static class Kit
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
     public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
+
+    /// <summary>A labelled native checkbox styled as a switch.</summary>
+    public static Widget Switch(Signal<bool> bind, string label, Key? key = null) =>
+        RawCheckbox(bind, Text(label), key).Class("ui-switch");
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
@@ -255,7 +272,7 @@ public static class Kit
         Widget content = icon is { } drawing
             ? Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(drawing), Text(label)])
             : Text(label);
-        var link = Link(href, content, key).Class("ui-nav-item");
+        var link = Link(href, content, key).Class("ui-nav-item").Attr("data-hw", "nav-item");
         return active ? link.Attr("aria-current", "page") : link;
     }
 
@@ -351,11 +368,18 @@ public static class Kit
     /// It closes on Escape, on a click on the backdrop and from its close button.
     /// </summary>
     public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        BuildDialog(key, title, body, actions, compact: false);
+
+    /// <summary>A compact modal dialog with a scrollable body and actions that remain visible.</summary>
+    public static Widget CompactDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        BuildDialog(key, title, body, actions, compact: true);
+
+    private static Widget BuildDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions, bool compact) =>
         RawDialog(key, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            OverlayHead(key, title),
-            Container(child: body).Class("ui-overlay-body"),
-            actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
-        ])).Attr("aria-labelledby", key + "-title").Class("ui-dialog");
+            OverlayHead(key, title, "dialog"),
+            Container(child: body).Class("ui-overlay-body").Part("dialog-body"),
+            actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions").Part("dialog-actions") : null,
+        ])).Attr("data-hw", "dialog").Attr("aria-labelledby", key + "-title").Class(compact ? "ui-dialog ui-dialog-compact" : "ui-dialog");
 
     /// <summary>
     /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
@@ -368,7 +392,7 @@ public static class Kit
                 // The scroller lays its children out bottom to top, so it starts scrolled to the panel.
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     SizedBox().Class("ui-grabber"),
-                    OverlayHead(key, title),
+                    OverlayHead(key, title, "sheet"),
                     Container(child: body).Class("ui-overlay-body"),
                     actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
                 ]).Class("ui-sheet-panel"),
@@ -377,11 +401,11 @@ public static class Kit
         .Attr("aria-labelledby", key + "-title")
         .Class("ui-sheet");
 
-    private static Widget OverlayHead(Key key, string title) =>
+    private static Widget OverlayHead(Key key, string title, string component) =>
         Row(children: [
-            Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading")),
+            Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading").Part(component + "-title")),
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
-        ]).Class("ui-overlay-head");
+        ]).Class("ui-overlay-head").Part(component + "-header");
 
     private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
 

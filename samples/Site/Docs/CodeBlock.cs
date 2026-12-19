@@ -49,13 +49,6 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         "sudo", "taskset", "test", "touch", "wrk"
     ];
 
-    private static readonly SvgNode[] CopyIconNodes =
-    [
-        SvgNode.Rect(5.5, 5.5, 8, 8, ("rx", "1.5"), ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4")),
-        SvgNode.Path("M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5",
-            ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
-    ];
-
     public static InlineHighlightedCode HighlightInline(string code, string language = "csharp") =>
         new InlineHighlightedCode(code, language);
 
@@ -65,59 +58,14 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
     {
         var normalized = Code.ReplaceLineEndings("\n");
         var lang = Language?.Trim();
-        var fill = ctx.Layout.Fill(Expands(ctx));
-        var wrap = ctx.Element("div", Key, fill).Class("site-code-wrap");
-        wrap.Open();
+        RenderChild(Hyper.UI.Kit.CodeBlock(new HighlightedTokens(normalized, lang), normalized,
+            DisplayLanguage(lang), ShowCopy, Title, Key), ctx);
+    }
 
-        if (ShowCopy || !string.IsNullOrWhiteSpace(Title))
-        {
-            var bar = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false })
-                .Element("div", null, (true, false)).Class("site-code-bar");
-            bar.Open();
-            var barItemCtx = ctx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
-
-            var left = barItemCtx.Element("div", null, (false, false)).Class("hw-row").Class("hw-ai-c").Style("gap", "8px");
-            left.Open();
-            if (!string.IsNullOrWhiteSpace(Title))
-                RenderChild(Mono(Title).Class("site-code-title"), barItemCtx);
-            RenderChild(Text(DisplayLanguage(lang)).Class("site-code-lang"), barItemCtx);
-            left.Close();
-
-            if (ShowCopy)
-            {
-                var copyWrap = barItemCtx.Element("div", null, (false, false)).Class("hw-row").Class("hw-ai-c");
-                copyWrap.Open();
-                var btn = barItemCtx.Element("button", null, (false, false))
-                    .Class("site-copy-btn")
-                    .Attr("type", "button")
-                    .Attr("data-copy", normalized);
-                btn.Open();
-                RenderChild(Svg(14, 14, CopyIconNodes, viewBox: "0 0 16 16").Attr("aria-hidden", "true"), barItemCtx);
-                RenderChild(Text("Copy").Class("site-copy-txt"), barItemCtx);
-                btn.Close();
-                var live = barItemCtx.Element("span", null, (false, false))
-                    .Class("site-sr")
-                    .Attr("aria-live", "polite");
-                live.Open();
-                live.Close();
-                copyWrap.Close();
-            }
-
-            bar.Close();
-        }
-
-        var preCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
-        var pre = preCtx.Element("pre", null, (true, false)).Class("site-code");
-        pre.Open();
-
-        var codeCtx = preCtx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
-        var codeEl = codeCtx.Element("code", null, (false, false));
-        if (!string.IsNullOrWhiteSpace(lang)) codeEl.Attr("data-lang", lang);
-        codeEl.Open();
-        RenderTokens(normalized, lang, codeCtx);
-        codeEl.Close();
-        pre.Close();
-        wrap.Close();
+    private sealed record HighlightedTokens(string Code, string? Language) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx) =>
+            RenderTokens(Code, Language, ctx);
     }
 
     internal static void RenderTokens(string normalized, string? lang, RenderContext codeCtx)
@@ -672,3 +620,4 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         return true;
     }
 }
+

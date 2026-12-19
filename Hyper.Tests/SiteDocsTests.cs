@@ -191,7 +191,7 @@ public sealed partial class SiteDocsTests
             new CodeBlock("<link rel=\"icon\" href=\"/favicon.svg\">", "html"),
         ])));
 
-        Assert.Contains("site-copy-btn", rendered.Html);
+        Assert.Contains("data-hw-part=\"code-block-copy\"", rendered.Html);
         Assert.Contains("tok-kw", rendered.Html);
         Assert.Contains("tok-num", rendered.Html);
         Assert.Contains("tok-cmt", rendered.Html);
@@ -237,9 +237,9 @@ public sealed partial class SiteDocsTests
         var rendered = await RenderPageAsync(provider, new WidgetTestPage(DocMarkdown.RenderDocument(doc)));
         Assert.Contains("site-callout-note", rendered.Html);
         Assert.Contains("site-callout-warning", rendered.Html);
-        Assert.Contains("site-code-title", rendered.Html);
+        Assert.Contains("data-hw-part=\"code-block-title\"", rendered.Html);
         Assert.Contains("Sample.cs", rendered.Html);
-        Assert.Contains("site-doc-sublist", rendered.Html);
+        Assert.Equal(2, rendered.Html.Split("<ul", StringSplitOptions.None).Length - 1);
     }
 
     [Fact]
@@ -481,14 +481,7 @@ public sealed partial class SiteDocsTests
         services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
         services.AddHyper(options =>
         {
-            options.UseHyperUI(SiteUi.AppTheme);
-            options.AddTheme(SiteUi.WarmScoped);
-            options.AddTheme(SiteUi.MonoRuledScoped);
-            options.AddTheme(SiteUi.SoftScoped);
-            options.AddTheme(SiteUi.TerminalScoped);
-            options.AddTheme(SiteUi.EditorialScoped);
-            options.AddCss(SiteUi.Css);
-            options.AddScript(SiteUi.Script);
+            SiteUi.Configure(options);
             options.AddJsonTypes(SiteJson.Default);
             options.VerifyTemplates = verifyTemplates;
         });

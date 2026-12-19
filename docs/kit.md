@@ -45,7 +45,7 @@ To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. 
 
 ## Overlays open through invoker commands
 
-`Popover`, `Menu`, `Dialog` and `Sheet` use `popover` and `<dialog>` elements, and buttons open and close them with `commandfor` and `command`. They need no script for opening and closing, and `Escape` and the back gesture work as the browser defines them. A small check in `KitScript` adds bounding-box backdrop dismiss in browsers that lack `<dialog closedby="any">`, and pure-CSS `overscroll-behavior: contain` on `dialog:modal` and `dialog::backdrop` prevents scroll chaining to the page behind a modal:
+`Popover`, `Menu`, `Dialog` and `Sheet` use `popover` and `<dialog>` elements, and buttons open and close them with `commandfor` and `command`. They need no script for opening and closing, and `Escape` and the back gesture work as the browser defines them. A small check in `kit.js` adds bounding-box backdrop dismiss in browsers that lack `<dialog closedby="any">`, and pure-CSS `overscroll-behavior: contain` on `dialog:modal` and `dialog::backdrop` prevents scroll chaining to the page behind a modal:
 
 ```csharp
 Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("kit-sheet")),
@@ -60,13 +60,13 @@ Sheet("kit-sheet", "Filters",
 
 A popover sits next to its trigger through CSS anchor positioning inside `@supports (position-area: block-end)`, flipping on either or both axes when there is no room and falling back to centred placement where anchor positioning is unsupported. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
 
-`Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `KitScript` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
+`Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `kit.js` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
 
 `Tooltip(key, trigger, text)` shows a short description beside the trigger on hover and keyboard focus. It is a `popover="hint"`, so showing it leaves an open menu or popover open, and Escape closes it. The trigger gets `aria-describedby`. A few lines of kit script open it, because `interestfor` is not widely available yet. A touch screen does not show it, so give the trigger a clear label of its own. A disabled button gets no pointer events, so wrap it in an element if it needs a tooltip.
 
 ## The shell and the list adapt to their container
 
-`AppShell` takes a title, the navigation, optional actions and the body. It shows the navigation as a column beside the body when it has 900 px, and as a drawer behind a menu button otherwise. While the narrow drawer is open, `KitScript` marks the bar and body `inert`, sets `aria-expanded="true"`, and moves focus into the drawer:
+`AppShell` takes a title, the navigation, optional actions and the body. It shows the navigation as a column beside the body when it has 900 px, and as a drawer behind a menu button otherwise. While the narrow drawer is open, `kit.js` marks the bar and body `inert`, sets `aria-expanded="true"`, and moves focus into the drawer:
 
 ```csharp
 AppShell(
@@ -169,7 +169,7 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 4. Keyword tokens switch styles through container style queries. `Tokens.LabelStyle`, `IndicatorStyle` and `PanelStyle` hold words such as `mono` or `ruled`, and rules such as `@container style(--ui-panel: ruled)` read them.
 5. Gestures are native scrolls. On a narrow screen a `Sheet` docks at the bottom inside a scroll-snap container, so a swipe down scrolls it away and closes it with the browser's own momentum. On a wide screen the same HTML is a centred dialog.
 6. The kit respects user preferences. `prefers-contrast`, `forced-colors` and `prefers-reduced-motion` each have rules.
-7. The kit targets Baseline Newly Available features (invoker commands, popover, container style queries, view transitions) and layers progressive-enhancement fallbacks where older engines need them (`@supports (position-area: block-end)`, `KitScript` dialog `closedby` dismiss, and `focusgroup` menu navigation).
+7. The kit targets Baseline Newly Available features (invoker commands, popover, container style queries, view transitions) and layers progressive-enhancement fallbacks where older engines need them (`@supports (position-area: block-end)`, `kit.js` dialog `closedby` dismiss, and `focusgroup` menu navigation).
 8. Every page declares `interactive-widget=resizes-content` in its viewport meta tag. On Chrome for Android, the on-screen keyboard then shrinks the layout viewport, so a focused field stays visible and a sheet or dialog sized in `dvh` fits above the keyboard. Browsers that ignore the setting keep the kit script, which pads an open sheet by the height that the keyboard covers.
 9. `Tokens.CornerShape` sets `corner-shape` on buttons, cards, popovers, tooltips, dialogs, sheets and menu items inside `@supports (corner-shape: bevel)`. Without that support, the corners stay round.
 
@@ -201,3 +201,89 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 
 `tests/browser/kit.mjs` exercises each overlay (`Popover`, `Menu`, `Dialog`, `Drawer`, `Sheet`), verifies menu keyboard navigation and accessible names, and checks mobile drawer modality, stacked `DataList` rows, and bottom-sheet swipe dismissal on an emulated mobile viewport. See [Testing](testing.md) for the full browser verification suite.
 
+
+## Compact dialogs keep actions visible on narrow screens.
+
+`CompactDialog` shares the title and close behaviour of `Dialog`. Its body scrolls independently. Use `AdaptiveButton` for actions that have a recognisable icon. Below 541 CSS pixels the icon replaces the visible label, which remains the accessible name. Set `data-alternate` to `true` to show the alternate icon.
+
+```csharp
+CompactDialog("preferences", "Preferences",
+    body: Switch(new Signal<bool>("_alerts"), "Notifications"),
+    actions: [
+        AdaptiveButton(IconName.Check, "Done", variant: ButtonVariant.Primary,
+            command: Command.Close("preferences")),
+    ])
+```
+
+A `Switch` binds a native checkbox to a Boolean signal. Its thumb uses the current reposition timing and honours reduced motion.
+
+## Search dialogs support keyboard selection.
+
+Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog with `data-search-dialog` and its combobox input with `data-search-input` and `autofocus`. Give each option a unique ID inside a listbox. The site search in `samples/Site/Pages/SearchPage.cs` shows the complete markup.
+
+Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
+
+## Style a component through its public CSS hooks
+
+Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
+
+The following table lists the supported hooks. Optional parts appear when you supply the corresponding content.
+
+| Component in `data-hw` | Names in `data-hw-part` |
+| --- | --- |
+| `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
+| `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
+| `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
+| `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
+| `prose`, `button`, `nav-item` | Use the component selector directly. |
+
+Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
+
+```css
+@layer hw.app {
+  .docs-shell {
+    --hw-shell-nav-width: 16rem;
+    --hw-shell-drawer-width: 17rem;
+  }
+
+  @container (max-width: 640px) {
+    .docs-shell [data-hw-part="app-shell-bar"] {
+      --hw-shell-bar-gap: 4px;
+      --hw-shell-bar-padding: 6px;
+      --hw-shell-actions-gap: 4px;
+    }
+  }
+
+  .docs-shell [data-hw="nav-item"][aria-current="page"] {
+    text-decoration: underline;
+  }
+}
+```
+
+The bar padding applies to both inline edges. The drawer width remains bounded by the viewport. Set `--hw-dialog-width` and `--hw-dialog-padding` on a dialog to change its preferred width and body padding. Both dialog variants retain their viewport limits.
+
+Use `Part("invoice-total")` on a widget that you own to publish a part. Choose a component-specific name that starts with a lowercase ASCII letter and contains only lowercase letters, digits and hyphens. Keep each element's part name stable across releases. Use native states such as `:disabled`, `:focus-visible` and `[open]` when they apply.
+
+Wrap a control with `FieldAffix(field, prefix: "£", suffix: "GBP")` to place decorative text alongside it. Include the units in the field label for screen readers. Apply bindings and labels directly to the control.
+
+Use `Kit.Prose(child)` to style document content. Pass the rendered code and its plain text to `Kit.CodeBlock(Text(source), source, "C#")`. To enable copying, register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")` once. Pass `showCopy: false` to omit the button.
+
+## Define grid tracks and change spacing at container breakpoints
+
+`GridColumns` applies CSS Grid to the element that a widget renders. The browser places its direct children in source order. `GridColumnSpan` lets a child occupy multiple tracks. The modifier leaves Hyper's server-side layout constraints unchanged.
+
+```csharp
+var flexible = GridTrack.MinMax(GridTrack.Fixed(Length.Zero), GridTrack.Fraction());
+
+var form = Column(children: [
+    Text("Light"),
+    Text("Dark"),
+    Text("Both colours").GridColumnSpan(2),
+])
+.GridColumns(GridTrack.Repeat(2, flexible))
+.At(Breakpoint.Md, ResponsiveLength.Gap, Length.Px(12));
+
+return Container(child: form).QueryContainer();
+```
+
+`At` uses the nearest ancestor that supports inline size queries. Register custom breakpoints with `AddBreakpoint`. At overlapping widths the larger minimum width takes precedence. Use `ResponsiveLength.Padding` for padding on all four sides. The app stylesheet can override these layout rules.
