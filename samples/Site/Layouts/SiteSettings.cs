@@ -6,7 +6,7 @@ public sealed record SiteSettingsDialog : Component
 {
     private static readonly string[] Sections = [
         "Themes", "Surfaces and ink", "Actions and status", "Typography", "Controls and styles",
-        "Corners and spacing", "Site layout", "C#",
+        "Corners and spacing", "Site layout",
     ];
 
     protected override Widget Build() =>
@@ -75,18 +75,31 @@ public sealed record SiteSettingsDialog : Component
                     Ratio("Hero ratio", Tokens.SiteHeroRatio),
                     Ratio("Overlay ratio", Tokens.SiteOverlayRatio),
                     Ratio("Gallery ratio", Tokens.SiteGalleryRatio)),
-                Panel(7, Mono("Drafting.Theme").Class("site-skin-code")),
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "site-skin-source", children: [
+                    Mono("Drafting.Theme").Class("site-skin-code"),
+                ]).Class("site-skin-panel").Attr("data-section", "C#"),
                 RawDialog("site-preview",
                     RawButton(Text("Return to settings"), command: Command.Close("site-preview")),
                     closedBy: DialogClosedBy.CloseRequest).Attr("aria-label", "Theme preview"),
             ]).Class("site-skin").Signals(new Signal<string>("skinSection"), Sections[0], ifMissing: true),
             actions: [
-                Button("Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost),
-                Button("Preview", command: Command.ShowModal("site-preview"), variant: ButtonVariant.Outline),
-                Button("Copy C#", onPressed: Js("siteSkin.copy()"), variant: ButtonVariant.Outline).Class("site-skin-copy"),
-                Button("Done", command: Command.Close("site-settings")),
+                FooterButton(IconName.Refresh, "Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost),
+                FooterButton(IconName.Eye, "Preview", command: Command.ShowModal("site-preview")),
+                FooterButton(IconName.Code, "Show C#", onPressed: Js("siteSkin.toggleCode()"), alternate: IconName.ArrowLeft)
+                    .Class("site-skin-toggle").Attr("aria-controls", "site-skin-source").Attr("aria-expanded", "false"),
+                FooterButton(IconName.Copy, "Copy C#", onPressed: Js("siteSkin.copy()"), alternate: IconName.Check)
+                    .Class("site-skin-copy").Attr("aria-live", "polite"),
+                FooterButton(IconName.Check, "Done", command: Command.Close("site-settings"), variant: ButtonVariant.Primary),
             ])
         .Class("site-settings-dialog hw-t-drafting");
+
+    private static Widget FooterButton(IconName icon, string label, Expr? onPressed = null,
+        ButtonVariant variant = ButtonVariant.Outline, Command? command = null, IconName? alternate = null) =>
+        Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Icon(icon, 18).Class("site-skin-icon"),
+            alternate is { } other ? Icon(other, 18).Class("site-skin-alternate") : null,
+            Text(label),
+        ]), onPressed, variant, command).Attr("aria-label", label).Attr("title", label);
 
     private static Widget Panel(int index, params Widget[] children) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: children)

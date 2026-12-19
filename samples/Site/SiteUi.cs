@@ -147,6 +147,7 @@ public static class SiteUi
         .site-settings-dialog .ui-overlay-body{min-height:0;flex:1 1 auto;display:flex;padding:0}
         .site-settings-dialog :is(.ui-overlay-head,.ui-overlay-actions){flex:none}
         .site-settings-dialog .ui-overlay-actions>:first-child{margin-inline-end:auto}
+        .site-skin-icon,.site-skin-alternate,.site-skin-tools[hidden]{display:none}
         .site-skin{flex:1 1 auto;min-height:0;min-width:0}
         .site-skin-tools{flex:none;flex-flow:row wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ui-border)}
         .site-skin-tools .site-skin-section{flex:1 1 190px;width:auto;min-width:0}
@@ -181,7 +182,11 @@ public static class SiteUi
           .site-skin-face{padding:10px}
           .site-skin-face .hw-t:nth-child(2){display:none}
           .site-settings-dialog .ui-overlay-actions{gap:4px;flex-wrap:wrap}
-          .site-settings-dialog .ui-overlay-actions .ui-btn{padding-inline:6px}
+          .site-settings-dialog .ui-overlay-actions .ui-btn{padding:0;min-width:44px;min-height:44px}
+          .site-settings-dialog .ui-overlay-actions .hw-t{display:none}
+          .site-skin-icon{display:block}
+          :is(.site-skin-toggle[aria-expanded=true],.site-skin-copy[data-copied]) .site-skin-icon{display:none}
+          :is(.site-skin-toggle[aria-expanded=true],.site-skin-copy[data-copied]) .site-skin-alternate{display:block}
         }
         .site-version{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);color:var(--ui-ink-muted);
           padding:1px 6px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle)}
@@ -451,7 +456,9 @@ public static class SiteUi
           const property = el => el.dataset.skinVar + (el.dataset.part ?? '');
           const renderPanel = () => {
             const dialog = editor();
-            const section = dialog.querySelector('.site-skin-section').value;
+            const showingCode = dialog.querySelector('.site-skin-toggle').getAttribute('aria-expanded') === 'true';
+            dialog.querySelector('.site-skin-tools').hidden = showingCode;
+            const section = showingCode ? 'C#' : dialog.querySelector('.site-skin-section').value;
             const probe = document.createElement('i');
             probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';
             document.body.append(probe);
@@ -540,7 +547,20 @@ public static class SiteUi
             row.querySelector('[data-skin-var]').focus();
           });
 
+          const setLabel = (button, label) => {
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.querySelector('.hw-t').textContent = label;
+          };
+          let copyTimer;
           window.siteSkin = {
+            toggleCode(show) {
+              const button = editor().querySelector('.site-skin-toggle');
+              show ??= button.getAttribute('aria-expanded') !== 'true';
+              button.setAttribute('aria-expanded', String(show));
+              setLabel(button, show ? 'Back to editor' : 'Show C#');
+              renderPanel();
+            },
             choose(name) {
               state = { theme: name === 'drafting' ? undefined : name };
               commit({});
@@ -559,16 +579,21 @@ public static class SiteUi
               sync();
             },
             async copy() {
-              const label = editor().querySelector('.site-skin-copy .hw-t');
+              const button = editor().querySelector('.site-skin-copy');
+              clearTimeout(copyTimer);
               try {
                 await navigator.clipboard.writeText(csharp());
-                label.textContent = 'Copied';
+                button.setAttribute('data-copied', '');
+                setLabel(button, 'Copied');
               } catch {
-                editor().querySelector('.site-skin-section').value = 'C#';
-                sync();
-                label.textContent = 'Select code';
+                this.toggleCode(true);
+                document.getSelection()?.selectAllChildren(editor().querySelector('.site-skin-code'));
+                setLabel(button, 'Select code');
               }
-              setTimeout(() => label.textContent = 'Copy C#', 1800);
+              copyTimer = setTimeout(() => {
+                button.removeAttribute('data-copied');
+                setLabel(button, 'Copy C#');
+              }, 1800);
             },
             sync,
           };
