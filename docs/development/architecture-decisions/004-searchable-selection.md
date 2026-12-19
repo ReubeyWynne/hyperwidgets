@@ -1,6 +1,6 @@
 # Choices have stable IDs and share one query contract.
 
-Status: proposed, awaiting review in [#160](https://github.com/ReubeyWynne/hyperwidgets/issues/160). Implementation follows in #172 to #174.
+Status: accepted in [PR #198](https://github.com/ReubeyWynne/hyperwidgets/pull/198) ([#160](https://github.com/ReubeyWynne/hyperwidgets/issues/160)). Implementation follows in #172 to #174.
 
 ## Decision
 

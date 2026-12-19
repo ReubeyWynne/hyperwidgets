@@ -1,6 +1,6 @@
 # Applications execute grid queries.
 
-Status: proposed, awaiting review in [#158](https://github.com/ReubeyWynne/hyperwidgets/issues/158). Implementation follows in #162 to #168.
+Status: accepted in [PR #198](https://github.com/ReubeyWynne/hyperwidgets/pull/198) ([#158](https://github.com/ReubeyWynne/hyperwidgets/issues/158)). Implementation follows in #162 to #168.
 
 ## Decision
 
