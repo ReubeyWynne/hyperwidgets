@@ -86,6 +86,51 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   const head = await p.locator('.ui-dl-head').isVisible();
   check('data list shows header on wide', head);
   check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
+  await p.reload(); await p.waitForTimeout(400);
+  {
+    const posts = [];
+    p.on('request', r => { if (r.method() !== 'GET') posts.push(r.url()); });
+    const opener = p.locator('button[command=show-modal][commandfor=kit-confirm]');
+    const count = async () => (await p.locator('text=/Confirmed \\d+ times/').textContent()).trim();
+    await opener.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('confirm dialog opens with focus on Cancel', (await p.evaluate(() => document.activeElement?.id)) === 'kit-confirm-cancel');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(150);
+    check('Escape closes the confirm dialog, confirms nothing and returns focus to the trigger',
+      !(await p.locator('#kit-confirm').isVisible()) && (await count()) === 'Confirmed 0 times' && posts.length === 0
+      && (await p.evaluate(() => document.activeElement?.getAttribute('commandfor'))) === 'kit-confirm' && (await p.evaluate(() => document.activeElement?.getAttribute('command'))) === 'show-modal');
+    await opener.click();
+    await p.click('#kit-confirm-confirm');
+    await p.waitForTimeout(200);
+    check('confirming runs the action once and closes the dialog', (await count()) === 'Confirmed 1 times' && !(await p.locator('#kit-confirm').isVisible()));
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const tabs = p.locator('#kit-tabs [role=tab]');
+    const selected = async () => p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tab]')].map(t => t.getAttribute('aria-selected')).join());
+    const shown = async () => p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tabpanel]')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim()).join('|'));
+    check('tabs start on the first tab and show only its panel', (await selected()) === 'true,false,false' && (await shown()) === 'A summary of the release.');
+    await tabs.first().focus();
+    await p.keyboard.press('ArrowRight');
+    const afterRight = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('End');
+    const afterEnd = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('ArrowRight');
+    const afterWrap = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('Home');
+    const afterHome = await p.evaluate(() => document.activeElement?.id);
+    check('tab arrow keys, Home and End move focus and wrap', afterRight === 'kit-tabs-tab-changes' && afterEnd === 'kit-tabs-tab-notes' && afterWrap === 'kit-tabs-tab-overview' && afterHome === 'kit-tabs-tab-overview', JSON.stringify({ afterRight, afterEnd, afterWrap, afterHome }));
+    check('moving focus does not select a tab', (await selected()) === 'true,false,false');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('Enter selects the focused tab and shows its panel', (await selected()) === 'false,true,false' && (await shown()) === 'Swipe to close sheets. Menus stay within the window.');
+    check('the selected tab is the only tab stop', (await p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tab]')].map(t => t.tabIndex).join())) === '-1,0,-1');
+    const route = await p.evaluate(() => { const n = document.querySelector('#kit-route-tabs'); return { tag: n.tagName, label: n.getAttribute('aria-label'), current: n.querySelector('[aria-current=page]')?.textContent, tabs: n.querySelectorAll('[role=tab]').length, hrefs: [...n.querySelectorAll('a')].map(a => a.getAttribute('href')).join() }; });
+    check('route tabs are links in a labelled nav with the current page marked', route.tag === 'NAV' && route.label === 'Demo pages' && route.current === 'Kit' && route.tabs === 0 && route.hrefs === '/kit,/lazy,/virtual', JSON.stringify(route));
+  }
   await p.close();
 }
 
@@ -104,6 +149,8 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   })));
   check('breadcrumbs keep the parent and the current page on a phone, in both text directions, without overflow',
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
+  const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
+  check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

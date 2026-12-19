@@ -63,6 +63,59 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void AConfirmDialogRunsItsActionOnlyFromTheConfirmButtonAndStartsOnCancel()
+    {
+        var html = Html(Hyper.UI.Kit.ConfirmDialog("drop", "Delete project?", "This <cannot> be undone.", Js("go()"), "Delete"));
+        Assert.Contains("role=\"alertdialog\"", html);
+        Assert.Contains("aria-describedby=\"drop-message\"", html);
+        Assert.Contains("id=\"drop-message\"", html);
+        Assert.Contains("This &lt;cannot&gt; be undone.", html);
+        Assert.Equal(1, html.Split("go()").Length - 1);
+        Assert.Equal(1, html.Split("autofocus").Length - 1);
+        var cancel = html[html.IndexOf("id=\"drop-cancel\"", StringComparison.Ordinal)..];
+        Assert.True(cancel.IndexOf("autofocus", StringComparison.Ordinal) < cancel.IndexOf("id=\"drop-confirm\"", StringComparison.Ordinal));
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "command=\"close\"").Count);
+    }
+
+    [Fact]
+    public void LocalTabsRenderATablistWithPanelsThatShowOnlyTheSelectedValue()
+    {
+        var html = Html(Hyper.UI.Kit.Tabs("sec", new Signal<string>("_tab"),
+            [new TabPanel("a", "Overview", Text("First")), new TabPanel("b", "Details", Text("Second"))], "Sections"));
+        Assert.Contains("role=\"tablist\"", html);
+        Assert.Contains("aria-label=\"Sections\"", html);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "role=\"tab\"").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "role=\"tabpanel\"").Count);
+        Assert.Contains("aria-controls=\"sec-panel-a\"", html);
+        Assert.Contains("aria-labelledby=\"sec-tab-b\"", html);
+        Assert.Contains("id=\"sec-panel-b\"", html);
+        Assert.Contains("aria-selected=\"true\"", html);
+        Assert.Contains("data-class:ui-tab-off=", html);
+        Assert.Contains("ui-tab-off", html);
+        Assert.Contains("_tab", html);
+    }
+
+    [Fact]
+    public void LocalTabsRejectEmptyAndDuplicateTabs()
+    {
+        var signal = new Signal<string>("_tab");
+        Assert.Throws<ArgumentException>(() => Hyper.UI.Kit.Tabs("x", signal, [], "Empty"));
+        Assert.Throws<ArgumentException>(() => Hyper.UI.Kit.Tabs("x", signal,
+            [new TabPanel("a", "One", Text("1")), new TabPanel("a", "Two", Text("2"))], "Twice"));
+    }
+
+    [Fact]
+    public void RouteTabsAreLinksInANavigationLandmarkWithTheActivePageMarked()
+    {
+        var html = Html(Hyper.UI.Kit.RouteTabs([new RouteTab("Profile", "/me", true), new RouteTab("Billing", "/me/billing", false)], "Account"));
+        Assert.Contains("<nav", html);
+        Assert.Contains("aria-label=\"Account\"", html);
+        Assert.DoesNotContain("role=\"tab", html);
+        Assert.Equal(2, html.Split("<a ").Length - 1);
+        Assert.Equal(1, html.Split("aria-current=\"page\"").Length - 1);
+    }
+
+    [Fact]
     public void AButtonWithACommandNamesItsTargetAndIsEnabled()
     {
         var html = Html(RawButton(Text("Open"), command: Command.ShowModal("confirm")));

@@ -1,5 +1,7 @@
 # Hyper aims to support a complete application before RC1.
 
+Browse the [release milestones](https://github.com/ReubeyWynne/hyperwidgets/milestones) for scope and progress. Contributors with project access can use the [Hyper 1.0 board](https://github.com/users/ReubeyWynne/projects/1) to coordinate assignments.
+
 Start with [unassigned work](https://github.com/ReubeyWynne/hyperwidgets/issues?q=is%3Aissue+is%3Aopen+label%3Aready%20no%3Aassignee) or [independent tasks](https://github.com/ReubeyWynne/hyperwidgets/issues?q=is%3Aissue+is%3Aopen+label%3Aparallel-safe%20label%3Aready%20no%3Aassignee). Check [contract reviews](https://github.com/ReubeyWynne/hyperwidgets/issues?q=is%3Aissue+is%3Aopen+label%3Aapi-review) and [release blockers](https://github.com/ReubeyWynne/hyperwidgets/issues?q=is%3Aissue+is%3Aopen+label%3Arc-blocker) before changing shared APIs.
 
 Use the issues for ownership, progress and dependencies. Each tracker links to its tasks. Split later releases into tasks as the consumer application exposes concrete requirements.

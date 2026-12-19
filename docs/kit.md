@@ -22,9 +22,9 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
-| Navigation | `AppShell`, `NavItem`, `Breadcrumbs` |
+| Navigation | `AppShell`, `NavItem`, `Breadcrumbs`, `Tabs`, `RouteTabs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
-| Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `Sheet` |
+| Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `ConfirmDialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
 `TextArea`, `Select` and `RadioGroup` bind a `Signal<string>`. `Select` and `RadioGroup` take a list of `ChoiceOption(value, label)`, and the signal holds the value of the chosen option. A radio group needs a `name`, because the browser groups radios by name and moves focus between them with the arrow keys. `TextField`, `TextArea` and `Select` also take `disabled`, `required` and `invalid`. The unstyled `RawTextArea`, `RawSelect` and `RawRadioGroup` in the core render the same native elements without a look, and `RawInput` takes `disabled`, `readOnly`, `required`, `min`, `max`, `step` and `pattern`, and `TextField` passes all of them on.
@@ -56,6 +56,43 @@ Breadcrumbs([
 ```
 
 A long label ends in an ellipsis and keeps its full text in the `title`. The separator and the truncation use logical CSS properties, so a right-to-left page mirrors them. In a container narrower than 30 rem, only the parent and the current page remain, and an ellipsis marks the steps that the browser hides. Hidden steps are hidden from assistive technology as well, so the parent must make sense on its own. Pass `label` to translate the landmark's name.
+
+## Confirm destructive actions in a native dialog
+
+`ConfirmDialog` asks before an action that can't be undone. The button that starts the action opens it with `Command.ShowModal(key)`, and the confirm button runs `onConfirm` once and closes the dialog:
+
+```csharp
+Button("Delete project", variant: ButtonVariant.Danger, command: Command.ShowModal("confirm-delete")),
+
+ConfirmDialog("confirm-delete", "Delete this project?", "The project and its releases are removed.",
+    Send(new Projects.Delete(id)), confirmLabel: "Delete project"),
+```
+
+Cancel, `Escape` and a click on the backdrop close the dialog without a request, and the browser returns focus to the button that opened it. Focus starts on Cancel, so pressing Enter straight away never confirms. The dialog has `role="alertdialog"`, and its message is the accessible description. Pass `danger: false` for a confirmation that is not destructive. The server still checks the request that `onConfirm` sends.
+
+## Tabs switch panels or pages
+
+`Tabs` switches between panels in the browser. A signal holds the value of the selected tab and starts as the first tab's value. A name that starts with an underscore keeps the signal off the wire:
+
+```csharp
+public static readonly Signal<string> Section = new("_section");
+
+Tabs("release-tabs", Section, [
+    new TabPanel("overview", "Overview", Text("A summary of the release.")),
+    new TabPanel("changes", "Changes", ChangesList()),
+], "Release sections"),
+```
+
+The tab list is a `tablist` with `aria-selected` and one tab stop. Arrow keys, `Home` and `End` move focus between tabs, and `Enter` or `Space` selects the focused tab. Each panel is a `tabpanel` that the browser hides with a class, so all panels are in the page and a selected tab keeps its place when the page patches. The tab list scrolls sideways on a narrow container.
+
+`RouteTabs` is for tabs that are pages of their own. It renders links in a labelled `<nav>` with the same look and marks the current page with `aria-current="page"`. Each page has its own URL, so deep links, reloads and the back button work. Tab moves between the links and `Enter` follows one, as for any links. Render the current page's content below the tabs.
+
+```csharp
+RouteTabs([
+    RouteTab.To("Profile", new Account.Profile(), active: true),
+    RouteTab.To("Billing", new Account.Billing(), active: false),
+], "Account"),
+```
 
 ## Overlays open through invoker commands
 

@@ -1457,3 +1457,56 @@ a.ui-crumb:focus-visible {
     max-inline-size: 14ch;
   }
 }
+
+/* Tabs: a local tablist and route links share one look. Scrolls sideways on a narrow container instead of wrapping. */
+.ui-tablist {
+  display: flex;
+  flex-direction: row;
+  align-self: stretch;
+  gap: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-block-end: 1px solid var(--ui-border);
+}
+.ui-tab {
+  display: inline-flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  min-block-size: max(var(--ui-control-h), var(--ui-hit));
+  padding-inline: 14px;
+  margin-block-end: -1px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--ui-ink-muted);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-tab:hover {
+  background: var(--ui-surface-subtle);
+  color: var(--hw-ink);
+}
+.ui-tab:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+.ui-tab[aria-selected='true'],
+.ui-tab[aria-current='page'] {
+  color: var(--hw-ink);
+  font-weight: 600;
+  border-block-end-color: var(--ui-accent);
+}
+.ui-tabpanel {
+  padding-block-start: 16px;
+}
+.ui-tabpanel:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.ui-tabpanel.ui-tab-off {
+  display: none;
+}
