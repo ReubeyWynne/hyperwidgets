@@ -18,15 +18,4 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 11.0.x
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: ReubeyWynne/Inlay
-          ref: 07b4eedc1ce607b7ca6241c3d80ec8f140753cd7
-          path: .inlay
-          persist-credentials: false
-      - working-directory: .inlay
-        run: |
-          dotnet pack Inlay.Build -o packages
-          dotnet pack Inlay.CsCheck -o packages
-      - run: dotnet restore Hyper.Tests.Inlay -p:RestoreAdditionalProjectSources="$PWD/.inlay/packages"
-      - run: dotnet build Hyper.Tests.Inlay --no-restore -c Release -p:VerifyOnBuild=true
+      - run: dotnet build Hyper.Tests.Inlay -c Release -p:VerifyOnBuild=true
