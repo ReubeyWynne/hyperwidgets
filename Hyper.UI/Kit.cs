@@ -527,6 +527,82 @@ public static partial class Kit
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
         ]).Class("ui-overlay-head").Part(component + "-header");
 
+    /// <summary>
+    /// A scoped container that queues toast notifications, announces them through polite and assertive live regions,
+    /// pauses auto-dismiss timers on focus or hover, and supports manual dismissal. Register the browser script with
+    /// <see cref="HyperUIOptions.UseToasts"/>. Append new items with <c>Patch.Append(key, Kit.Toast(...))</c>.
+    /// </summary>
+    public static Widget ToastRegion(Key key, IReadOnlyList<Widget?>? toasts = null, string label = "Notifications",
+        int maxVisible = 5)
+    {
+        var limit = Math.Max(1, maxVisible);
+        var children = new List<Widget?>
+        {
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "status")
+                .Attr("aria-live", "polite")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "polite"),
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "alert")
+                .Attr("aria-live", "assertive")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "assertive"),
+        };
+        if (toasts is not null) children.AddRange(toasts);
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, tag: SemanticTag.Section, key: key, children: children)
+            .Class("ui-toast-region")
+            .Attr("role", "region")
+            .Attr("aria-label", label)
+            .Attr("data-hw", "toast-region")
+            .Attr("data-toast-region", "")
+            .Attr("data-toast-max", limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// A single notification inside a <see cref="ToastRegion"/>. <see cref="Status.Danger"/> announces assertively;
+    /// other statuses announce politely. Pass <paramref name="durationMs"/> as <c>0</c> to keep the toast open until dismissed.
+    /// </summary>
+    public static Widget Toast(Key key, string message, Status status = Status.Neutral, string? title = null,
+        string? actionLabel = null, Expr? onAction = null, int durationMs = 5000, bool dismissible = true)
+    {
+        var statusName = status switch
+        {
+            Status.Success => "success",
+            Status.Warning => "warning",
+            Status.Danger => "danger",
+            _ => "neutral",
+        };
+        var body = Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            title is not null ? Text(title).Class("ui-toast-title").Part("toast-title") : null,
+            Text(message).Class("ui-toast-message").Part("toast-message"),
+        ]));
+        Widget? actions = null;
+        if (actionLabel is not null || dismissible)
+        {
+            actions = Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
+                actionLabel is not null
+                    ? Button(actionLabel, onPressed: onAction, variant: ButtonVariant.Outline)
+                        .Class("ui-toast-action")
+                        .Attr("data-toast-action", "")
+                    : null,
+                dismissible
+                    ? Button("Dismiss", onPressed: Js("void 0"), variant: ButtonVariant.Ghost)
+                        .Class("ui-toast-dismiss")
+                        .Attr("data-toast-dismiss", "")
+                        .Attr("aria-label", title is not null ? $"Dismiss {title}" : "Dismiss notification")
+                    : null,
+            ]).Class("ui-toast-actions").Part("toast-actions");
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, key: key, children: [body, actions])
+            .Class("ui-toast")
+            .Attr("data-hw", "toast")
+            .Attr("data-toast", "")
+            .Attr("data-toast-status", statusName)
+            .Attr("data-toast-live-mode", status == Status.Danger ? "assertive" : "polite")
+            .Attr("data-toast-duration", Math.Max(0, durationMs).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
 
     // Data

@@ -76,14 +76,44 @@ public sealed partial record KitPage : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
+            Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("saved"))),
+                Button("Notify with action", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("action"))),
+                Button("Notify alert", variant: ButtonVariant.Danger, onPressed: Send(new SendToast("alert"))),
+            ])),
+
+            ToastRegion("kit-toasts", maxVisible: 3),
+
             Panel("Releases", new ReleasesRegion("kit")),
         ]);
+
+    private static int nextToastId;
 
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]
     public sealed partial record Show
     {
         public static KitPage Handle(Show route) => Sample();
+    }
+
+    /// <summary>Appends a sample toast notification to the page's toast region.</summary>
+    [Route("POST /kit/toast/{Kind}")]
+    public sealed partial record SendToast(string Kind)
+    {
+        public static Patch Handle(SendToast route)
+        {
+            var id = Interlocked.Increment(ref nextToastId);
+            var key = new Key($"kit-toast-{id}");
+            var toast = route.Kind switch
+            {
+                "action" => Toast(key, "Release archived.", status: Status.Success, title: "Archived",
+                    actionLabel: "Undo", onAction: Js(() => LastAction.Value = "Undid archive"), durationMs: 0),
+                "alert" => Toast(key, "Deploy failed. Check the server logs.", status: Status.Danger,
+                    title: "Deploy failed", durationMs: 0),
+                _ => Toast(key, "Changes saved.", status: Status.Neutral, title: "Saved", durationMs: 5000),
+            };
+            return Patch.Append("kit-toasts", toast);
+        }
     }
 }
 

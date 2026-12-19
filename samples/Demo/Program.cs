@@ -20,7 +20,7 @@ var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? 
 builder.Services.AddHyper(options =>
 {
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
-    options.UseHyperUI(Ui.AppTheme).UseVirtualColumns();
+    options.UseHyperUI(Ui.AppTheme).UseVirtualColumns().UseToasts();
     options.AddTheme(Ui.Promo);
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
 

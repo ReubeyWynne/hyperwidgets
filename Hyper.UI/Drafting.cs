@@ -88,4 +88,8 @@ public static class HyperUIOptions
     /// <summary>Registers the browser runtime for fixed-height virtual columns.</summary>
     public static HyperOptions UseVirtualColumns(this HyperOptions options) =>
         options.AddAssets(typeof(Kit), "Scripts.virtual-columns.js");
+
+    /// <summary>Registers the browser script for <see cref="Kit.ToastRegion"/> and <see cref="Kit.Toast"/>.</summary>
+    public static HyperOptions UseToasts(this HyperOptions options) =>
+        options.AddAssets(typeof(Kit), "Scripts.toasts.js");
 }

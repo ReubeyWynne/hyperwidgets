@@ -135,6 +135,33 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     const route = await p.evaluate(() => { const n = document.querySelector('#kit-route-tabs'); return { tag: n.tagName, label: n.getAttribute('aria-label'), current: n.querySelector('[aria-current=page]')?.textContent, tabs: n.querySelectorAll('[role=tab]').length, hrefs: [...n.querySelectorAll('a')].map(a => a.getAttribute('href')).join() }; });
     check('route tabs are links in a labelled nav with the current page marked', route.tag === 'NAV' && route.label === 'Demo pages' && route.current === 'Kit' && route.tabs === 0 && route.hrefs === '/kit,/lazy,/virtual', JSON.stringify(route));
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    await p.click('button:has-text("Notify saved")');
+    await p.waitForTimeout(200);
+    const live = p.locator('#kit-toasts [data-toast-live="polite"]');
+    const firstSeq = await live.getAttribute('data-toast-announce-seq');
+    const firstText = await live.textContent();
+    await p.click('button:has-text("Notify saved")');
+    await p.waitForTimeout(200);
+    const secondSeq = await live.getAttribute('data-toast-announce-seq');
+    check('repeated toast messages re-announce in the polite live region',
+      firstText === 'Saved. Changes saved.' && Number(secondSeq) > Number(firstSeq),
+      JSON.stringify({ firstText, firstSeq, secondSeq }));
+    await p.click('button:has-text("Notify with action")');
+    await p.waitForTimeout(200);
+    await p.click('#kit-toasts [data-toast-action]');
+    await p.waitForTimeout(200);
+    check('toast action runs and dismisses the toast', (await p.locator('text=Last action: Undid archive').count()) === 1);
+    await p.click('button:has-text("Notify alert")');
+    await p.waitForTimeout(200);
+    check('danger toast announces assertively',
+      (await p.locator('#kit-toasts [data-toast-live="assertive"]').textContent())?.includes('Deploy failed'));
+    const beforeDismiss = await p.locator('#kit-toasts [data-toast-status="danger"]').count();
+    await p.click('#kit-toasts [data-toast-status="danger"] [data-toast-dismiss]');
+    await p.waitForTimeout(100);
+    check('manual dismiss removes the toast', beforeDismiss === 1 && (await p.locator('#kit-toasts [data-toast-status="danger"]').count()) === 0);
+  }
   await p.close();
 }
 
@@ -155,6 +182,19 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
   const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
   check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
+  await p.click('button:has-text("Notify saved")');
+  await p.locator('#kit-toasts [data-toast]').first().waitFor({ state: 'visible' });
+  await p.waitForTimeout(150);
+  const phoneToast = await p.evaluate(() => {
+    const t = document.querySelector('#kit-toasts [data-toast]');
+    const r = t.getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, left: r.left, right: r.right, width: innerWidth };
+  });
+  check('toast fits on a phone without horizontal overflow',
+    !phoneToast.overflow && phoneToast.left >= 0 && phoneToast.right <= phoneToast.width + 1,
+    JSON.stringify(phoneToast));
+  await p.screenshot({ path: `${shots}/toast-phone.png` });
+  await p.click('#kit-toasts [data-toast-dismiss]');
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

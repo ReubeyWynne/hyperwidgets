@@ -1510,3 +1510,67 @@ a.ui-crumb:focus-visible {
 .ui-tabpanel.ui-tab-off {
   display: none;
 }
+
+/* Toasts: scoped live announcers, queued stack and reduced-motion support. */
+.ui-toast-region {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  z-index: 40;
+  inline-size: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+@media (max-width: 639.98px) {
+  .ui-toast-region {
+    inset-inline: 12px;
+    inline-size: auto;
+  }
+}
+.ui-toast-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-toast {
+  pointer-events: auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ui-surface-raised);
+  color: var(--hw-ink);
+  border: 1px solid var(--ui-border);
+  border-inline-start: 3px solid var(--ui-border-strong);
+  border-radius: var(--hw-radius-md);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.ui-toast[hidden] {
+  display: none;
+}
+.ui-toast[data-toast-status='success'] {
+  border-inline-start-color: var(--ui-success);
+}
+.ui-toast[data-toast-status='warning'] {
+  border-inline-start-color: var(--ui-warning);
+}
+.ui-toast[data-toast-status='danger'] {
+  border-inline-start-color: var(--ui-danger);
+}
+.ui-toast-title {
+  font-weight: 600;
+  color: var(--hw-ink);
+}
+.ui-toast-message {
+  color: var(--ui-ink-muted);
+}
+.ui-toast-actions {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast {
+    animation: none;
+    transition: none;
+  }
+}
