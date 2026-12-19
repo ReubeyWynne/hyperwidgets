@@ -95,6 +95,41 @@ public sealed partial record KitPage : Page
                 ]),
             ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
 
+            Panel("Tree", Tree("kit-tree", [
+                new TreeNode("tree-src", "src")
+                {
+                    Expanded = true,
+                    Icon = IconName.Folder,
+                    OnSelect = Js(() => LastAction.Value = "Selected src"),
+                    Children = [
+                        new TreeNode("tree-components", "components")
+                        {
+                            Expanded = false,
+                            Icon = IconName.Folder,
+                            OnSelect = Js(() => LastAction.Value = "Selected components"),
+                            Children = [
+                                new TreeNode("tree-button", "Button.cs")
+                                {
+                                    Icon = IconName.File,
+                                    OnSelect = Js(() => LastAction.Value = "Selected Button.cs"),
+                                },
+                            ],
+                        },
+                        new TreeNode("tree-program", "Program.cs")
+                        {
+                            Selected = true,
+                            Icon = IconName.File,
+                            OnSelect = Js(() => LastAction.Value = "Selected Program.cs"),
+                        },
+                    ],
+                },
+                new TreeNode("tree-readme", "README.md")
+                {
+                    Icon = IconName.File,
+                    OnSelect = Js(() => LastAction.Value = "Selected README.md"),
+                },
+            ], "Project files")),
+
             Panel("Releases", new ReleasesRegion("kit")),
         ]);
 

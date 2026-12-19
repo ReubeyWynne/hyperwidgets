@@ -637,6 +637,93 @@ public static partial class Kit
 
     private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
 
+    /// <summary>
+    /// A keyed hierarchical tree with WAI-ARIA treeview semantics, roving tabindex, expansion and selection.
+    /// Register the keyboard navigation script with <see cref="HyperUIOptions.UseTree"/>.
+    /// </summary>
+    public static Widget Tree(Key key, IReadOnlyList<TreeNode> nodes, string label)
+    {
+        var initialKey = FindInitialTreeFocusKey(nodes);
+        return Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, key: key, children: [
+            .. nodes.Select((node, index) => RenderTreeNode(node, level: 1, setSize: nodes.Count, posInSet: index + 1, initialKey)),
+        ])
+        .Class("ui-tree")
+        .Attr("role", "tree")
+        .Attr("aria-label", label)
+        .Attr("data-hw", "tree")
+        .Attr("data-tree", "");
+    }
+
+    private static Key? FindInitialTreeFocusKey(IReadOnlyList<TreeNode> nodes)
+    {
+        static Key? FindSelected(IReadOnlyList<TreeNode> list)
+        {
+            foreach (var node in list)
+            {
+                if (node.Selected) return node.Key;
+                if (node.IsBranch && node.Expanded && node.Children.Count > 0 && FindSelected(node.Children) is { } hit)
+                    return hit;
+            }
+            return null;
+        }
+        return FindSelected(nodes) ?? (nodes.Count > 0 ? nodes[0].Key : null);
+    }
+
+    private static Widget RenderTreeNode(TreeNode node, int level, int setSize, int posInSet, Key? initialKey)
+    {
+        var toggleOrIndent = node.IsBranch
+            ? RawButton(Text("▸").Class("ui-tree-chevron"), onPressed: node.OnToggle ?? Js("void 0"))
+                .Class("ui-tree-toggle")
+                .Attr("tabindex", "-1")
+                .Attr("aria-hidden", "true")
+                .Attr("data-tree-toggle", "")
+            : SizedBox().Class("ui-tree-indent").Attr("aria-hidden", "true");
+
+        var labelWidget = node.Href is not null
+            ? Link(node.Href, Text(node.Label), navigation: node.Navigation).Attr("tabindex", "-1").Class("ui-tree-link")
+            : Text(node.Label).Class("ui-tree-label");
+
+        var row = Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, key: node.Key + "-item", children: [
+            toggleOrIndent,
+            node.Icon is { } icon ? Icon(icon, 16) : null,
+            Expanded(labelWidget),
+        ])
+        .Class("ui-tree-item")
+        .Part("tree-item")
+        .Attr("role", "treeitem")
+        .Attr("data-tree-item", "")
+        .Attr("aria-selected", node.Selected ? "true" : "false")
+        .Attr("aria-level", level.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("aria-setsize", setSize.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("aria-posinset", posInSet.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("tabindex", initialKey == node.Key ? "0" : "-1");
+
+        if (node.IsBranch)
+            row = row.Attr("aria-expanded", node.Expanded ? "true" : "false");
+        if (node.OnSelect is { } onSelect)
+            row = row.On("click", onSelect);
+
+        Widget? group = null;
+        if (node.IsBranch)
+        {
+            var groupWidget = Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2,
+                key: node.Key + "-group",
+                children: [
+                    .. node.Children.Select((child, index) =>
+                        RenderTreeNode(child, level + 1, node.Children.Count, index + 1, initialKey)),
+                ])
+                .Class("ui-tree-group")
+                .Part("tree-group")
+                .Attr("role", "group")
+                .Attr("data-tree-group", "");
+            group = node.Expanded ? groupWidget : groupWidget.Attr("hidden", "");
+        }
+
+        return Column(tag: SemanticTag.ListItem, crossAxisAlignment: CrossAxisAlignment.Stretch, key: node.Key, children: [row, group])
+            .Attr("role", "none")
+            .Attr("data-tree-node", "");
+    }
+
     // Data
 
     /// <summary>
@@ -670,6 +757,40 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
 
     public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
         Link(label, route.Url, navigation, key);
+}
+
+/// <summary>One keyed node inside a <see cref="Kit.Tree"/>.</summary>
+public sealed record TreeNode(Key Key, string Label)
+{
+    /// <summary>Child nodes rendered inside the branch group.</summary>
+    public IReadOnlyList<TreeNode> Children { get; init; } = [];
+
+    /// <summary>Whether the branch starts expanded.</summary>
+    public bool Expanded { get; init; }
+
+    /// <summary>Marks the node as a branch even before children are loaded.</summary>
+    public bool HasChildren { get; init; }
+
+    /// <summary>Marks the node as the initially selected item.</summary>
+    public bool Selected { get; init; }
+
+    /// <summary>Optional leading icon for the node.</summary>
+    public SvgIcon? Icon { get; init; }
+
+    /// <summary>Optional expression run when the node is selected.</summary>
+    public Expr? OnSelect { get; init; }
+
+    /// <summary>Optional expression run when the branch disclosure toggle is activated.</summary>
+    public Expr? OnToggle { get; init; }
+
+    /// <summary>Optional destination URL rendered as a link inside the node.</summary>
+    public string? Href { get; init; }
+
+    /// <summary>How a link node navigates. Applies only when <see cref="Href"/> is set.</summary>
+    public LinkNavigation Navigation { get; init; }
+
+    /// <summary>True when the node has children or is marked as expandable.</summary>
+    public bool IsBranch => HasChildren || Children.Count > 0;
 }
 
 /// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>

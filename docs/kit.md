@@ -274,6 +274,21 @@ Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog 
 
 Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
 
+## Trees support keyed expansion and keyboard navigation.
+
+Register `options.UseTree()` (which loads `Scripts.tree.js`). Render hierarchical data with `Kit.Tree` and `TreeNode`. Each node keeps a stable key for patches, and the tree uses roving `tabindex` with a single tab stop.
+
+```csharp
+Tree("files", [
+    new TreeNode("src", "src") {
+        Expanded = true,
+        Children = [new TreeNode("app", "Program.cs")],
+    },
+], "Project files")
+```
+
+ArrowDown and ArrowUp move between visible nodes. Home and End jump to the first and last visible nodes. ArrowRight expands a collapsed branch or moves into its first child (reversed in right-to-left text). ArrowLeft collapses an expanded branch and returns focus to it, or moves to the parent branch. Enter or Space selects the focused node.
+
 ## Toast notifications announce updates and pause on focus.
 
 Register `options.UseToasts()` (which loads `Scripts.toasts.js`). Render one `Kit.ToastRegion` per notification scope, and append items from a route with `Patch.Append`.
@@ -311,6 +326,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | --- | --- |
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
+| `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |
 | `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
