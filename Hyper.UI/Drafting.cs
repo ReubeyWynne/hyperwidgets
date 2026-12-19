@@ -88,4 +88,8 @@ public static class HyperUIOptions
     /// <summary>Registers the browser runtime for fixed-height virtual columns.</summary>
     public static HyperOptions UseVirtualColumns(this HyperOptions options) =>
         options.AddAssets(typeof(Kit), "Scripts.virtual-columns.js");
+
+    /// <summary>Registers the browser script for keyboard navigation in <see cref="Kit.Tree"/>.</summary>
+    public static HyperOptions UseTree(this HyperOptions options) =>
+        options.AddAssets(typeof(Kit), "Scripts.tree.js");
 }

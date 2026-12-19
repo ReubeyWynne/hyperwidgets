@@ -135,6 +135,35 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     const route = await p.evaluate(() => { const n = document.querySelector('#kit-route-tabs'); return { tag: n.tagName, label: n.getAttribute('aria-label'), current: n.querySelector('[aria-current=page]')?.textContent, tabs: n.querySelectorAll('[role=tab]').length, hrefs: [...n.querySelectorAll('a')].map(a => a.getAttribute('href')).join() }; });
     check('route tabs are links in a labelled nav with the current page marked', route.tag === 'NAV' && route.label === 'Demo pages' && route.current === 'Kit' && route.tabs === 0 && route.hrefs === '/kit,/lazy,/virtual', JSON.stringify(route));
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const active = () => p.evaluate(() => document.activeElement?.id);
+    await p.locator('#kit-tree [tabindex="0"]').focus();
+    const initial = await active();
+    await p.keyboard.press('Home');
+    const atHome = await active();
+    await p.keyboard.press('End');
+    const atEnd = await active();
+    await p.keyboard.press('Home');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('ArrowRight');
+    const insideChild = await active();
+    await p.keyboard.press('ArrowLeft');
+    const backParent = await active();
+    await p.keyboard.press('ArrowLeft');
+    const afterCollapse = await active();
+    check('tree supports nested arrows, Home, End and focus after collapse',
+      initial === 'tree-program-item' && atHome === 'tree-src-item' && atEnd === 'tree-readme-item'
+      && insideChild === 'tree-button-item' && backParent === 'tree-components-item' && afterCollapse === 'tree-components-item',
+      JSON.stringify({ initial, atHome, atEnd, insideChild, backParent, afterCollapse }));
+    await p.keyboard.press('End');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(200);
+    check('tree Enter selects node and runs expression',
+      (await p.locator('#tree-readme-item').getAttribute('aria-selected')) === 'true'
+      && (await p.locator('text=Last action: Selected README.md').count()) === 1);
+  }
   await p.close();
 }
 
@@ -155,6 +184,11 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
   const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
   check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
+  const phoneTree = await p.evaluate(() => {
+    const t = document.getElementById('kit-tree');
+    return { overflow: document.documentElement.scrollWidth > innerWidth, treeOverflow: t.scrollWidth > t.clientWidth };
+  });
+  check('tree fits on a phone without horizontal overflow', !phoneTree.overflow && !phoneTree.treeOverflow, JSON.stringify(phoneTree));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

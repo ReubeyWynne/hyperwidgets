@@ -274,6 +274,21 @@ Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog 
 
 Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
 
+## Trees support keyed expansion and keyboard navigation.
+
+Register `options.UseTree()` (which loads `Scripts.tree.js`). Render hierarchical data with `Kit.Tree` and `TreeNode`. Each node keeps a stable key for patches, and the tree uses roving `tabindex` with a single tab stop.
+
+```csharp
+Tree("files", [
+    new TreeNode("src", "src") {
+        Expanded = true,
+        Children = [new TreeNode("app", "Program.cs")],
+    },
+], "Project files")
+```
+
+ArrowDown and ArrowUp move between visible nodes. Home and End jump to the first and last visible nodes. ArrowRight expands a collapsed branch or moves into its first child (reversed in right-to-left text). ArrowLeft collapses an expanded branch and returns focus to it, or moves to the parent branch. Enter or Space selects the focused node.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -284,6 +299,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | --- | --- |
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
+| `tree` | `tree-item`, `tree-group` |
 | `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |

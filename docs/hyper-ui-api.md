@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 26 types and 326 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 27 types and 349 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -11,9 +11,9 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (3)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (49)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (50)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -29,6 +29,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
 - [`Hyper.UI.Tokens`](#hyper-ui-tokens) (19)
+- [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (21)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
 <a id="hyper-ui-buttonvariant"></a>
@@ -159,6 +160,7 @@ public static class Hyper.UI.Drafting
 ```csharp
 public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
+    public static Hyper.HyperOptions UseTree(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
 ```
 
@@ -276,6 +278,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, Hyper.Key? key = null)
     public static Hyper.Widget Tooltip(Hyper.Key key, Hyper.Widget trigger, string text)
+    public static Hyper.Widget Tree(Hyper.Key key, System.Collections.Generic.IReadOnlyList<Hyper.UI.TreeNode> nodes, string label)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
 
@@ -537,6 +540,35 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken SiteOverlayRatio { get; }
     public static Hyper.LengthToken SiteSectionPadding { get; }
     public static Hyper.LengthToken TouchTarget { get; }
+```
+
+<a id="hyper-ui-treenode"></a>
+
+## Hyper.UI.TreeNode
+
+```csharp
+public sealed record Hyper.UI.TreeNode : System.IEquatable<Hyper.UI.TreeNode>
+    public TreeNode(Hyper.Key Key, string Label)
+    public System.Collections.Generic.IReadOnlyList<Hyper.UI.TreeNode> Children { get; init; }
+    public bool Expanded { get; init; }
+    public bool HasChildren { get; init; }
+    public string? Href { get; init; }
+    public Hyper.UI.SvgIcon? Icon { get; init; }
+    public bool IsBranch { get; }
+    public Hyper.Key Key { get; init; }
+    public string Label { get; init; }
+    public Hyper.LinkNavigation Navigation { get; init; }
+    public Hyper.Expr? OnSelect { get; init; }
+    public Hyper.Expr? OnToggle { get; init; }
+    public bool Selected { get; init; }
+    public Hyper.UI.TreeNode <Clone>$()
+    public void Deconstruct(out Hyper.Key Key, out string Label)
+    public bool Equals(Hyper.UI.TreeNode? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.TreeNode? left, Hyper.UI.TreeNode? right)
+    public static bool operator !=(Hyper.UI.TreeNode? left, Hyper.UI.TreeNode? right)
 ```
 
 <a id="hyper-ui-virtualcolumn-1"></a>

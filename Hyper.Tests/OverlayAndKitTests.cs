@@ -462,6 +462,46 @@ public sealed class OverlayAndKitTests
         ContainsRule("content:attr(data-label)/''");
         ContainsRule(".ui-field:is([aria-invalid='true'],:user-invalid)");
     }
+
+    [Fact]
+    public void ATreeRendersRolesLevelsKeysAndRovingTabIndex()
+    {
+        var html = Html(Kit.Tree("files", [
+            new TreeNode("n-src", "src")
+            {
+                Expanded = true,
+                Children = [
+                    new TreeNode("n-sub", "sub")
+                    {
+                        Expanded = false,
+                        HasChildren = true,
+                        Children = [new TreeNode("n-leaf", "Leaf.cs")],
+                    },
+                    new TreeNode("n-main", "Main.cs") { Selected = true },
+                ],
+            },
+            new TreeNode("n-readme", "README.md"),
+        ], "Project files"));
+
+        Assert.Contains("id=\"files\"", html);
+        Assert.Contains("role=\"tree\"", html);
+        Assert.Contains("aria-label=\"Project files\"", html);
+        Assert.Contains("id=\"n-src-item\"", html);
+        Assert.Contains("aria-level=\"1\"", html);
+        Assert.Contains("aria-setsize=\"2\"", html);
+        Assert.Contains("aria-posinset=\"1\"", html);
+        Assert.Contains("aria-expanded=\"true\"", html);
+        Assert.Contains("id=\"n-sub-group\"", html);
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("role=\"group\"", html);
+        Assert.Contains("hidden", html);
+        Assert.Contains("aria-level=\"3\"", html);
+        Assert.Contains("id=\"n-main-item\"", html);
+        Assert.Equal(1, html.Split("tabindex=\"0\"").Length - 1);
+
+        var services = Hosts.Services(o => o.UseHyperUI().UseTree());
+        Assert.Contains("data-tree", services.Options().ClientScriptAsset.Text, StringComparison.Ordinal);
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page

@@ -113,3 +113,65 @@ test('the kit stylesheet accepts a consumer override without private selectors',
   await page.addStyleTag({ content: '[data-hw-part="code-block-pre"] { padding-inline: 7px; }' });
   assert.equal(await pre.evaluate((el) => globalThis.getComputedStyle(el).paddingInlineStart), '7px');
 });
+
+test('tree supports nested arrows, Home, End, Enter selection and focus after collapse', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Files">
+      <li data-tree-node role="none">
+        <div id="src" role="treeitem" aria-expanded="true" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>src</span>
+        </div>
+        <ul data-tree-group role="group">
+          <li data-tree-node role="none">
+            <div id="sub" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="-1">
+              <button data-tree-toggle tabindex="-1">▸</button><span>sub</span>
+            </div>
+            <ul data-tree-group role="group" hidden>
+              <li data-tree-node role="none">
+                <div id="leaf" role="treeitem" aria-selected="false" tabindex="-1"><span>leaf.cs</span></div>
+              </li>
+            </ul>
+          </li>
+          <li data-tree-node role="none">
+            <div id="main" role="treeitem" aria-selected="false" tabindex="-1"><span>main.cs</span></div>
+          </li>
+        </ul>
+      </li>
+      <li data-tree-node role="none">
+        <div id="readme" role="treeitem" aria-selected="false" tabindex="-1"><span>README.md</span></div>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  const active = () => page.evaluate(() => globalThis.document.activeElement?.id);
+  await page.focus('#src');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(), 'sub');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#sub').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await active(), 'leaf');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await active(), 'sub');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await active(), 'leaf');
+  await page.keyboard.press('End');
+  assert.equal(await active(), 'readme');
+  await page.keyboard.press('Home');
+  assert.equal(await active(), 'src');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(), 'leaf');
+  await page.click('#sub [data-tree-toggle]');
+  assert.equal(await page.locator('#sub').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#sub').getAttribute('tabindex'), '0');
+  await page.focus('#sub');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#sub').getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await active(), 'src');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#src').getAttribute('aria-expanded'), 'false');
+  assert.equal(await active(), 'src');
+});
