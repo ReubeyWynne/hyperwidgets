@@ -61,8 +61,8 @@
       return '#' + [...rgb.slice(0, 3)].map(x => x.toString(16).padStart(2, '0')).join('');
     };
     for (const panel of dialog.querySelectorAll('[data-section]')) {
-      if (panel.dataset.section !== dialog.querySelector('.site-skin-section').value) continue;
-      for (const row of panel.querySelectorAll('[data-member]')) {
+      if (panel.dataset.section !== dialog.querySelector('[data-skin-section]').value) continue;
+      for (const row of panel.querySelectorAll('[data-setting]')) {
         const inputs = [...row.querySelectorAll('[data-skin-var]')];
         const changed = inputs.some(el => state.vars?.[property(el)] != null);
         row.querySelector('.site-skin-clear').disabled = !changed;
@@ -106,12 +106,12 @@
   };
 
   document.addEventListener('input', ({ target: el }) => {
-    if (el.matches('.site-skin-section')) return queueMicrotask(renderPanel);
+    if (el.matches('[data-skin-section]')) return queueMicrotask(renderPanel);
     if (!el.matches('[data-skin-var]') || !el.value || !el.validity.valid) return;
     const name = property(el);
     const vars = { ...state.vars };
     if (el.type === 'color') {
-      const row = el.closest('[data-member]');
+      const row = el.closest('[data-setting]');
       const previous = vars[name];
       const pair = [...row.querySelectorAll('input')].map(input =>
         input === el || !row.dataset.auto ? input.value : row.dataset.auto);
@@ -131,7 +131,7 @@
   document.addEventListener('click', ({ target }) => {
     const clear = target.closest('.site-skin-clear');
     if (!clear) return;
-    const row = clear.closest('[data-member]');
+    const row = clear.closest('[data-setting]');
     const vars = { ...state.vars };
     for (const el of row.querySelectorAll('[data-skin-var]')) delete vars[property(el)];
     commit(vars);
