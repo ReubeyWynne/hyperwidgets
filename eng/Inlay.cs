@@ -18,6 +18,8 @@ var files = projects.SelectMany(p => Directory.EnumerateFiles(Path.GetDirectoryN
 
 if (args is ["inspect", ..])
 {
+    var terms = args.Skip(1).SelectMany(arg => arg.Split('.', StringSplitOptions.RemoveEmptyEntries)).ToArray();
+    if (terms.Length > 1 && terms[0] == name) terms = terms[1..];
     var count = 0;
     foreach (var file in files)
     {
@@ -30,7 +32,9 @@ if (args is ["inspect", ..])
                 : labels.Any(a => a is "Test" or "Theory" or "Fact") ? "example" : null;
             if (kind == null) continue;
             var title = $"{subject}.{method.Identifier.ValueText}";
-            if (!args.Skip(1).All(term => title.Contains(term, StringComparison.OrdinalIgnoreCase))) continue;
+            if (terms.Length > 0 && !title.Contains(terms[0], StringComparison.OrdinalIgnoreCase)) continue;
+            var identifiers = method.DescendantNodes().OfType<SimpleNameSyntax>().Select(n => n.Identifier.ValueText).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (!terms.Skip(1).All(term => identifiers.Contains(term) || title.Contains(term, StringComparison.OrdinalIgnoreCase))) continue;
             Console.WriteLine($"{kind,-10} {title}  {Path.GetRelativePath(root, file)}:{method.GetLocation().GetLineSpan().StartLinePosition.Line + 1}");
             count++;
         }
@@ -38,9 +42,9 @@ if (args is ["inspect", ..])
     return count == 0 ? 1 : 0;
 }
 
-if (args is not (["test"] or ["generate"]))
+if (args is not (["test"] or ["generate"] or ["verify"]))
 {
-    Console.Error.WriteLine("Use generate, test or inspect [subject] [method].");
+    Console.Error.WriteLine("Use generate, test, verify or inspect [subject] [method].");
     return 2;
 }
 
@@ -59,10 +63,9 @@ var shared = new XElement("Import", new XAttribute("Project", Path.GetFullPath(s
 var extra = new XElement("ItemGroup", settings.Elements("Reference").Select(r => Item("ProjectReference", r.Value)),
     settings.Elements("PackageReference"), settings.Elements("Support").Select(s => Item("Compile", s.Value)),
     new XElement("Using", new XAttribute("Include", "Xunit")));
-var companions = new XElement("ItemGroup", source, settings.Elements("TUnit"),
+var companions = new XElement("ItemGroup", source, settings.Element("Companion")!.Elements("PackageReference"),
     new[] { "Build", "CsCheck", "Compilation", "Static" }.Select(id => new XElement("PackageReference",
         new XAttribute("Include", "Inlay." + id), new XAttribute("Version", version), new XAttribute("PrivateAssets", "all"))));
-companions.Element("TUnit")!.Name = "PackageReference";
 Generate("Tests", "spec", extra, common, new XElement("ItemGroup", Item("ProjectReference", owner), generator));
 Generate("Contracts", "contract", common, new XElement("ItemGroup", Item("ProjectReference", owner), generator));
 Generate("Tests.Inlay", "test", shared, companions,
@@ -103,11 +106,10 @@ var generated = Path.Combine(output, "Verification.slnx");
 Save(new XElement("Solution", projects.Concat(runners).Select(p =>
     new XElement("Project", new XAttribute("Path", Path.GetRelativePath(output, p).Replace('\\', '/'))))), generated);
 if (args[0] == "generate") return 0;
+if (args[0] == "verify") return Run("build", runners.Last(), "-c", "Release", "-p:VerifyOnBuild=true");
 var status = Run("build", generated, "-c", "Release");
 if (status != 0) return status;
-status = Run("test", "--solution", generated, "-c", "Release", "--no-build");
-if (status != 0) return status;
-return Run("build", runners.Last(), "-c", "Release", "--no-restore", "-p:VerifyOnBuild=true");
+return Run("test", "--solution", generated, "-c", "Release", "--no-build");
 
 int Run(params string[] arguments)
 {

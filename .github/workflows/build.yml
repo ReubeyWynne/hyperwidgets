@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - run: dotnet run --file eng/Inlay.cs -- inspect Patch
+      - run: dotnet run --file eng/Inlay.cs -- inspect Hyper.Patch.Combine
       - run: dotnet run --file eng/Inlay.cs -- test
 
   assets:
