@@ -334,7 +334,8 @@ async function captureRail(page, name) {
 }
 
 async function checkSettings(vp) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, colorScheme: 'light' });
+  const touch = vp.name === 'mobile';
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, colorScheme: 'light', hasTouch: touch });
   page.setDefaultTimeout(5000);
   const dialog = page.locator('#site-settings');
   const section = dialog.getByLabel('Theme section');
@@ -355,7 +356,9 @@ async function checkSettings(vp) {
         `Settings overflow on ${vp.name} in ${name}`);
       assert.ok(await panel.evaluate(p => p.scrollWidth <= p.clientWidth + 1), name);
     }
+    const compact = await dialog.boundingBox();
     await section.selectOption('Actions and status');
+    assert.ok(compact.height < (await dialog.boundingBox()).height, 'Short sections should shrink the dialog');
     const light = dialog.getByLabel('Accent (light)', { exact: true });
     const dark = dialog.getByLabel('Accent (dark)', { exact: true });
     assert.equal(await dark.inputValue(), '#2dd4bf');
@@ -363,6 +366,22 @@ async function checkSettings(vp) {
     assert.equal(await dark.inputValue(), '#2dd4bf');
     assert.equal(await dialog.getByLabel('Focus (light)').inputValue(), '#123456');
     await dark.fill('#abcdef');
+    const preview = dialog.getByRole('button', { name: 'Preview', exact: true });
+    const overlay = page.locator('#site-preview');
+    await preview.click();
+    await overlay.waitFor();
+    assert.ok(await dialog.evaluate(d => getComputedStyle(d).opacity === '0'
+      && getComputedStyle(d, '::backdrop').backgroundColor === 'rgba(0, 0, 0, 0)'));
+    if (touch) await page.touchscreen.tap(5, 5);
+    else await page.mouse.click(5, 5);
+    await overlay.waitFor({ state: 'hidden' });
+    assert.equal(await dialog.isVisible(), true);
+    assert.equal(await section.inputValue(), 'Actions and status');
+    assert.equal(await dark.inputValue(), '#abcdef');
+    await preview.click();
+    await page.keyboard.press('Escape');
+    assert.equal(await overlay.isVisible(), false);
+    assert.ok(await preview.evaluate(el => el === document.activeElement));
     await section.selectOption('Typography');
     await dialog.getByLabel('Headline weight').selectOption('800');
     await section.selectOption('Corners and spacing');

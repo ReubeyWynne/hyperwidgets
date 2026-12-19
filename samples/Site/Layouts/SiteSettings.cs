@@ -76,9 +76,13 @@ public sealed record SiteSettingsDialog : Component
                     Ratio("Overlay ratio", Tokens.SiteOverlayRatio),
                     Ratio("Gallery ratio", Tokens.SiteGalleryRatio)),
                 Panel(7, Mono("Drafting.Theme").Class("site-skin-code")),
+                RawDialog("site-preview",
+                    RawButton(Text("Return to settings"), command: Command.Close("site-preview")),
+                    closedBy: DialogClosedBy.CloseRequest).Attr("aria-label", "Theme preview"),
             ]).Class("site-skin").Signals(new Signal<string>("skinSection"), Sections[0], ifMissing: true),
             actions: [
                 Button("Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost),
+                Button("Preview", command: Command.ShowModal("site-preview"), variant: ButtonVariant.Outline),
                 Button("Copy C#", onPressed: Js("siteSkin.copy()"), variant: ButtonVariant.Outline).Class("site-skin-copy"),
                 Button("Done", command: Command.Close("site-settings")),
             ])
