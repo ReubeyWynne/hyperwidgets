@@ -160,7 +160,7 @@ public sealed class ThemeTests
         var css = services.Options().Stylesheet;
         Assert.Contains("--ui-accent:light-dark(#0f766e,#2dd4bf);", css);
         Assert.Contains("@layer hw.components{", css);
-        Assert.Contains(".ui-btn{", css);
+        Assert.Contains(".ui-btn {", css);
     }
 
     [Theory]

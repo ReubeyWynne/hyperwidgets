@@ -29,10 +29,10 @@ public static partial class Kit
 
     /// <summary>A page or section heading in the kit's heading font. Level 1 uses the headline role, and the others the title role.</summary>
     public static Widget Headline(string text, HeadingLevel level = HeadingLevel.H1, Key? key = null) =>
-        Heading(level, text, style: level == HeadingLevel.H1 ? TextStyle.Headline : TextStyle.Title, key: key).Class("ui-heading");
+        Heading(level, text, style: level == HeadingLevel.H1 ? TextStyle.Headline : TextStyle.Title, key: key).Class("ui-heading").Attr("data-hw", "heading");
 
     /// <summary>A micro-label: monospace capitals in Drafting, set by the <see cref="Tokens.LabelStyle"/> token.</summary>
-    public static Widget Label(string text, Key? key = null) => Text(text, key: key).Class("ui-label");
+    public static Widget Label(string text, Key? key = null) => Text(text, key: key).Class("ui-label").Attr("data-hw", "label");
 
     /// <summary>Numbers and codes in the monospace font, with digits of equal width.</summary>
     public static Widget Mono(string text, TextStyle? style = null, Key? key = null) => Text(text, style: style, key: key).Class("ui-mono");
@@ -58,11 +58,20 @@ public static partial class Kit
     /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, Key? key = null) =>
-        RawButton(label, onPressed, command, key).Class(ButtonClass(variant)).Attr("data-hw", "button");
+        RawButton(label, onPressed, command, key).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
 
     /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields.</summary>
     public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null) =>
-        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant)).Attr("data-hw", "button");
+        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
+
+    private static string VariantName(ButtonVariant variant) => variant switch
+    {
+        ButtonVariant.Accent => "accent",
+        ButtonVariant.Outline => "outline",
+        ButtonVariant.Ghost => "ghost",
+        ButtonVariant.Danger => "danger",
+        _ => "primary",
+    };
 
     private static string ButtonClass(ButtonVariant variant) => variant switch
     {
@@ -132,7 +141,7 @@ public static partial class Kit
         string? min = null, string? max = null, string? step = null)
     {
         var input = RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key, disabled, readOnly, required, min, max, step, pattern)
-            .Class("ui-field");
+            .Class("ui-field").Attr("data-hw", "field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 
@@ -145,7 +154,7 @@ public static partial class Kit
         bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null,
         bool invalid = false, Key? key = null)
     {
-        var input = RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step).Class("ui-field");
+        var input = RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step).Class("ui-field").Attr("data-hw", "field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 
@@ -156,7 +165,7 @@ public static partial class Kit
     public static Widget FileField(Signal<UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null,
         bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
     {
-        var input = RawFileInput(bind, accept, multiple, name, disabled, required, key).Class("ui-field ui-file");
+        var input = RawFileInput(bind, accept, multiple, name, disabled, required, key).Class("ui-field ui-file").Attr("data-hw", "field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 
@@ -172,7 +181,7 @@ public static partial class Kit
     public static Widget TextArea(Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null,
         int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
     {
-        var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area");
+        var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area").Attr("data-hw", "field");
         return invalid ? area.Attr("aria-invalid", "true") : area;
     }
 
@@ -180,7 +189,7 @@ public static partial class Kit
     public static Widget Select(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string? name = null,
         bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
     {
-        var select = RawSelect(bind, options, name, disabled, required, key).Class("ui-field ui-select");
+        var select = RawSelect(bind, options, name, disabled, required, key).Class("ui-field ui-select").Attr("data-hw", "field");
         return invalid ? select.Attr("aria-invalid", "true") : select;
     }
 
@@ -223,7 +232,7 @@ public static partial class Kit
     {
         protected override void RenderCore(RenderContext ctx)
         {
-            var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For);
+            var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("data-hw", "label").Attr("for", For);
             label.Open();
             RenderChild(Text(Value), ctx.Child(ctx.Layout.SingleChild((false, false))));
             label.Close();
@@ -234,12 +243,12 @@ public static partial class Kit
 
     /// <summary>A bordered surface. With <see cref="Tokens.PanelStyle"/> set to <c>ruled</c>, only rules above and below remain.</summary>
     public static Widget Card(Widget child, Key? key = null) =>
-        Container(child: child, key: key).Class("ui-card");
+        Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 
     /// <summary>A card with a title, an optional trailing widget and a rule under the header.</summary>
     public static Widget Panel(string title, Widget child, Widget? trailing = null, Key? key = null) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Row(children: [Expanded(Text(title, style: TextStyle.Title).Class("ui-panel-title")), trailing]).Class("ui-panel-head"),
+            Row(children: [Expanded(Text(title, style: TextStyle.Title).Class("ui-panel-title").Part("panel-title")), trailing]).Class("ui-panel-head"),
             child,
         ]), key);
 
@@ -254,7 +263,7 @@ public static partial class Kit
             Status.Warning => "ui-warning",
             Status.Danger => "ui-danger",
             _ => "ui-neutral",
-        });
+        }).Attr("data-hw", "status");
 
     /// <summary>Sets the height of controls and the padding of cards for a part of the page.</summary>
     public static Widget WithDensity(Density density, Widget child) => density switch
@@ -403,7 +412,7 @@ public static partial class Kit
 
     private static Widget OverlayHead(Key key, string title, string component) =>
         Row(children: [
-            Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading").Part(component + "-title")),
+            Expanded(Text(title, style: TextStyle.Title, key: key + "-title").Class("ui-heading").Attr("data-hw", "heading").Part(component + "-title")),
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
         ]).Class("ui-overlay-head").Part(component + "-header");
 

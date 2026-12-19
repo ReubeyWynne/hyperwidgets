@@ -41,6 +41,6 @@ public sealed class BrowserAssetTests
 
     private static bool LooksLikeAsset(string value) =>
         value.Length >= 512 && Regex.IsMatch(value,
-            @"(?:\{\s*(?:--)?[a-zA-Z-]+\s*:[^{}]+[;}])|(?:@(?:media|supports|container|keyframes)\b)|(?:\b(?:document|window|navigator)\.)|(?:\b(?:const|let)\s+[\w$]+\s*=.*?;)|(?:\bfunction\s*\w*\s*\([^)]*\)\s*\{)",
+            @"(?:[\w.#:\]\)]\s*\{\s*(?:--)?[a-zA-Z-]+\s*:[^{}]+[;}])|(?:@(?:media|supports|container|keyframes)\b)|(?:\b(?:document|window|navigator)\.)|(?:\b(?:const|let)\s+[\w$]+\s*=.*?;)|(?:\bfunction\s*\w*\s*\([^)]*\)\s*\{)",
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 }

@@ -22,7 +22,7 @@ builder.Services.AddHyper(options =>
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
     options.UseHyperUI(Ui.AppTheme).UseVirtualColumns();
     options.AddTheme(Ui.Promo);
-    options.AddCss(Portfolio.Css);
+    options.AddAssets(typeof(Portfolio), "Portfolio.css");
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";

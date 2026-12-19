@@ -16,6 +16,11 @@ public sealed class CssContractTests
         Check(Kit.Dialog("standard", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
         Check(Kit.CompactDialog("compact", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
         Check(Kit.Button("Save"), "button");
+        Check(Kit.Card(Text("Note")), "card");
+        Check(Kit.Label("Note"), "label");
+        Check(Kit.Headline("Note"), "heading");
+        Check(Kit.TextField(new Signal<string>("value")), "field");
+        Check(Kit.StatusDot(Status.Success, "Ready"), "status");
         Check(Kit.NavItem("Home", "/", true), "nav-item");
         Check(Kit.Prose(Text("Article")), "prose");
         Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
@@ -29,6 +34,7 @@ public sealed class CssContractTests
             {
                 var html = Encoding.UTF8.GetString(result.Out.Written);
                 Assert.Contains($"data-hw=\"{root}\"", html);
+                if (root == "button") Assert.Contains("data-hw-variant=\"primary\"", html);
                 foreach (var part in parts)
                     Assert.Contains($"data-hw-part=\"{root}-{part}\"", html);
                 if (root == "field-affix")
