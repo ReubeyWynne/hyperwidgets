@@ -333,6 +333,57 @@ async function captureRail(page, name) {
   }
 }
 
+async function checkSettings(vp) {
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, colorScheme: 'light' });
+  page.setDefaultTimeout(5000);
+  const dialog = page.locator('#site-settings');
+  const section = dialog.getByLabel('Theme section');
+  const open = async () => {
+    const trigger = page.getByRole('button', { name: 'Open settings' });
+    assert.equal((await trigger.innerText()).trim(), '');
+    await trigger.click();
+    await dialog.locator('[data-section]:visible').first().waitFor();
+  };
+  try {
+    await page.goto(base + '/');
+    await open();
+    for (const name of await section.locator('option').allTextContents()) {
+      await section.selectOption({ label: name });
+      const panel = dialog.locator('[data-section]:visible');
+      assert.equal(await panel.getAttribute('data-section'), name);
+      assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1),
+        `Settings overflow on ${vp.name} in ${name}`);
+      assert.ok(await panel.evaluate(p => p.scrollWidth <= p.clientWidth + 1), name);
+    }
+    await section.selectOption('Actions and status');
+    const light = dialog.getByLabel('Accent (light)', { exact: true });
+    const dark = dialog.getByLabel('Accent (dark)', { exact: true });
+    assert.equal(await dark.inputValue(), '#2dd4bf');
+    await light.fill('#123456');
+    assert.equal(await dark.inputValue(), '#2dd4bf');
+    assert.equal(await dialog.getByLabel('Focus (light)').inputValue(), '#123456');
+    await dark.fill('#abcdef');
+    await section.selectOption('Typography');
+    await dialog.getByLabel('Headline weight').selectOption('800');
+    await section.selectOption('Corners and spacing');
+    await dialog.getByLabel('Medium radius (px)').fill('11');
+    assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
+    await page.reload();
+    await open();
+    await section.selectOption('C#');
+    const code = await dialog.locator('.site-skin-code').textContent();
+    assert.ok(code.includes('.With(Colors.Accent, "#123456", "#abcdef")'), code);
+    assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
+    assert.ok(code.includes('.With(CoreTokens.RadiusMd, Length.Px(11))'), code);
+    await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    assert.equal(await dialog.locator('.site-skin-code').textContent(), 'Drafting.Theme.Named("mine");');
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.isVisible(), false);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkViewerIsolation() {
   const context = await getContext('light', 'no-preference');
   const pages = await Promise.all([context.newPage(), context.newPage()]);
@@ -406,6 +457,7 @@ try {
   if (process.env.SITE_SUMMARY) await checkViewerIsolation();
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
+      await checkSettings(vp);
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
       for (const scheme of ['light', 'dark']) {
         await runRoute(vp, scheme, '/hyperrail', {

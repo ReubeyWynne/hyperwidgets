@@ -1,41 +1,92 @@
+using System.Runtime.CompilerServices;
+
 namespace Site.Layouts;
 
-/// <summary>
-/// The settings dialog. It swaps the page between themes, which only differ in token values, and edits single
-/// tokens live. Everything happens in the browser through <c>siteSkin</c> in <c>SiteUi.Script</c>, so the server
-/// renders the same HTML for every visitor.
-/// </summary>
 public sealed record SiteSettingsDialog : Component
 {
-    private static readonly Signal<string> Accent = new("skinAccent");
-    private static readonly Signal<string> Radius = new("skinRadius");
-    private static readonly Signal<string> Height = new("skinHeight");
-    private static readonly Signal<string> Padding = new("skinPadding");
-    private static readonly Signal<string> Font = new("skinFont");
-    private static readonly Signal<string> Corner = new("skinCorner");
-    private static readonly Signal<string> Panel = new("skinPanel");
-    private static readonly Signal<string> Label = new("skinLabel");
-    private static readonly Signal<string> Indicator = new("skinIndicator");
+    private static readonly string[] Sections = [
+        "Themes", "Surfaces and ink", "Actions and status", "Typography", "Controls and styles",
+        "Corners and spacing", "Site layout", "C#",
+    ];
 
     protected override Widget Build() =>
         Dialog("site-settings", "Settings",
-            body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 18, children: [
-                Section("Colour mode", "Follows your system unless you pick one.", ModeButtons()),
-                Section("Theme", "The same page and the same HTML. Only the token values change.", ThemeGrid()),
-                Section("Token editor", "Each control sets one token on the page, live. Copy the result as C#.", Editor()),
-            ]).Class("site-skin"),
+            body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                    Select(new Signal<string>("skinSection"), [.. Sections.Select(s => new ChoiceOption(s, s))])
+                        .Attr("aria-label", "Theme section").Class("site-skin-section"),
+                    ModeButtons(),
+                ]).Class("site-skin-tools"),
+                Panel(0, ThemeGrid()),
+                Panel(1, Columns("Colour", "Light", "Dark"),
+                    Colour("Canvas", Colors.Canvas),
+                    Colour("Surface", Colors.Surface),
+                    Colour("Surface subtle", Colors.SurfaceSubtle),
+                    Colour("Surface raised", Colors.SurfaceRaised),
+                    Colour("Ink", Colors.Ink),
+                    Colour("Ink muted", Colors.InkMuted),
+                    Colour("Ink subtle", Colors.InkSubtle),
+                    Colour("Border", Colors.Border),
+                    Colour("Border strong", Colors.BorderStrong)),
+                Panel(2, Columns("Colour", "Light", "Dark"),
+                    Colour("Accent", Colors.Accent),
+                    Colour("On accent", Colors.OnAccent),
+                    Colour("Accent soft", Colors.AccentSoft),
+                    Colour("Focus", Colors.Focus),
+                    Colour("Primary", Colors.Primary),
+                    Colour("On primary", Colors.OnPrimary),
+                    Colour("Success", Colors.Success),
+                    Colour("Warning", Colors.Warning),
+                    Colour("Danger", Colors.Danger)),
+                Panel(3,
+                    Font("Body font", Tokens.Sans),
+                    Font("Heading font", Tokens.Heading),
+                    Font("Code font", Tokens.Mono),
+                    Columns("Text role", "Size (px)", "Weight"),
+                    Role("Display", TextRoles.Display),
+                    Role("Headline", TextRoles.Headline),
+                    Role("Title", TextRoles.Title),
+                    Role("Body", TextRoles.Body),
+                    Role("Small", TextRoles.Small)),
+                Panel(4,
+                    Pixels("Height", Tokens.ControlHeight, 24, 64),
+                    Pixels("Control padding", Tokens.ControlPadding, 0, 40),
+                    Pixels("Touch target", Tokens.TouchTarget, 24, 80),
+                    Pixels("Card padding", Tokens.CardPadding, 0, 64),
+                    Choice("Corner shape", Tokens.CornerShape, ["round", "squircle", "bevel", "scoop", "notch", "square"]),
+                    Choice("Panel style", Tokens.PanelStyle, ["boxed", "ruled"]),
+                    Choice("Label style", Tokens.LabelStyle, ["plain", "mono"]),
+                    Choice("Active item", Tokens.IndicatorStyle, ["rule", "fill"])),
+                Panel(5,
+                    Pixels("Small radius", CoreTokens.RadiusSm, 0, 64),
+                    Pixels("Medium radius", CoreTokens.RadiusMd, 0, 64),
+                    Pixels("Large radius", CoreTokens.RadiusLg, 0, 64),
+                    Pixels("Space XS", CoreTokens.SpaceXs, 0, 128),
+                    Pixels("Space SM", CoreTokens.SpaceSm, 0, 128),
+                    Pixels("Space MD", CoreTokens.SpaceMd, 0, 128),
+                    Pixels("Space LG", CoreTokens.SpaceLg, 0, 128),
+                    Pixels("Space XL", CoreTokens.SpaceXl, 0, 128)),
+                Panel(6,
+                    Pixels("Content width", Tokens.SiteMeasure, 240, 3000),
+                    Pixels("Gutter", Tokens.SiteGutter, 0, 160),
+                    Pixels("Section padding", Tokens.SiteSectionPadding, 0, 240),
+                    Pixels("Gap", Tokens.SiteGap, 0, 160),
+                    Pixels("Gallery minimum", Tokens.SiteGalleryMinimum, 64, 1200),
+                    Ratio("Hero ratio", Tokens.SiteHeroRatio),
+                    Ratio("Overlay ratio", Tokens.SiteOverlayRatio),
+                    Ratio("Gallery ratio", Tokens.SiteGalleryRatio)),
+                Panel(7, Mono("Drafting.Theme").Class("site-skin-code")),
+            ]).Class("site-skin").Signals(new Signal<string>("skinSection"), Sections[0], ifMissing: true),
             actions: [
-                Button("Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Outline),
-                Button("Close", variant: ButtonVariant.Ghost, command: Command.Close("site-settings")),
+                Button("Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost),
+                Button("Copy C#", onPressed: Js("siteSkin.copy()"), variant: ButtonVariant.Outline).Class("site-skin-copy"),
+                Button("Done", command: Command.Close("site-settings")),
             ])
-        .Class("site-settings-dialog");
+        .Class("site-settings-dialog hw-t-drafting");
 
-    private static Widget Section(string title, string hint, Widget body) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-            Text(title, style: TextStyle.Title),
-            Text(hint, style: TextStyle.Muted),
-            body,
-        ]);
+    private static Widget Panel(int index, params Widget[] children) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: children)
+            .Class("site-skin-panel").Attr("data-section", Sections[index]);
 
     private static Widget ModeButtons() =>
         Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
@@ -65,29 +116,56 @@ public sealed record SiteSettingsDialog : Component
             .Attr("data-skin", skin.Name);
     }
 
-    private static Widget Editor() =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-            Field("Accent colour", TextField(Accent, type: InputType.Color).On("input", Js("siteSkin.set('--ui-accent', evt.target.value)")).Attr("data-skin-var", "--ui-accent")),
-            Field("Corner radius", TextField(Radius, type: InputType.Range, min: "0", max: "20", step: "1").On("input", Js("siteSkin.radius(evt.target.value)")).Attr("data-skin-var", "radius")),
-            Field("Control height", TextField(Height, type: InputType.Range, min: "26", max: "48", step: "1").On("input", Js("siteSkin.set('--ui-control-h', evt.target.value + 'px')")).Attr("data-skin-var", "--ui-control-h")),
-            Field("Card padding", TextField(Padding, type: InputType.Range, min: "6", max: "36", step: "1").On("input", Js("siteSkin.set('--ui-card-pad', evt.target.value + 'px')")).Attr("data-skin-var", "--ui-card-pad")),
-            Field("Font", Select(Font, [new("system-ui, -apple-system, sans-serif", "Sans"), new("Georgia, 'Times New Roman', serif", "Serif"), new("ui-monospace, 'SFMono-Regular', Menlo, monospace", "Mono")])
-                .On("change", Js("siteSkin.set('--hw-font-family', evt.target.value)")).Attr("data-skin-var", "--hw-font-family")),
-            Field("Corner shape", Select(Corner, [new("round", "Round"), new("squircle", "Squircle"), new("bevel", "Bevel"), new("scoop", "Scoop"), new("notch", "Notch"), new("square", "Square")])
-                .On("change", Js("siteSkin.set('--ui-corner-shape', evt.target.value)")).Attr("data-skin-var", "--ui-corner-shape")),
-            Field("Panel style", Select(Panel, [new("boxed", "Boxed"), new("ruled", "Ruled")])
-                .On("change", Js("siteSkin.set('--ui-panel', evt.target.value)")).Attr("data-skin-var", "--ui-panel")),
-            Field("Label style", Select(Label, [new("plain", "Plain"), new("mono", "Mono capitals")])
-                .On("change", Js("siteSkin.set('--ui-label', evt.target.value)")).Attr("data-skin-var", "--ui-label")),
-            Field("Active item", Select(Indicator, [new("rule", "Rule"), new("fill", "Fill")])
-                .On("change", Js("siteSkin.set('--ui-indicator', evt.target.value)")).Attr("data-skin-var", "--ui-indicator")),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
-                Text("The same change in C#", style: TextStyle.Title),
-                Mono("Drafting.Theme").Class("site-skin-code"),
-                Button("Copy C#", onPressed: Js("siteSkin.copy()"), variant: ButtonVariant.Outline),
-            ]),
-        ]).Signals(Accent, "#0f766e", ifMissing: true).Signals(Radius, "2", ifMissing: true)
-          .Signals(Height, "32", ifMissing: true).Signals(Padding, "14", ifMissing: true)
-          .Signals(Font, "system-ui, -apple-system, sans-serif", ifMissing: true).Signals(Corner, "round", ifMissing: true)
-          .Signals(Panel, "boxed", ifMissing: true).Signals(Label, "plain", ifMissing: true).Signals(Indicator, "rule", ifMissing: true);
+
+    private static Widget Columns(string label, string first, string second) =>
+        Row(children: [Text(label), Text(first), Text(second)]).Class("site-skin-row site-skin-columns");
+
+    private static Widget Setting(string label, Token token, string member, Widget control, Widget? other = null) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Text(label), control.Attr("data-skin-var", token.Property), other,
+            IconButton(IconName.Refresh, $"Reset {label}").Class("site-skin-clear"),
+        ]).Class(other is null ? "site-skin-row site-skin-single" : "site-skin-row")
+          .Attr("data-member", member);
+
+    private static Signal<string> Bind(string member, string suffix = "") =>
+        new("skin" + member.Replace(".", "") + suffix);
+
+    private static Widget Colour(string label, ColorToken token, [CallerArgumentExpression(nameof(token))] string member = "")
+    {
+        Widget Swatch(string mode) => TextField(Bind(member, mode), type: InputType.Color)
+            .Attr("aria-label", $"{label} ({mode})").Attr("data-scheme", mode);
+        return Setting(label, token, member, Swatch("light"), Swatch("dark").Attr("data-skin-var", token.Property))
+            .Attr("data-auto", Drafting.Theme.Colors[token].Dark is null ? Drafting.Theme.Colors[token].Light : "");
+    }
+
+    private static Widget Pixels(string label, LengthToken token, int min, int max,
+        [CallerArgumentExpression(nameof(token))] string member = "") =>
+        Setting(label, token, member, TextField(Bind(member), type: InputType.Number, min: $"{min}", max: $"{max}", step: "any")
+            .Attr("aria-label", label + " (px)")).Class("site-skin-pixels");
+
+    private static Widget Role(string label, TextRole token, [CallerArgumentExpression(nameof(token))] string member = "") =>
+        Setting(label, token, member,
+            TextField(Bind(member), type: InputType.Number, min: "8", max: "120", step: "any")
+                .Attr("aria-label", label + " size (px)").Attr("data-part", "-size"),
+            Select(Bind(member, "Weight"), [.. Enumerable.Range(1, 9).Select(i => new ChoiceOption($"{i}00", $"{i}00"))])
+                .Attr("aria-label", label + " weight").Attr("data-part", "-weight").Attr("data-skin-var", token.Property));
+
+    private static Widget Font(string label, FontToken token, [CallerArgumentExpression(nameof(token))] string member = "") =>
+        Setting(label, token, member, Select(Bind(member), [
+            .. (token == Tokens.Heading ? new[] { new ChoiceOption("var(--hw-font-family)", "Follow body") } : Array.Empty<ChoiceOption>()),
+            new("ui-sans-serif, system-ui, -apple-system, sans-serif", "System sans"),
+            new("system-ui, -apple-system, sans-serif", "Sans"),
+            new("Georgia, 'Times New Roman', serif", "Serif"),
+            new("ui-monospace, 'SFMono-Regular', Menlo, monospace", "System mono"),
+            new("'Courier New', monospace", "Courier"),
+        ]).Attr("aria-label", label));
+
+    private static Widget Choice(string label, KeywordToken token, string[] values,
+        [CallerArgumentExpression(nameof(token))] string member = "") =>
+        Setting(label, token, member, Select(Bind(member), [.. values.Select(v =>
+            new ChoiceOption(v, char.ToUpperInvariant(v[0]) + v[1..]))]).Attr("aria-label", label));
+
+    private static Widget Ratio(string label, KeywordToken token, [CallerArgumentExpression(nameof(token))] string member = "") =>
+        Setting(label, token, member, TextField(Bind(member), required: true, pattern: @"[1-9]\d*\s*/\s*[1-9]\d*")
+            .Attr("aria-label", label).Attr("title", "Enter a ratio such as 4 / 3"));
 }
