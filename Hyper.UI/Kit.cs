@@ -176,6 +176,38 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A native date input bound to a <see cref="DateOnly"/> signal with typed ISO date limits.
+    /// The browser formats and edits the date in the user's locale while always submitting an
+    /// invariant <c>yyyy-MM-dd</c> value without time-zone conversion.
+    /// </summary>
+    public static Widget DateField(
+        Signal<DateOnly> bind,
+        DateOnly? min = null,
+        DateOnly? max = null,
+        int? stepDays = null,
+        string? name = null,
+        Expr? onSubmit = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        bool invalid = false,
+        string? lang = null,
+        Key? key = null)
+    {
+        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (stepDays is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+
+        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
+        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
+        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var input = InputField(bind, name, onSubmit, disabled, readOnly, required, minStr, maxStr, stepStr, invalid, key)
+            .Class("ui-date");
+        return string.IsNullOrWhiteSpace(lang) ? input : input.Attr("lang", lang);
+    }
+
+    /// <summary>
     /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
@@ -527,6 +559,82 @@ public static partial class Kit
             Button("Close", variant: ButtonVariant.Ghost, command: Command.Close(key)),
         ]).Class("ui-overlay-head").Part(component + "-header");
 
+    /// <summary>
+    /// A scoped container that queues toast notifications, announces them through polite and assertive live regions,
+    /// pauses auto-dismiss timers on focus or hover, and supports manual dismissal. Register the browser script with
+    /// <see cref="HyperUIOptions.UseToasts"/>. Append new items with <c>Patch.Append(key, Kit.Toast(...))</c>.
+    /// </summary>
+    public static Widget ToastRegion(Key key, IReadOnlyList<Widget?>? toasts = null, string label = "Notifications",
+        int maxVisible = 5)
+    {
+        var limit = Math.Max(1, maxVisible);
+        var children = new List<Widget?>
+        {
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "status")
+                .Attr("aria-live", "polite")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "polite"),
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "alert")
+                .Attr("aria-live", "assertive")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "assertive"),
+        };
+        if (toasts is not null) children.AddRange(toasts);
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, tag: SemanticTag.Section, key: key, children: children)
+            .Class("ui-toast-region")
+            .Attr("role", "region")
+            .Attr("aria-label", label)
+            .Attr("data-hw", "toast-region")
+            .Attr("data-toast-region", "")
+            .Attr("data-toast-max", limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// A single notification inside a <see cref="ToastRegion"/>. <see cref="Status.Danger"/> announces assertively;
+    /// other statuses announce politely. Pass <paramref name="durationMs"/> as <c>0</c> to keep the toast open until dismissed.
+    /// </summary>
+    public static Widget Toast(Key key, string message, Status status = Status.Neutral, string? title = null,
+        string? actionLabel = null, Expr? onAction = null, int durationMs = 5000, bool dismissible = true)
+    {
+        var statusName = status switch
+        {
+            Status.Success => "success",
+            Status.Warning => "warning",
+            Status.Danger => "danger",
+            _ => "neutral",
+        };
+        var body = Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            title is not null ? Text(title).Class("ui-toast-title").Part("toast-title") : null,
+            Text(message).Class("ui-toast-message").Part("toast-message"),
+        ]));
+        Widget? actions = null;
+        if (actionLabel is not null || dismissible)
+        {
+            actions = Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
+                actionLabel is not null
+                    ? Button(actionLabel, onPressed: onAction, variant: ButtonVariant.Outline)
+                        .Class("ui-toast-action")
+                        .Attr("data-toast-action", "")
+                    : null,
+                dismissible
+                    ? Button("Dismiss", onPressed: Js("void 0"), variant: ButtonVariant.Ghost)
+                        .Class("ui-toast-dismiss")
+                        .Attr("data-toast-dismiss", "")
+                        .Attr("aria-label", title is not null ? $"Dismiss {title}" : "Dismiss notification")
+                    : null,
+            ]).Class("ui-toast-actions").Part("toast-actions");
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, key: key, children: [body, actions])
+            .Class("ui-toast")
+            .Attr("data-hw", "toast")
+            .Attr("data-toast", "")
+            .Attr("data-toast-status", statusName)
+            .Attr("data-toast-live-mode", status == Status.Danger ? "assertive" : "polite")
+            .Attr("data-toast-duration", Math.Max(0, durationMs).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
 
     /// <summary>
@@ -683,4 +791,33 @@ public sealed record TreeNode(Key Key, string Label)
 
     /// <summary>True when the node has children or is marked as expandable.</summary>
     public bool IsBranch => HasChildren || Children.Count > 0;
+}
+
+/// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>
+public static class DateConstraints
+{
+    private const string IsoFormat = "yyyy-MM-dd";
+
+    /// <summary>Formats a <see cref="DateOnly"/> as an invariant <c>yyyy-MM-dd</c> string.</summary>
+    public static string FormatIso(DateOnly value) =>
+        value.ToString(IsoFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Parses a strict invariant <c>yyyy-MM-dd</c> string into a <see cref="DateOnly"/>.</summary>
+    public static bool TryParseIso(string? value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, IsoFormat, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out date);
+
+    /// <summary>Validates <paramref name="value"/> against optional inclusive bounds and formats any error in <paramref name="culture"/>.</summary>
+    public static string? Validate(DateOnly value, DateOnly? min = null, DateOnly? max = null,
+        System.Globalization.CultureInfo? culture = null)
+    {
+        if (min is { } minBound && max is { } maxBound && minBound > maxBound)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        var fmt = culture ?? System.Globalization.CultureInfo.CurrentCulture;
+        if (min is { } lo && value < lo)
+            return $"Enter a date on or after {lo.ToString("d", fmt)}.";
+        if (max is { } hi && value > hi)
+            return $"Enter a date on or before {hi.ToString("d", fmt)}.";
+        return null;
+    }
 }
