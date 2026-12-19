@@ -339,6 +339,9 @@ async function checkSettings(vp) {
   page.setDefaultTimeout(5000);
   const dialog = page.locator('#site-settings');
   const section = dialog.getByLabel('Theme section');
+  const footer = dialog.locator('.ui-overlay-actions');
+  const showCode = () => footer.getByRole('button', { name: 'Show C#' }).click();
+  const back = () => footer.getByRole('button', { name: 'Back to editor' }).click();
   const open = async () => {
     const trigger = page.getByRole('button', { name: 'Open settings' });
     assert.equal((await trigger.innerText()).trim(), '');
@@ -348,7 +351,16 @@ async function checkSettings(vp) {
   try {
     await page.goto(base + '/');
     await open();
-    for (const name of await section.locator('option').allTextContents()) {
+    const names = await section.locator('option').allTextContents();
+    assert.ok(!names.includes('C#'));
+    for (const name of ['Reset', 'Preview', 'Show C#', 'Copy C#', 'Done']) {
+      const button = footer.getByRole('button', { name, exact: true });
+      assert.equal(await button.locator('.hw-t').isVisible(), !touch);
+      assert.equal(await button.locator('.site-skin-icon').isVisible(), touch);
+      const box = await button.boundingBox();
+      assert.ok(!touch || (box.width >= 44 && box.height >= 44), name);
+    }
+    for (const name of names) {
       await section.selectOption({ label: name });
       const panel = dialog.locator('[data-section]:visible');
       assert.equal(await panel.getAttribute('data-section'), name);
@@ -356,7 +368,11 @@ async function checkSettings(vp) {
         `Settings overflow on ${vp.name} in ${name}`);
       assert.ok(await panel.evaluate(p => p.scrollWidth <= p.clientWidth + 1), name);
     }
+    await showCode();
+    await dialog.locator('.site-skin-code').waitFor();
     const compact = await dialog.boundingBox();
+    await back();
+    assert.equal(await section.inputValue(), 'Site layout');
     await section.selectOption('Actions and status');
     assert.ok(compact.height < (await dialog.boundingBox()).height, 'Short sections should shrink the dialog');
     const light = dialog.getByLabel('Accent (light)', { exact: true });
@@ -389,7 +405,7 @@ async function checkSettings(vp) {
     assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
     await page.reload();
     await open();
-    await section.selectOption('C#');
+    await showCode();
     const code = await dialog.locator('.site-skin-code').textContent();
     assert.ok(code.includes('.With(Colors.Accent, "#123456", "#abcdef")'), code);
     assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
@@ -398,16 +414,18 @@ async function checkSettings(vp) {
     assert.equal(await dialog.locator('.site-skin-code').textContent(), 'var mine = Drafting.Theme.Named("mine");');
     const output = dialog.locator('.site-skin-code');
     for (const preset of ['soft', 'terminal', 'blueprint', 'editorial', 'warm']) {
+      await back();
       await section.selectOption('Themes');
       await dialog.locator(`[data-skin="${preset}"]`).click();
-      await section.selectOption('C#');
+      await showCode();
       const definition = await output.textContent();
       assert.ok(definition.startsWith(`var ${preset} = Drafting.Theme.Named("${preset}")`), definition);
       assert.ok(definition.includes('.With(Colors.Accent,') && !definition.includes('SiteUi.'), definition);
       if (preset === 'editorial') {
+        await back();
         await section.selectOption('Typography');
         await dialog.getByLabel('Display weight').selectOption('800');
-        await section.selectOption('C#');
+        await showCode();
         const edited = await output.textContent();
         assert.ok(edited.includes('Length.Clamp(') && edited.includes('editorial.Text[TextRoles.Display].Size, FontWeight.W800'), edited);
       }
@@ -416,15 +434,22 @@ async function checkSettings(vp) {
     .With(Colors.Accent, "#c2410c", "#fb923c")
     .With(Tokens.PanelStyle, "ruled");`;
     assert.equal(await output.textContent(), warm);
+    await back();
     await section.selectOption('Corners and spacing');
     await dialog.getByLabel('Medium radius (px)').fill('12');
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await dialog.getByRole('button', { name: 'Copy C#' }).click();
-    await dialog.getByText('Copied', { exact: true }).waitFor();
+    await footer.getByRole('button', { name: 'Copied' }).waitFor();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    await section.selectOption('C#');
+    await showCode();
     assert.equal(copied, await output.textContent());
     assert.equal(copied, warm + '\n\nvar mine = warm.Named("mine")\n    .With(CoreTokens.RadiusMd, Length.Px(12));');
+    await back();
+    assert.equal(await section.inputValue(), 'Corners and spacing');
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await footer.getByRole('button', { name: 'Copy C#' }).click();
+    await output.waitFor();
+    assert.equal(await page.evaluate(() => document.getSelection().toString()), copied);
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(), false);
   } finally {
