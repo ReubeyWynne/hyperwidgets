@@ -9,6 +9,10 @@ Consult these external skill repositories when changing HTML, CSS, browser scrip
 - [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): Baseline Newly Available platform features, progressive enhancement (`@supports`, `light-dark()`, `contrast-color()`, anchor positioning, `popover`, `closedby`, `focusgroup`, `fetchpriority`, `text-box`, `<meta name="text-scale">`), and small dependency-free fallbacks.
 - [google-gemini/demolab](https://github.com/google-gemini/demolab): UI craft review, typography and colour hierarchy, and automated Playwright checks for rendered WCAG pixel contrast, overflow, decoded images, and reduced motion.
 
+## Browser assets
+
+Keep stylesheets and browser scripts in `.css` and `.js` files. Embed them as resources when a package ships them. Keep asset registration and dynamic token generation in C#. Preserve the cascade layer and script registration order when moving assets.
+
 ## UI composition
 
 Keep data access in page route handlers. Use `Deferred` for independently loaded content and keep reusable component data explicit. Keep collection containers keyed and send the smallest patch for a mutation. See [Patches and streams](docs/patches-and-streams.md) and the Todos demo.

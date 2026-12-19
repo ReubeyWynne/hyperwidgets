@@ -65,14 +65,14 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 |---|---|
 | `Hyper.UI/MotionStyles.cs` | Profiles for control feedback, overlays and themed transitions |
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
-| `Hyper.UI/Kit.cs`, `Hyper.UI/KitCss.cs` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/Kit.cs`, `Hyper.UI/Styles/kit.css`, `Hyper.UI/Scripts/kit.js` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
 | `Hyper.UI/FieldAffix.cs` | Prefixes and suffixes for form controls |
 | `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |
 | `Hyper.UI/Icons.cs`, `Hyper.UI/SvgIcon.cs` | The `IconName` enum with its SVG shapes, and `SvgIcon`, which draws a built-in icon or parses an SVG string for `Kit.Icon` |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
 | `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |
-| `Hyper.UI/VirtualScript.cs` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
+| `Hyper.UI/Scripts/virtual-columns.js` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
 | `Hyper.UI/Nodes/AppShell.cs` | `AppShell` responsive frame with container-queried drawer |
 | `Hyper.UI/Nodes/DataList.cs` | `DataList<T>` native table with subgrid rows, sticky header/columns and narrow card fallback |
 | `Hyper.UI/Nodes/Site.cs` | `SiteHeader`, `SiteBand` (`SiteSection`, `SiteFooter`), `SiteHero` and `SiteGallery` public-site widgets |

@@ -64,6 +64,15 @@ public static class Drafting
 /// <summary>Registers the kit with a host.</summary>
 public static class HyperUIOptions
 {
+    private static readonly Lazy<string> ComponentStyles = new(() =>
+    {
+        const string resource = "Hyper.UI.Styles.kit.css";
+        using var stream = typeof(Kit).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Missing embedded asset '{resource}'.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().TrimEnd();
+    });
+
     /// <summary>
     /// Adds the kit's component styles and script to every page, and makes <paramref name="theme"/> the root theme.
     /// Without a theme, the page uses <see cref="Drafting.Theme"/>.
@@ -71,12 +80,12 @@ public static class HyperUIOptions
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
         options.Theme = theme ?? Drafting.Theme;
-        options.AddComponentCss(KitCss.Components);
-        options.AddScript(KitScript.Source);
+        options.AddComponentCss(ComponentStyles.Value);
+        options.AddAssets(typeof(Kit), "Scripts.kit.js");
         return options;
     }
 
     /// <summary>Registers the browser runtime for fixed-height virtual columns.</summary>
     public static HyperOptions UseVirtualColumns(this HyperOptions options) =>
-        options.AddScript(VirtualScript.Source);
+        options.AddAssets(typeof(Kit), "Scripts.virtual-columns.js");
 }

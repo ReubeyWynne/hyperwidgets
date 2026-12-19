@@ -12,7 +12,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Hyper\Hyper.csproj" />
-    <EmbeddedResource Include="Scripts/search.js" LogicalName="Hyper.UI.Scripts.search.js" />
+    <EmbeddedResource Include="Styles/*.css" LogicalName="Hyper.UI.Styles.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Scripts/*.js" LogicalName="Hyper.UI.Scripts.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Hyper.Tests" />
   </ItemGroup>
 
