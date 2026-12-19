@@ -1,6 +1,6 @@
 # Applications validate submitted models.
 
-Status: proposed, awaiting review in [#159](https://github.com/ReubeyWynne/hyperwidgets/issues/159). Implementation follows in #169 to #171.
+Status: accepted in [PR #198](https://github.com/ReubeyWynne/hyperwidgets/pull/198) ([#159](https://github.com/ReubeyWynne/hyperwidgets/issues/159)). Implementation follows in #169 to #171.
 
 ## Decision
 
