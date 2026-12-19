@@ -106,7 +106,10 @@ public static class SiteUi
         .With(Tokens.CornerShape, "square");
 
     /// <summary>One entry of the settings dialog's theme picker. A null theme is the root Drafting look.</summary>
-    public sealed record SkinChoice(string Name, string Label, string Blurb, ThemeData? Theme);
+    public sealed record SkinChoice(string Name, string Label, string Blurb, ThemeData? Theme)
+    {
+        public string Definition { get; } = Theme is null ? "Drafting.Theme" : Pages.SourceExcerpts.ThemeDefinition(Name);
+    }
 
     public static IReadOnlyList<SkinChoice> Skins { get; } = [
         new("drafting", "Drafting", "Hairline rules and a teal accent. The default.", null),
@@ -409,14 +412,18 @@ public static class SiteUi
           };
 
           const editor = () => document.getElementById('site-settings');
-          const scope = () => themes.includes(state.theme)
-            ? state.theme === 'blueprint' ? 'SiteUi.MonoRuledScoped'
-              : `SiteUi.${state.theme[0].toUpperCase()}${state.theme.slice(1)}Scoped`
-            : 'Drafting.Theme';
-
           const csharp = () => {
             const vars = state.vars ?? {};
-            const lines = [`${scope()}.Named("mine")`];
+            const preset = themes.includes(state.theme) ? state.theme : null;
+            const base = preset ?? 'Drafting.Theme';
+            const lines = [];
+            if (preset) {
+              const card = editor().querySelector(`[data-skin="${preset}"]`);
+              lines.push(`var ${preset} = ${card.dataset.definition};`);
+              if (!Object.keys(vars).length) return lines[0];
+              lines.push('');
+            }
+            lines.push(`var mine = ${base}.Named("mine")`);
             for (const row of editor().querySelectorAll('[data-member]')) {
               const member = row.dataset.member;
               const input = row.querySelector('[data-skin-var]');
@@ -427,7 +434,7 @@ public static class SiteUi
                 const size = vars[name + '-size'];
                 const weight = vars[name + '-weight'];
                 if (!size && !weight) continue;
-                const original = `${scope()}.Text[${member}]`;
+                const original = `${base}.Text[${member}]`;
                 args = (size ? `Length.Px(${parseFloat(size)})` : original + '.Size')
                   + ', ' + (weight ? 'FontWeight.W' + weight : original + '.Weight');
               } else if (Array.isArray(value)) {

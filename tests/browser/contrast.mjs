@@ -395,7 +395,36 @@ async function checkSettings(vp) {
     assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
     assert.ok(code.includes('.With(CoreTokens.RadiusMd, Length.Px(11))'), code);
     await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
-    assert.equal(await dialog.locator('.site-skin-code').textContent(), 'Drafting.Theme.Named("mine");');
+    assert.equal(await dialog.locator('.site-skin-code').textContent(), 'var mine = Drafting.Theme.Named("mine");');
+    const output = dialog.locator('.site-skin-code');
+    for (const preset of ['soft', 'terminal', 'blueprint', 'editorial', 'warm']) {
+      await section.selectOption('Themes');
+      await dialog.locator(`[data-skin="${preset}"]`).click();
+      await section.selectOption('C#');
+      const definition = await output.textContent();
+      assert.ok(definition.startsWith(`var ${preset} = Drafting.Theme.Named("${preset}")`), definition);
+      assert.ok(definition.includes('.With(Colors.Accent,') && !definition.includes('SiteUi.'), definition);
+      if (preset === 'editorial') {
+        await section.selectOption('Typography');
+        await dialog.getByLabel('Display weight').selectOption('800');
+        await section.selectOption('C#');
+        const edited = await output.textContent();
+        assert.ok(edited.includes('Length.Clamp(') && edited.includes('editorial.Text[TextRoles.Display].Size, FontWeight.W800'), edited);
+      }
+    }
+    const warm = `var warm = Drafting.Theme.Named("warm")
+    .With(Colors.Accent, "#c2410c", "#fb923c")
+    .With(Tokens.PanelStyle, "ruled");`;
+    assert.equal(await output.textContent(), warm);
+    await section.selectOption('Corners and spacing');
+    await dialog.getByLabel('Medium radius (px)').fill('12');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await dialog.getByRole('button', { name: 'Copy C#' }).click();
+    await dialog.getByText('Copied', { exact: true }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    await section.selectOption('C#');
+    assert.equal(copied, await output.textContent());
+    assert.equal(copied, warm + '\n\nvar mine = warm.Named("mine")\n    .With(CoreTokens.RadiusMd, Length.Px(12));');
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(), false);
   } finally {
