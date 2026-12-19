@@ -13,7 +13,8 @@
     if (profile) html.dataset.motion = profile;
     else delete html.dataset.motion;
     applied = Object.keys(state.vars ?? {});
-    for (const [p, v] of Object.entries(state.vars ?? {})) html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : v);
+    for (const [p, v] of Object.entries(state.vars ?? {}))
+      html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : v);
   };
 
   const editor = () => document.getElementById('site-settings');
@@ -25,9 +26,10 @@
     view.textContent = 'Loading…';
     try {
       pending ??= fetch('/api/theme/export', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ theme: state.theme ?? 'drafting', vars: state.vars ?? {} }),
-      }).then(response => {
+      }).then((response) => {
         if (!response.ok) throw new Error();
         return response.text();
       });
@@ -43,8 +45,8 @@
     }
   };
 
-  const token = name => getComputedStyle(html).getPropertyValue(name).trim();
-  const property = el => el.dataset.skinVar + (el.dataset.part ?? '');
+  const token = (name) => getComputedStyle(html).getPropertyValue(name).trim();
+  const property = (el) => el.dataset.skinVar + (el.dataset.part ?? '');
   const probe = document.createElement('i');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';
   let canvas;
@@ -59,7 +61,7 @@
     canvas.fillStyle = getComputedStyle(probe).color;
     canvas.fillRect(0, 0, 1, 1);
     const rgb = canvas.getImageData(0, 0, 1, 1).data;
-    return '#' + [...rgb.slice(0, 3)].map(x => x.toString(16).padStart(2, '0')).join('');
+    return '#' + [...rgb.slice(0, 3)].map((x) => x.toString(16).padStart(2, '0')).join('');
   };
   const renderPanel = () => {
     const dialog = editor();
@@ -70,7 +72,7 @@
       if (panel.dataset.section !== section) continue;
       for (const row of panel.querySelectorAll('[data-setting]')) {
         const inputs = [...row.querySelectorAll('[data-skin-var]')];
-        const changed = inputs.some(el => state.vars?.[property(el)] != null);
+        const changed = inputs.some((el) => state.vars?.[property(el)] != null);
         row.querySelector('.site-skin-clear').disabled = !changed;
         for (const el of inputs) {
           if (el === document.activeElement && el.type !== 'color') continue;
@@ -81,8 +83,10 @@
             probe.style.width = `var(${name})`;
             el.value = Number(parseFloat(state.vars?.[name] ?? getComputedStyle(probe).width).toFixed(2));
           } else {
-            el.value = name === '--ui-font-heading' && !state.vars?.[name] && state.theme !== 'editorial'
-              ? 'var(--hw-font-family)' : token(name);
+            el.value =
+              name === '--ui-font-heading' && !state.vars?.[name] && state.theme !== 'editorial'
+                ? 'var(--hw-font-family)'
+                : token(name);
           }
         }
       }
@@ -100,7 +104,7 @@
     renderPanel();
   };
 
-  const commit = vars => {
+  const commit = (vars) => {
     state = { theme: state.theme, vars };
     pending = null;
     const view = editor().querySelector('.site-skin-code');
@@ -119,8 +123,9 @@
     if (el.type === 'color') {
       const row = el.closest('[data-setting]');
       const previous = vars[name];
-      const pair = [...row.querySelectorAll('input')].map(input =>
-        input === el || !row.dataset.auto ? input.value : row.dataset.auto);
+      const pair = [...row.querySelectorAll('input')].map((input) =>
+        input === el || !row.dataset.auto ? input.value : row.dataset.auto,
+      );
       if (Array.isArray(previous)) {
         const other = el.dataset.scheme === 'light' ? 1 : 0;
         pair[other] = previous[other];
@@ -150,12 +155,17 @@
       state = { theme: name === 'drafting' ? undefined : name };
       commit({});
     },
-    reset() { this.choose('drafting'); },
-    mode(next) { hyperTheme.set(next); sync(); },
+    reset() {
+      this.choose('drafting');
+    },
+    mode(next) {
+      hyperTheme.set(next);
+      sync();
+    },
     async copy() {
       const code = await source();
       const button = editor().querySelector('.site-skin-copy');
-      const copied = code && await HyperClipboard.copy(code);
+      const copied = code && (await HyperClipboard.copy(code));
       HyperClipboard.feedback(button, copied ? 'Copied' : code ? 'Select code' : 'Copy failed', !!copied);
       if (!copied) {
         const view = editor().querySelector('.site-skin-code');
@@ -166,5 +176,11 @@
   };
 
   apply();
-  document.addEventListener('toggle', e => { if (e.target === editor()) sync(); }, true);
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      if (e.target === editor()) sync();
+    },
+    true,
+  );
 })();

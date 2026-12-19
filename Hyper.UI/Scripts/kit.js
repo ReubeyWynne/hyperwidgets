@@ -1,32 +1,57 @@
 (() => {
   const watched = new WeakSet();
-  const scroller = d => d.querySelector(':scope > .ui-sheet-scroller');
-  const watch = d => {
+  const scroller = (d) => d.querySelector(':scope > .ui-sheet-scroller');
+  const watch = (d) => {
     if (watched.has(d)) return;
     watched.add(d);
-    const s = scroller(d), panel = s?.querySelector(':scope > .ui-sheet-panel');
+    const s = scroller(d),
+      panel = s?.querySelector(':scope > .ui-sheet-panel');
     if (!panel) return;
-    new IntersectionObserver(es => {
-      for (const e of es) if (d.open && e.intersectionRatio < 0.02 && matchMedia('(max-width: 639.98px)').matches) d.close();
-    }, { root: s, threshold: [0, 0.02] }).observe(panel);
+    new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (d.open && e.intersectionRatio < 0.02 && matchMedia('(max-width: 639.98px)').matches) d.close();
+      },
+      { root: s, threshold: [0, 0.02] },
+    ).observe(panel);
   };
-  document.addEventListener('command', e => {
-    const d = e.target;
-    if (!(d instanceof HTMLDialogElement) || !d.classList.contains('ui-sheet') || e.command !== 'show-modal') return;
-    watch(d);
-    // The scroller keeps its last snap target, the spacer, while the dialog is closed, and snaps back to it when
-    // the dialog opens. Scrolling to the panel before the first frame paints makes the sheet open at its panel.
-    requestAnimationFrame(() => { const s = scroller(d); if (s) s.scrollTop = 0; });
-  }, true);
+  document.addEventListener(
+    'command',
+    (e) => {
+      const d = e.target;
+      if (
+        !(d instanceof HTMLDialogElement) ||
+        !d.classList.contains('ui-sheet') ||
+        e.command !== 'show-modal'
+      )
+        return;
+      watch(d);
+      // The scroller keeps its last snap target, the spacer, while the dialog is closed, and snaps back to it when
+      // the dialog opens. Scrolling to the panel before the first frame paints makes the sheet open at its panel.
+      requestAnimationFrame(() => {
+        const s = scroller(d);
+        if (s) s.scrollTop = 0;
+      });
+    },
+    true,
+  );
   const vv = window.visualViewport;
   vv?.addEventListener('resize', () => {
     const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    for (const d of document.querySelectorAll('dialog.ui-sheet[open]')) d.style.setProperty('--ui-keyboard', covered + 'px');
+    for (const d of document.querySelectorAll('dialog.ui-sheet[open]'))
+      d.style.setProperty('--ui-keyboard', covered + 'px');
   });
   const hasFocusGroup = 'focusGroup' in HTMLElement.prototype;
-  const menuTrigger = p => p.id ? document.getElementById(p.id + '-trigger') || document.querySelector(`[commandfor="${CSS.escape(p.id)}"]`) : null;
-  const menuItems = g => [...g.querySelectorAll('button, a[href]')].filter(el => el.closest('[focusgroup]') === g && !el.disabled && el.getAttribute('aria-disabled') !== 'true');
-  const applyMenuRoles = g => {
+  const menuTrigger = (p) =>
+    p.id
+      ? document.getElementById(p.id + '-trigger') ||
+        document.querySelector(`[commandfor="${CSS.escape(p.id)}"]`)
+      : null;
+  const menuItems = (g) =>
+    [...g.querySelectorAll('button, a[href]')].filter(
+      (el) => el.closest('[focusgroup]') === g && !el.disabled && el.getAttribute('aria-disabled') !== 'true',
+    );
+  const applyMenuRoles = (g) => {
     g.setAttribute('role', 'menu');
     for (const el of g.querySelectorAll('button:not([role]), a[href]:not([role])')) {
       if (el.closest('[focusgroup]') === g) el.setAttribute('role', 'menuitem');
@@ -36,25 +61,35 @@
     const shell = nav.closest('.ui-shell');
     const narrow = Boolean(shell && shell.clientWidth < 900);
     const modal = open && narrow;
-    for (const part of shell?.querySelectorAll(':scope > .ui-shell-bar, :scope > .ui-shell-main > .ui-shell-body') ?? []) part.inert = modal;
+    for (const part of shell?.querySelectorAll(
+      ':scope > .ui-shell-bar, :scope > .ui-shell-main > .ui-shell-body',
+    ) ?? [])
+      part.inert = modal;
     const btn = shell?.querySelector(':scope > .ui-shell-bar .ui-shell-menu');
     btn?.setAttribute('aria-expanded', String(modal));
     if (modal) {
       nav.setAttribute('role', 'dialog');
       nav.setAttribute('aria-modal', 'true');
       if (moveFocus && !nav.contains(document.activeElement)) {
-        nav.querySelector('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+        nav
+          .querySelector('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')
+          ?.focus({ preventScroll: true });
       }
     } else {
       nav.removeAttribute('role');
       nav.removeAttribute('aria-modal');
-      if (!open && narrow && btn && (nav.contains(document.activeElement) || document.activeElement === document.body)) {
+      if (
+        !open &&
+        narrow &&
+        btn &&
+        (nav.contains(document.activeElement) || document.activeElement === document.body)
+      ) {
         btn.focus({ preventScroll: true });
       }
     }
   };
-  const menuGroup = t => (t.matches('[popover]') ? t.querySelector(':scope > [focusgroup~="menu"]') : null);
-  window.addEventListener('hyper:navigate', e => {
+  const menuGroup = (t) => (t.matches('[popover]') ? t.querySelector(':scope > [focusgroup~="menu"]') : null);
+  window.addEventListener('hyper:navigate', (e) => {
     if (e.detail?.type !== 'push') return;
     const previous = new URL(e.detail.previousUrl, location.href);
     const next = new URL(e.detail.url, location.href);
@@ -63,60 +98,73 @@
     const body = document.querySelector('.ui-shell-body');
     if (body) body.scrollTop = 0;
   });
-  document.addEventListener('beforetoggle', e => {
-    const t = e.target;
-    if (!(t instanceof HTMLElement)) return;
-    const opening = e.newState === 'open';
-    if (t.classList.contains('ui-shell-nav')) {
-      if (opening) {
-        setDrawerModal(t, true, false);
-        requestAnimationFrame(() => { if (t.matches(':popover-open')) setDrawerModal(t, true, true); });
-      } else {
-        setDrawerModal(t, false);
-      }
-      return;
-    }
-    const group = menuGroup(t);
-    if (!group) return;
-    const trigger = menuTrigger(t);
-    trigger?.setAttribute('aria-expanded', String(opening));
-    if (opening) {
-      if (!hasFocusGroup) applyMenuRoles(group);
-      requestAnimationFrame(() => {
-        if (t.matches(':popover-open') && !group.contains(document.activeElement)) {
-          menuItems(group)[0]?.focus({ preventScroll: true });
+  document.addEventListener(
+    'beforetoggle',
+    (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return;
+      const opening = e.newState === 'open';
+      if (t.classList.contains('ui-shell-nav')) {
+        if (opening) {
+          setDrawerModal(t, true, false);
+          requestAnimationFrame(() => {
+            if (t.matches(':popover-open')) setDrawerModal(t, true, true);
+          });
+        } else {
+          setDrawerModal(t, false);
         }
-      });
-    } else if (trigger && t.contains(document.activeElement)) {
-      trigger.focus({ preventScroll: true });
-    }
-  }, true);
-  document.addEventListener('toggle', e => {
-    const t = e.target;
-    if (!(t instanceof HTMLElement)) return;
-    const open = t.matches(':popover-open');
-    if (t.classList.contains('ui-shell-nav')) {
-      setDrawerModal(t, open);
-      return;
-    }
-    const group = menuGroup(t);
-    if (!group) return;
-    const trigger = menuTrigger(t);
-    trigger?.setAttribute('aria-expanded', String(open));
-    if (open) {
-      if (!hasFocusGroup) applyMenuRoles(group);
-      if (!group.contains(document.activeElement)) menuItems(group)[0]?.focus({ preventScroll: true });
-    } else if (trigger && (t.contains(document.activeElement) || document.activeElement === document.body)) {
-      trigger.focus({ preventScroll: true });
-    }
-  }, true);
+        return;
+      }
+      const group = menuGroup(t);
+      if (!group) return;
+      const trigger = menuTrigger(t);
+      trigger?.setAttribute('aria-expanded', String(opening));
+      if (opening) {
+        if (!hasFocusGroup) applyMenuRoles(group);
+        requestAnimationFrame(() => {
+          if (t.matches(':popover-open') && !group.contains(document.activeElement)) {
+            menuItems(group)[0]?.focus({ preventScroll: true });
+          }
+        });
+      } else if (trigger && t.contains(document.activeElement)) {
+        trigger.focus({ preventScroll: true });
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return;
+      const open = t.matches(':popover-open');
+      if (t.classList.contains('ui-shell-nav')) {
+        setDrawerModal(t, open);
+        return;
+      }
+      const group = menuGroup(t);
+      if (!group) return;
+      const trigger = menuTrigger(t);
+      trigger?.setAttribute('aria-expanded', String(open));
+      if (open) {
+        if (!hasFocusGroup) applyMenuRoles(group);
+        if (!group.contains(document.activeElement)) menuItems(group)[0]?.focus({ preventScroll: true });
+      } else if (
+        trigger &&
+        (t.contains(document.activeElement) || document.activeElement === document.body)
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
+    },
+    true,
+  );
   window.addEventListener('resize', () => {
     for (const nav of document.querySelectorAll('.ui-shell-nav:popover-open')) {
       const shell = nav.closest('.ui-shell');
       if (shell && shell.clientWidth >= 900) nav.hidePopover();
     }
   });
-  document.addEventListener('click', e => {
+  document.addEventListener('click', (e) => {
     const link = e.target.closest?.('a');
     if (!link) return;
     const nav = link.closest('.ui-shell-nav');
@@ -124,19 +172,40 @@
     const menu = link.closest('[focusgroup~="menu"]')?.closest('[popover]');
     if (menu?.matches(':popover-open')) menu.hidePopover();
   });
-  const tipOf = e => { const t = e.target.closest?.('[data-ui-tip]'); return t && document.getElementById(t.dataset.uiTip); };
-  const showTip = e => { const p = tipOf(e); if (p && !p.matches(':popover-open')) p.showPopover(); };
-  const hideTip = e => { const p = tipOf(e); if (p?.matches(':popover-open')) p.hidePopover(); };
-  document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') showTip(e); });
-  document.addEventListener('pointerout', e => { if (!e.target.closest?.('[data-ui-tip]')?.contains(e.relatedTarget)) hideTip(e); });
-  document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) showTip(e); });
+  const tipOf = (e) => {
+    const t = e.target.closest?.('[data-ui-tip]');
+    return t && document.getElementById(t.dataset.uiTip);
+  };
+  const showTip = (e) => {
+    const p = tipOf(e);
+    if (p && !p.matches(':popover-open')) p.showPopover();
+  };
+  const hideTip = (e) => {
+    const p = tipOf(e);
+    if (p?.matches(':popover-open')) p.hidePopover();
+  };
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'touch') showTip(e);
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (!e.target.closest?.('[data-ui-tip]')?.contains(e.relatedTarget)) hideTip(e);
+  });
+  document.addEventListener('focusin', (e) => {
+    if (e.target.matches?.(':focus-visible')) showTip(e);
+  });
   document.addEventListener('focusout', hideTip);
   if (!('closedBy' in HTMLDialogElement.prototype)) {
-    document.addEventListener('click', e => {
+    document.addEventListener('click', (e) => {
       const d = e.target;
       if (!(d instanceof HTMLDialogElement) || !d.open || d.getAttribute('closedby') !== 'any') return;
       const r = d.getBoundingClientRect();
-      if (r.top <= e.clientY && e.clientY <= r.top + r.height && r.left <= e.clientX && e.clientX <= r.left + r.width) return;
+      if (
+        r.top <= e.clientY &&
+        e.clientY <= r.top + r.height &&
+        r.left <= e.clientX &&
+        e.clientX <= r.left + r.width
+      )
+        return;
       d.close();
     });
   }
@@ -146,21 +215,29 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMenus);
     else initMenus();
-    document.addEventListener('keydown', e => {
-      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      const group = document.activeElement?.closest?.('[focusgroup]');
-      if (!group) return;
-      const isMenu = group.getAttribute('focusgroup').split(/\s+/).includes('menu');
-      if (isMenu && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
-      const items = menuItems(group);
-      const cur = items.indexOf(document.activeElement);
-      if (cur < 0 || items.length === 0) return;
-      const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
-        : (cur + (back ? -1 : 1) + items.length) % items.length;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      items[next].focus({ preventScroll: true });
-    }, true);
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        const group = document.activeElement?.closest?.('[focusgroup]');
+        if (!group) return;
+        const isMenu = group.getAttribute('focusgroup').split(/\s+/).includes('menu');
+        if (isMenu && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+        const items = menuItems(group);
+        const cur = items.indexOf(document.activeElement);
+        if (cur < 0 || items.length === 0) return;
+        const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+        const next =
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? items.length - 1
+              : (cur + (back ? -1 : 1) + items.length) % items.length;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        items[next].focus({ preventScroll: true });
+      },
+      true,
+    );
   }
 })();

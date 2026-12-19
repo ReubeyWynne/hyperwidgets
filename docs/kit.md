@@ -235,7 +235,9 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
-| `prose`, `button`, `nav-item` | Use the component selector directly. |
+| `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
+| `card` | A panel includes `panel-title`. |
+| `heading`, `label`, `status`, `field`, `prose`, `nav-item` | Use the component selector directly. |
 
 Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
 

@@ -53,9 +53,9 @@ public sealed partial class ResponsiveTests
     public void TheStylesheetGatesTheNewLayoutFeaturesBehindSupportsQueries()
     {
         var css = HyperOptions.Default.Stylesheet;
-        Assert.Contains("@supports (flex-wrap:balance){.hw-balance{flex-wrap:balance}}", css);
-        Assert.Contains("@supports (row-rule:1px solid red){.hw-hairlines{", css);
-        Assert.Contains("@supports named-feature(single-axis-scroll-container){", css);
+        Assert.Matches(@"@supports\s*\(flex-wrap:\s*balance\)\s*\{\s*\.hw-balance\s*\{\s*flex-wrap:\s*balance;", css);
+        Assert.Matches(@"@supports\s*\(row-rule:\s*1px solid red\)\s*\{\s*\.hw-hairlines\s*\{", css);
+        Assert.Contains("@supports named-feature(single-axis-scroll-container) {", css);
     }
 
     [Fact]

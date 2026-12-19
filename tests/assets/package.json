@@ -1,0 +1,21 @@
+{
+  "name": "hyperwidgets-assets",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-compat": "7.0.2",
+    "globals": "17.15.0",
+    "playwright-core": "1.65.2",
+    "postcss": "8.5.35",
+    "postcss-selector-parser": "7.2.1",
+    "prettier": "3.10.3",
+    "stylelint": "17.16.0"
+  },
+  "scripts": {
+    "check": "node check.mjs",
+    "format": "node check.mjs --write",
+    "test": "node --test *.test.mjs"
+  }
+}

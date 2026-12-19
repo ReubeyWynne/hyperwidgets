@@ -14,13 +14,13 @@
     const label = target.querySelector('[data-copy-label],[data-action-label]');
     if (!label) return;
     const live = target.parentElement?.querySelector(':scope > [aria-live]');
-    const set = text => {
+    const set = (text) => {
       label.textContent = text;
       if (target.hasAttribute('aria-label')) target.setAttribute('aria-label', text);
       if (target.hasAttribute('title')) target.title = text;
     };
     let entry = state.get(label);
-    if (!entry) state.set(label, entry = { text: label.textContent });
+    if (!entry) state.set(label, (entry = { text: label.textContent }));
     clearTimeout(entry.timer);
     set(message);
     target.dataset.alternate = String(success);
@@ -32,8 +32,10 @@
     }, 1800);
   }
 
-  document.addEventListener('click', async event => {
-    const target = event.target instanceof Element && event.target.closest('[data-copy], [data-copy-url], [data-copy-href]');
+  document.addEventListener('click', async (event) => {
+    const target =
+      event.target instanceof Element &&
+      event.target.closest('[data-copy], [data-copy-url], [data-copy-href]');
     if (!target) return;
     let success = false;
     try {

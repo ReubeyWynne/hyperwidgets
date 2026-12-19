@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <EmbeddedResource Include="Pages/Portfolio.css" LogicalName="Demo.Pages.Portfolio.css" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
     <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />

@@ -18,6 +18,7 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Look.Theme);
     options.AddJsonTypes(SkirmishJson.Default);
     options.AddCss(Look.Css);
+    options.AddAssets(typeof(Look), "Look.css");
     options.AddCss(Look.MapSize);
     options.VerifyTemplates = builder.Environment.IsDevelopment();
     if (File.Exists(datastar)) options.DatastarUrl = "/datastar.js";

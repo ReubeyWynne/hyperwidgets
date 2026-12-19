@@ -21,7 +21,9 @@ action({
       const run = () => {
         if (regions.get(el) !== state || !el.isConnected) return;
         return actions[method](ctx, url, {
-          payload, requestCancellation: 'disabled', retry: 'never',
+          payload,
+          requestCancellation: 'disabled',
+          retry: 'never',
         });
       };
       const pending = state.write ? state.write.then(run, run) : Promise.resolve().then(run);
@@ -46,7 +48,8 @@ action({
       // The refresh URL's query string becomes the page's, so a reload or a shared link restores this state.
       if (remember && state.read === controller && !controller.signal.aborted) {
         const next = location.pathname + new URL(url, location.href).search + location.hash;
-        if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next);
+        if (next !== location.pathname + location.search + location.hash)
+          history.replaceState(history.state, '', next);
       }
     } finally {
       if (state.read === controller) state.read = null;
@@ -79,8 +82,15 @@ attribute({
   apply({ el, error }) {
     const host = el.closest('[data-hyper-region]');
     if (host) {
-      actions.hyperRegion({ el, error, cleanups: new Map() }, host.id, 'get',
-        el.getAttribute('data-hyper-load'), false).catch(console.error);
+      actions
+        .hyperRegion(
+          { el, error, cleanups: new Map() },
+          host.id,
+          'get',
+          el.getAttribute('data-hyper-load'),
+          false,
+        )
+        .catch(console.error);
     }
   },
 });

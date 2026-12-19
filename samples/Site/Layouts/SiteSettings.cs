@@ -104,8 +104,7 @@ public sealed partial record SiteSettingsDialog : Component
         CompactDialog("site-settings", "Settings",
             body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                    Select(Section, [.. Sections.Select(s => new ChoiceOption(s.Name, s.Name))])
-                        .Attr("aria-label", "Theme section").Attr("data-skin-section"),
+                    SectionPicker(),
                     ModeButtons(),
                 ]).Class("site-skin-tools").Show(() => !CodeVisible.Value),
                 .. Sections.Select(Panel),
@@ -140,6 +139,10 @@ public sealed partial record SiteSettingsDialog : Component
             .Class("site-skin-panel").Attr("data-section", section)
             .Show(() => !CodeVisible.Value && Section.Value == section);
     }
+
+    private static Widget SectionPicker() =>
+        Select(Section, [.. Sections.Select(s => new ChoiceOption(s.Name, s.Name))])
+            .Attr("aria-label", "Theme section").Attr("data-skin-section");
 
     private static Widget ModeButtons() =>
         Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [

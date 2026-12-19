@@ -244,115 +244,24 @@ public static class Css
     /// parent's colour, and an invalid colour falls back to transparent instead of making the background invalid.
     /// <c>@property</c> rules are global, so they sit outside the layers.
     /// </summary>
-    internal const string Properties = """
-        @property --hw-bg{syntax:"<color>";inherits:false;initial-value:transparent}
-        @property --hw-fg{syntax:"*";inherits:false}
-        @property --hw-bd{syntax:"*";inherits:false}
-        @property --hw-rad{syntax:"*";inherits:false}
-        @property --hw-side{syntax:"*";inherits:false}
-
-        """;
+    internal static readonly string Properties = EmbeddedAsset.Read("Styles.properties.css");
 
     /// <summary>
     /// Every widget element gets the class <c>w</c>. The rule makes every element a flex column that does
     /// not shrink, does not stretch unless told to, and can become smaller than its content.
     /// A closed dialog or popover stays hidden, because <c>.w</c> would otherwise override the browser's own rule.
     /// </summary>
-    internal const string Reset = """
-        *,*::before,*::after{box-sizing:border-box}
-        html,body{margin:0;height:100%}
-        body{font-family:var(--hw-font-family);font-size:var(--hw-body-size);font-weight:var(--hw-body-weight);
-             line-height:1.45;color:var(--hw-ink);background:var(--hw-canvas)}
-        .w{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;min-width:0;min-height:0;
-           position:relative;margin:0;padding:0;border:0 solid;font:inherit;color:inherit;
-           text-decoration:none;background:none;text-align:inherit}
-        dialog.w:not([open]),.w[popover]:not(:popover-open){display:none}
-        dialog.w,.w[popover]{position:fixed;inset:0;margin:auto;color:var(--hw-ink);background:var(--hw-canvas)}
-        dialog.w:modal{overscroll-behavior:contain}
-        dialog.w::backdrop{overflow:hidden;overscroll-behavior:contain}
-        #app{height:100%}
-        @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
-
-        """;
+    internal static readonly string Reset = EmbeddedAsset.Read("Styles.reset.css");
 
     /// <summary>
     /// Short utility classes for structural layout and CSS-variable bridges. Living in <c>@layer hw.layout</c> lets
     /// component classes and app stylesheets override visual properties cleanly without <c>!important</c>.
     /// </summary>
-    internal const string Layout = """
-        .hw-t{display:block}
-        .hw-placeholder{background:color-mix(in srgb,currentColor 14%,transparent);border-radius:.25rem}
-        .hw-placeholder-text{overflow-wrap:anywhere;user-select:none;position:relative}
-        .hw-placeholder-text::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 .2lh,color-mix(in srgb,currentColor 14%,transparent) .2lh .8lh,transparent .8lh 1lh)}
-        .hw-in{display:inline}
-        .hw-row{flex-direction:row}
-        .hw-wrap{flex-wrap:wrap}
-        @supports (flex-wrap:balance){.hw-balance{flex-wrap:balance}}
-        @supports (row-rule:1px solid red){.hw-hairlines{row-rule:1px solid var(--hw-rule,color-mix(in oklab,currentColor 18%,transparent));column-rule:1px solid var(--hw-rule,color-mix(in oklab,currentColor 18%,transparent))}}
-        .hw-f1{flex:1 1 0}
-        .hw-fa{flex:0 1 auto}
-        .w:not(.hw-row,.hw-grid)>.hw-fw{align-self:stretch}
-        .w:not(.hw-row,.hw-grid)>.hw-fh{flex:1 1 0}
-        .hw-row>.hw-fw{flex:1 1 0}
-        .hw-row>.hw-fh{align-self:stretch}
-        .hw-grid>.hw-fw{justify-self:stretch}
-        .hw-grid>.hw-fh{align-self:stretch}
-        .hw-ai-e{align-items:flex-end}
-        .hw-ai-c{align-items:center}
-        .hw-ai-st{align-items:stretch}
-        .hw-jc-e{justify-content:flex-end}
-        .hw-jc-c{justify-content:center}
-        .hw-jc-sb{justify-content:space-between}
-        .hw-jc-sa{justify-content:space-around}
-        .hw-jc-se{justify-content:space-evenly}
-        .hw-grid{display:grid}
-        .hw-stack>:not(.hw-abs){grid-area:1/1}
-        .hw-pi-tl{place-items:start start}
-        .hw-pi-tc{place-items:start center}
-        .hw-pi-tr{place-items:start end}
-        .hw-pi-cl{place-items:center start}
-        .hw-pi-c{place-items:center}
-        .hw-pi-cr{place-items:center end}
-        .hw-pi-bl{place-items:end start}
-        .hw-pi-bc{place-items:end center}
-        .hw-pi-br{place-items:end end}
-        .hw-sy{overflow-y:auto}
-        .hw-sx{overflow-x:auto}
-        @supports named-feature(single-axis-scroll-container){.hw-sy{overflow:clip auto}.hw-sx{overflow:auto clip}}
-        .hw-abs{position:absolute}
-        @media (prefers-reduced-motion:no-preference){.hw-motion{transition:var(--hw-motion)}}
-        .hw-scene{grid-template-columns:minmax(0,1fr);width:100%}
-        .hw-scene>.hw-scene-art{display:block;width:100%;height:auto}
-        .hw-bg{background:var(--hw-bg)}
-        .hw-fg{color:var(--hw-fg)}
-        .hw-bd{border:var(--hw-bd)}
-        .hw-rad{border-radius:var(--hw-rad)}
-        .hw-cq{container-type:inline-size}
-        .hw-split{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
-        .hw-split-fill{grid-template-rows:minmax(240px,1fr) auto;overflow-y:auto}
-        @container (min-width:480px){.hw-split-sm{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-sm.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
-        @container (min-width:720px){.hw-split-md{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-md.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
-        @container (min-width:1024px){.hw-split-lg{grid-template-columns:minmax(0,1fr) var(--hw-side)}.hw-split-lg.hw-split-fill{grid-template-rows:minmax(0,1fr);overflow-y:visible}}
-
-        """;
+    internal static readonly string Layout = EmbeddedAsset.Read("Styles.layout.css");
 
     /// <summary>
     /// The few states that the unstyled primitives need: a pointer cursor, a focus ring and a disabled look.
     /// A kit adds its own look in the same layer.
     /// </summary>
-    internal const string Components = """
-        button.w{cursor:pointer}
-        button.w:focus-visible,a.w:focus-visible{outline:2px solid var(--hw-focus);outline-offset:2px}
-        button.w:disabled{opacity:.45;cursor:default;pointer-events:none}
-        a.w{cursor:pointer}
-        .hw-prose{text-wrap:pretty}
-        .hw-prose a{color:inherit;text-decoration:underline;cursor:pointer}
-        .hw-prose code{font-family:ui-monospace,monospace;font-size:.9em}
-        .w.hw-mode{display:none}
-        :root:not([data-theme]) .w.hw-mode-system,html[data-theme=light] .w.hw-mode-light,
-        html[data-theme=dark] .w.hw-mode-dark{display:block}
-        .layout-error{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:light-dark(#7f1d1d,#fecaca);
-                      background:light-dark(#fee2e2,#450a0a);padding:16px;border:1px solid currentcolor}
-
-        """;
+    internal static readonly string Components = EmbeddedAsset.Read("Styles.components.css");
 }

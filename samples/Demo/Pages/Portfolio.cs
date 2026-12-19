@@ -123,33 +123,4 @@ internal static partial class Portfolio
             Link("mailto:studio@example.com", Text("studio@example.com"), navigation: LinkNavigation.Document).Class("field-action"),
         ]));
     }
-
-    internal const string Css = """
-        .field-site {
-          min-block-size: 100dvh;
-          font-family: system-ui, sans-serif;
-          --hw-bg: #f2f3f0;
-          background: var(--hw-bg);
-          color: #1c211e;
-        }
-        .field-main { flex: 1 0 auto; }
-        .field-site a { color: inherit; text-underline-offset: .25em; }
-        .field-brand, .field-title, .field-section-title, .field-card-title { font-family: Georgia, serif; }
-        .field-brand { font-size: 1.35rem; text-decoration: none; }
-        .field-title { font-size: clamp(2.65rem, 7vi, 6rem); line-height: .98; max-inline-size: 12ch; text-wrap: balance; }
-        .field-section-title { font-size: clamp(2rem, 4vi, 3.5rem); line-height: 1.05; }
-        .field-copy { font-size: clamp(1rem, 2vi, 1.2rem); max-inline-size: 42ch; line-height: 1.55; }
-        .field-label { font-size: .875rem; }
-        .field-card { text-decoration: none; }
-        .field-card:hover .field-card-title, .field-card:focus-visible .field-card-title { text-decoration: underline; }
-        .field-card-title { font-size: 1.65rem; line-height: 1.15; }
-        .field-action { inline-size: fit-content; }
-
-        /* A click on a card morphs only that card's image and title into the project page's hero. The cards need no names of their own. */
-        @view-transition { navigation: auto; }
-        :navigation-source img { view-transition-name: field-hero-image; }
-        :navigation-source .field-card-title { view-transition-name: field-hero-title; }
-        .field-detail img { view-transition-name: field-hero-image; }
-        .field-detail .field-title { view-transition-name: field-hero-title; }
-        """;
 }

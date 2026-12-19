@@ -1,0 +1,21 @@
+@property --hw-bg {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --hw-fg {
+  syntax: '*';
+  inherits: false;
+}
+@property --hw-bd {
+  syntax: '*';
+  inherits: false;
+}
+@property --hw-rad {
+  syntax: '*';
+  inherits: false;
+}
+@property --hw-side {
+  syntax: '*';
+  inherits: false;
+}

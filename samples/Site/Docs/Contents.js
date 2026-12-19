@@ -22,8 +22,11 @@
   const resolveMemberHash = () => {
     if (!location.hash) return;
     let id;
-    try { id = decodeURIComponent(location.hash.slice(1)); }
-    catch { return; }
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
     const separator = id.indexOf('--');
     if (separator < 1 || document.getElementById(id)) return;
     const holder = document.getElementById(id.slice(0, separator) + '-details');
@@ -48,6 +51,7 @@
   });
   window.addEventListener('hashchange', resolveMemberHash);
   window.addEventListener('load', resolveMemberHash);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleSync, { once: true });
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', scheduleSync, { once: true });
   else scheduleSync();
 })();

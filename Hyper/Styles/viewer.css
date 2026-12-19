@@ -1,0 +1,14 @@
+[data-hyper-viewer] {
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  min-width: 0;
+}
+[data-hyper-viewer]:active {
+  cursor: grabbing;
+}
+[data-hyper-viewer] > .hw-viewer-layer {
+  transform-origin: 0 0;
+  width: 100%;
+}
