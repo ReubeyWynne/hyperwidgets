@@ -7,7 +7,7 @@ window.hyperStorage = {
         typeof value === typeof fallback &&
         Array.isArray(value) === Array.isArray(fallback)
       )
-        return value;
+        return typeof fallback === 'object' && !Array.isArray(fallback) ? { ...fallback, ...value } : value;
     } catch {}
     return fallback;
   },

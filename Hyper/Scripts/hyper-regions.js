@@ -1,4 +1,4 @@
-import { action, actions, attribute, filtered, startPeeking, stopPeeking } from 'datastar';
+import { action, actions, attribute, effect, filtered, root, startPeeking, stopPeeking } from 'datastar';
 const regions = new WeakMap();
 
 action({
@@ -92,5 +92,16 @@ attribute({
         )
         .catch(console.error);
     }
+  },
+});
+
+attribute({
+  name: 'hyper-persist',
+  apply({ value }) {
+    const { name, key } = JSON.parse(value);
+    return effect(() => {
+      const current = root[name];
+      if (current !== undefined) window.hyperStorage.save(key, current);
+    });
   },
 });

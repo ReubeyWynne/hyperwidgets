@@ -19,11 +19,43 @@ public sealed class HyperOptionsTests
         Assert.Throws<InvalidOperationException>(() => options.AddAssets(typeof(HyperOptions), "missing.css"));
     }
 
+    [SignalName("_panelPrefs")]
+    private sealed class LocalPanelPrefs : ClientSignals
+    {
+        public bool Open { get; set; } = true;
+    }
+
+    private sealed class ServerPanelPrefs : ClientSignals
+    {
+        public bool Open { get; set; }
+    }
+
     [Fact]
     public void PersistentPreferencesMustUseBrowserLocalSignals()
     {
         Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new Signal<bool>("expanded"), false, "test"));
         Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new Signal<bool>("_expanded"), false, ""));
+        Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new ServerPanelPrefs(), "test"));
+        Assert.Throws<ArgumentException>(() => Text("Test").PersistedSignals(new LocalPanelPrefs(), ""));
+    }
+
+    [Fact]
+    public async Task PersistentSignalsComposeOnOneElementWithoutUsingDataEffect()
+    {
+        var http = Hosts.Context(Hosts.Services(_ => { }));
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        var widget = Container(child: Text("Test"))
+            .PersistedSignals(new Signal<string>("_siteSection"), "Colors", "site-section")
+            .PersistedSignals(new LocalPanelPrefs(), "panel-prefs");
+        await new SimplePage(widget).ExecuteAsync(http);
+        var html = Encoding.UTF8.GetString(body.ToArray());
+
+        Assert.DoesNotContain("data-effect=", html);
+        Assert.Contains("data-signals:_site-section__ifmissing=\"hyperStorage.load(&quot;site-section&quot;,&quot;Colors&quot;)\"", html);
+        Assert.Contains("data-hyper-persist:_site-section=\"{&quot;name&quot;:&quot;_siteSection&quot;,&quot;key&quot;:&quot;site-section&quot;}\"", html);
+        Assert.Contains("data-signals:_panel-prefs__ifmissing=\"hyperStorage.load(&quot;panel-prefs&quot;,{&quot;open&quot;:true})\"", html);
+        Assert.Contains("data-hyper-persist:_panel-prefs=\"{&quot;name&quot;:&quot;_panelPrefs&quot;,&quot;key&quot;:&quot;panel-prefs&quot;}\"", html);
     }
 
     private sealed record SimplePage(Widget Body) : Page
