@@ -244,16 +244,25 @@ public static partial class Kit
 
     /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
     public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
-        string? label = null, bool disabled = false, Key? key = null) =>
-        RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios");
+        string? label = null, bool disabled = false, Key? key = null, bool invalid = false)
+    {
+        var group = RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios").Attr("data-hw", "radio-group");
+        return invalid ? group.Attr("aria-invalid", "true") : group;
+    }
 
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
-    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null) =>
-        RawCheckbox(bind, Text(label), key).Class("ui-check");
+    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
+    {
+        var check = RawCheckbox(bind, Text(label), key).Class("ui-check").Attr("data-hw", "checkbox");
+        return invalid ? check.Attr("aria-invalid", "true") : check;
+    }
 
     /// <summary>A labelled native checkbox styled as a switch.</summary>
-    public static Widget Switch(Signal<bool> bind, string label, Key? key = null) =>
-        RawCheckbox(bind, Text(label), key).Class("ui-switch");
+    public static Widget Switch(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
+    {
+        var toggle = RawCheckbox(bind, Text(label), key).Class("ui-switch").Attr("data-hw", "switch");
+        return invalid ? toggle.Attr("aria-invalid", "true") : toggle;
+    }
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
@@ -401,7 +410,7 @@ public static partial class Kit
                     .ClassWhen("ui-tab-off", new Expr($"${selected.Name} !== {Literal(tab.Value)}"));
                 return tab == first ? panel : panel.Class("ui-tab-off");
             }),
-        ]).Signals($"{{{selected.Name}: {Literal(first.Value)}}}", ifMissing: true).Class("ui-tabs");
+        ]).Signals($"{{{selected.Name}: {Literal(first.Value)}}}", ifMissing: true).Class("ui-tabs").Attr("data-hw", "tabs");
     }
 
     /// <summary>
@@ -459,7 +468,7 @@ public static partial class Kit
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
             Container(key: key, child: content).Popover()
-                .Class("ui-popover").Var("--ui-anchor", AnchorName(key)),
+                .Class("ui-popover").Attr("data-hw", "popover").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>
@@ -472,7 +481,7 @@ public static partial class Kit
             trigger.Class("ui-tip-trigger").Var("--ui-anchor", AnchorName(key))
                 .Attr("data-ui-tip", key.Value).Attr("aria-describedby", key.Value),
             Container(key: key, child: Text(text)).Popover(PopoverMode.Hint)
-                .Class("ui-tip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
+                .Class("ui-tip").Attr("data-hw", "tooltip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
@@ -498,6 +507,7 @@ public static partial class Kit
                 .Attr("aria-labelledby", key + "-trigger"))
                 .Popover()
                 .Class("ui-popover")
+                .Attr("data-hw", "menu")
                 .Var("--ui-anchor", AnchorName(key)),
         ]);
 
@@ -551,6 +561,7 @@ public static partial class Kit
                 SizedBox().Class("ui-sheet-spacer"),
             ]).Class("ui-sheet-scroller"))
         .Attr("aria-labelledby", key + "-title")
+        .Attr("data-hw", "sheet")
         .Class("ui-sheet");
 
     private static Widget OverlayHead(Key key, string title, string component) =>

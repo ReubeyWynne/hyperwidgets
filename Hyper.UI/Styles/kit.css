@@ -3,6 +3,7 @@
   align-items: stretch;
   min-width: 0;
   width: 100%;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
   gap: 6px;
 }
 .ui-field-affix [data-hw-part='field-input'] {
@@ -15,8 +16,19 @@
   display: flex;
   align-items: center;
   flex: none;
+  padding-inline: 2px;
   color: var(--ui-ink-muted);
   pointer-events: none;
+}
+.ui-field-affix:has([aria-invalid='true'], :user-invalid) [data-hw-part='field-input'],
+.ui-field-affix[aria-invalid='true'] [data-hw-part='field-input'] {
+  border-color: var(--ui-danger);
+}
+.ui-field-affix:has([aria-invalid='true'], :user-invalid) [data-hw-part='field-prefix'],
+.ui-field-affix:has([aria-invalid='true'], :user-invalid) [data-hw-part='field-suffix'],
+.ui-field-affix[aria-invalid='true'] [data-hw-part='field-prefix'],
+.ui-field-affix[aria-invalid='true'] [data-hw-part='field-suffix'] {
+  color: var(--ui-danger);
 }
 
 [data-hw='prose'] {
@@ -510,7 +522,7 @@
 }
 .ui-radios label {
   gap: 8px;
-  min-height: max(24px, var(--ui-hit));
+  min-height: max(var(--ui-control-h), var(--ui-hit));
   cursor: pointer;
   accent-color: var(--ui-accent);
 }
@@ -521,7 +533,7 @@
 }
 .ui-check {
   gap: 8px;
-  min-height: max(24px, var(--ui-hit));
+  min-height: max(var(--ui-control-h), var(--ui-hit));
   cursor: pointer;
   accent-color: var(--ui-accent);
 }
@@ -534,7 +546,7 @@
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  min-height: max(32px, var(--ui-hit));
+  min-height: max(var(--ui-control-h), var(--ui-hit));
   cursor: pointer;
 }
 .ui-switch input {
@@ -550,6 +562,15 @@
   color: var(--ui-on-primary);
   cursor: pointer;
 }
+.ui-check:has(input[aria-invalid='true']),
+.ui-radios[aria-invalid='true'] {
+  color: var(--ui-danger);
+}
+.ui-check input[aria-invalid='true'],
+.ui-radios[aria-invalid='true'] input {
+  outline: 1px solid var(--ui-danger);
+  outline-offset: 1px;
+}
 .ui-switch input::before {
   content: '';
   position: absolute;
@@ -563,6 +584,9 @@
 .ui-switch input:checked {
   background: var(--ui-primary);
   border-color: var(--ui-primary);
+}
+.ui-switch input[aria-invalid='true'] {
+  border-color: var(--ui-danger);
 }
 .ui-switch input:checked::before {
   translate: 16px 0;

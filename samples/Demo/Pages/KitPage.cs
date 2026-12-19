@@ -13,6 +13,8 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
     public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
     public static readonly Signal<string> SavedDate = new("savedDate");
+    public static readonly Signal<bool> SwitchOn = new("_switchOn");
+    public static readonly Signal<string> AffixValue = new("_affixValue");
 
     public static KitPage Sample() => new();
 
@@ -98,6 +100,26 @@ public sealed partial record KitPage : Page
                     Text("Last successful import: 2 minutes ago.", style: TextStyle.Muted),
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
+
+            Panel("Aligned controls", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Wrap(spacing: Space.Md, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Switch(SwitchOn, "Alerts", key: "kit-switch"),
+                    WithDensity(Density.Compact, Switch(SwitchOn, "Compact alerts", key: "kit-switch-compact")),
+                    Switch(SwitchOn, "Invalid switch", key: "kit-switch-invalid", invalid: true),
+                    IconButton(IconName.Settings, "Open compact dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-compact"), key: "kit-icon-btn"),
+                    AdaptiveButton(IconName.Check, "Apply settings", variant: ButtonVariant.Outline, onPressed: Js(() => LastAction.Value = "Applied settings")).Attr("id", "kit-adaptive-btn"),
+                ]),
+                ConstrainedBox(maxWidth: 320, child: Field("Amount", FieldAffix(
+                    TextField(AffixValue, placeholder: "120", invalid: true, key: "kit-affix-input"),
+                    prefix: "$", suffix: "USD"), controlId: "kit-affix-input")),
+            ]).Signals("{_switchOn: false, _affixValue: ''}", ifMissing: true)),
+
+            CompactDialog("kit-compact", "Compact preferences",
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                    Switch(SwitchOn, "Email alerts"),
+                    Text("Scrollable compact body with persistent actions.", style: TextStyle.Muted),
+                ]),
+                actions: [Button("Done", command: Command.Close("kit-compact"))]),
 
             Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("saved"))),

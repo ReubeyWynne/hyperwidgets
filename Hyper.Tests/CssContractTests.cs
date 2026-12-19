@@ -26,6 +26,16 @@ public sealed class CssContractTests
         Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
             "toolbar", "meta", "title", "language", "copy", "pre", "code");
         Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
+        Check(Kit.Tabs("tabs", new Signal<string>("tab"), [new TabPanel("one", "One", Text("Body"))], "Tabs"), "tabs");
+        Check(Kit.RouteTabs([new RouteTab("Home", "/", true)], "Route tabs"), "route-tabs");
+        Check(Kit.Breadcrumbs([new Crumb("Home", "/"), new Crumb("Kit")]), "breadcrumbs");
+        Check(Kit.Sheet("sheet", "Sheet", Text("Body"), []), "sheet");
+        Check(Kit.Popover("pop", Text("Open"), Text("Body")), "popover");
+        Check(Kit.Menu("menu", "Menu", [new MenuItem("Run", Js("void 0"))]), "menu");
+        Check(Kit.Tooltip("tip", Kit.Button("Info"), "Hint"), "tooltip");
+        Check(Kit.Checkbox(new Signal<bool>("check"), "Accept"), "checkbox");
+        Check(Kit.Switch(new Signal<bool>("sw"), "Alerts"), "switch");
+        Check(Kit.RadioGroup(new Signal<string>("radio"), [new ChoiceOption("a", "A")], "radio"), "radio-group");
 
         void Check(Widget widget, string root, params string[] parts)
         {

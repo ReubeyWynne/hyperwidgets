@@ -240,6 +240,56 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.waitForTimeout(200);
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const sw = p.locator('#kit-switch input');
+    const before = await sw.isChecked();
+    await sw.focus();
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(100);
+    const after = await sw.isChecked();
+    check('switch toggles via Space', before === false && after === true, JSON.stringify({ before, after }));
+    const heights = await p.evaluate(() => ({
+      normal: document.getElementById('kit-switch')?.getBoundingClientRect().height ?? 0,
+      compact: document.getElementById('kit-switch-compact')?.getBoundingClientRect().height ?? 0,
+    }));
+    check('compact switch respects density token height', heights.compact <= 28.5 && heights.normal >= 32, JSON.stringify(heights));
+    const invalidState = await p.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ui-danger)';
+      document.body.appendChild(probe);
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
+      const swLabel = document.getElementById('kit-switch-invalid');
+      const swInput = swLabel?.querySelector('input');
+      const affixInput = document.getElementById('kit-affix-input');
+      return {
+        danger,
+        swLabelInvalid: swLabel?.getAttribute('aria-invalid'),
+        swInvalid: swInput?.getAttribute('aria-invalid'),
+        swBorder: swInput ? getComputedStyle(swInput).borderColor : '',
+        affixInvalid: affixInput?.getAttribute('aria-invalid'),
+        affixBorder: affixInput ? getComputedStyle(affixInput).borderColor : '',
+      };
+    });
+    check('invalid switch and field affix expose aria-invalid and danger border',
+      invalidState.swLabelInvalid === null && invalidState.swInvalid === 'true' && invalidState.swBorder === invalidState.danger
+      && invalidState.affixInvalid === 'true' && invalidState.affixBorder === invalidState.danger,
+      JSON.stringify(invalidState));
+    const btnNames = await p.evaluate(() => ({
+      icon: document.getElementById('kit-icon-btn')?.getAttribute('aria-label') ?? '',
+      adaptive: document.getElementById('kit-adaptive-btn')?.getAttribute('aria-label') ?? '',
+    }));
+    check('icon and adaptive buttons expose accessible names',
+      btnNames.icon === 'Open compact dialog' && btnNames.adaptive === 'Apply settings',
+      JSON.stringify(btnNames));
+    await p.click('#kit-icon-btn');
+    await p.locator('#kit-compact').waitFor({ state: 'visible' });
+    const compactOpen = await p.evaluate(() => document.getElementById('kit-compact')?.open === true);
+    await p.keyboard.press('Escape');
+    await p.locator('#kit-compact').waitFor({ state: 'hidden' });
+    check('compact dialog opens and closes on Escape', compactOpen && !(await p.evaluate(() => document.getElementById('kit-compact')?.open)));
+  }
   await p.close();
 }
 
@@ -310,6 +360,31 @@ for (const locale of ['en-GB', 'en-US']) {
     return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
   });
   check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
+  const phoneAligned = await p.evaluate(() => {
+    const adaptive = document.getElementById('kit-adaptive-btn');
+    const label = adaptive?.querySelector('.ui-adaptive-label');
+    const icon = adaptive?.querySelector('.ui-adaptive-icon-primary');
+    const ids = ['kit-switch', 'kit-switch-compact', 'kit-switch-invalid', 'kit-icon-btn', 'kit-adaptive-btn', 'kit-affix-input'];
+    const rects = ids.map(id => {
+      const el = document.getElementById(id);
+      const r = el?.getBoundingClientRect();
+      return { id, present: Boolean(el), left: r?.left ?? -1, right: r?.right ?? Infinity };
+    });
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      labelDisplay: label ? getComputedStyle(label).display : '',
+      iconDisplay: icon ? getComputedStyle(icon).display : '',
+      ariaLabel: adaptive?.getAttribute('aria-label') ?? '',
+      rects,
+    };
+  });
+  check('adaptive button collapses to labelled icon on a phone',
+    phoneAligned.labelDisplay === 'none' && phoneAligned.iconDisplay === 'block' && phoneAligned.ariaLabel === 'Apply settings',
+    JSON.stringify({ labelDisplay: phoneAligned.labelDisplay, iconDisplay: phoneAligned.iconDisplay, ariaLabel: phoneAligned.ariaLabel }));
+  check('aligned controls fit on a phone without horizontal overflow',
+    !phoneAligned.overflow && phoneAligned.rects.every(r => r.present && r.left >= 0 && r.right <= phoneAligned.width + 1),
+    JSON.stringify(phoneAligned));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

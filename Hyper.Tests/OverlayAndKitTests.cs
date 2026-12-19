@@ -656,6 +656,48 @@ public sealed class OverlayAndKitTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateField(bind, stepDays: 0));
         Assert.Throws<ArgumentException>(() => DateConstraints.Validate(leap, min: max, max: min));
     }
+
+    [Fact]
+    public void AuditAlignmentExposesHooksDensityAndInvalidStates()
+    {
+        var toggle = new Signal<bool>("toggle");
+        var choice = new Signal<string>("choice");
+        var tab = new Signal<string>("tab");
+        var amount = new Signal<string>("amount");
+
+        var tabsHtml = Html(Kit.Tabs("audit-tabs", tab, [new TabPanel("one", "One", Text("Body"))], "Audit tabs"));
+        var sheetHtml = Html(Kit.Sheet("audit-sheet", "Sheet", Text("Body"), []));
+        var popoverHtml = Html(Kit.Popover("audit-pop", Text("Open"), Text("Body")));
+        var menuHtml = Html(Kit.Menu("audit-menu", "Menu", [new MenuItem("Run", Js("void 0"))]));
+        var tipHtml = Html(Kit.Tooltip("audit-tip", Kit.Button("Info"), "Helpful hint"));
+        var checkHtml = Html(Kit.Checkbox(toggle, "Accept", invalid: true));
+        var switchHtml = Html(Kit.Switch(toggle, "Alerts", invalid: true));
+        var radioHtml = Html(Kit.RadioGroup(choice, [new ChoiceOption("a", "A")], "choice", invalid: true));
+        var affixHtml = Html(Kit.FieldAffix(Kit.TextField(amount, invalid: true), "$", "USD"));
+
+        Assert.Contains("data-hw=\"tabs\"", tabsHtml);
+        Assert.Contains("data-hw=\"sheet\"", sheetHtml);
+        Assert.Contains("data-hw=\"popover\"", popoverHtml);
+        Assert.Contains("data-hw=\"menu\"", menuHtml);
+        Assert.Contains("data-hw=\"tooltip\"", tipHtml);
+        Assert.Contains("data-hw=\"checkbox\"", checkHtml);
+        Assert.Contains("<input type=\"checkbox\" data-bind:toggle aria-invalid=\"true\">", checkHtml);
+        Assert.DoesNotContain("data-hw=\"checkbox\" aria-invalid=\"true\"", checkHtml);
+        Assert.Contains("data-hw=\"switch\"", switchHtml);
+        Assert.Contains("<input type=\"checkbox\" data-bind:toggle aria-invalid=\"true\">", switchHtml);
+        Assert.DoesNotContain("data-hw=\"switch\" aria-invalid=\"true\"", switchHtml);
+        Assert.Contains("data-hw=\"radio-group\"", radioHtml);
+        Assert.Contains("aria-invalid=\"true\"", radioHtml);
+        Assert.Contains("data-hw=\"field-affix\"", affixHtml);
+        Assert.Contains("aria-invalid=\"true\"", affixHtml);
+
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../Hyper.UI/Styles/kit.css"));
+        Assert.Contains("min-height: max(var(--ui-control-h), var(--ui-hit));", css);
+        Assert.Contains(".ui-switch input[aria-invalid='true']", css);
+        Assert.Contains(".ui-check:has(input[aria-invalid='true'])", css);
+        Assert.Contains(".ui-radios[aria-invalid='true']", css);
+        Assert.Contains(".ui-field-affix:has([aria-invalid='true'], :user-invalid)", css);
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page
