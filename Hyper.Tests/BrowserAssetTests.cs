@@ -18,8 +18,8 @@ public sealed class BrowserAssetTests
             if (path.Split('/').Any(p => p is "bin" or "obj" or "node_modules")) continue;
             var source = File.ReadAllText(file);
             if (source.Length < 512) continue;
-            var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview));
-            foreach (var node in tree.GetRoot().DescendantNodes().OfType<ExpressionSyntax>())
+            var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview), cancellationToken: TestContext.Current.CancellationToken);
+            foreach (var node in tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ExpressionSyntax>())
             {
                 if (node.Span.Length < 512 || node.Parent is BinaryExpressionSyntax parent && parent.IsKind(SyntaxKind.AddExpression)) continue;
                 var value = Literal(node);

@@ -15,7 +15,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
 | `Hyper/CoordinateSpace.cs` | `Scene` and `Place` share coordinates between SVG drawings and keyed HTML widgets. |
 | `Hyper/PathGeometry.cs` | Shared SVG and marker paths with distance and tangent sampling |
-| `Hyper/Layout.cs` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
+| `Hyper/Layout.cs`, `Hyper/Styles/*.css` | `LayoutContext`, the alignment types, `TextStyle` and the layered CSS rules |
+| `Hyper/Scripts/hyper-client.js`, `Hyper/Scripts/hyper-csrf.js` | Streaming, navigation, theme selection and optional antiforgery support |
 | `Hyper/Scripts/hyper-storage.js` | Browser-local signal persistence with an in-memory fallback |
 | `Hyper/Scripts/hyper-clipboard.js` | Optional copy actions and accessibility feedback |
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |

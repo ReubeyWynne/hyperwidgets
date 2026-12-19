@@ -86,3 +86,30 @@ test('consumer styles can use public hooks but cannot target private classes', (
     );
   }
 });
+
+test('keyboard focus opens a kit tooltip and moving focus closes it', async (t) => {
+  const page = await fixture(
+    t,
+    '<button data-ui-tip="hint">Details</button><div id="hint" popover="hint">Explanation</div><button>Next</button>',
+    'Hyper.UI/Scripts/kit.js',
+  );
+  await page.keyboard.press('Tab');
+  const tip = page.locator('#hint');
+  await tip.waitFor();
+  await page.keyboard.press('Tab');
+  await tip.waitFor({ state: 'hidden' });
+});
+
+test('the kit stylesheet accepts a consumer override without private selectors', async (t) => {
+  const page = await fixture(
+    t,
+    '<div data-hw="code-block"><pre data-hw-part="code-block-pre"></pre></div>',
+    'Hyper.UI/Scripts/kit.js',
+  );
+  const css = fileURLToPath(new URL('../../Hyper.UI/Styles/kit.css', import.meta.url));
+  await page.addStyleTag({ path: css });
+  const pre = page.locator('pre');
+  assert.equal(await pre.evaluate((el) => globalThis.getComputedStyle(el).overflowX), 'auto');
+  await page.addStyleTag({ content: '[data-hw-part="code-block-pre"] { padding-inline: 7px; }' });
+  assert.equal(await pre.evaluate((el) => globalThis.getComputedStyle(el).paddingInlineStart), '7px');
+});
