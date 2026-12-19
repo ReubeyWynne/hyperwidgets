@@ -232,7 +232,7 @@ public static partial class Kit
     {
         protected override void RenderCore(RenderContext ctx)
         {
-            var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("data-hw", "label").Attr("for", For);
+            var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For).Attr("data-hw", "label");
             label.Open();
             RenderChild(Text(Value), ctx.Child(ctx.Layout.SingleChild((false, false))));
             label.Close();

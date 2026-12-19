@@ -39,8 +39,18 @@ public sealed class BrowserAssetTests
         _ => null
     };
 
+    [Fact]
+    public void LongBrowserLiteralsAreDistinctFromCSharpFormatItems()
+    {
+        var padding = new string(' ', 512);
+        Assert.True(LooksLikeAsset(padding + ".card { padding: 4px }"));
+        Assert.True(LooksLikeAsset(padding + "document.querySelector('dialog').close();"));
+        Assert.False(LooksLikeAsset(padding + "target date: {shipDate:d MMMM yyyy}"));
+        Assert.False(LooksLikeAsset(".card { padding: 4px }"));
+    }
+
     private static bool LooksLikeAsset(string value) =>
         value.Length >= 512 && Regex.IsMatch(value,
-            @"(?:[\w.#:\]\)]\s*\{\s*(?:--)?[a-zA-Z-]+\s*:[^{}]+[;}])|(?:@(?:media|supports|container|keyframes)\b)|(?:\b(?:document|window|navigator)\.)|(?:\b(?:const|let)\s+[\w$]+\s*=.*?;)|(?:\bfunction\s*\w*\s*\([^)]*\)\s*\{)",
+            @"(?:[\w.#*\]\)]\s*\{\s*(?:--[\w-]+|[a-z-]+)\s*:[^{}]+[;}])|(?:@(?:media|supports|container|keyframes)\b)|(?:\b(?:document|window|navigator)\.)|(?:\b(?:const|let)\s+[\w$]+\s*=.*?;)|(?:\bfunction\s*\w*\s*\([^)]*\)\s*\{)",
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 }

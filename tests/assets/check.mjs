@@ -1,3 +1,4 @@
+import compat from 'eslint-plugin-compat';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
@@ -41,6 +42,16 @@ const eslint = new ESLint({
     },
     {
       files: ['**/*.js'],
+      plugins: { compat },
+      settings: {
+        browsers: [
+          'last 2 Chrome versions',
+          'last 2 Firefox versions',
+          'last 2 Safari versions',
+          'last 2 ios_saf versions',
+        ],
+      },
+      rules: { 'compat/compat': 'error' },
       languageOptions: {
         globals: {
           ...globals.browser,
