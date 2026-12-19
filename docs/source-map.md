@@ -51,7 +51,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
-| `Hyper/Patch.test.cs` | Event IDs and empty patches during composition |
+| `Hyper/Patch.test.cs` | Operation order, identity, associativity and event IDs during composition |
 | `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |

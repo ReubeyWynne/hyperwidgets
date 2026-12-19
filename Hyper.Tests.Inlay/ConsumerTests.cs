@@ -1,4 +1,3 @@
-using System.Reflection;
 using Inlay;
 using TUnit.Core;
 
@@ -25,23 +24,13 @@ public class ConsumerTests
     [Test]
     public void ProductionExcludesFixturesAndTestDependencies()
     {
-        var library = System.Reflection.Assembly.LoadFile(Library);
-        var types = library.GetTypes().Select(type => type.FullName).ToHashSet();
-        if (!types.Contains(typeof(HtmlBuffer).FullName))
-            throw new InvalidOperationException("The inspected assembly does not contain Hyper.HtmlBuffer.");
-
-        foreach (var type in typeof(ConsumerTests).Assembly.GetTypes())
-        {
-            if (type.GetMethods().Any(method => method.IsDefined(typeof(TestAttribute))) && types.Contains(type.FullName))
-                throw new InvalidOperationException($"Hyper contains test fixture {type.FullName}.");
-        }
-
-        foreach (var reference in library.GetReferencedAssemblies())
-        {
-            if (reference.Name is "CsCheck" or "TUnit" or "Inlay" ||
-                reference.Name!.StartsWith("Inlay.", StringComparison.Ordinal) ||
-                reference.Name.StartsWith("TUnit.", StringComparison.Ordinal))
-                throw new InvalidOperationException($"Hyper references {reference}.");
-        }
+        ProductionAssembly.Load(Library)
+            .ExcludesFixturesFrom(typeof(ConsumerTests).Assembly)
+            .ExcludesReferences("Inlay", "TUnit", "CsCheck");
     }
+
+    [Test]
+    public void PatchesAreHttpResults() =>
+        new Consumer("using Hyper; using Microsoft.AspNetCore.Http;", Library)
+            .WithAspNetCore().Compiles("IResult result = Patch.None;");
 }

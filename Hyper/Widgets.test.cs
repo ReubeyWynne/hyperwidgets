@@ -1,41 +1,29 @@
 using CsCheck;
 using Inlay;
 using TUnit.Core;
+using static Hyper.Widgets;
 
 namespace Hyper;
 
-public sealed class FlexTree : IGenerator<(Widget Root, int Count)>
+public sealed class Children : IGenerator<Widget?[]>
 {
-    public static Gen<(Widget Root, int Count)> Generate() => Gen.Byte.Array.Select(flags =>
-    {
-        Widget tree = Widgets.Text("Start", key: "item-0");
-        for (var i = 0; i < Math.Min(flags.Length, 32); i++)
-        {
-            var next = Widgets.Text("Next", key: new Key($"item-{i + 1}"));
-            tree = (flags[i] & 1) == 0 ? Widgets.Row([tree, null, next]) : Widgets.Column([tree, next]);
-        }
-        return (tree, Math.Min(flags.Length, 32) + 1);
-    });
+    public static Gen<Widget?[]> Generate() => Gen.Bool.Array[0, 32].Select(flags =>
+        flags.Select((present, i) => present ? Text($"item-{i}") : null).ToArray());
 }
 
 public class WidgetTreeTests
 {
-    [Test, ForAll(Iterations = 200)]
-    public void LayoutTraversalRetainsLeafOrder([From<(Widget, int), FlexTree>] (Widget Root, int Count) tree)
+    [Test, ForAll]
+    public bool LayoutExposesDirectChildrenInOrder([From<Children>] Widget?[] children)
     {
-        var count = 0;
-        Visit(tree.Root);
-        if (count != tree.Count) throw new InvalidOperationException("Traversal changed the leaf count.");
+        Widget[] layouts = [Row(children), Column(children), Stack(children), Wrap(children), AutoGrid(100, children)];
+        return layouts.All(layout => layout.LayoutChildren().SequenceEqual(children.OfType<Widget>()));
+    }
 
-        void Visit(Widget node)
-        {
-            if (node.Key is { } key)
-            {
-                if (key.Value != $"item-{count++}")
-                    throw new InvalidOperationException("Traversal skipped or reordered a leaf.");
-                return;
-            }
-            foreach (var child in node.LayoutChildren()) Visit(child);
-        }
+    [Test, ForAll]
+    public bool AWrapperPreservesTheNestedLayout([From<Children>] Widget?[] children)
+    {
+        var row = Row(children, key: "nested");
+        return ReferenceEquals(row, Expanded(row).LayoutChildren().Single());
     }
 }

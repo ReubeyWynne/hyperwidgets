@@ -1,44 +1,45 @@
+using CsCheck;
 using Inlay;
 using TUnit.Core;
+using TUnit.Assertions;
+using TUnit.Assertions.Extensions;
 
 namespace Hyper;
 
+public sealed class ValidKey : IGenerator<string>
+{
+    public static Gen<string> Generate() =>
+        Gen.String[Gen.Char["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"], 1, 128];
+}
+
 public class KeyTests
 {
-    [Test, ForAll(Iterations = 500)]
-    public void ValidationAndConstructionAgree(string input)
-    {
-        var valid = Key.IsValid(input);
-        Key key;
-        try
-        {
-            key = new Key(input);
-        }
-        catch (ArgumentException) when (!valid)
-        {
-            return;
-        }
+    [Test, ForAll]
+    public bool ValidKeysPreserveTheirValue([From<ValidKey>] string input) =>
+        Key.IsValid(input) && new Key(input).Value == input;
 
-        if (!valid || key.Value != input)
-            throw new InvalidOperationException("Construction accepted an invalid key or changed its value.");
+    [Test, ForAll]
+    public async Task InvalidCharactersAreRejected([From<ValidKey>] string input)
+    {
+        var invalid = input[..^1] + "/";
+        await Assert.That(Key.IsValid(invalid)).IsFalse();
+        await Assert.That(() => new Key(invalid)).Throws<ArgumentException>();
+    }
+
+    [Test, ForAll]
+    public async Task ConstructionAgreesWithValidation([From<Utf16>] string input)
+    {
+        if (Key.IsValid(input))
+            await Assert.That(new Key(input).Value).IsEqualTo(input);
+        else
+            await Assert.That(() => new Key(input)).Throws<ArgumentException>();
     }
 
     [Test]
-    public void SuffixSeparatorCountsTowardsTheLengthLimit()
+    public async Task SuffixSeparatorCountsTowardsTheLengthLimit()
     {
-        var prefix = new Key(new string('a', Key.MaxLength - 2));
-        if (prefix.Then("b").Value.Length != Key.MaxLength)
-            throw new InvalidOperationException("The suffix did not fill the remaining space.");
-
-        try
-        {
-            prefix.Then("bc");
-        }
-        catch (ArgumentException)
-        {
-            return;
-        }
-
-        throw new InvalidOperationException("The key exceeded the length limit.");
+        var prefix = new Key(new string('a', 126));
+        await Assert.That(prefix.Then("b").Value.Length).IsEqualTo(128);
+        await Assert.That(() => prefix.Then("bc")).Throws<ArgumentException>();
     }
 }

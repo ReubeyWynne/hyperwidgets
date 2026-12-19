@@ -9,4 +9,5 @@
   <Project Path="Hyper.Tests/Hyper.Tests.csproj" />
   <Project Path="Hyper.UI/Hyper.UI.csproj" />
   <Project Path="samples/Skirmish/Skirmish.csproj" />
+  <Project Path="Hyper.Tests.Inlay/Hyper.Tests.Inlay.csproj" />
 </Solution>

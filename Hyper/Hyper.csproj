@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Inlay.Build" Version="0.1.0-preview.4" PrivateAssets="all" />
-    <PackageReference Include="Inlay.Static" Version="0.1.0-preview.4" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.1.0-preview.5" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Static" Version="0.1.0-preview.5" PrivateAssets="all" />
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
   </ItemGroup>
@@ -23,9 +23,7 @@
 
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" Visible="false" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <EmbeddedResource Include="Scripts/*.js" LogicalName="Hyper.Scripts.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Styles/*.css" LogicalName="Hyper.Styles.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <Import Project="../Hyper.Shared.props" />
 </Project>
