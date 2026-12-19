@@ -208,6 +208,88 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A paired start and end native date range bound to ISO <c>yyyy-MM-dd</c> string signals so either bound may stay empty.
+    /// Validation errors are announced through a shared alert element and associated with both controls via
+    /// <c>aria-describedby</c> and <c>aria-invalid="true"</c>.
+    /// </summary>
+    public static Widget DateRange(
+        Key key,
+        string legend,
+        Signal<string> start,
+        Signal<string> end,
+        string startLabel = "Start date",
+        string endLabel = "End date",
+        DateOnly? min = null,
+        DateOnly? max = null,
+        int? stepDays = null,
+        bool allowOpenStart = true,
+        bool allowOpenEnd = true,
+        string? hint = null,
+        string? error = null,
+        bool disabled = false,
+        bool readOnly = false,
+        string? lang = null)
+    {
+        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (stepDays is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+
+        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
+        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
+        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var startId = key.Value + "-start";
+        var endId = key.Value + "-end";
+        var legendId = key.Value + "-legend";
+        var description = error ?? hint;
+        var descriptionId = description is null ? null : key.Value + "-description";
+        var hasError = error is not null;
+
+        Widget BuildInput(Signal<string> signal, string id, bool required)
+        {
+            var input = TextField(signal, type: InputType.Date, name: id, invalid: hasError, key: id,
+                disabled: disabled, readOnly: readOnly, required: required, min: minStr, max: maxStr, step: stepStr)
+                .Class("ui-date");
+            if (!string.IsNullOrWhiteSpace(lang))
+                input = input.Attr("lang", lang);
+            if (descriptionId is not null)
+                input = input.Attr("aria-describedby", descriptionId);
+            return input;
+        }
+
+        var startCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            new FieldLabel(startLabel, startId),
+            BuildInput(start, startId, !allowOpenStart),
+        ]).Class("ui-date-range-field");
+
+        var endCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            new FieldLabel(endLabel, endId),
+            BuildInput(end, endId, !allowOpenEnd),
+        ]).Class("ui-date-range-field");
+
+        Widget? descriptionWidget = null;
+        if (description is not null)
+        {
+            var desc = Text(description, key: descriptionId)
+                .Class(hasError ? "ui-hint ui-error" : "ui-hint")
+                .Part("date-range-description");
+            descriptionWidget = hasError ? desc.Attr("role", "alert") : desc;
+        }
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
+            Text(legend, key: legendId).Class("ui-label").Part("date-range-legend"),
+            Row(spacing: Space.Sm, children: [Expanded(startCol), Expanded(endCol)])
+                .Class("ui-date-range-fields")
+                .Part("date-range-fields"),
+            descriptionWidget,
+        ])
+        .Class("ui-date-range")
+        .Attr("role", "group")
+        .Attr("aria-labelledby", legendId)
+        .Attr("data-hw", "date-range");
+    }
+
+    /// <summary>
     /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
@@ -1018,6 +1100,19 @@ public static class DateConstraints
         DateOnly.TryParseExact(value, IsoFormat, System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out date);
 
+    /// <summary>Parses an optional strict invariant <c>yyyy-MM-dd</c> string, returning <c>true</c> with <c>null</c> for blank input.</summary>
+    public static bool TryParseOptionalIso(string? value, out DateOnly? date)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            date = null;
+            return true;
+        }
+        var ok = TryParseIso(value, out var parsed);
+        date = ok ? parsed : null;
+        return ok;
+    }
+
     /// <summary>Validates <paramref name="value"/> against optional inclusive bounds and formats any error in <paramref name="culture"/>.</summary>
     public static string? Validate(DateOnly value, DateOnly? min = null, DateOnly? max = null,
         System.Globalization.CultureInfo? culture = null)
@@ -1029,6 +1124,37 @@ public static class DateConstraints
             return $"Enter a date on or after {lo.ToString("d", fmt)}.";
         if (max is { } hi && value > hi)
             return $"Enter a date on or before {hi.ToString("d", fmt)}.";
+        return null;
+    }
+
+    /// <summary>Validates a paired start/end date range with configurable open bounds and equality.</summary>
+    public static string? ValidateRange(
+        DateOnly? start,
+        DateOnly? end,
+        DateOnly? min = null,
+        DateOnly? max = null,
+        bool allowEqual = true,
+        bool allowOpenStart = true,
+        bool allowOpenEnd = true,
+        System.Globalization.CultureInfo? culture = null)
+    {
+        if (min is { } minBound && max is { } maxBound && minBound > maxBound)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (!allowOpenStart && start is null)
+            return "Enter a start date.";
+        if (!allowOpenEnd && end is null)
+            return "Enter an end date.";
+        if (start is { } s && Validate(s, min, max, culture) is { } startError)
+            return startError;
+        if (end is { } e && Validate(e, min, max, culture) is { } endError)
+            return endError;
+        if (start is { } lo && end is { } hi)
+        {
+            if (lo > hi)
+                return "End date must be on or after start date.";
+            if (!allowEqual && lo == hi)
+                return "End date must be after start date.";
+        }
         return null;
     }
 }

@@ -239,6 +239,31 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.click('button:has-text("Save date")');
     await p.waitForTimeout(200);
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
+    await p.fill('#kit-range-start', '2024-06-10');
+    await p.fill('#kit-range-end', '2024-06-05');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    const rangeErr = await p.locator('#kit-range-description').textContent();
+    const startInvalid = await p.locator('#kit-range-start').getAttribute('aria-invalid');
+    const endInvalid = await p.locator('#kit-range-end').getAttribute('aria-invalid');
+    const startDesc = await p.locator('#kit-range-start').getAttribute('aria-describedby');
+    const endDesc = await p.locator('#kit-range-end').getAttribute('aria-describedby');
+    check('reversed date range associates the error with both controls',
+      rangeErr?.includes('on or after start date') && startInvalid === 'true' && endInvalid === 'true'
+      && startDesc === 'kit-range-description' && endDesc === 'kit-range-description',
+      JSON.stringify({ rangeErr, startInvalid, endInvalid, startDesc, endDesc }));
+    await p.locator('#kit-range-end').focus();
+    await p.fill('#kit-range-end', '2024-06-10');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    check('equal date range clears errors on both controls after correction',
+      (await p.locator('text=Saved range: 2024-06-10 to 2024-06-10').count()) === 1
+      && (await p.locator('#kit-range-start').getAttribute('aria-invalid')) === null
+      && (await p.locator('#kit-range-end').getAttribute('aria-invalid')) === null);
+    await p.fill('#kit-range-start', '');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    check('date range allows an open start bound', (await p.locator('text=Saved range: open to 2024-06-10').count()) === 1);
   }
   await p.close();
 }
@@ -310,6 +335,11 @@ for (const locale of ['en-GB', 'en-US']) {
     return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
   });
   check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
+  const phoneRange = await p.evaluate(() => {
+    const r = document.getElementById('kit-range').getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
+  });
+  check('date range fits on a phone without horizontal overflow', !phoneRange.overflow && phoneRange.right <= phoneRange.width + 1, JSON.stringify(phoneRange));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

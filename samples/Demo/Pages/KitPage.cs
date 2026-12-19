@@ -13,6 +13,9 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
     public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
     public static readonly Signal<string> SavedDate = new("savedDate");
+    public static readonly Signal<string> RangeStart = new("rangeStart");
+    public static readonly Signal<string> RangeEnd = new("rangeEnd");
+    public static readonly Signal<string> SavedRange = new("savedRange");
 
     public static KitPage Sample() => new();
 
@@ -116,6 +119,18 @@ public sealed partial record KitPage : Page
                 ]),
             ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
 
+            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Send(new SaveRange()), children: [
+                DateRange("kit-range", "Release window", RangeStart, RangeEnd,
+                    min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    allowOpenStart: true, allowOpenEnd: true,
+                    hint: "Leave either bound empty for an open range. Equal dates are allowed."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save range"),
+                    Text(() => "Saved range: " + SavedRange.Value, style: TextStyle.Muted)
+                        .Show(() => SavedRange.Value != ""),
+                ]),
+            ]).Signals("{rangeStart: '2024-06-01', rangeEnd: '2024-06-15', savedRange: ''}", ifMissing: true)),
+
             Panel("Tree", Tree("kit-tree", [
                 new TreeNode("tree-src", "src")
                 {
@@ -192,6 +207,36 @@ public sealed partial record KitPage : Page
             var date = signals.Get(ReleaseDate);
             var error = DateConstraints.Validate(date, new DateOnly(2024, 1, 1), new DateOnly(2026, 12, 31));
             return Patch.Signals(SavedDate, error ?? DateConstraints.FormatIso(date));
+        }
+    }
+
+    /// <summary>Validates paired ISO start/end dates and patches the range group with any shared error.</summary>
+    [Route("POST /kit/date-range")]
+    public sealed partial record SaveRange
+    {
+        public static Patch Handle(SaveRange route, Signals signals)
+        {
+            var rawStart = signals.Get(RangeStart);
+            var rawEnd = signals.Get(RangeEnd);
+            var startOk = DateConstraints.TryParseOptionalIso(rawStart, out var start);
+            var endOk = DateConstraints.TryParseOptionalIso(rawEnd, out var end);
+            string? error;
+            if (!startOk || !endOk)
+                error = "Enter dates in YYYY-MM-DD format.";
+            else
+                error = DateConstraints.ValidateRange(start, end,
+                    min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    allowEqual: true, allowOpenStart: true, allowOpenEnd: true);
+
+            var range = DateRange("kit-range", "Release window", RangeStart, RangeEnd,
+                min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                allowOpenStart: true, allowOpenEnd: true,
+                hint: "Leave either bound empty for an open range. Equal dates are allowed.",
+                error: error);
+            var summary = error is not null
+                ? ""
+                : $"{(start is { } s ? DateConstraints.FormatIso(s) : "open")} to {(end is { } e ? DateConstraints.FormatIso(e) : "open")}";
+            return Patch.Widgets(range) + Patch.Signals(SavedRange, summary);
         }
     }
 }

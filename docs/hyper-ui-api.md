@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 381 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 384 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -9,12 +9,12 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.ColumnWidth`](#hyper-ui-columnwidth) (10)
 - [`Hyper.UI.Crumb`](#hyper-ui-crumb) (12)
 - [`Hyper.UI.DataColumn<T>`](#hyper-ui-datacolumn-1) (14)
-- [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (3)
+- [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (5)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (55)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (56)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -142,7 +142,9 @@ public sealed record Hyper.UI.DataColumn<T> : System.IEquatable<Hyper.UI.DataCol
 public static class Hyper.UI.DateConstraints
     public static string FormatIso(System.DateOnly value)
     public static bool TryParseIso(string? value, out System.DateOnly date)
+    public static bool TryParseOptionalIso(string? value, out System.DateOnly? date)
     public static string? Validate(System.DateOnly value, System.DateOnly? min = null, System.DateOnly? max = null, System.Globalization.CultureInfo? culture = null)
+    public static string? ValidateRange(System.DateOnly? start, System.DateOnly? end, System.DateOnly? min = null, System.DateOnly? max = null, bool allowEqual = true, bool allowOpenStart = true, bool allowOpenEnd = true, System.Globalization.CultureInfo? culture = null)
 ```
 
 <a id="hyper-ui-density"></a>
@@ -260,6 +262,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget ConfirmDialog(Hyper.Key key, string title, string message, Hyper.Expr onConfirm, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool danger = true)
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget DateField(Hyper.Signal<System.DateOnly> bind, System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? lang = null, Hyper.Key? key = null)
+    public static Hyper.Widget DateRange(Hyper.Key key, string legend, Hyper.Signal<string> start, Hyper.Signal<string> end, string startLabel = "Start date", string endLabel = "End date", System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, bool allowOpenStart = true, bool allowOpenEnd = true, string? hint = null, string? error = null, bool disabled = false, bool readOnly = false, string? lang = null)
     public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, Hyper.Key? key = null, string? controlId = null)
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)

@@ -656,6 +656,58 @@ public sealed class OverlayAndKitTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateField(bind, stepDays: 0));
         Assert.Throws<ArgumentException>(() => DateConstraints.Validate(leap, min: max, max: min));
     }
+
+    [Fact]
+    public void ADateRangeAssociatesErrorsWithBothControlsAndSupportsOpenBounds()
+    {
+        var start = new Signal<string>("rangeStart");
+        var end = new Signal<string>("rangeEnd");
+
+        var invalidHtml = Html(Kit.DateRange("window", "Release window", start, end,
+            min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+            allowOpenStart: true, allowOpenEnd: false,
+            error: "End date must be on or after start date."));
+
+        Assert.Contains("role=\"group\"", invalidHtml);
+        Assert.Contains("aria-labelledby=\"window-legend\"", invalidHtml);
+        Assert.Contains("id=\"window-description\"", invalidHtml);
+        Assert.Contains("role=\"alert\"", invalidHtml);
+        Assert.Equal(2, invalidHtml.Split("aria-invalid=\"true\"").Length - 1);
+        Assert.Equal(2, invalidHtml.Split("aria-describedby=\"window-description\"").Length - 1);
+        Assert.Matches("""id="window-end"[^>]*required""", invalidHtml);
+        Assert.DoesNotMatch("""id="window-start"[^>]*required""", invalidHtml);
+        Assert.Contains("min=\"2024-01-01\"", invalidHtml);
+        Assert.Contains("max=\"2026-12-31\"", invalidHtml);
+
+        var validHtml = Html(Kit.DateRange("window", "Release window", start, end, hint: "Optional bounds."));
+        Assert.DoesNotContain("aria-invalid", validHtml);
+        Assert.DoesNotContain("role=\"alert\"", validHtml);
+        Assert.Contains("Optional bounds.", validHtml);
+
+        Assert.True(DateConstraints.TryParseOptionalIso("", out var emptyDate));
+        Assert.Null(emptyDate);
+        Assert.True(DateConstraints.TryParseOptionalIso("2024-02-29", out var parsed));
+        Assert.Equal(new DateOnly(2024, 2, 29), parsed);
+        Assert.False(DateConstraints.TryParseOptionalIso("2025-02-29", out _));
+
+        Assert.Equal("End date must be on or after start date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 5)));
+        Assert.Null(DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 10), allowEqual: true));
+        Assert.Equal("End date must be after start date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 10), allowEqual: false));
+        Assert.Null(DateConstraints.ValidateRange(null, new DateOnly(2024, 6, 10), allowOpenStart: true));
+        Assert.Equal("Enter a start date.",
+            DateConstraints.ValidateRange(null, new DateOnly(2024, 6, 10), allowOpenStart: false));
+        Assert.Null(DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), null, allowOpenEnd: true));
+        Assert.Equal("Enter an end date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), null, allowOpenEnd: false));
+        Assert.Equal("Enter a date on or after 01/06/2024.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 5, 31), new DateOnly(2024, 6, 10),
+                min: new DateOnly(2024, 6, 1), culture: System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
+        Assert.Throws<ArgumentException>(() => Kit.DateRange("bad", "Bad", start, end,
+            min: new DateOnly(2025, 1, 1), max: new DateOnly(2024, 1, 1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateRange("bad", "Bad", start, end, stepDays: 0));
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page

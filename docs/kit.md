@@ -329,6 +329,16 @@ DateField(releaseDate,
 
 Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
 
+For paired bounds that allow empty values, use `Kit.DateRange` with two string signals and validate with `DateConstraints.TryParseOptionalIso` and `DateConstraints.ValidateRange`. Range errors are rendered as an alert and associated with both inputs via `aria-describedby` and `aria-invalid="true"`.
+
+```csharp
+DateRange("window", "Release window", start, end,
+    min: new DateOnly(2024, 1, 1),
+    max: new DateOnly(2026, 12, 31),
+    allowOpenStart: true,
+    allowOpenEnd: true)
+```
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -340,6 +350,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |

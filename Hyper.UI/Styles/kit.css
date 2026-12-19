@@ -1737,3 +1737,15 @@ a.ui-crumb:focus-visible {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+.ui-date-range {
+  min-inline-size: 0;
+}
+.ui-date-range-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: var(--hw-space-sm, 8px);
+  min-inline-size: 0;
+}
+.ui-date-range-field {
+  min-inline-size: 0;
+}
