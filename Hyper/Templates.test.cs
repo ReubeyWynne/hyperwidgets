@@ -1,10 +1,11 @@
+using Inlay;
 using TUnit.Core;
 
 namespace Hyper;
 
 public class TemplateValuesTests
 {
-    [Test, global::Inlay.Property(Iterations = 200)]
+    [Test, Property(Iterations = 200)]
     public void ResetClearsSparseHolesBeforeReuse(byte gap)
     {
         var values = new TemplateValues();

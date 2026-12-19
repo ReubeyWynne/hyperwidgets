@@ -1,3 +1,4 @@
+using Inlay;
 using System.Text;
 using TUnit.Core;
 
@@ -5,7 +6,7 @@ namespace Hyper;
 
 public class HtmlBufferTests
 {
-    [Test, global::Inlay.Property(Iterations = 500)]
+    [Test, Property(Iterations = 500)]
     public void MixedWritesPreserveByteOffsets(string text, byte[] suffix)
     {
         using var output = new HtmlBuffer(1);
