@@ -242,7 +242,8 @@
   }
   // Tabs: arrow keys, Home and End move focus along a tablist and wrap. Enter or Space (a button's own behaviour) selects.
   document.addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey)
+      return;
     const list = e.target instanceof Element ? e.target.closest('[role="tablist"]') : null;
     const tabs = list ? [...list.querySelectorAll('[role="tab"]:not(:disabled)')] : [];
     const cur = tabs.indexOf(document.activeElement);
