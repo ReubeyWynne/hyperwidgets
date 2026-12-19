@@ -464,6 +464,35 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void AToastRegionRendersScopedLiveAnnouncersAndQueuedItems()
+    {
+        var html = Html(Kit.ToastRegion("notices", [
+            Kit.Toast("t1", "Saved record.", Status.Success, title: "Saved", actionLabel: "Undo", onAction: new Expr("$undo = true"), durationMs: 4000),
+            Kit.Toast("t2", "Could not save.", Status.Danger, title: "Error", durationMs: 0, dismissible: true),
+        ], label: "App notifications", maxVisible: 3));
+
+        Assert.Contains("id=\"notices\"", html);
+        Assert.Contains("role=\"region\"", html);
+        Assert.Contains("aria-label=\"App notifications\"", html);
+        Assert.Contains("data-toast-max=\"3\"", html);
+        Assert.Contains("data-toast-live=\"polite\"", html);
+        Assert.Contains("data-toast-live=\"assertive\"", html);
+        Assert.Contains("data-toast-status=\"success\"", html);
+        Assert.Contains("data-toast-live-mode=\"polite\"", html);
+        Assert.Contains("data-toast-duration=\"4000\"", html);
+        Assert.Contains("data-toast-action", html);
+        Assert.Contains("Undo", html);
+        Assert.Contains("aria-label=\"Dismiss Saved\"", html);
+        Assert.DoesNotContain("<button disabled type=\"button\" data-hw=\"button\" data-toast-dismiss", html);
+        Assert.Contains("data-toast-status=\"danger\"", html);
+        Assert.Contains("data-toast-live-mode=\"assertive\"", html);
+        Assert.Contains("data-toast-duration=\"0\"", html);
+
+        var services = Hosts.Services(o => o.UseHyperUI().UseToasts());
+        Assert.Contains("data-toast-region", services.Options().ClientScriptAsset.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ADateFieldFormatsTypedBoundsAsIsoAcrossCultures()
     {
         var bind = new Signal<DateOnly>("releaseDate");
