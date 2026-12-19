@@ -15,14 +15,14 @@ public class HtmlBufferTests
 
         var prefix = Encoding.UTF8.GetBytes("<" + text);
         if (offset != prefix.Length || output.Length != offset + suffix.Length)
-            throw new InvalidOperationException("The buffer counted characters instead of UTF-8 bytes.");
+            throw new InvalidOperationException("The reported byte offsets differ from the encoded lengths.");
 
         if (!output.Written[..offset].SequenceEqual(prefix) || !output.Written[offset..].SequenceEqual(suffix))
             throw new InvalidOperationException("The buffer changed the encoded prefix or the raw suffix.");
     }
 
     [Test]
-    public void LargeWritesPreserveMultibyteTextAndReplacesAnUnpairedSurrogate()
+    public void LargeWritesPreserveMultibyteTextAndReplaceAnUnpairedSurrogate()
     {
         using var output = new HtmlBuffer(1);
         var prefix = new string('x', 8191);
