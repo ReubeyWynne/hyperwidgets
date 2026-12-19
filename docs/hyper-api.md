@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1173 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1174 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -130,7 +130,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (35)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
 - [`Hyper.Widgets`](#hyper-widgets) (63)
 
 <a id="hyper-alignment"></a>
@@ -2254,6 +2254,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget Part(this Hyper.Widget child, string name)
+    public static Hyper.Widget PersistedSignals(this Hyper.Widget child, Hyper.ClientSignals initial, string storageKey)
     public static Hyper.Widget PersistedSignals<T>(this Hyper.Widget child, Hyper.Signal<T> signal, T initial, string storageKey)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
     public static Hyper.Widget QueryContainer(this Hyper.Widget child)
