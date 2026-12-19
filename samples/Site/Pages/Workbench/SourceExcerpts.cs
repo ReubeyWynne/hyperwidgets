@@ -35,6 +35,18 @@ public static class SourceExcerpts
         }
     }
 
+    private static readonly Lazy<string> SiteSource = new(() => Load("SiteUi.cs").ReplaceLineEndings("\n"));
+
+    public static string ThemeDefinition(string name)
+    {
+        var source = SiteSource.Value;
+        var start = source.IndexOf($"AppTheme.Named(\"{name}\")", StringComparison.Ordinal);
+        if (start < 0) throw new InvalidOperationException($"No theme definition for '{name}'.");
+        var end = source.IndexOf(';', start);
+        return "Drafting.Theme" + source[(start + "AppTheme".Length)..end]
+            .Replace("\n        ", "\n    ", StringComparison.Ordinal);
+    }
+
     /// <summary>The path of a file, for the link beside the code.</summary>
     public static string PathOf(string file) => file == "SiteUi.cs" ? "samples/Site/SiteUi.cs" : "samples/Site/Pages/Workbench/" + file;
 

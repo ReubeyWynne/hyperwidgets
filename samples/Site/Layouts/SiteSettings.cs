@@ -117,7 +117,8 @@ public sealed record SiteSettingsDialog : Component
         var shown = skin.Theme is { } theme ? Theme(theme, Container(child: face).Class("site-skin-face")) : Container(child: face).Class("site-skin-face");
         return Button(shown, onPressed: Js("siteSkin.choose(evt.currentTarget.dataset.skin)"), variant: ButtonVariant.Outline)
             .Class("site-skin-card")
-            .Attr("data-skin", skin.Name);
+            .Attr("data-skin", skin.Name)
+            .Attr("data-definition", skin.Definition);
     }
 
 
