@@ -566,6 +566,33 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void ALazyTreeBranchRendersTypedLoadRouteAndTreeChildren()
+    {
+        var tree = Html(Kit.Tree("lazy-files", [
+            new TreeNode("branch-a", "services") { LoadChildren = new SiteRoute("/tree/services") },
+            new TreeNode("branch-b", "docs") { LoadChildren = new SiteRoute("/tree/docs"), Loaded = true },
+        ], "Lazy files"));
+
+        Assert.Contains("data-tree-load-url=\"/tree/services\"", tree);
+        Assert.Contains("data-tree-load-method=\"GET\"", tree);
+        Assert.Contains("data-tree-level=\"1\"", tree);
+        Assert.Contains("data-tree-loaded=\"true\"", tree);
+        Assert.Equal(2, tree.Split("aria-expanded=\"false\"").Length - 1);
+
+        var children = Html(Kit.TreeChildren("branch-a", [
+            new TreeNode("svc-api", "api.csproj"),
+        ], parentLevel: 1));
+        Assert.Contains("id=\"branch-a-group\"", children);
+        Assert.Contains("data-tree-loaded=\"true\"", children);
+        Assert.Contains("aria-level=\"2\"", children);
+        Assert.Contains("id=\"svc-api-item\"", children);
+
+        var empty = Html(Kit.TreeChildren("branch-empty", [], parentLevel: 1));
+        Assert.Contains("No items.", empty);
+        Assert.Contains("data-tree-loaded=\"true\"", empty);
+    }
+
+    [Fact]
     public void AToastRegionRendersScopedLiveAnnouncersAndQueuedItems()
     {
         var html = Html(Kit.ToastRegion("notices", [

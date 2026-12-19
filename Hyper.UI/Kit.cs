@@ -880,13 +880,38 @@ public static partial class Kit
                 .Class("ui-tree-group")
                 .Part("tree-group")
                 .Attr("role", "group")
-                .Attr("data-tree-group", "");
+                .Attr("data-tree-group", "")
+                .Attr("data-tree-level", level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (node.LoadChildren is { } route)
+                groupWidget = groupWidget.Attr("data-tree-load-url", route.Url).Attr("data-tree-load-method", route.Method);
+            if (node.Loaded || node.Children.Count > 0)
+                groupWidget = groupWidget.Attr("data-tree-loaded", "true");
             group = node.Expanded ? groupWidget : groupWidget.Attr("hidden", "");
         }
 
         return Column(tag: SemanticTag.ListItem, crossAxisAlignment: CrossAxisAlignment.Stretch, key: node.Key, children: [row, group])
             .Attr("role", "none")
             .Attr("data-tree-node", "");
+    }
+
+    /// <summary>
+    /// Renders the keyed child group for a lazily expanded <see cref="TreeNode"/>. Return it inside
+    /// <c>Patch.Widgets</c> from the branch's <see cref="TreeNode.LoadChildren"/> typed route.
+    /// </summary>
+    public static Widget TreeChildren(Key parentKey, IReadOnlyList<TreeNode> children, int parentLevel = 1)
+    {
+        IReadOnlyList<Widget?> items = children.Count == 0
+            ? [Container(tag: SemanticTag.ListItem, child: Text("No items.", style: TextStyle.Muted)).Class("ui-tree-status").Attr("role", "none")]
+            : [.. children.Select((child, index) => RenderTreeNode(child, parentLevel + 1, children.Count, index + 1, initialKey: null))];
+
+        return Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2,
+            key: parentKey + "-group", children: items)
+            .Class("ui-tree-group")
+            .Part("tree-group")
+            .Attr("role", "group")
+            .Attr("data-tree-group", "")
+            .Attr("data-tree-loaded", "true")
+            .Attr("data-tree-level", parentLevel.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     // Data
@@ -1000,8 +1025,14 @@ public sealed record TreeNode(Key Key, string Label)
     /// <summary>How a link node navigates. Applies only when <see cref="Href"/> is set.</summary>
     public LinkNavigation Navigation { get; init; }
 
-    /// <summary>True when the node has children or is marked as expandable.</summary>
-    public bool IsBranch => HasChildren || Children.Count > 0;
+    /// <summary>Optional typed route fetched when this branch expands and has not yet loaded children.</summary>
+    public IRoute? LoadChildren { get; init; }
+
+    /// <summary>Marks a lazy branch as already loaded so expanding again does not re-fetch.</summary>
+    public bool Loaded { get; init; }
+
+    /// <summary>True when the node has children, a lazy load route, or is marked as expandable.</summary>
+    public bool IsBranch => HasChildren || LoadChildren is not null || Children.Count > 0;
 }
 
 /// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>

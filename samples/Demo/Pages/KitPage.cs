@@ -149,6 +149,16 @@ public sealed partial record KitPage : Page
                     Icon = IconName.File,
                     OnSelect = Js(() => LastAction.Value = "Selected README.md"),
                 },
+                new TreeNode("tree-services", "services (lazy)")
+                {
+                    Icon = IconName.Folder,
+                    LoadChildren = new LoadTreeBranch("services"),
+                },
+                new TreeNode("tree-archive", "archive (retry)")
+                {
+                    Icon = IconName.Folder,
+                    LoadChildren = new LoadTreeBranch("archive", DelayMs: 120, FailOnce: true),
+                },
             ], "Project files")),
 
             Panel("Releases", new ReleasesRegion("kit")),
@@ -192,6 +202,38 @@ public sealed partial record KitPage : Page
             var date = signals.Get(ReleaseDate);
             var error = DateConstraints.Validate(date, new DateOnly(2024, 1, 1), new DateOnly(2026, 12, 31));
             return Patch.Signals(SavedDate, error ?? DateConstraints.FormatIso(date));
+        }
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> TreeAttempts = new(StringComparer.Ordinal);
+
+    /// <summary>Returns lazy child nodes for a tree branch, failing once when requested to exercise retry.</summary>
+    [Route("GET /kit/tree/{Branch}")]
+    public sealed partial record LoadTreeBranch(string Branch, int DelayMs = 0, bool FailOnce = false)
+    {
+        public static async Task<IResult> Handle(LoadTreeBranch route, CancellationToken ct)
+        {
+            var delay = Math.Clamp(route.DelayMs, 0, 2000);
+            if (delay > 0)
+                await Task.Delay(delay, ct);
+
+            var attempt = TreeAttempts.AddOrUpdate(route.Branch, 1, (_, count) => count + 1);
+            if (route.FailOnce && attempt == 1)
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+            var parentKey = new Key("tree-" + route.Branch);
+            TreeNode[] children = route.Branch switch
+            {
+                "services" => [
+                    new("tree-services-api", "Api.csproj") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected Api.csproj") },
+                    new("tree-services-worker", "Worker.csproj") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected Worker.csproj") },
+                ],
+                "archive" => [
+                    new("tree-archive-2025", "2025-notes.md") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected 2025-notes.md") },
+                ],
+                _ => [],
+            };
+            return Patch.Widgets(TreeChildren(parentKey, children, parentLevel: 1));
         }
     }
 }

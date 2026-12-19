@@ -302,6 +302,8 @@ Tree("files", [
 
 ArrowDown and ArrowUp move between visible nodes. Home and End jump to the first and last visible nodes. ArrowRight expands a collapsed branch or moves into its first child (reversed in right-to-left text). ArrowLeft collapses an expanded branch and returns focus to it, or moves to the parent branch. Enter or Space selects the focused node.
 
+For large hierarchies, set `TreeNode.LoadChildren` to a typed route and return `Patch.Widgets(Kit.TreeChildren(parentKey, children, parentLevel))`. Each branch manages its own request and retry button independently. Collapsing a branch aborts its in-flight request and ignores late responses so a stale reply cannot reopen it.
+
 ## Toast notifications announce updates and pause on focus.
 
 Register `options.UseToasts()` (which loads `Scripts.toasts.js`). Render one `Kit.ToastRegion` per notification scope, and append items from a route with `Patch.Append`.

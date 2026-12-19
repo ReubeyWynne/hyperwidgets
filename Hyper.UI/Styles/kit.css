@@ -1661,6 +1661,22 @@ a.ui-crumb:focus-visible {
 .ui-tree-link:hover {
   text-decoration: underline;
 }
+.ui-tree-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--ui-control-h);
+  padding: 4px 8px;
+  font-size: var(--ui-small-size);
+  color: var(--ui-ink-muted);
+}
+.ui-tree-error {
+  color: var(--ui-danger);
+}
+.ui-tree-retry {
+  min-block-size: var(--ui-control-h);
+}
 @media (prefers-reduced-motion: reduce) {
   .ui-tree-item,
   .ui-tree-chevron {

@@ -273,6 +273,103 @@ test('tree supports nested arrows, Home, End, Enter selection and focus after co
   assert.equal(await active(), 'src');
 });
 
+test('lazy tree ignores stale response after collapsing during load', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Lazy">
+      <li data-tree-node role="none">
+        <div id="branch" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>services</span>
+        </div>
+        <ul id="branch-group" data-tree-group role="group" data-tree-load-url="/tree/services" data-tree-load-method="GET" hidden></ul>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  await page.evaluate(() => {
+    globalThis.fetchCalls = 0;
+    globalThis.fetch = () => {
+      globalThis.fetchCalls += 1;
+      return new Promise((resolve) => {
+        globalThis.resolveFetch = () =>
+          resolve({
+            ok: true,
+            status: 200,
+            headers: { get: () => 'text/event-stream' },
+            text: async () =>
+              'data: elements <ul id="branch-group" data-tree-group><li data-tree-node role="none"><div id="stale-child" role="treeitem" tabindex="-1">stale</div></li></ul>\n\n',
+          });
+      });
+    };
+  });
+  await page.focus('#branch');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => globalThis.fetchCalls === 1);
+  assert.equal(await page.locator('#branch').getAttribute('aria-busy'), 'true');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#branch').getAttribute('aria-expanded'), 'false');
+  await page.evaluate(() => globalThis.resolveFetch());
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator('#branch').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#branch-group').evaluate((el) => el.hidden), true);
+  assert.equal(await page.locator('#stale-child').count(), 0);
+});
+
+test('lazy tree isolates failures per branch and supports retry', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Lazy">
+      <li data-tree-node role="none">
+        <div id="a" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>A</span>
+        </div>
+        <ul id="a-group" data-tree-group role="group" data-tree-load-url="/tree/a" data-tree-load-method="GET" hidden></ul>
+      </li>
+      <li data-tree-node role="none">
+        <div id="b" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="-1">
+          <button data-tree-toggle tabindex="-1">▸</button><span>B</span>
+        </div>
+        <ul id="b-group" data-tree-group role="group" data-tree-load-url="/tree/b" data-tree-load-method="GET" hidden></ul>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  await page.evaluate(() => {
+    globalThis.attempts = { a: 0, b: 0 };
+    globalThis.fetch = async (url) => {
+      if (url === '/tree/a') {
+        globalThis.attempts.a += 1;
+        if (globalThis.attempts.a === 1) {
+          return { ok: false, status: 503, headers: { get: () => 'text/plain' }, text: async () => 'fail' };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'text/event-stream' },
+          text: async () =>
+            'data: elements <ul id="a-group" data-tree-group><li data-tree-node role="none"><div id="a-child" role="treeitem" tabindex="-1">A1</div></li></ul>\n\n',
+        };
+      }
+      globalThis.attempts.b += 1;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'text/event-stream' },
+        text: async () =>
+          'data: elements <ul id="b-group" data-tree-group><li data-tree-node role="none"><div id="b-child" role="treeitem" tabindex="-1">B1</div></li></ul>\n\n',
+      };
+    };
+  });
+  await page.click('#a [data-tree-toggle]');
+  await page.click('#b [data-tree-toggle]');
+  await page.locator('#b-child').waitFor();
+  await page.locator('#a-group [data-tree-retry]').waitFor();
+  assert.equal(await page.locator('#a-child').count(), 0);
+  await page.click('#a-group [data-tree-retry]');
+  await page.locator('#a-child').waitFor();
+  assert.deepEqual(await page.evaluate(() => globalThis.attempts), { a: 2, b: 1 });
+});
+
 test('toasts announce repeated messages, queue overflow items and dismiss via button or Escape', async (t) => {
   const page = await fixture(
     t,

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 381 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 384 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -14,7 +14,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (55)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (56)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -31,7 +31,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
 - [`Hyper.UI.Tokens`](#hyper-ui-tokens) (19)
-- [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (21)
+- [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (23)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
 <a id="hyper-ui-buttonvariant"></a>
@@ -299,6 +299,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget ToastRegion(Hyper.Key key, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? toasts = null, string label = "Notifications", int maxVisible = 5)
     public static Hyper.Widget Tooltip(Hyper.Key key, Hyper.Widget trigger, string text)
     public static Hyper.Widget Tree(Hyper.Key key, System.Collections.Generic.IReadOnlyList<Hyper.UI.TreeNode> nodes, string label)
+    public static Hyper.Widget TreeChildren(Hyper.Key parentKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.TreeNode> children, int parentLevel = 1)
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
 
@@ -607,6 +608,8 @@ public sealed record Hyper.UI.TreeNode : System.IEquatable<Hyper.UI.TreeNode>
     public bool IsBranch { get; }
     public Hyper.Key Key { get; init; }
     public string Label { get; init; }
+    public Hyper.IRoute? LoadChildren { get; init; }
+    public bool Loaded { get; init; }
     public Hyper.LinkNavigation Navigation { get; init; }
     public Hyper.Expr? OnSelect { get; init; }
     public Hyper.Expr? OnToggle { get; init; }

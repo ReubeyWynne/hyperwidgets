@@ -8,7 +8,10 @@ mkdirSync(shots, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const out = [];
 const check = (n, ok, d = '') => out.push(`${ok ? 'PASS' : 'FAIL'} ${n} ${d}`);
-const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
+const ignored = m => {
+  const url = m.location().url ?? '';
+  return url.endsWith('/favicon.ico') || url.includes('/kit/tree/archive');
+};
 
 // Desktop
 {
@@ -196,15 +199,28 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.keyboard.press('ArrowLeft');
     const afterCollapse = await active();
     check('tree supports nested arrows, Home, End and focus after collapse',
-      initial === 'tree-program-item' && atHome === 'tree-src-item' && atEnd === 'tree-readme-item'
+      initial === 'tree-program-item' && atHome === 'tree-src-item' && atEnd === 'tree-archive-item'
       && insideChild === 'tree-button-item' && backParent === 'tree-components-item' && afterCollapse === 'tree-components-item',
       JSON.stringify({ initial, atHome, atEnd, insideChild, backParent, afterCollapse }));
-    await p.keyboard.press('End');
+    await p.locator('#tree-readme-item').focus();
     await p.keyboard.press('Enter');
     await p.waitForTimeout(200);
     check('tree Enter selects node and runs expression',
       (await p.locator('#tree-readme-item').getAttribute('aria-selected')) === 'true'
       && (await p.locator('text=Last action: Selected README.md').count()) === 1);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.locator('#tree-services-api-item').waitFor({ state: 'visible' });
+    await p.keyboard.press('ArrowRight');
+    const lazyChild = await active();
+    check('lazy tree branch loads children on expansion and supports keyboard navigation',
+      lazyChild === 'tree-services-api-item', lazyChild);
+    await p.click('#tree-archive-item [data-tree-toggle]');
+    await p.locator('#tree-archive-group [data-tree-retry]').waitFor({ state: 'visible' });
+    await p.click('#tree-archive-group [data-tree-retry]');
+    await p.locator('#tree-archive-2025-item').waitFor({ state: 'visible' });
+    check('lazy tree branch isolates failure and loads on retry',
+      (await p.locator('#tree-archive-2025-item').isVisible()));
   }
   {
     await p.reload(); await p.waitForTimeout(400);
