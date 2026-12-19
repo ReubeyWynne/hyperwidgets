@@ -266,7 +266,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Text(member.Kind).Class("site-api-kind"),
-                CodeBlock.HighlightInline(member.Signature, "csharp"),
+                Site.Docs.CodeBlock.HighlightInline(member.Signature, "csharp"),
                 Link(memberUrl, Text("#"), navigation: LinkNavigation.Document)
                     .Class("site-anchor")
                     .Attr("aria-label", $"Link to {type.ShortName}.{member.Name}"),
@@ -304,11 +304,14 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<DocHeading>> GuideHeadings = new(StringComparer.Ordinal);
 
     private static Widget Metric(string value, string label, string note, bool useMono) =>
-        Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
-            useMono ? Mono(value).Class("site-metric-value") : Tabular(value).Class("site-metric-value"),
-            Text(label).Class("site-metric-label"),
-            Text(note, style: TextStyle.Small),
-        ])).Class("site-metric");
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children: [
+            Rule(),
+            Padding(EdgeInsets.Symmetric(vertical: 12), Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                useMono ? Mono(value).Class("site-metric-value") : Tabular(value).Class("site-metric-value"),
+                Text(label).Class("site-metric-label"),
+                Text(note, style: TextStyle.Small),
+            ])),
+        ]);
 }
 
 internal sealed record ApiBoilerplateDetails(IReadOnlyList<ApiMemberDoc> Members, bool Open, ApiTypeDoc Type, string TypeUrl) : Widget

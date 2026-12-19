@@ -367,10 +367,10 @@ async function runFunctionalChecks() {
     record(true, 'functional: home workbench runs all four examples and a reload restores the tab');
 
     // 2. Copy button
-    const copyBtn = page.locator('.site-copy-btn').first();
+    const copyBtn = page.locator('[data-hw-part="code-block-copy"]').first();
     await copyBtn.waitFor();
     await copyBtn.click();
-    await page.waitForFunction(() => document.querySelector('.site-copy-btn')?.textContent?.trim() === 'Copied');
+    await page.waitForFunction(() => document.querySelector('[data-hw-part="code-block-copy"]')?.textContent?.trim() === 'Copied');
     record(true, 'functional: code block copy button updates label cleanly');
 
     // 3. Search modal + /search page (autofocus, <mark>, ArrowDown/Enter, SSE)
