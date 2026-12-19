@@ -28,6 +28,8 @@ public sealed class CssContractTests
         Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
         Check(Kit.DataGrid(["a"], [new GridColumn<string, TestGridColumn>(TestGridColumn.Name, new DataColumn<string>("Name", s => Text(s)))],
             new GridQuery<TestGridColumn>(), _ => new TestGridRoute("/grid"), s => "row-" + s, GridPaging.Total(1)), "data-grid");
+        Check(Kit.Pager(new GridPage(1, 10), GridPaging.Total(30), _ => new TestGridRoute("/p"), pageSizes: [10, 25]),
+            "pager", "status", "nav", "sizes");
 
         void Check(Widget widget, string root, params string[] parts)
         {

@@ -161,6 +161,12 @@ public sealed partial record KitPage : Page
                 ]),
                 RenderGrid("desc"),
             ])),
+
+            Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                RenderTotalPager(1, 2),
+                RenderUnknownPager(1),
+                RenderCursorPager(null),
+            ])),
         ]);
 
     public enum ReleaseColumn { Version, Summary, Status, Size, Actions }
@@ -205,6 +211,33 @@ public sealed partial record KitPage : Page
             key: "kit-grid");
     }
 
+    private static Widget RenderTotalPager(int page, int size) =>
+        Pager(new GridPage(Math.Max(1, page), Math.Max(1, size)), GridPaging.Total(6),
+            next => new PagerTotal(next.Number, next.Size),
+            pageSizes: [2, 4],
+            label: "Numbered pagination",
+            key: "kit-pager-total");
+
+    private static Widget RenderUnknownPager(int page) =>
+        Pager(new GridPage(Math.Max(1, page), 2), GridPaging.Unknown(hasNext: page < 2),
+            next => new PagerUnknown(next.Number),
+            label: "Unknown total pagination",
+            key: "kit-pager-unknown");
+
+    private static Widget RenderCursorPager(string? cursor)
+    {
+        var paging = cursor switch
+        {
+            "tok:2/a" => GridPaging.Cursor("tok:3/b", "tok:1/a"),
+            "tok:3/b" => GridPaging.Cursor(null, "tok:2/a"),
+            _ => GridPaging.Cursor("tok:2/a", null),
+        };
+        return Pager(new GridPage(1, 2, cursor), paging,
+            next => new PagerCursor(next.Cursor),
+            label: "Cursor pagination",
+            key: "kit-pager-cursor");
+    }
+
     private static int nextToastId;
 
     /// <summary>Reorders or empties the sample data grid.</summary>
@@ -212,6 +245,27 @@ public sealed partial record KitPage : Page
     public sealed partial record GridState(string Mode)
     {
         public static Patch Handle(GridState route) => Patch.Widgets(RenderGrid(route.Mode));
+    }
+
+    /// <summary>Updates the numbered pagination example.</summary>
+    [Route("GET /kit/pager/total/{Page}/{Size}")]
+    public sealed partial record PagerTotal(int Page, int Size)
+    {
+        public static Patch Handle(PagerTotal route) => Patch.Widgets(RenderTotalPager(route.Page, route.Size));
+    }
+
+    /// <summary>Updates the unknown-total pagination example.</summary>
+    [Route("GET /kit/pager/unknown/{Page}")]
+    public sealed partial record PagerUnknown(int Page)
+    {
+        public static Patch Handle(PagerUnknown route) => Patch.Widgets(RenderUnknownPager(route.Page));
+    }
+
+    /// <summary>Updates the opaque cursor pagination example.</summary>
+    [Route("GET /kit/pager/cursor")]
+    public sealed partial record PagerCursor(string? Cursor = null)
+    {
+        public static Patch Handle(PagerCursor route) => Patch.Widgets(RenderCursorPager(route.Cursor));
     }
 
     /// <summary>The kit page with its sample releases.</summary>

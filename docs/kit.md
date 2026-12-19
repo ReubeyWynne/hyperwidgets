@@ -346,6 +346,8 @@ DataGrid(result.Rows, columns, query,
 
 Applications own query execution and URL mapping. `GridQuery<TColumn>` resets the page number and cursor whenever sort, filter or page size changes. `GridPaging` supports known totals (`GridPaging.Total`), unknown totals (`GridPaging.Unknown`) and opaque cursors (`GridPaging.Cursor`). Every row must supply a non-blank, unique `rowKey` so row patches keep focus and identity across reordering.
 
+Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous, Next, page number and page size links without requiring a total count or client script. Numbered mode shows a compact ellipsis window for large totals, unknown-total mode omits any total count, and cursor mode forwards opaque tokens verbatim.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -357,6 +359,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |

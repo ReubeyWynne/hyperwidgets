@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 40 types and 494 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 40 types and 496 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -24,7 +24,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (56)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (58)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -474,6 +474,8 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
     public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
+    public static Hyper.Widget Pager(Hyper.UI.GridPage page, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridPage, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null)
+    public static Hyper.Widget Pager<TColumn>(Hyper.UI.GridQuery<TColumn> query, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null) where TColumn : struct, System.Enum
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)

@@ -292,6 +292,12 @@ public static partial class Kit
         _ = selection;
 
         var list = DataList(rows, [.. columns.Select(c => c.Column)], rowKey, empty: empty, maxHeight: maxHeight);
-        return Container(key: key, child: list).Class("ui-grid").Attr("data-hw", "data-grid");
+        var showPager = paging.Kind != GridPagingKind.Total
+            || paging.TotalCount > query.Page.Size
+            || query.Page.Number > 1;
+        Widget content = showPager
+            ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [list, Pager(query, paging, link)])
+            : list;
+        return Container(key: key, child: content).Class("ui-grid").Attr("data-hw", "data-grid");
     }
 }

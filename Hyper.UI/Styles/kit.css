@@ -1228,6 +1228,46 @@
   min-width: 0;
   width: 100%;
 }
+.ui-pager {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.ui-pager-status {
+  font-size: var(--ui-small-size);
+  color: var(--ui-ink-muted);
+}
+.ui-pager-nav,
+.ui-pager-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.ui-pager-link {
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+  min-inline-size: max(var(--ui-control-h), var(--ui-hit));
+  justify-content: center;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.ui-pager-current {
+  cursor: default;
+}
+.ui-pager-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.ui-pager-ellipsis {
+  padding-inline: 4px;
+  color: var(--ui-ink-muted);
+}
+.ui-pager-size-label {
+  font-size: var(--ui-small-size);
+}
 .ui-dl-wrap {
   align-self: stretch;
 }

@@ -269,6 +269,47 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.click('button:has-text("Order descending")');
     await p.locator('#grid-rel-2-4-0').waitFor({ state: 'visible' });
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const total = p.locator('#kit-pager-total');
+    check('numbered pager starts on page 1 with Previous disabled',
+      (await total.locator('[data-hw-part="pager-status"]').textContent())?.trim() === 'Page 1 of 3 (6 items)'
+      && (await total.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true');
+    await total.locator('[aria-label="Next page"]').focus();
+    await p.keyboard.press('Enter');
+    await total.locator('text=Page 2 of 3 (6 items)').waitFor({ state: 'visible' });
+    await total.locator('[aria-label="Next page"]').click();
+    await total.locator('text=Page 3 of 3 (6 items)').waitFor({ state: 'visible' });
+    check('numbered pager disables Next on last page',
+      (await total.locator('[aria-label="Next page"]').getAttribute('aria-disabled')) === 'true');
+    await total.locator('[aria-label="4 per page"]').click();
+    await total.locator('text=Page 1 of 2 (6 items)').waitFor({ state: 'visible' });
+    check('changing page size resets numbered pager to page 1',
+      (await total.locator('[data-hw-part="pager-status"]').textContent())?.trim() === 'Page 1 of 2 (6 items)');
+
+    const unknown = p.locator('#kit-pager-unknown');
+    const unkStatus1 = (await unknown.locator('[data-hw-part="pager-status"]').textContent())?.trim() ?? '';
+    check('unknown-total pager omits total count and disables Previous',
+      unkStatus1 === 'Page 1' && !unkStatus1.includes(' of ')
+      && (await unknown.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true');
+    await unknown.locator('[aria-label="Next page"]').click();
+    await unknown.locator('[data-hw-part="pager-status"]:has-text("Page 2")').waitFor({ state: 'visible' });
+    check('unknown-total pager disables Next on last page',
+      (await unknown.locator('[aria-label="Next page"]').getAttribute('aria-disabled')) === 'true');
+
+    const cursor = p.locator('#kit-pager-cursor');
+    check('cursor pager starts with Previous disabled and Next enabled',
+      (await cursor.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true'
+      && (await cursor.locator('[aria-label="Next page"]').getAttribute('href'))?.includes('tok%3A2'));
+    await cursor.locator('[aria-label="Next page"]').click();
+    await cursor.locator('a[aria-label="Previous page"]').waitFor({ state: 'visible' });
+    await cursor.locator('[aria-label="Next page"]').click();
+    await cursor.locator('[aria-label="Next page"][aria-disabled="true"]').waitFor({ state: 'visible' });
+    await cursor.locator('[aria-label="Previous page"]').click();
+    await cursor.locator('a[aria-label="Next page"]').waitFor({ state: 'visible' });
+    check('cursor pager navigates forward and back across opaque cursors',
+      (await cursor.locator('[aria-label="Next page"]').getAttribute('href'))?.includes('tok%3A3'));
+  }
   await p.close();
 }
 
@@ -355,6 +396,23 @@ for (const locale of ['en-GB', 'en-US']) {
     !phoneGrid.overflow && !phoneGrid.gridOverflow && phoneGrid.cellDisplay === 'grid'
     && phoneGrid.headers === 5 && phoneGrid.headClip === 'inset(50%)',
     JSON.stringify(phoneGrid));
+  const phonePagers = await p.evaluate(() => {
+    const ids = ['kit-pager-total', 'kit-pager-unknown', 'kit-pager-cursor'];
+    return ids.map(id => {
+      const el = document.getElementById(id);
+      const links = [...(el?.querySelectorAll('.ui-pager-link') ?? [])];
+      return {
+        id,
+        present: Boolean(el),
+        overflow: el ? el.scrollWidth > el.clientWidth : true,
+        pageOverflow: document.documentElement.scrollWidth > innerWidth,
+        minHit: links.length ? Math.min(...links.map(l => l.getBoundingClientRect().height)) : 0,
+      };
+    });
+  });
+  check('pagers wrap cleanly on a phone with touch-sized links',
+    phonePagers.every(pg => pg.present && !pg.overflow && !pg.pageOverflow && pg.minHit >= 44),
+    JSON.stringify(phonePagers));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);
