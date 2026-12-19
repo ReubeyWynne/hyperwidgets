@@ -6,7 +6,7 @@ public sealed record SiteSettingsDialog : Component
 {
     private static readonly string[] Sections = [
         "Themes", "Surfaces and ink", "Actions and status", "Typography", "Controls and styles",
-        "Corners and spacing", "Site layout",
+        "Corners and spacing", "Motion", "Site layout",
     ];
 
     protected override Widget Build() =>
@@ -67,6 +67,18 @@ public sealed record SiteSettingsDialog : Component
                     Pixels("Space LG", CoreTokens.SpaceLg, 0, 128),
                     Pixels("Space XL", CoreTokens.SpaceXl, 0, 128)),
                 Panel(6,
+                    Choice("Motion profile", MotionStyles.Profile, [.. Profiles.Select(profile => profile.Values[MotionStyles.Profile])]),
+                    Text("Your device has reduced motion enabled.", style: TextStyle.Muted).Class("site-motion-reduced"),
+                    Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                        Text("Try the controls", style: TextStyle.Title),
+                        Checkbox(new Signal<bool>("skinAlerts"), "Notifications").Class("site-motion-switch"),
+                        Popover("skin-frequency", Text("Choose frequency"),
+                            RadioGroup(new Signal<string>("skinFrequency"),
+                                [new("now", "Immediately"), new("daily", "Daily"), new("weekly", "Weekly")],
+                                "skinFrequency", label: "Frequency")),
+                    ]).Class("site-motion-demo").Signals(new Signal<bool>("skinAlerts"), true, ifMissing: true)
+                        .Signals(new Signal<string>("skinFrequency"), "daily", ifMissing: true)),
+                Panel(7,
                     Pixels("Content width", Tokens.SiteMeasure, 240, 3000),
                     Pixels("Gutter", Tokens.SiteGutter, 0, 160),
                     Pixels("Section padding", Tokens.SiteSectionPadding, 0, 240),

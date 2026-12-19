@@ -8,6 +8,7 @@ namespace Hyper.UI;
 public static class Drafting
 {
     public static ThemeData Theme { get; } = ThemeData.Default
+        .With(MotionStyles.Precise)
         // Surfaces and ink.
         .With(Colors.Canvas, "#f7f7f5", "#0e0f10")
         .With(Colors.Surface, "#ffffff", "#141618")

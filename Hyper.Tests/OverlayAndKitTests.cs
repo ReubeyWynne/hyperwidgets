@@ -381,7 +381,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("animation:none!important", css);
         Assert.Contains("@supports (position-area:block-end){", css);
         Assert.Contains("flip-block,flip-inline,flip-block flip-inline", css);
-        Assert.Contains("transition:translate 200ms ease,display 200ms,overlay 200ms;transition-behavior:allow-discrete", css);
+        Assert.Contains("transition:translate var(--hw-motion-exit,0ms),display var(--hw-motion-exit,0ms),overlay var(--hw-motion-exit,0ms);transition-behavior:allow-discrete", css);
         Assert.Contains("content:attr(data-label)/\"\"", css);
         Assert.Contains(".ui-field:is([aria-invalid=true],:user-invalid)", css);
     }

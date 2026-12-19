@@ -403,10 +403,32 @@ async function checkSettings(vp) {
     await section.selectOption('Corners and spacing');
     await dialog.getByLabel('Medium radius (px)').fill('11');
     assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
+    await section.selectOption('Motion');
+    const profile = dialog.getByLabel('Motion profile');
+    const trigger = dialog.getByRole('button', { name: 'Choose frequency' });
+    const duration = () => trigger.evaluate(el => getComputedStyle(el).transitionDuration);
+    assert.equal(await profile.inputValue(), 'Precise');
+    await profile.selectOption('Instant');
+    assert.ok((await duration()).split(',').every(t => parseFloat(t) === 0));
+    await profile.selectOption('Fluid');
+    assert.ok((await duration()).includes('0.38s'));
+    const toggle = dialog.getByRole('checkbox', { name: 'Notifications' });
+    await toggle.click();
+    assert.equal(await toggle.evaluate(el => getComputedStyle(el, '::before').transitionDuration), '0.42s');
+    await trigger.click();
+    await dialog.getByLabel('Weekly', { exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await duration(), '0s');
+    assert.equal(await toggle.evaluate(el => getComputedStyle(el, '::before').transitionDuration), '0s');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     await open();
     await showCode();
     const code = await dialog.locator('.site-skin-code').textContent();
+    assert.ok(code.includes('.With(MotionStyles.Fluid)'), code);
+    assert.ok(await page.getByRole('button', { name: 'Open settings', includeHidden: true })
+      .evaluate(el => getComputedStyle(el).transitionDuration.includes('0.38s')));
     assert.ok(code.includes('.With(Colors.Accent, "#123456", "#abcdef")'), code);
     assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
     assert.ok(code.includes('.With(CoreTokens.RadiusMd, Length.Px(11))'), code);
@@ -421,6 +443,15 @@ async function checkSettings(vp) {
       const definition = await output.textContent();
       assert.ok(definition.startsWith(`var ${preset} = Drafting.Theme.Named("${preset}")`), definition);
       assert.ok(definition.includes('.With(Colors.Accent,') && !definition.includes('SiteUi.'), definition);
+      if (preset === 'soft' || preset === 'terminal') {
+        await back();
+        await section.selectOption('Motion');
+        assert.equal(await profile.inputValue(), preset === 'soft' ? 'Fluid' : 'Instant');
+        await profile.selectOption('Gentle');
+        await dialog.getByRole('button', { name: 'Reset Motion profile' }).click();
+        assert.equal(await profile.inputValue(), preset === 'soft' ? 'Fluid' : 'Instant');
+        await showCode();
+      }
       if (preset === 'editorial') {
         await back();
         await section.selectOption('Typography');
@@ -431,6 +462,7 @@ async function checkSettings(vp) {
       }
     }
     const warm = `var warm = Drafting.Theme.Named("warm")
+    .With(MotionStyles.Relaxed)
     .With(Colors.Accent, "#c2410c", "#fb923c")
     .With(Tokens.PanelStyle, "ruled");`;
     assert.equal(await output.textContent(), warm);
