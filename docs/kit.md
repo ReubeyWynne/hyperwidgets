@@ -267,3 +267,23 @@ Use `Part("invoice-total")` on a widget that you own to publish a part. Choose a
 Wrap a control with `FieldAffix(field, prefix: "£", suffix: "GBP")` to place decorative text alongside it. Include the units in the field label for screen readers. Apply bindings and labels directly to the control.
 
 Use `Kit.Prose(child)` to style document content. Pass the rendered code and its plain text to `Kit.CodeBlock(Text(source), source, "C#")`. To enable copying, register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")` once. Pass `showCopy: false` to omit the button.
+
+## Define grid tracks and change spacing at container breakpoints
+
+`GridColumns` applies CSS Grid to the element that a widget renders. The browser places its direct children in source order. `GridColumnSpan` lets a child occupy multiple tracks. The modifier leaves Hyper's server-side layout constraints unchanged.
+
+```csharp
+var flexible = GridTrack.MinMax(GridTrack.Fixed(Length.Zero), GridTrack.Fraction());
+
+var form = Column(children: [
+    Text("Light"),
+    Text("Dark"),
+    Text("Both colours").GridColumnSpan(2),
+])
+.GridColumns(GridTrack.Repeat(2, flexible))
+.At(Breakpoint.Md, ResponsiveLength.Gap, Length.Px(12));
+
+return Container(child: form).QueryContainer();
+```
+
+`At` uses the nearest ancestor that supports inline size queries. Register custom breakpoints with `AddBreakpoint`. At overlapping widths the larger minimum width takes precedence. Use `ResponsiveLength.Padding` for padding on all four sides. The app stylesheet can override these layout rules.

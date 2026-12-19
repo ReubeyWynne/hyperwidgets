@@ -3,7 +3,4 @@
 
 .site-preview-active{border-color:var(--ui-accent);background:var(--ui-accent-soft)}
 .site-lab-badge{color:var(--hw-ink);font-size:var(--ui-small-size);font-weight:500}
-.site-shot{display:block;inline-size:100%;max-inline-size:100%;block-size:auto}
-.site-preview-active{border-color:var(--ui-accent);background:var(--ui-accent-soft)}
-.site-lab-badge{color:var(--hw-ink);font-size:var(--ui-small-size);font-weight:500}
 .site-shot{display:block;inline-size:100%;max-inline-size:100%;block-size:auto;border-radius:var(--hw-radius-md)}

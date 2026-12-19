@@ -1,4 +1,3 @@
-using Hyper.UI.Nodes;
 using static Hyper.Widgets;
 
 namespace Hyper.UI;
@@ -10,16 +9,15 @@ public static partial class Kit
 
     public static Widget CodeBlock(Widget code, string copyText, string? language = null, bool showCopy = true,
         string? title = null, Key? key = null) =>
-        new CodeBlockWidget(code, copyText, language, showCopy, title, key);
+        new CodeBlockWidget(code, copyText, language, showCopy, title) { Key = key };
 
-    private sealed record CodeBlockWidget(Widget Code, string CopyText, string? Language, bool ShowCopy, string? Title,
-        Key? ElementKey) : Widget
+    private sealed record CodeBlockWidget(Widget Code, string CopyText, string? Language, bool ShowCopy, string? Title) : Widget
     {
         protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
         protected override void RenderCore(RenderContext ctx)
         {
-            var wrap = ctx.Element("div", ElementKey, ctx.Layout.Fill(Expands(ctx)))
+            var wrap = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Attr("data-hw", "code-block");
             wrap.Open();
 

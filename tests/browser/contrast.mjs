@@ -333,8 +333,8 @@ async function captureRail(page, name) {
   }
 }
 
-async function checkCssContract(page, touch) {
-  const values = await page.evaluate(touch => {
+async function checkCssContract(page) {
+  const values = await page.evaluate(() => {
     const part = name => document.querySelector('[data-hw-part="' + name + '"]');
     const bar = part('app-shell-bar');
     const nav = part('app-shell-navigation');
@@ -360,7 +360,7 @@ async function checkCssContract(page, touch) {
     } finally {
       style.remove();
     }
-  }, touch);
+  });
   assert.deepEqual(values, ['9px', '7px', '11px', '211px', '300px', '3px']);
 }
 
@@ -385,7 +385,7 @@ async function checkSettings(vp) {
   try {
     await page.goto(base + '/');
     await open();
-    await checkCssContract(page, touch);
+    await checkCssContract(page);
     const names = await section.locator('option').allTextContents();
     assert.ok(!names.includes('C#'));
     for (const name of ['Reset', 'Preview', 'Show C#', 'Copy C#', 'Done']) {

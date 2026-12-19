@@ -239,7 +239,7 @@ public sealed partial class SiteDocsTests
         Assert.Contains("site-callout-warning", rendered.Html);
         Assert.Contains("data-hw-part=\"code-block-title\"", rendered.Html);
         Assert.Contains("Sample.cs", rendered.Html);
-        Assert.Contains("<ul", rendered.Html);
+        Assert.Equal(2, rendered.Html.Split("<ul", StringSplitOptions.None).Length - 1);
     }
 
     [Fact]

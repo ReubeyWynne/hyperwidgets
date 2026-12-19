@@ -306,11 +306,11 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     private static Widget Metric(string value, string label, string note, bool useMono) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children: [
             Rule(),
-            Padding(EdgeInsets.Symmetric(vertical: 12), Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+            Padding(EdgeInsets.Symmetric(vertical: 12), Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
                 useMono ? Mono(value).Class("site-metric-value") : Tabular(value).Class("site-metric-value"),
                 Text(label).Class("site-metric-label"),
                 Text(note, style: TextStyle.Small),
-            ]))),
+            ])),
         ]);
 }
 
