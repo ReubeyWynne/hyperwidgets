@@ -195,17 +195,27 @@ public static class WidgetModifiers
 
     /// <summary>
     /// Restores a browser-local signal from local storage and saves it when it changes.
-    /// Use one persistence binding per element and an underscore-prefixed name to exclude it from requests.
+    /// The signal name must start with an underscore so it stays out of requests.
     /// </summary>
-    public static Widget PersistedSignals<T>(this Widget child, Signal<T> signal, T initial, string storageKey)
+    public static Widget PersistedSignals<T>(this Widget child, Signal<T> signal, T initial, string storageKey) =>
+        Persist(child, ClientNames.Check(signal.Name, nameof(signal)), ClientJson.Value(initial), storageKey, nameof(signal));
+
+    /// <summary>
+    /// Restores a browser-local signals group from local storage and saves it when any property changes.
+    /// The group's name must start with an underscore so it stays out of requests.
+    /// </summary>
+    public static Widget PersistedSignals(this Widget child, ClientSignals initial, string storageKey) =>
+        Persist(child, ClientNames.Check(initial.SignalName, nameof(initial)), ClientJson.Value(initial), storageKey, nameof(initial));
+
+    private static Widget Persist(Widget child, string name, string initialJson, string storageKey, string paramName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
-        var name = ClientNames.Check(signal.Name, nameof(signal));
-        if (!name.StartsWith('_')) throw new ArgumentException("Persistent signals must be browser-local.", nameof(signal));
+        if (!name.StartsWith('_')) throw new ArgumentException("Persistent signals must be browser-local.", paramName);
         var key = ClientJson.Value(storageKey);
+        var kebab = ClientNames.Kebab(name);
         return Node(child)
-            .Add($"data-signals:{ClientNames.Kebab(name)}__ifmissing", $"hyperStorage.load({key},{ClientJson.Value(initial)})")
-            .Add("data-effect", $"hyperStorage.save({key},${name})");
+            .Add($"data-signals:{kebab}__ifmissing", $"hyperStorage.load({key},{initialJson})")
+            .Add($"data-hyper-persist:{kebab}", $$"""{"name":{{ClientJson.Value(name)}},"key":{{key}}}""");
     }
 
     /// <summary>

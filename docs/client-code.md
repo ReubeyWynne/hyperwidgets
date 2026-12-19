@@ -154,15 +154,24 @@ Call `Viewer.Follow("network", "train-42", 3)` in a translated button handler to
 
 ## Local preferences can persist across visits.
 
-Bind one browser-local signal to local storage on the parent of the controls that use it. The initial value applies when storage is unavailable or empty. Prefix the signal with an underscore to keep it out of requests.
+Bind a browser-local signal or `ClientSignals` group to local storage on the parent of the controls that use it. The initial value applies when storage is unavailable or empty. For a group, stored properties merge over the initial values so newly added properties keep their defaults. Prefix the signal or group name with an underscore to keep it out of requests.
 
 ```csharp
 var alerts = new Signal<bool>("_alerts");
+var panel = new PanelPrefs(); // [SignalName("_panelPrefs")]
+
 Column(children: [Switch(alerts, "Notifications")])
-    .PersistedSignals(alerts, true, "preferences.alerts");
+    .PersistedSignals(alerts, true, "preferences.alerts")
+    .PersistedSignals(panel, "preferences.panel");
 ```
 
-Use a separate element for each persistence binding. A binding uses the element's `data-effect` attribute. Store only non-sensitive preferences.
+Each binding uses a keyed `data-hyper-persist` attribute plugin, so one element can bind several signals and still use `data-effect`. Store only non-sensitive preferences.
+
+Datastar loads as an async module, so the browser can paint the server HTML before `PersistedSignals` restores a value from local storage. Pick the storage to match whether first paint matters:
+
+- Use a cookie and render the right HTML on the server when zero flash matters, as `ThemeToggle` does for `hw-theme` (see [Theming](theming.md)).
+- Use a small `<head>` script for CSS-driven `localStorage` preferences, as `samples/Site` does for its token overrides.
+- Use `PersistedSignals` for low-stakes browser-local state where a brief update after load is fine, such as the active tab inside a closed dialog.
 
 ## Components can register embedded assets at startup.
 
