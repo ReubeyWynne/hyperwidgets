@@ -22,7 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
-| Navigation | `AppShell`, `NavItem` |
+| Navigation | `AppShell`, `NavItem`, `Tabs`, `RouteTabs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
@@ -42,6 +42,30 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. `Parse` reads an SVG string, such as the contents of an icon file, and keeps only plain shapes (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon` and `g`) with their geometry and paint attributes, and it encodes them again. Scripts, styles, links, event handlers and references to other resources make `Parse` throw a `FormatException`, so a string from any source is safe to draw. An icon that sets `fill` or `stroke` on its root element keeps them, which suits stroke sets such as Lucide, and an icon that sets neither is drawn as a filled glyph in the current colour, which suits sets such as Material. Parse once and keep the result, for example in a static field. A separate package can expose a whole set as `SvgIcon` values, and apps then use them exactly as they use `IconName`. For a button with text and an icon, pass a `Row` of both to `Button`.
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
+
+## Tabs switch panels or pages
+
+`Tabs` switches between panels in the browser. A signal holds the value of the selected tab and starts as the first tab's value. A name that starts with an underscore keeps the signal off the wire:
+
+```csharp
+public static readonly Signal<string> Section = new("_section");
+
+Tabs("release-tabs", Section, [
+    new TabPanel("overview", "Overview", Text("A summary of the release.")),
+    new TabPanel("changes", "Changes", ChangesList()),
+], "Release sections"),
+```
+
+The tab list is a `tablist` with `aria-selected` and one tab stop. Arrow keys, `Home` and `End` move focus between tabs, and `Enter` or `Space` selects the focused tab. Each panel is a `tabpanel` that the browser hides with a class, so all panels are in the page and a selected tab keeps its place when the page patches. The tab list scrolls sideways on a narrow container.
+
+`RouteTabs` is for tabs that are pages of their own. It renders links in a labelled `<nav>` with the same look and marks the current page with `aria-current="page"`. Each page has its own URL, so deep links, reloads and the back button work. Tab moves between the links and `Enter` follows one, as for any links. Render the current page's content below the tabs.
+
+```csharp
+RouteTabs([
+    RouteTab.To("Profile", new Account.Profile(), active: true),
+    RouteTab.To("Billing", new Account.Billing(), active: false),
+], "Account"),
+```
 
 ## Overlays open through invoker commands
 

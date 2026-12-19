@@ -15,6 +15,16 @@ public enum Density { Compact, Default, Comfortable }
 /// <summary>Places hero content beside or over its media.</summary>
 public enum SiteHeroLayout { Split, Overlay }
 
+/// <summary>One tab of <see cref="Kit.Tabs"/>. <paramref name="Value"/> identifies the tab in the signal and in element ids, so keep it short and unique.</summary>
+public sealed record TabPanel(string Value, string Label, Widget Content);
+
+/// <summary>One link of <see cref="Kit.RouteTabs"/>. <paramref name="Active"/> marks the tab for the current page.</summary>
+public sealed record RouteTab(string Label, string Href, bool Active)
+{
+    /// <summary>A tab that links to a typed route.</summary>
+    public static RouteTab To(string label, IRoute route, bool active) => new(label, route.Url, active);
+}
+
 /// <summary>A labelled document link in a site header.</summary>
 public sealed record SiteLink(string Label, IRoute Route);
 
@@ -288,6 +298,60 @@ public static partial class Kit
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
     public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, SvgIcon? icon = null) =>
         NavItem(label, route.Url, active, key, icon);
+
+    /// <summary>
+    /// Tabs that switch between panels in the browser. <paramref name="selected"/> holds the <see cref="TabPanel.Value"/> of the
+    /// chosen tab and starts as the first tab's value. Give it a name that starts with an underscore to keep it off the wire, or
+    /// read it on the server like any other signal. The tab list is a <c>tablist</c> with <c>aria-selected</c> and a roving tab
+    /// stop. Arrow keys, Home and End move focus between tabs, and Enter or Space selects the focused tab. Each panel is a
+    /// <c>tabpanel</c> that the browser hides with a class, so every panel is in the page. Use <see cref="RouteTabs"/> when each
+    /// tab is a page of its own.
+    /// </summary>
+    public static Widget Tabs(Key key, Signal<string> selected, IReadOnlyList<TabPanel> tabs, string label)
+    {
+        if (tabs.Count == 0) throw new ArgumentException("Tabs needs at least one tab.", nameof(tabs));
+        if (tabs.Select(t => t.Value).Distinct().Count() != tabs.Count) throw new ArgumentException("Tab values must be unique.", nameof(tabs));
+        static string Literal(string value) => "\"" + System.Text.Json.JsonEncodedText.Encode(value) + "\"";
+        string TabId(TabPanel tab) => key + "-tab-" + Css.Ident(tab.Value);
+        string PanelId(TabPanel tab) => key + "-panel-" + Css.Ident(tab.Value);
+        var first = tabs[0];
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: key, children: [
+            Row(spacing: 0, children: [
+                .. tabs.Select(tab => RawButton(Text(tab.Label), selected.Set(new Expr(Literal(tab.Value))), key: TabId(tab))
+                    .Class("ui-tab")
+                    .Attr("role", "tab")
+                    .Attr("aria-controls", PanelId(tab))
+                    .Attr("aria-selected", tab == first ? "true" : "false")
+                    .Attr("tabindex", tab == first ? "0" : "-1")
+                    .AttrFrom("aria-selected", new Expr($"${selected.Name} === {Literal(tab.Value)} ? 'true' : 'false'"))
+                    .AttrFrom("tabindex", new Expr($"${selected.Name} === {Literal(tab.Value)} ? 0 : -1"))),
+            ]).Class("ui-tablist").Attr("role", "tablist").Attr("aria-label", label),
+            .. tabs.Select(tab =>
+            {
+                var panel = Container(child: tab.Content, key: PanelId(tab))
+                    .Class("ui-tabpanel")
+                    .Attr("role", "tabpanel")
+                    .Attr("tabindex", "0")
+                    .Attr("aria-labelledby", TabId(tab))
+                    .ClassWhen("ui-tab-off", new Expr($"${selected.Name} !== {Literal(tab.Value)}"));
+                return tab == first ? panel : panel.Class("ui-tab-off");
+            }),
+        ]).Signals($"{{{selected.Name}: {Literal(first.Value)}}}", ifMissing: true).Class("ui-tabs");
+    }
+
+    /// <summary>
+    /// Tabs that are ordinary links to pages, so each page has its own URL and deep links work. They are a labelled navigation
+    /// landmark and the current page gets <c>aria-current="page"</c>. They are links, not a <c>tablist</c>, so Tab moves between
+    /// them and Enter follows one. Render the current page's content below them.
+    /// </summary>
+    public static Widget RouteTabs(IReadOnlyList<RouteTab> tabs, string label, Key? key = null) =>
+        Container(tag: SemanticTag.Nav, key: key, child:
+            Row(spacing: 0, children: [
+                .. tabs.Select(tab => tab.Active
+                    ? Link(tab.Href, Text(tab.Label)).Class("ui-tab").Attr("aria-current", "page")
+                    : Link(tab.Href, Text(tab.Label)).Class("ui-tab")),
+            ]).Class("ui-tablist"))
+        .Class("ui-tabs-nav").Attr("aria-label", label).Attr("data-hw", "route-tabs");
 
     /// <summary>
     /// The page frame: a top bar, a navigation column and a scrolling body. On a container at least 900 px wide the

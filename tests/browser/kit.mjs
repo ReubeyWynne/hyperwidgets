@@ -78,6 +78,31 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   const head = await p.locator('.ui-dl-head').isVisible();
   check('data list shows header on wide', head);
   check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const tabs = p.locator('#kit-tabs [role=tab]');
+    const selected = async () => p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tab]')].map(t => t.getAttribute('aria-selected')).join());
+    const shown = async () => p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tabpanel]')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent.trim()).join('|'));
+    check('tabs start on the first tab and show only its panel', (await selected()) === 'true,false,false' && (await shown()) === 'A summary of the release.');
+    await tabs.first().focus();
+    await p.keyboard.press('ArrowRight');
+    const afterRight = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('End');
+    const afterEnd = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('ArrowRight');
+    const afterWrap = await p.evaluate(() => document.activeElement?.id);
+    await p.keyboard.press('Home');
+    const afterHome = await p.evaluate(() => document.activeElement?.id);
+    check('tab arrow keys, Home and End move focus and wrap', afterRight === 'kit-tabs-tab-changes' && afterEnd === 'kit-tabs-tab-notes' && afterWrap === 'kit-tabs-tab-overview' && afterHome === 'kit-tabs-tab-overview', JSON.stringify({ afterRight, afterEnd, afterWrap, afterHome }));
+    check('moving focus does not select a tab', (await selected()) === 'true,false,false');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('Enter selects the focused tab and shows its panel', (await selected()) === 'false,true,false' && (await shown()) === 'Swipe to close sheets. Menus stay within the window.');
+    check('the selected tab is the only tab stop', (await p.evaluate(() => [...document.querySelectorAll('#kit-tabs [role=tab]')].map(t => t.tabIndex).join())) === '-1,0,-1');
+    const route = await p.evaluate(() => { const n = document.querySelector('#kit-route-tabs'); return { tag: n.tagName, label: n.getAttribute('aria-label'), current: n.querySelector('[aria-current=page]')?.textContent, tabs: n.querySelectorAll('[role=tab]').length, hrefs: [...n.querySelectorAll('a')].map(a => a.getAttribute('href')).join() }; });
+    check('route tabs are links in a labelled nav with the current page marked', route.tag === 'NAV' && route.label === 'Demo pages' && route.current === 'Kit' && route.tabs === 0 && route.hrefs === '/kit,/lazy,/virtual', JSON.stringify(route));
+  }
   await p.close();
 }
 
@@ -90,6 +115,8 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
   check('data list reflows into labelled rows', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
   check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
+  const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
+  check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

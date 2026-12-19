@@ -7,6 +7,7 @@ namespace Demo.Pages;
 public sealed partial record KitPage : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
+    public static readonly Signal<string> Section = new("_section");
     public static readonly Signal<string> Email = new("email");
 
     public static KitPage Sample() => new();
@@ -30,6 +31,15 @@ public sealed partial record KitPage : Page
                 Text(() => "Last action: " + LastAction.Value, style: TextStyle.Muted)
                     .Show(() => LastAction.Value != "")
                     .Signals("{lastAction: ''}", ifMissing: true),
+            ])),
+
+            Panel("Tabs", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Tabs("kit-tabs", Section, [
+                    new TabPanel("overview", "Overview", Text("A summary of the release.")),
+                    new TabPanel("changes", "Changes", Text("Swipe to close sheets. Menus stay within the window.")),
+                    new TabPanel("notes", "Upgrade notes with a long label", Text("Nothing to do.")),
+                ], "Release sections"),
+                RouteTabs([new RouteTab("Kit", "/kit", true), new RouteTab("Lazy list", "/lazy", false), new RouteTab("Virtual list", "/virtual", false)], "Demo pages", key: "kit-route-tabs"),
             ])),
 
             Dialog("kit-dialog", "Invite a teammate",
