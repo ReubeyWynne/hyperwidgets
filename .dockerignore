@@ -1,6 +1,7 @@
 *
 !global.json
 !Directory.Build.props
+!Hyper.Shared.props
 !Hyper/
 !Hyper/**
 !Hyper.Generators/
