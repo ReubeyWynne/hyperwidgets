@@ -35,3 +35,13 @@ Give each screen one clear primary task. Use headings, spacing and divider rules
 ## Browser support
 
 Target Baseline Newly Available features and treat newer platform additions as progressive enhancements. Prefer CSS progressive enhancement (`@supports`, `light-dark()`, `:user-invalid`, `overscroll-behavior: contain`) over external polyfills. Add small, dependency-free JavaScript fallbacks (around 20 lines or fewer per feature) only when a core interaction would otherwise fail, such as Safari dialog backdrop dismiss (`closedBy`) or arrow-key menu navigation (`focusgroup`).
+
+## Coordinate roadmap changes through GitHub issues.
+
+Read the [roadmap](ROADMAP.md), the parent tracker and the linked decisions. Check assignments, dependencies and open PRs before claiming one ready issue. Coordinate edits to shared files even when tasks carry `parallel-safe`.
+
+Use design issues to agree public signatures first. Keep proposals provisional until their decision record is accepted. When prerequisites merge, check remaining dependencies before replacing `blocked` with `ready`.
+
+Follow the [widget conventions](docs/development/widget-design.md) and [verification matrix](docs/development/testing-strategy.md). Keep CSS and JavaScript in standalone files. Update examples and API baselines with public changes. Include visual evidence for UI work.
+
+Link the PR to its task with `Closes #N`. Reference the parent without closing it. File unrelated findings separately. Close the tracker after verifying the integrated behaviour.
