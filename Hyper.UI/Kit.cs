@@ -176,6 +176,38 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A native date input bound to a <see cref="DateOnly"/> signal with typed ISO date limits.
+    /// The browser formats and edits the date in the user's locale while always submitting an
+    /// invariant <c>yyyy-MM-dd</c> value without time-zone conversion.
+    /// </summary>
+    public static Widget DateField(
+        Signal<DateOnly> bind,
+        DateOnly? min = null,
+        DateOnly? max = null,
+        int? stepDays = null,
+        string? name = null,
+        Expr? onSubmit = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        bool invalid = false,
+        string? lang = null,
+        Key? key = null)
+    {
+        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (stepDays is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+
+        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
+        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
+        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var input = InputField(bind, name, onSubmit, disabled, readOnly, required, minStr, maxStr, stepStr, invalid, key)
+            .Class("ui-date");
+        return string.IsNullOrWhiteSpace(lang) ? input : input.Attr("lang", lang);
+    }
+
+    /// <summary>
     /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
@@ -562,4 +594,33 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
 
     public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
         Link(label, route.Url, navigation, key);
+}
+
+/// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>
+public static class DateConstraints
+{
+    private const string IsoFormat = "yyyy-MM-dd";
+
+    /// <summary>Formats a <see cref="DateOnly"/> as an invariant <c>yyyy-MM-dd</c> string.</summary>
+    public static string FormatIso(DateOnly value) =>
+        value.ToString(IsoFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Parses a strict invariant <c>yyyy-MM-dd</c> string into a <see cref="DateOnly"/>.</summary>
+    public static bool TryParseIso(string? value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, IsoFormat, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out date);
+
+    /// <summary>Validates <paramref name="value"/> against optional inclusive bounds and formats any error in <paramref name="culture"/>.</summary>
+    public static string? Validate(DateOnly value, DateOnly? min = null, DateOnly? max = null,
+        System.Globalization.CultureInfo? culture = null)
+    {
+        if (min is { } minBound && max is { } maxBound && minBound > maxBound)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        var fmt = culture ?? System.Globalization.CultureInfo.CurrentCulture;
+        if (min is { } lo && value < lo)
+            return $"Enter a date on or after {lo.ToString("d", fmt)}.";
+        if (max is { } hi && value > hi)
+            return $"Enter a date on or before {hi.ToString("d", fmt)}.";
+        return null;
+    }
 }
