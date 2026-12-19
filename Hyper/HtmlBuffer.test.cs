@@ -7,7 +7,7 @@ internal sealed partial class HtmlBuffer
 {
     public class EncodingTests
     {
-        [Test, Inlay.Property(Iterations = 500)]
+        [Test, global::Inlay.Property(Iterations = 500)]
         public void MixedWritesPreserveByteOffsets(string text, byte[] suffix)
         {
             using var output = new HtmlBuffer(1);
