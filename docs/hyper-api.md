@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 125 types and 1155 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 125 types and 1157 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -51,7 +51,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (34)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (35)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -127,7 +127,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (33)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (34)
 - [`Hyper.Widgets`](#hyper-widgets) (63)
 
 <a id="hyper-alignment"></a>
@@ -882,6 +882,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.ThemeData Theme { get; set; }
     public System.Collections.Generic.IReadOnlyList<string> TrustedOrigins { get; }
     public bool VerifyTemplates { get; set; }
+    public Hyper.HyperOptions AddAssets(System.Type owner, params string[] names)
     public Hyper.HyperOptions AddBreakpoint(Hyper.Breakpoint breakpoint)
     public Hyper.HyperOptions AddComponentCss(string css)
     public Hyper.HyperOptions AddCss(string css)
@@ -2210,6 +2211,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action<TEvent> action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
+    public static Hyper.Widget PersistedSignals<T>(this Hyper.Widget child, Hyper.Signal<T> signal, T initial, string storageKey)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
     public static Hyper.Widget QueryContainer(this Hyper.Widget child)
     public static Hyper.Widget Show(this Hyper.Widget child, Hyper.Expr when)

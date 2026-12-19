@@ -481,14 +481,7 @@ public sealed partial class SiteDocsTests
         services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
         services.AddHyper(options =>
         {
-            options.UseHyperUI(SiteUi.AppTheme);
-            options.AddTheme(SiteUi.WarmScoped);
-            options.AddTheme(SiteUi.MonoRuledScoped);
-            options.AddTheme(SiteUi.SoftScoped);
-            options.AddTheme(SiteUi.TerminalScoped);
-            options.AddTheme(SiteUi.EditorialScoped);
-            options.AddCss(SiteUi.Css);
-            options.AddScript(SiteUi.Script);
+            SiteUi.Configure(options);
             options.AddJsonTypes(SiteJson.Default);
             options.VerifyTemplates = verifyTemplates;
         });

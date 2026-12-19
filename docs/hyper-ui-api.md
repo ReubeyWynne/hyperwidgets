@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 23 types and 279 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 23 types and 282 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -12,7 +12,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (39)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (42)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -205,12 +205,14 @@ public enum Hyper.UI.IconName
 
 ```csharp
 public static class Hyper.UI.Kit
+    public static Hyper.Widget AdaptiveButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Outline, Hyper.Command? command = null, Hyper.UI.SvgIcon? alternate = null)
     public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
+    public static Hyper.Widget CompactDialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, Hyper.Key? key = null, string? controlId = null)
@@ -238,6 +240,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, Hyper.Key? key = null)
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, Hyper.Key? key = null)
     public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null)
+    public static Hyper.Widget Switch(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)

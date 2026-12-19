@@ -23,15 +23,8 @@ builder.Services.AddSingleton(publicOrigin);
 
 builder.Services.AddHyper(options =>
 {
-    options.UseHyperUI(AppTheme).UseInteractiveViewer();
-    options.AddTheme(AppTheme.Named("drafting"));
-    options.AddTheme(WarmScoped);
-    options.AddTheme(MonoRuledScoped);
-    options.AddTheme(SoftScoped);
-    options.AddTheme(TerminalScoped);
-    options.AddTheme(EditorialScoped);
-    options.AddCss(SiteUi.Css);
-    options.AddScript(SiteUi.Script);
+    SiteUi.Configure(options);
+    options.UseInteractiveViewer();
     options.AddJsonTypes(SiteJson.Default);
     options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");
     options.AddHeadElement("""<link rel="icon" href="/icon.png" sizes="128x128" type="image/png">""");
@@ -79,6 +72,7 @@ var localDatastar = new[]
 app.MapHyperAssets(datastarFile: localDatastar);
 app.MapGet("/healthz", () => Results.NoContent());
 app.MapSiteDiscoveryEndpoints();
+app.MapThemeExport();
 
 app.UseWirePanes();
 var site = app.MapGroup("").WithLayout((body, _) => new SiteShell(body));

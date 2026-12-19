@@ -193,7 +193,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                     .Class("ui-heading site-doc-heading")
                     .Attr("id", type.AnchorId)),
                 Link($"#{type.AnchorId}", Text("#"), navigation: LinkNavigation.Document)
-                    .Class("site-anchor")
+                    .Class("site-anchor").Attr("data-copy-href")
                     .Attr("aria-label", $"Link to {type.FullName}"),
             ]).Class("site-heading-row"),
             Wrap(spacing: Space.Md, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [

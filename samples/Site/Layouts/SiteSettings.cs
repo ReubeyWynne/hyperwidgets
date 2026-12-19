@@ -2,21 +2,24 @@ using System.Runtime.CompilerServices;
 
 namespace Site.Layouts;
 
-public sealed record SiteSettingsDialog : Component
+public sealed partial record SiteSettingsDialog : Component
 {
+    private static readonly Signal<string> Section = new("_skinSection");
+    private static readonly Signal<bool> CodeVisible = new("_skinCodeVisible");
+
     private static readonly string[] Sections = [
         "Themes", "Surfaces and ink", "Actions and status", "Typography", "Controls and styles",
         "Corners and spacing", "Motion", "Site layout",
     ];
 
     protected override Widget Build() =>
-        Dialog("site-settings", "Settings",
+        CompactDialog("site-settings", "Settings",
             body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                    Select(new Signal<string>("skinSection"), [.. Sections.Select(s => new ChoiceOption(s, s))])
+                    Select(Section, [.. Sections.Select(s => new ChoiceOption(s, s))])
                         .Attr("aria-label", "Theme section").Class("site-skin-section"),
                     ModeButtons(),
-                ]).Class("site-skin-tools"),
+                ]).Class("site-skin-tools").Show(() => !CodeVisible.Value),
                 Panel(0, ThemeGrid()),
                 Panel(1, Columns("Colour", "Light", "Dark"),
                     Colour("Canvas", Colors.Canvas),
@@ -71,13 +74,13 @@ public sealed record SiteSettingsDialog : Component
                     Text("Your device has reduced motion enabled.", style: TextStyle.Muted).Class("site-motion-reduced"),
                     Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
                         Text("Try the controls", style: TextStyle.Title),
-                        Checkbox(new Signal<bool>("skinAlerts"), "Notifications").Class("site-motion-switch"),
+                        Switch(new Signal<bool>("_skinAlerts"), "Notifications"),
                         Popover("skin-frequency", Text("Choose frequency"),
-                            RadioGroup(new Signal<string>("skinFrequency"),
+                            RadioGroup(new Signal<string>("_skinFrequency"),
                                 [new("now", "Immediately"), new("daily", "Daily"), new("weekly", "Weekly")],
-                                "skinFrequency", label: "Frequency")),
-                    ]).Class("site-motion-demo").Signals(new Signal<bool>("skinAlerts"), true, ifMissing: true)
-                        .Signals(new Signal<string>("skinFrequency"), "daily", ifMissing: true)),
+                                "_skinFrequency", label: "Frequency")),
+                    ]).Class("site-motion-demo").Signals(new Signal<bool>("_skinAlerts"), true, ifMissing: true)
+                        .Signals(new Signal<string>("_skinFrequency"), "daily", ifMissing: true)),
                 Panel(7,
                     Pixels("Content width", Tokens.SiteMeasure, 240, 3000),
                     Pixels("Gutter", Tokens.SiteGutter, 0, 160),
@@ -88,34 +91,36 @@ public sealed record SiteSettingsDialog : Component
                     Ratio("Overlay ratio", Tokens.SiteOverlayRatio),
                     Ratio("Gallery ratio", Tokens.SiteGalleryRatio)),
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "site-skin-source", children: [
-                    Mono("Drafting.Theme").Class("site-skin-code"),
-                ]).Class("site-skin-panel").Attr("data-section", "C#"),
+                    Mono("").Class("site-skin-code").Attr("aria-live", "polite"),
+                ]).Class("site-skin-panel").Attr("data-section", "C#")
+                    .Show(() => CodeVisible.Value).Attr("data-effect", "$_skinCodeVisible && siteSkin.source()"),
                 RawDialog("site-preview",
                     RawButton(Text("Return to settings"), command: Command.Close("site-preview")),
                     closedBy: DialogClosedBy.CloseRequest).Attr("aria-label", "Theme preview"),
-            ]).Class("site-skin").Signals(new Signal<string>("skinSection"), Sections[0], ifMissing: true),
+            ]).Class("site-skin")
+                .PersistedSignals(Section, Sections[0], "site-section")
+                .Signals(CodeVisible, false, ifMissing: true),
             actions: [
-                FooterButton(IconName.Refresh, "Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost),
-                FooterButton(IconName.Eye, "Preview", command: Command.ShowModal("site-preview")),
-                FooterButton(IconName.Code, "Show C#", onPressed: Js("siteSkin.toggleCode()"), alternate: IconName.ArrowLeft)
-                    .Class("site-skin-toggle").Attr("aria-controls", "site-skin-source").Attr("aria-expanded", "false"),
-                FooterButton(IconName.Copy, "Copy C#", onPressed: Js("siteSkin.copy()"), alternate: IconName.Check)
+                AdaptiveButton(IconName.Refresh, "Reset", onPressed: Js("siteSkin.reset()"), variant: ButtonVariant.Ghost).Class("site-skin-reset"),
+                AdaptiveButton(IconName.Eye, "Preview", command: Command.ShowModal("site-preview")),
+                AdaptiveButton(IconName.Code, "Show C#")
+                    .Class("site-skin-toggle").Attr("aria-controls", "site-skin-source")
+                    .Show(() => !CodeVisible.Value).On(Events.Click, () => CodeVisible.Value = true),
+                AdaptiveButton(IconName.ArrowLeft, "Back to editor")
+                    .Show(() => CodeVisible.Value).On(Events.Click, () => CodeVisible.Value = false),
+                AdaptiveButton(IconName.Copy, "Copy C#", onPressed: Js("siteSkin.copy()"), alternate: IconName.Check)
                     .Class("site-skin-copy").Attr("aria-live", "polite"),
-                FooterButton(IconName.Check, "Done", command: Command.Close("site-settings"), variant: ButtonVariant.Primary),
+                AdaptiveButton(IconName.Check, "Done", command: Command.Close("site-settings"), variant: ButtonVariant.Primary),
             ])
         .Class("site-settings-dialog hw-t-drafting");
 
-    private static Widget FooterButton(IconName icon, string label, Expr? onPressed = null,
-        ButtonVariant variant = ButtonVariant.Outline, Command? command = null, IconName? alternate = null) =>
-        Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
-            Icon(icon, 18).Class("site-skin-icon"),
-            alternate is { } other ? Icon(other, 18).Class("site-skin-alternate") : null,
-            Text(label),
-        ]), onPressed, variant, command).Attr("aria-label", label).Attr("title", label);
-
-    private static Widget Panel(int index, params Widget[] children) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: children)
-            .Class("site-skin-panel").Attr("data-section", Sections[index]);
+    private static Widget Panel(int index, params Widget[] children)
+    {
+        var section = Sections[index];
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: children)
+            .Class("site-skin-panel").Attr("data-section", section)
+            .Show(() => !CodeVisible.Value && Section.Value == section);
+    }
 
     private static Widget ModeButtons() =>
         Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
@@ -131,7 +136,7 @@ public sealed record SiteSettingsDialog : Component
     {
         Widget face = Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
             Text(skin.Label, style: TextStyle.Title),
-            Text(skin.Blurb, style: TextStyle.Small),
+            Text(skin.Blurb, style: TextStyle.Small).Class("site-skin-blurb"),
             Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
                 Container(width: Length.Px(18), height: Length.Px(18), color: Colors.Accent, radius: CoreTokens.RadiusSm),
                 Container(width: Length.Px(18), height: Length.Px(18), color: Colors.Primary, radius: CoreTokens.RadiusSm),
@@ -142,8 +147,7 @@ public sealed record SiteSettingsDialog : Component
         var shown = skin.Theme is { } theme ? Theme(theme, Container(child: face).Class("site-skin-face")) : Container(child: face).Class("site-skin-face");
         return Button(shown, onPressed: Js("siteSkin.choose(evt.currentTarget.dataset.skin)"), variant: ButtonVariant.Outline)
             .Class("site-skin-card")
-            .Attr("data-skin", skin.Name)
-            .Attr("data-definition", skin.Definition);
+            .Attr("data-skin", skin.Name);
     }
 
 
@@ -158,7 +162,7 @@ public sealed record SiteSettingsDialog : Component
           .Attr("data-member", member);
 
     private static Signal<string> Bind(string member, string suffix = "") =>
-        new("skin" + member.Replace(".", "") + suffix);
+        new("_skin" + member.Replace(".", "") + suffix);
 
     private static Widget Colour(string label, ColorToken token, [CallerArgumentExpression(nameof(token))] string member = "")
     {

@@ -25,7 +25,13 @@ public sealed partial record SiteSearchDialog : Component
                         placeholder: "Search guides, API types, diagnostics (e.g. DataList, HWR107)...",
                         name: "modalSearchQuery",
                         onSubmit: Send(new SearchPage.Query(Target: "modal")))
-                        .On("input__debounce.150ms", Send(new SearchPage.Query(Target: "modal")))),
+                        .On("input__debounce.150ms", Send(new SearchPage.Query(Target: "modal")))
+                        .Attr("data-search-input", "")
+                        .Attr("role", "combobox")
+                        .Attr("aria-autocomplete", "list")
+                        .Attr("aria-controls", "site-search-modal-options")
+                        .Attr("aria-expanded", "true")
+                        .Attr("autofocus", "")),
                     Button("Search", onPressed: Send(new SearchPage.Query(Target: "modal"))),
                 ]),
                 new SiteSearchScopes("All", "modal"),
@@ -40,7 +46,8 @@ public sealed partial record SiteSearchDialog : Component
                 Link(new SearchPage.Show(), Text("Open full search")).Class("ui-btn ui-outline"),
                 Button("Close", variant: ButtonVariant.Ghost, command: Command.Close("site-search")),
             ])
-        .Class("site-search-dialog");
+        .Class("site-search-dialog")
+        .Attr("data-search-dialog", "");
 
     private static Widget HintPair(string key, string label) =>
         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 5, children: [
@@ -79,14 +86,11 @@ public sealed partial record SiteSearchResults(string Query, string Scope, int L
             ? (Scope == "All" ? "Popular destinations" : $"{hits.Count} entries in {Scope}")
             : $"{hits.Count} result{(hits.Count == 1 ? "" : "s")} for \"{trimmed}\"{(Scope == "All" ? "" : $" in {Scope}")}";
 
-        var items = new List<Widget>
-        {
-            Tabular(summary, style: TextStyle.Muted),
-        };
+        var hitsList = new List<Widget>();
 
         if (hits.Count == 0)
         {
-            items.Add(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+            hitsList.Add(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
                 Text("No matching documentation found. Try a type name like Patch or DataList, a diagnostic like HWR107, or a guide topic.",
                     style: TextStyle.Muted),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
@@ -97,9 +101,10 @@ public sealed partial record SiteSearchResults(string Query, string Scope, int L
         }
         else
         {
+            var index = 0;
             foreach (var hit in hits)
             {
-                items.Add(Link(
+                var link = Link(
                     hit.Href,
                     Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
                         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
@@ -108,11 +113,25 @@ public sealed partial record SiteSearchResults(string Query, string Scope, int L
                         ]),
                         new HighlightedText(hit.Snippet, trimmed).Class("site-search-hit-snippet"),
                     ]),
-                    navigation: LinkNavigation.Document).Class("site-search-hit"));
+                    navigation: LinkNavigation.Document).Class("site-search-hit");
+                if (Target == "modal")
+                    link = link.Attr("id", $"site-search-option-{index++}")
+                        .Attr("role", "option")
+                        .Attr("aria-selected", "false");
+                hitsList.Add(link);
             }
         }
 
-        var col = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: items);
+        var options = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: hitsList);
+        if (Target == "modal")
+            options = options.Attr("id", "site-search-modal-options")
+                .Attr("role", "listbox")
+                .Attr("aria-label", "Search results");
+        var status = Tabular(summary, style: TextStyle.Muted)
+            .Attr("role", "status")
+            .Attr("aria-live", "polite")
+            .Attr("aria-atomic", "true");
+        var col = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [status, options]);
         return Target == "modal" ? col.Class("site-search-results") : col;
     }
 }
@@ -271,3 +290,4 @@ public sealed partial record SearchPage(SiteOrigin Origin, string? Q = null, str
         }
     }
 }
+

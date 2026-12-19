@@ -201,3 +201,24 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 
 `tests/browser/kit.mjs` exercises each overlay (`Popover`, `Menu`, `Dialog`, `Drawer`, `Sheet`), verifies menu keyboard navigation and accessible names, and checks mobile drawer modality, stacked `DataList` rows, and bottom-sheet swipe dismissal on an emulated mobile viewport. See [Testing](testing.md) for the full browser verification suite.
 
+
+## Compact dialogs keep actions visible on narrow screens.
+
+`CompactDialog` shares the title and close behaviour of `Dialog`. Its body scrolls independently. Use `AdaptiveButton` for actions that have a recognisable icon. Below 541 CSS pixels the icon replaces the visible label, which remains the accessible name. Set `data-alternate` to `true` to show the alternate icon.
+
+```csharp
+CompactDialog("preferences", "Preferences",
+    body: Switch(new Signal<bool>("_alerts"), "Notifications"),
+    actions: [
+        AdaptiveButton(IconName.Check, "Done", variant: ButtonVariant.Primary,
+            command: Command.Close("preferences")),
+    ])
+```
+
+A `Switch` binds a native checkbox to a Boolean signal. Its thumb uses the current reposition timing and honours reduced motion.
+
+## Search dialogs support keyboard selection.
+
+Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog with `data-search-dialog` and its combobox input with `data-search-input` and `autofocus`. Give each option a unique ID inside a listbox. The site search in `samples/Site/Pages/SearchPage.cs` shows the complete markup.
+
+Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.

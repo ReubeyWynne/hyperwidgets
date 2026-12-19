@@ -1,0 +1,13 @@
+.site-metric{padding:12px 0;border-top:1px solid var(--ui-border)}
+.site-metric-value{font-size:clamp(1.25rem,2vi,1.625rem);font-weight:700;letter-spacing:-.02em;color:var(--hw-ink)}
+.site-metric-label{font-size:var(--ui-small-size);font-weight:600;color:var(--ui-ink-muted)}
+
+.site-showcase-card{padding-top:14px;border-top:1px solid var(--ui-border);gap:10px}
+
+.site-preview-active{border-color:var(--ui-accent);background:var(--ui-accent-soft)}
+.site-lab-box{padding:8px 12px;border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-md);background:var(--ui-surface)}
+.site-lab-accent{padding:8px 12px;border:1px solid var(--ui-accent);border-radius:var(--hw-radius-md);background:var(--ui-accent-soft)}
+.site-lab-badge{padding:4px 10px;border:1px solid var(--ui-border-strong);border-radius:var(--hw-radius-sm);
+  background:var(--ui-surface);color:var(--hw-ink);font-size:var(--ui-small-size);font-weight:500}
+.site-lab-error{padding:12px 14px;border:1px solid var(--ui-danger);border-radius:var(--hw-radius-md);background:var(--ui-surface-subtle)}
+.site-shot{display:block;inline-size:100%;max-inline-size:100%;block-size:auto;border:1px solid var(--ui-border);border-radius:var(--hw-radius-md)}

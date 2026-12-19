@@ -340,7 +340,10 @@ async function checkSettings(vp) {
   const dialog = page.locator('#site-settings');
   const section = dialog.getByLabel('Theme section');
   const footer = dialog.locator('.ui-overlay-actions');
-  const showCode = () => footer.getByRole('button', { name: 'Show C#' }).click();
+  const showCode = async () => {
+    await footer.getByRole('button', { name: 'Show C#' }).click();
+    await dialog.locator('.site-skin-code[data-ready]').waitFor();
+  };
   const back = () => footer.getByRole('button', { name: 'Back to editor' }).click();
   const open = async () => {
     const trigger = page.getByRole('button', { name: 'Open settings' });
@@ -355,8 +358,8 @@ async function checkSettings(vp) {
     assert.ok(!names.includes('C#'));
     for (const name of ['Reset', 'Preview', 'Show C#', 'Copy C#', 'Done']) {
       const button = footer.getByRole('button', { name, exact: true });
-      assert.equal(await button.locator('.hw-t').isVisible(), !touch);
-      assert.equal(await button.locator('.site-skin-icon').isVisible(), touch);
+      assert.equal(await button.locator('.ui-adaptive-label').isVisible(), !touch);
+      assert.equal(await button.locator('.ui-adaptive-icon-primary').isVisible(), touch);
       const box = await button.boundingBox();
       assert.ok(!touch || (box.width >= 44 && box.height >= 44), name);
     }
@@ -424,6 +427,7 @@ async function checkSettings(vp) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     await open();
+    assert.equal(await section.inputValue(), 'Motion');
     await showCode();
     const code = await dialog.locator('.site-skin-code').textContent();
     assert.ok(code.includes('.With(MotionStyles.Fluid)'), code);
@@ -433,6 +437,7 @@ async function checkSettings(vp) {
     assert.ok(code.includes('Drafting.Theme.Text[TextRoles.Headline].Size, FontWeight.W800'), code);
     assert.ok(code.includes('.With(CoreTokens.RadiusMd, Length.Px(11))'), code);
     await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    await dialog.locator('.site-skin-code[data-ready]').waitFor();
     assert.equal(await dialog.locator('.site-skin-code').textContent(), 'var mine = Drafting.Theme.Named("mine");');
     const output = dialog.locator('.site-skin-code');
     for (const preset of ['soft', 'terminal', 'blueprint', 'editorial', 'warm']) {
@@ -481,6 +486,7 @@ async function checkSettings(vp) {
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await footer.getByRole('button', { name: 'Copy C#' }).click();
     await output.waitFor();
+    await page.waitForFunction(() => document.getSelection().toString().length > 0);
     assert.equal(await page.evaluate(() => document.getSelection().toString()), copied);
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(), false);

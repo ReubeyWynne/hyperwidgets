@@ -384,7 +384,7 @@ async function runFunctionalChecks() {
     const hitLink = searchModal.locator('#site-search-modal-results a[href]').filter({ hasText: 'Hyper.Patch' }).first();
     await hitLink.waitFor();
     await modalInput.press('ArrowDown');
-    await searchModal.locator('.site-search-hit[data-selected="true"]').waitFor();
+    await searchModal.locator('.site-search-hit[aria-selected="true"]').waitFor();
     await modalInput.press('Enter');
     await searchModal.waitFor({ state: 'hidden' });
     await page.waitForURL(/\/docs\//);

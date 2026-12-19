@@ -470,7 +470,7 @@ public static class DocMarkdown
         return Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
             Flexible(heading),
             Link($"#{h.Id}", Text("#"), navigation: LinkNavigation.Document)
-                .Class("site-anchor")
+                .Class("site-anchor").Attr("data-copy-href")
                 .Attr("aria-label", $"Copy link to {h.Text}"),
         ]).Class("site-heading-row");
     }

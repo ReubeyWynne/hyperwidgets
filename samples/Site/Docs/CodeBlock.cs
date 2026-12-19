@@ -90,10 +90,11 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
                 var btn = barItemCtx.Element("button", null, (false, false))
                     .Class("site-copy-btn")
                     .Attr("type", "button")
-                    .Attr("data-copy", normalized);
+                    .Attr("data-copy", normalized)
+                    .Attr("data-copy-success", "Copied");
                 btn.Open();
                 RenderChild(Svg(14, 14, CopyIconNodes, viewBox: "0 0 16 16").Attr("aria-hidden", "true"), barItemCtx);
-                RenderChild(Text("Copy").Class("site-copy-txt"), barItemCtx);
+                RenderChild(Text("Copy").Class("site-copy-txt").Attr("data-copy-label", ""), barItemCtx);
                 btn.Close();
                 var live = barItemCtx.Element("span", null, (false, false))
                     .Class("site-sr")
@@ -672,3 +673,4 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         return true;
     }
 }
+

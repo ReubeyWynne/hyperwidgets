@@ -374,8 +374,32 @@ public sealed class HyperOptions
         }
     }
 
+    /// <summary>Loads embedded CSS and classic scripts from the owner's namespace in registration order.</summary>
+    public HyperOptions AddAssets(Type owner, params string[] names)
+    {
+        Change();
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(names);
+        foreach (var name in names)
+        {
+            var resource = owner.Namespace is { } ns ? ns + "." + name : name;
+            using var stream = owner.Assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidOperationException($"Missing embedded asset '{resource}' in '{owner.Assembly.GetName().Name}'.");
+            using var reader = new StreamReader(stream);
+            switch (Path.GetExtension(name))
+            {
+                case ".css": AddCss(reader.ReadToEnd()); break;
+                case ".js": AddScript(reader.ReadToEnd()); break;
+                default: throw new ArgumentException($"Expected a CSS or JS asset, got '{resource}'.", nameof(names));
+            }
+        }
+        return this;
+    }
+
     private string extraScript = "";
     private AssetFile? clientScriptAsset;
+    private static readonly Lazy<string> StorageScript = new(() =>
+        AssetFile.FromResource(typeof(HyperOptions).Assembly, "Hyper.Scripts.hyper-storage.js", "text/javascript; charset=utf-8").Text);
 
     /// <summary>
     /// Adds a classic script to <c>hyper.js</c>, the head script that every page runs before Datastar. A kit uses it
@@ -420,7 +444,7 @@ public sealed class HyperOptions
         {
             if (clientScriptAsset is { } asset) return asset;
             lock (gate)
-                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + CsrfScript + extraScript, "text/javascript; charset=utf-8");
+                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + StorageScript.Value + CsrfScript + extraScript, "text/javascript; charset=utf-8");
         }
     }
 

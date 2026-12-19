@@ -110,6 +110,19 @@ public static class Kit
         Command? command = null, Key? key = null) =>
         Button(Icon(icon), onPressed, variant, command, key).Class("ui-icon-btn").Attr("aria-label", label).Attr("title", label);
 
+    /// <summary>A button that shows its label on wide screens and its labelled icon on narrow screens.</summary>
+    public static Widget AdaptiveButton(SvgIcon icon, string label, Expr? onPressed = null,
+        ButtonVariant variant = ButtonVariant.Outline, Command? command = null, SvgIcon? alternate = null)
+    {
+        return Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Icon(icon, 18).Class("ui-adaptive-icon-primary"),
+            alternate is { } alt ? Icon(alt, 18).Class("ui-adaptive-icon-alternate") : null,
+            Text(label).Class("ui-adaptive-label").Attr("data-action-label"),
+        ]),
+            onPressed, variant, command).Class(alternate is null ? "ui-adaptive-btn" : "ui-adaptive-btn ui-adaptive-has-alt")
+            .Attr("aria-label", label).Attr("title", label);
+    }
+
     // Fields
 
     /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
@@ -179,6 +192,10 @@ public static class Kit
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
     public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null) =>
         RawCheckbox(bind, Text(label), key).Class("ui-check");
+
+    /// <summary>A labelled native checkbox styled as a switch.</summary>
+    public static Widget Switch(Signal<bool> bind, string label, Key? key = null) =>
+        RawCheckbox(bind, Text(label), key).Class("ui-switch");
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
@@ -351,11 +368,18 @@ public static class Kit
     /// It closes on Escape, on a click on the backdrop and from its close button.
     /// </summary>
     public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        BuildDialog(key, title, body, actions, compact: false);
+
+    /// <summary>A compact modal dialog with a scrollable body and actions that remain visible.</summary>
+    public static Widget CompactDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+        BuildDialog(key, title, body, actions, compact: true);
+
+    private static Widget BuildDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions, bool compact) =>
         RawDialog(key, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             OverlayHead(key, title),
             Container(child: body).Class("ui-overlay-body"),
             actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions") : null,
-        ])).Attr("aria-labelledby", key + "-title").Class("ui-dialog");
+        ])).Attr("aria-labelledby", key + "-title").Class(compact ? "ui-dialog ui-dialog-compact" : "ui-dialog");
 
     /// <summary>
     /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
