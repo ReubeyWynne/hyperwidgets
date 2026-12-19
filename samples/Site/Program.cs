@@ -24,6 +24,7 @@ builder.Services.AddSingleton(publicOrigin);
 builder.Services.AddHyper(options =>
 {
     options.UseHyperUI(AppTheme).UseInteractiveViewer();
+    options.AddTheme(AppTheme.Named("drafting"));
     options.AddTheme(WarmScoped);
     options.AddTheme(MonoRuledScoped);
     options.AddTheme(SoftScoped);

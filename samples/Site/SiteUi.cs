@@ -134,16 +134,47 @@ public static class SiteUi
         .site-brand-row{gap:8px}
         .site-brand-name{font-size:var(--ui-title-size);font-weight:var(--ui-title-weight)}
         .site-actions-row{gap:8px}
-        .site-settings-dialog{width:min(720px,calc(100vw - 24px))}
-        .site-skin-card{flex:1 1 200px;height:auto;min-height:0;padding:0;white-space:normal;text-align:start;align-items:stretch}
-        .site-skin-face{width:100%;padding:var(--ui-card-pad);background:var(--ui-surface);color:var(--hw-ink);
+        .site-settings-dialog{width:min(620px,calc(100vw - 24px));font-size:var(--hw-body-size);--ui-hit:0px}
+        @media(pointer:coarse){.site-settings-dialog{--ui-hit:44px}}
+        .site-settings-dialog>div{max-height:calc(100dvh - 36px)}
+        .site-settings-dialog .ui-overlay-body{min-height:0;flex:1 1 auto;display:flex;padding:0}
+        .site-settings-dialog :is(.ui-overlay-head,.ui-overlay-actions){flex:none}
+        .site-settings-dialog .ui-overlay-actions>:first-child{margin-inline-end:auto}
+        .site-skin{flex:1;min-height:0;min-width:0}
+        .site-skin-tools{flex:none;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ui-border)}
+        .site-skin-tools .site-skin-section{flex:1 1 190px;width:auto;min-width:0}
+        .site-mode-btn[aria-pressed=true]{background:var(--ui-primary);color:var(--ui-on-primary)}
+        .site-skin-panel{height:min(490px,62dvh);flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px}
+        .site-skin-panel[hidden]{display:none}
+        .site-skin-panel>*{flex-shrink:0}
+        .site-skin-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,22%)) max(32px,var(--ui-hit));
+          align-items:center;gap:8px;padding:5px 0}
+        .site-skin-row+.site-skin-row{border-top:1px solid var(--ui-border)}
+        .site-skin-row .ui-field{width:100%;min-width:0}
+        .site-skin-single .ui-field{grid-column:2/4}
+        .site-skin-pixels{position:relative}
+        .site-skin-pixels input{padding-inline-end:36px}
+        .site-skin-pixels::after{content:"px";position:absolute;right:calc(max(32px,var(--ui-hit)) + 18px);
+          color:var(--ui-ink-muted);pointer-events:none}
+        .site-skin-columns{color:var(--ui-ink-muted);font-weight:600}
+        .site-skin-clear:disabled{visibility:hidden}
+        .site-skin input[type=color]{padding:2px 4px;cursor:pointer}
+        .site-skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:8px}
+        .site-skin-card{height:auto;min-height:0;padding:0;white-space:normal;text-align:start;align-items:stretch}
+        .site-skin-face{width:100%;padding:14px;background:var(--ui-surface);color:var(--hw-ink);
           font-family:var(--hw-font-family);border-radius:var(--hw-radius-md)}
         .site-skin-card[aria-pressed=true]{outline:2px solid var(--ui-accent);outline-offset:2px}
-        .site-mode-btn[aria-pressed=true]{background:var(--ui-accent-soft);outline:2px solid var(--ui-accent);outline-offset:1px}
-        .site-skin input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--ui-accent)}
-        .site-skin input[type=color]{width:64px;padding:2px}
-        .site-skin-code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--ui-surface-subtle);
-          border:1px solid var(--ui-border);border-radius:var(--hw-radius-md);font-size:var(--ui-small-size)}
+        .site-skin-code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding-block:8px;font-size:var(--ui-small-size)}
+        @media(max-width:540px){
+          .site-skin-tools,.site-settings-dialog .ui-overlay-actions{padding:8px 10px}
+          .site-skin-tools .site-skin-section{flex-basis:100%}
+          .site-skin-row{gap:4px;padding:3px 0}
+          .site-skin-panel{padding:6px 10px}
+          .site-skin-row .ui-select{padding-inline-start:6px;padding-inline-end:24px}
+          .site-skin-face{padding:10px}
+          .site-skin-face .hw-t:nth-child(2){display:none}
+          .site-settings-dialog .ui-overlay-actions .ui-btn{padding-inline:8px}
+        }
         .site-version{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);color:var(--ui-ink-muted);
           padding:1px 6px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle)}
         .site-header-link{flex-direction:row;align-items:center;min-height:max(var(--ui-control-h),var(--ui-hit));
@@ -369,86 +400,139 @@ public static class SiteUi
             if (themes.includes(state.theme)) html.classList.add('hw-t-' + state.theme);
             for (const p of applied) html.style.removeProperty(p);
             applied = Object.keys(state.vars ?? {});
-            for (const [p, v] of Object.entries(state.vars ?? {})) html.style.setProperty(p, v);
+            for (const [p, v] of Object.entries(state.vars ?? {})) html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : v);
           };
 
-          const probe = (prop, value) => {
-            const el = document.createElement('i');
-            el.style.cssText = `display:none;${prop}:${value}`;
-            document.body.append(el);
-            const out = getComputedStyle(el)[prop];
-            el.remove();
-            return out;
-          };
-          const hex = css => {
-            const ctx = document.createElement('canvas').getContext('2d');
-            ctx.fillStyle = '#000';
-            ctx.fillStyle = css;
-            return ctx.fillStyle;
-          };
-          const token = name => getComputedStyle(html).getPropertyValue(name).trim();
-          const px = name => Math.round(parseFloat(probe('width', `var(${name})`)) || 0);
+          const editor = () => document.getElementById('site-settings');
+          const scope = () => themes.includes(state.theme)
+            ? state.theme === 'blueprint' ? 'SiteUi.MonoRuledScoped'
+              : `SiteUi.${state.theme[0].toUpperCase()}${state.theme.slice(1)}Scoped`
+            : 'Drafting.Theme';
 
           const csharp = () => {
-            const v = state.vars ?? {};
-            const base = themes.includes(state.theme)
-              ? `SiteUi.${state.theme[0].toUpperCase()}${state.theme.slice(1)}Scoped` : 'Drafting.Theme';
-            const q = s => JSON.stringify(s);
-            const n = s => parseFloat(s);
-            const lines = [`${base}.Named("mine")`];
-            if (v['--ui-accent']) lines.push(`    .With(Colors.Accent, ${q(v['--ui-accent'])})`);
-            if (v['--hw-radius-md']) lines.push(
-              `    .With(CoreTokens.RadiusSm, ${n(v['--hw-radius-sm'])}).With(CoreTokens.RadiusMd, ${n(v['--hw-radius-md'])}).With(CoreTokens.RadiusLg, ${n(v['--hw-radius-lg'])})`);
-            if (v['--ui-control-h']) lines.push(`    .With(Tokens.ControlHeight, ${n(v['--ui-control-h'])})`);
-            if (v['--ui-card-pad']) lines.push(`    .With(Tokens.CardPadding, ${n(v['--ui-card-pad'])})`);
-            if (v['--hw-font-family']) lines.push(`    .With(Tokens.Sans, ${q(v['--hw-font-family'])})`);
-            if (v['--ui-corner-shape']) lines.push(`    .With(Tokens.CornerShape, ${q(v['--ui-corner-shape'])})`);
-            if (v['--ui-panel']) lines.push(`    .With(Tokens.PanelStyle, ${q(v['--ui-panel'])})`);
-            if (v['--ui-label']) lines.push(`    .With(Tokens.LabelStyle, ${q(v['--ui-label'])})`);
-            if (v['--ui-indicator']) lines.push(`    .With(Tokens.IndicatorStyle, ${q(v['--ui-indicator'])})`);
+            const vars = state.vars ?? {};
+            const lines = [`${scope()}.Named("mine")`];
+            for (const row of editor().querySelectorAll('[data-member]')) {
+              const member = row.dataset.member;
+              const input = row.querySelector('[data-skin-var]');
+              const name = input.dataset.skinVar;
+              const value = vars[name];
+              let args;
+              if (input.dataset.part) {
+                const size = vars[name + '-size'];
+                const weight = vars[name + '-weight'];
+                if (!size && !weight) continue;
+                const original = `${scope()}.Text[${member}]`;
+                args = (size ? `Length.Px(${parseFloat(size)})` : original + '.Size')
+                  + ', ' + (weight ? 'FontWeight.W' + weight : original + '.Weight');
+              } else if (Array.isArray(value)) {
+                args = value.map(v => JSON.stringify(v)).join(', ');
+              } else if (value) {
+                args = input.type === 'number' ? `Length.Px(${parseFloat(value)})` : JSON.stringify(value);
+              } else continue;
+              lines.push(`    .With(${member}, ${args})`);
+            }
             return lines.join('\n') + ';';
           };
 
-          const sync = () => {
-            for (const el of document.querySelectorAll('[data-skin-var]')) {
-              const name = el.dataset.skinVar;
-              let value;
-              if (name === '--ui-accent') value = hex(probe('color', 'var(--ui-accent)'));
-              else if (name === 'radius') value = px('--hw-radius-md');
-              else if (name === '--ui-control-h' || name === '--ui-card-pad') value = px(name);
-              else value = token(name);
-              if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(value))) continue;
-              el.value = value;
+          const token = name => getComputedStyle(html).getPropertyValue(name).trim();
+          const property = el => el.dataset.skinVar + (el.dataset.part ?? '');
+          const renderPanel = () => {
+            const dialog = editor();
+            const section = dialog.querySelector('.site-skin-section').value;
+            const probe = document.createElement('i');
+            probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';
+            document.body.append(probe);
+            const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const colour = (name, scheme) => {
+              probe.style.colorScheme = scheme;
+              probe.style.color = `var(${name})`;
+              canvas.fillStyle = getComputedStyle(probe).color;
+              canvas.fillRect(0, 0, 1, 1);
+              const rgb = canvas.getImageData(0, 0, 1, 1).data;
+              return '#' + [...rgb.slice(0, 3)].map(x => x.toString(16).padStart(2, '0')).join('');
+            };
+            for (const panel of dialog.querySelectorAll('[data-section]')) {
+              panel.hidden = panel.dataset.section !== section;
+              if (panel.hidden) continue;
+              for (const row of panel.querySelectorAll('[data-member]')) {
+                const inputs = [...row.querySelectorAll('[data-skin-var]')];
+                const changed = inputs.some(el => state.vars?.[property(el)] != null);
+                row.querySelector('.site-skin-clear').disabled = !changed;
+                for (const el of inputs) {
+                  if (el === document.activeElement) continue;
+                  const name = property(el);
+                  if (el.type === 'color') {
+                    el.value = colour(name, el.dataset.scheme);
+                  } else if (el.type === 'number') {
+                    probe.style.width = `var(${name})`;
+                    el.value = Number(parseFloat(state.vars?.[name] ?? getComputedStyle(probe).width).toFixed(2));
+                  } else {
+                    el.value = token(name);
+                  }
+                }
+              }
             }
-            for (const el of document.querySelectorAll('[data-skin]'))
-              el.setAttribute('aria-pressed', String((state.theme ?? 'drafting') === el.dataset.skin));
-            const mode = html.dataset.theme ?? 'system';
-            for (const el of document.querySelectorAll('[data-mode]'))
-              el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
-            const code = document.querySelector('.site-skin-code');
-            if (code) code.textContent = csharp();
+            probe.remove();
+            dialog.querySelector('.site-skin-code').textContent = csharp();
           };
 
-          const setVars = vars => {
-            state = { ...state, vars: { ...(state.vars ?? {}), ...vars } };
+          const sync = () => {
+            const dialog = editor();
+            if (!dialog?.open) return;
+            for (const el of dialog.querySelectorAll('[data-skin]'))
+              el.setAttribute('aria-pressed', String((state.theme ?? 'drafting') === el.dataset.skin));
+            for (const el of dialog.querySelectorAll('[data-mode]'))
+              el.setAttribute('aria-pressed', String(el.dataset.mode === (html.dataset.theme ?? 'system')));
+            renderPanel();
+          };
+
+          const commit = vars => {
+            state = { ...state, vars };
             save(state);
             apply();
             sync();
           };
 
+          document.addEventListener('input', ({ target: el }) => {
+            if (el.matches('.site-skin-section')) return renderPanel();
+            if (!el.matches('[data-skin-var]') || !el.value || !el.validity.valid) return;
+            const name = property(el);
+            const vars = { ...state.vars };
+            if (el.type === 'color') {
+              const row = el.closest('[data-member]');
+              const previous = vars[name];
+              const pair = [...row.querySelectorAll('input')].map(input =>
+                input === el || !row.dataset.auto ? input.value : row.dataset.auto);
+              if (Array.isArray(previous)) {
+                const other = el.dataset.scheme === 'light' ? 1 : 0;
+                pair[other] = previous[other];
+              }
+              vars[name] = pair;
+            } else {
+              vars[name] = el.type === 'number' ? el.valueAsNumber + 'px' : el.value;
+            }
+            commit(vars);
+          });
+          document.addEventListener('focusout', ({ target }) => {
+            if (target.matches('[data-skin-var]') && (!target.value || !target.validity.valid)) sync();
+          });
+          document.addEventListener('click', ({ target }) => {
+            const clear = target.closest('.site-skin-clear');
+            if (!clear) return;
+            const row = clear.closest('[data-member]');
+            const vars = { ...state.vars };
+            for (const el of row.querySelectorAll('[data-skin-var]')) delete vars[property(el)];
+            commit(vars);
+            row.querySelector('[data-skin-var]').focus();
+          });
+
           window.siteSkin = {
             choose(name) {
-              state = { theme: name === 'drafting' ? undefined : name, vars: {} };
-              save(state);
-              apply();
-              sync();
+              state = { theme: name === 'drafting' ? undefined : name };
+              commit({});
             },
             reset() { this.choose('drafting'); },
-            set(prop, value) { setVars({ [prop]: value }); },
-            radius(r) {
-              r = Number(r);
-              setVars({ '--hw-radius-sm': `${r / 2}px`, '--hw-radius-md': `${r}px`, '--hw-radius-lg': `${r * 1.5}px` });
-            },
             mode(next) {
               const meta = document.querySelector('meta[name=color-scheme]');
               if (next === 'system') {
@@ -461,7 +545,18 @@ public static class SiteUi
               if (meta) meta.content = next === 'system' ? 'light dark' : next;
               sync();
             },
-            copy() { navigator.clipboard?.writeText(csharp()).catch(() => {}); },
+            async copy() {
+              const label = editor().querySelector('.site-skin-copy .hw-t');
+              try {
+                await navigator.clipboard.writeText(csharp());
+                label.textContent = 'Copied';
+              } catch {
+                editor().querySelector('.site-skin-section').value = 'C#';
+                sync();
+                label.textContent = 'Select code';
+              }
+              setTimeout(() => label.textContent = 'Copy C#', 1800);
+            },
             sync,
           };
 
