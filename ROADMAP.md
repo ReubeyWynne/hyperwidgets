@@ -17,7 +17,7 @@ Use the issues for ownership, progress and dependencies. Each tracker links to i
 
 Review the grid [#158](https://github.com/ReubeyWynne/hyperwidgets/issues/158), form [#159](https://github.com/ReubeyWynne/hyperwidgets/issues/159) and selection [#160](https://github.com/ReubeyWynne/hyperwidgets/issues/160) designs independently. Inventory existing controls in [#161](https://github.com/ReubeyWynne/hyperwidgets/issues/161). Keep the signatures open until review.
 
-Read the [widget guide](docs/development/widget-design.md), [test matrix](docs/development/testing-strategy.md) and [release criteria](docs/development/release-criteria.md). Proposed decisions cover [grid state](docs/development/architecture-decisions/001-grid-state-ownership.md), [HTML formatting](docs/development/architecture-decisions/002-html-formatting.md) and [form validation](docs/development/architecture-decisions/003-form-validation.md).
+Read the [widget guide](docs/development/widget-design.md), [test matrix](docs/development/testing-strategy.md) and [release criteria](docs/development/release-criteria.md). Proposed decisions cover [grid state](docs/development/architecture-decisions/001-grid-state-ownership.md), [HTML formatting](docs/development/architecture-decisions/002-html-formatting.md), [form validation](docs/development/architecture-decisions/003-form-validation.md) and [searchable selection](docs/development/architecture-decisions/004-searchable-selection.md).
 
 ## Later releases can expand the scope.
 
