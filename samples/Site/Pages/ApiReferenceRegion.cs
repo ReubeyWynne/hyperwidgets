@@ -266,7 +266,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Text(member.Kind).Class("site-api-kind"),
-                CodeBlock.HighlightInline(member.Signature, "csharp"),
+                Site.Docs.CodeBlock.HighlightInline(member.Signature, "csharp"),
                 Link(memberUrl, Text("#"), navigation: LinkNavigation.Document)
                     .Class("site-anchor")
                     .Attr("aria-label", $"Link to {type.ShortName}.{member.Name}"),

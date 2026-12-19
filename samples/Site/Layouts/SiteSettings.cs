@@ -14,6 +14,13 @@ public sealed partial record SiteSettingsDialog : Component
 
     private sealed record Group(string Name, params Control[] Controls);
 
+    private static readonly GridTrack FlexibleTrack = GridTrack.MinMax(GridTrack.Fixed(Length.Zero), GridTrack.Fraction());
+    private static readonly GridTrack[] SettingTracks = [
+        FlexibleTrack,
+        GridTrack.Repeat(2, GridTrack.MinMax(GridTrack.Fixed(Length.Zero), GridTrack.Fixed(Length.Percent(22)))),
+        GridTrack.Variable("--site-reset-width"),
+    ];
+
     private static readonly Group[] Sections = [
         new("Themes", ThemeGrid()),
         new("Surfaces and ink", Columns("Colour", "Light", "Dark"),
@@ -142,7 +149,9 @@ public sealed partial record SiteSettingsDialog : Component
         ]);
 
     private static Widget ThemeGrid() =>
-        Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [.. Skins.Select(Preview)]).Class("site-skin-grid");
+        Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [.. Skins.Select(Preview)])
+            .Class("site-skin-grid")
+            .GridColumns(GridTrack.Repeat(2, FlexibleTrack));
 
     private static Widget Preview(SkinChoice skin)
     {
@@ -164,16 +173,21 @@ public sealed partial record SiteSettingsDialog : Component
 
 
     private static Widget Columns(string label, string first, string second) =>
-        Row(children: [Text(label), Text(first), Text(second)]).Class("site-skin-row site-skin-columns");
+        Row(children: [Text(label), Text(first), Text(second)])
+            .Class("site-skin-row site-skin-columns")
+            .GridColumns(SettingTracks);
 
     private static Control Setting(string label, Token token, string member, Widget control, Widget? other = null)
     {
+        control = control.Attr("data-skin-var", token.Property);
+        if (token is LengthToken) control = FieldAffix(control, suffix: "px");
+        if (other is null) control = control.GridColumnSpan(2);
         var view = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Text(label), control.Attr("data-skin-var", token.Property), other,
+            Text(label), control, other,
             IconButton(IconName.Refresh, $"Reset {label}").Class("site-skin-clear"),
-        ]).Class(other is null ? "site-skin-row site-skin-single" : "site-skin-row")
+        ]).Class("site-skin-row")
+          .GridColumns(SettingTracks)
           .Attr("data-setting");
-        if (token is LengthToken) view = view.Class("site-skin-pixels");
         if (token is ColorToken colour && Drafting.Theme.Colors[colour].Dark is null)
             view = view.Attr("data-auto", Drafting.Theme.Colors[colour].Light);
         return new(view, token, member);
@@ -190,9 +204,12 @@ public sealed partial record SiteSettingsDialog : Component
     }
 
     private static Control Pixels(string label, LengthToken token, int min, int max,
-        [CallerArgumentExpression(nameof(token))] string member = "") =>
-        Setting(label, token, member, TextField(Bind(member), type: InputType.Number, min: $"{min}", max: $"{max}", step: "any")
-            .Attr("aria-label", label + " (px)"));
+        [CallerArgumentExpression(nameof(token))] string member = "")
+    {
+        var field = TextField(Bind(member), type: InputType.Number, min: $"{min}", max: $"{max}", step: "any")
+            .Attr("aria-label", label + " (px)");
+        return Setting(label, token, member, field);
+    }
 
     private static Control Role(string label, TextRole token, [CallerArgumentExpression(nameof(token))] string member = "") =>
         Setting(label, token, member,

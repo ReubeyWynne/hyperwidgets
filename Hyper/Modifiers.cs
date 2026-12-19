@@ -72,6 +72,14 @@ public static class WidgetModifiers
     /// <summary>Adds an attribute whose value is a Datastar expression.</summary>
     public static Widget Attr(this Widget child, string name, Expr value) => Node(child).Add(name, value.Code);
 
+    public static Widget Part(this Widget child, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name[0] is < 'a' or > 'z' || name.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c != '-'))
+            throw new ArgumentException("Use a lowercase part name such as dialog-body.", nameof(name));
+        return child.Attr("data-hw-part", name);
+    }
+
     /// <summary>Adds one or more space-separated CSS classes, for an app's own stylesheet rules.</summary>
     public static Widget Class(this Widget child, string names) => Node(child).AddClass(names);
 

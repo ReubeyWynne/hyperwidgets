@@ -333,13 +333,44 @@ async function captureRail(page, name) {
   }
 }
 
+async function checkCssContract(page, touch) {
+  const values = await page.evaluate(touch => {
+    const part = name => document.querySelector('[data-hw-part="' + name + '"]');
+    const bar = part('app-shell-bar');
+    const nav = part('app-shell-navigation');
+    const dialog = document.querySelector('#site-settings[data-hw="dialog"]');
+    const style = document.createElement('style');
+    style.textContent = `@layer hw.app {
+      [data-hw-part="app-shell-bar"] { --hw-shell-bar-gap: 9px; --hw-shell-bar-padding: 7px }
+      [data-hw-part="app-shell-actions"] { --hw-shell-actions-gap: 11px }
+      [data-hw="app-shell"] { --hw-shell-nav-width: 211px }
+      [data-hw-part="app-shell-navigation"] { --hw-shell-drawer-width: 211px }
+      #site-settings { --hw-dialog-width: 300px; --hw-dialog-padding: 3px }
+    }`;
+    document.head.append(style);
+    try {
+      return [
+        getComputedStyle(bar).columnGap,
+        getComputedStyle(bar).paddingInlineStart,
+        getComputedStyle(part('app-shell-actions')).columnGap,
+        getComputedStyle(nav).width,
+        getComputedStyle(dialog).width,
+        getComputedStyle(dialog.querySelector('[data-hw-part="dialog-body"]')).paddingInlineStart,
+      ];
+    } finally {
+      style.remove();
+    }
+  }, touch);
+  assert.deepEqual(values, ['9px', '7px', '11px', '211px', '300px', '3px']);
+}
+
 async function checkSettings(vp) {
   const touch = vp.name === 'mobile';
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, colorScheme: 'light', hasTouch: touch });
   page.setDefaultTimeout(5000);
   const dialog = page.locator('#site-settings');
   const section = dialog.getByLabel('Theme section');
-  const footer = dialog.locator('.ui-overlay-actions');
+  const footer = dialog.locator('[data-hw-part="dialog-actions"]');
   const showCode = async () => {
     await footer.getByRole('button', { name: 'Show C#' }).click();
     await dialog.locator('.site-skin-code[data-ready]').waitFor();
@@ -354,6 +385,7 @@ async function checkSettings(vp) {
   try {
     await page.goto(base + '/');
     await open();
+    await checkCssContract(page, touch);
     const names = await section.locator('option').allTextContents();
     assert.ok(!names.includes('C#'));
     for (const name of ['Reset', 'Preview', 'Show C#', 'Copy C#', 'Done']) {

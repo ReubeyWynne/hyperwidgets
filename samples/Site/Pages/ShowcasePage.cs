@@ -55,7 +55,7 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
                     Link(new DocPage.Show("kit"), Text("The kit guide")).Class("ui-btn ui-ghost"),
                 ]),
 
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+            ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "Hyperwidgets documentation site", style: TextStyle.Headline).Class("ui-heading"),
                 Text("This portal itself runs on AppShell, compiled UTF-8 Component templates, Region-based interactive sandboxes, an XML-doc-backed API explorer, keyboard-navigable search, and Native AOT publishing.",
                     style: TextStyle.Muted),
@@ -65,7 +65,7 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
                     Link(new DocPage.Show("architecture"), Text("Architecture guide")).Class("ui-btn ui-outline"),
                     Link(new DocPage.Show("hyper-api"), Text("Hyper API explorer")).Class("ui-btn ui-ghost"),
                 ]),
-            ]).Class("site-showcase-card"),
+            ])),
 
             Rule(),
 
@@ -102,14 +102,14 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
     {
         var image = eager
             ? Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Auto, FetchPriority.High)
-            : Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Lazy);
+            : Shot(Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Lazy);
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+        return ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             Heading(HeadingLevel.H2, title, style: TextStyle.Headline).Class("ui-heading"),
             Text(summary, style: TextStyle.Muted),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: links),
-            image.Class("site-shot"),
-        ]).Class("site-showcase-card");
+            image).Class("site-shot"),
+        ]));
     }
 
     private static Widget GifCard(
@@ -122,7 +122,7 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
         IRoute route,
         string cta) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-            Image(new ImageSource(src, width, height), alt, ImageLoading.Lazy).Class("site-shot"),
+            Shot(Image(new ImageSource(src, width, height), alt, ImageLoading.Lazy)).Class("site-shot"),
             Text(title, style: TextStyle.Title),
             Text(caption, style: TextStyle.Muted),
             Link(route, Text(cta)).Class("ui-btn ui-outline"),
@@ -134,3 +134,4 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
         public static ShowcasePage Handle(Show route, SiteOrigin origin) => new(origin);
     }
 }
+

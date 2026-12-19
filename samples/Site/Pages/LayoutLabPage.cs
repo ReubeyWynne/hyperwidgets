@@ -113,17 +113,17 @@ public sealed partial record LayoutLabRegion(
                             spacing: Space.Sm,
                             hairlines: Hairlines,
                             children: [
-                                Container(child: Text("Item 1")).Class("site-lab-box"),
-                                Container(child: Text("Item 2")).Class("site-lab-box"),
-                                Container(child: Text("Item 3")).Class("site-lab-box"),
+                                LabBox(Container(child: Text("Item 1"))),
+                                LabBox(Container(child: Text("Item 2"))),
+                                LabBox(Container(child: Text("Item 3"))),
                             ]),
                         Row(
                             spacing: Space.Sm,
                             hairlines: Hairlines,
                             children: [
-                                Expanded(Container(child: Text("Expanded (flex: 1)")).Class("site-lab-accent"), flex: 1),
-                                Expanded(Container(child: Text("Expanded (flex: 2)")).Class("site-lab-box"), flex: 2),
-                                Flexible(Container(child: Text("Flexible")).Class("site-lab-box")),
+                                Expanded(LabAccent(Container(child: Text("Expanded (flex: 1)"))), flex: 1),
+                                Expanded(LabBox(Container(child: Text("Expanded (flex: 2)"))), flex: 2),
+                                Flexible(LabBox(Container(child: Text("Flexible")))),
                             ]),
                     ])),
                 new CodeBlock(code, "csharp"),
@@ -143,14 +143,14 @@ public sealed partial record LayoutLabRegion(
                         variant: activeBp == "md" ? ButtonVariant.Primary : ButtonVariant.Outline),
                 ]),
                 Split(bp,
-                    primary: Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                    primary: LabBox(Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
                         Text("Primary pane", style: TextStyle.Title),
                         Text($"Receives remaining width above {(activeBp == "sm" ? "480px" : "720px")} via container query.", style: TextStyle.Muted),
-                    ])).Class("site-lab-box"),
-                    secondary: Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
+                    ]))),
+                    secondary: LabAccent(Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
                         Text("Secondary pane", style: TextStyle.Title),
                         Text("Fixed 14rem track.", style: TextStyle.Muted),
-                    ])).Class("site-lab-accent"),
+                    ]))),
                     secondaryWidth: Length.Rem(14),
                     spacing: Space.Md),
                 AutoGrid(Length.Rem(10), spacing: Space.Sm, runSpacing: Space.Sm, hairlines: Hairlines, children: [
@@ -160,25 +160,25 @@ public sealed partial record LayoutLabRegion(
                     GridTile("AutoGrid 4", "No viewport media"),
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, balance: true, hairlines: Hairlines, children: [
-                    Container(child: Text("Wrap + balance: true")).Class("site-lab-box"),
-                    Container(child: Text("Chip two")).Class("site-lab-box"),
-                    Container(child: Text("Chip three")).Class("site-lab-box"),
-                    Container(child: Text("Chip four")).Class("site-lab-box"),
-                    Container(child: Text("Chip five")).Class("site-lab-box"),
+                    LabBox(Container(child: Text("Wrap + balance: true"))),
+                    LabBox(Container(child: Text("Chip two"))),
+                    LabBox(Container(child: Text("Chip three"))),
+                    LabBox(Container(child: Text("Chip four"))),
+                    LabBox(Container(child: Text("Chip five"))),
                 ]),
                 Scroll(
                     Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: [
                         .. Enumerable.Range(1, 8).Select(n =>
-                            Container(child: Tabular($"Horizontal scroll #{n}")).Class("site-lab-box")),
+                            LabBox(Container(child: Tabular($"Horizontal scroll #{n}")))),
                     ]),
                     direction: Axis.Horizontal),
             ]));
 
     private static Widget GridTile(string title, string note) =>
-        Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+        LabBox(Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
             Text(title, style: TextStyle.Title),
             Text(note, style: TextStyle.Muted),
-        ])).Class("site-lab-box");
+        ])));
 
     private static Widget StackSection() =>
         Panel("Stack, Positioned and inline Svg",
@@ -196,10 +196,10 @@ public sealed partial record LayoutLabRegion(
                                 SvgNode.Line(120, 4, 120, 106, ("stroke", "currentColor"), ("stroke-opacity", "0.28"), ("stroke-dasharray", "4 4")),
                                 SvgNode.Circle(120, 55, 18, ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.5")),
                             ], viewBox: "0 0 240 110")),
-                            Positioned(Container(child: Text("top: 10, left: 10")).Class("site-lab-badge"), top: 10, left: 10),
-                            Positioned(Container(child: Text("top: 10, right: 10")).Class("site-lab-badge"), top: 10, right: 10),
-                            Widgets.Align(Alignment.Center, Container(child: Text("Align.Center")).Class("site-lab-badge")),
-                            Positioned(Container(child: Text("bottom: 10, right: 10")).Class("site-lab-badge"), bottom: 10, right: 10),
+                            Positioned(LabBadge(Container(child: Text("top: 10, left: 10"))).Class("site-lab-badge"), top: 10, left: 10),
+                            Positioned(LabBadge(Container(child: Text("top: 10, right: 10"))).Class("site-lab-badge"), top: 10, right: 10),
+                            Widgets.Align(Alignment.Center, LabBadge(Container(child: Text("Align.Center"))).Class("site-lab-badge")),
+                            Positioned(LabBadge(Container(child: Text("bottom: 10, right: 10"))).Class("site-lab-badge"), bottom: 10, right: 10),
                         ]))),
             ]));
 
@@ -242,12 +242,12 @@ public sealed partial record LayoutLabRegion(
                     ProbeButton("Positioned outside Stack", "positioned", activeProbe),
                     ProbeButton("TextField directly in Row", "textfield", activeProbe),
                 ]),
-                Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+                LabError(Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                     StatusDot(Status.Danger, "LayoutException caught on server"),
                     Text(result.Reason),
                     Label("Widget path"),
                     Mono(result.WidgetPath),
-                ])).Class("site-lab-error"),
+                ]))),
                 Split(Breakpoint.Md,
                     primary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
                         Label("Throws LayoutException"),
@@ -326,3 +326,4 @@ public sealed partial record LayoutLabRegion(
         }
     }
 }
+

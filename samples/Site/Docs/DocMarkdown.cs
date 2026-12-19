@@ -196,8 +196,7 @@ public static class DocMarkdown
         var children = new List<Widget>(blocks.Count);
         foreach (var block in blocks)
             children.Add(RenderBlock(block));
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Md, children: children)
-            .Class("site-doc-prose");
+        return Prose(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Md, children: children));
     }
 
     public static Widget RenderInlineMarkdown(string text) =>

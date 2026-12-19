@@ -18,23 +18,22 @@ internal sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : 
             throw ctx.Error("AppShell must fill a bounded box, such as the page itself. Put it at the root of the page.");
 
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var shell = ctx.Element("div", Key, fill).Class("ui-shell").Class("hw-cq");
+        var shell = ctx.Element("div", Key, fill).Class("ui-shell").Class("hw-cq").Attr("data-hw", "app-shell");
         shell.Open();
 
         var row = new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false };
         var bar = ctx.Child(new LayoutContext { Parent = ParentKind.Grid, TightWidth = true }).Element("header", null, (true, false))
-            .Class("ui-shell-bar");
+            .Class("ui-shell-bar").Attr("data-hw-part", "app-shell-bar");
         bar.Open();
         RenderChild(Kit.Button(Text("Menu"), variant: ButtonVariant.Ghost, command: Command.TogglePopover(NavKey))
             .Attr("aria-label", "Open navigation")
             .Attr("aria-expanded", "false")
             .Attr("aria-controls", NavKey)
             .Class("ui-shell-menu"), ctx.Child(row));
-        RenderChild(Title, ctx.Child(row));
+        RenderChild(Title.Part("app-shell-brand"), ctx.Child(row));
         if (Actions is not null)
         {
-            // The actions sit at the far end of the bar.
-            var actions = ctx.Child(row).Element("div", null, (false, false)).Class("hw-row").Class("hw-ai-c").Class("ui-shell-actions");
+            var actions = ctx.Child(row).Element("div", null, (false, false)).Class("hw-row").Class("hw-ai-c").Class("ui-shell-actions").Attr("data-hw-part", "app-shell-actions");
             actions.Open();
             RenderChild(Actions, ctx.Child(row));
             actions.Close();
@@ -46,13 +45,13 @@ internal sealed record AppShell(Widget Title, Widget Navigation, Widget Body) : 
         main.Open();
         var pane = ctx.Child(new LayoutContext { Parent = ParentKind.Grid, BoundedWidth = true, TightWidth = true, BoundedHeight = true, TightHeight = true });
 
-        var nav = pane.Element("nav", null, (true, true)).Class("ui-shell-nav").Attr("id", NavKey).Attr("popover", "auto")
+        var nav = pane.Element("nav", null, (true, true)).Class("ui-shell-nav").Attr("data-hw-part", "app-shell-navigation").Attr("id", NavKey).Attr("popover", "auto")
             .Attr("aria-label", "Main");
         nav.Open();
         RenderChild(Navigation, ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false }));
         nav.Close();
 
-        var body = pane.Element("main", null, (true, true)).Class("ui-shell-body");
+        var body = pane.Element("main", null, (true, true)).Class("ui-shell-body").Attr("data-hw-part", "app-shell-content");
         body.Open();
         RenderChild(Body, ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false }));
         body.Close();

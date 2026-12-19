@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 125 types and 1157 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1173 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -48,6 +48,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
 - [`Hyper.FontToken`](#hyper-fonttoken) (12)
 - [`Hyper.FontWeight`](#hyper-fontweight) (19)
+- [`Hyper.GridLayoutModifiers`](#hyper-gridlayoutmodifiers) (3)
+- [`Hyper.GridTrack`](#hyper-gridtrack) (9)
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
@@ -95,6 +97,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
 - [`Hyper.RenderRequest`](#hyper-renderrequest) (5)
+- [`Hyper.ResponsiveLength`](#hyper-responsivelength) (3)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (27)
@@ -127,7 +130,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (34)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (35)
 - [`Hyper.Widgets`](#hyper-widgets) (63)
 
 <a id="hyper-alignment"></a>
@@ -818,6 +821,32 @@ public readonly record struct Hyper.FontWeight : System.IEquatable<Hyper.FontWei
     public override string ToString()
     public static bool operator ==(Hyper.FontWeight left, Hyper.FontWeight right)
     public static bool operator !=(Hyper.FontWeight left, Hyper.FontWeight right)
+```
+
+<a id="hyper-gridlayoutmodifiers"></a>
+## Hyper.GridLayoutModifiers
+
+```csharp
+public static class Hyper.GridLayoutModifiers
+    public static Hyper.Widget At(this Hyper.Widget child, Hyper.Breakpoint breakpoint, Hyper.ResponsiveLength property, Hyper.Length value)
+    public static Hyper.Widget GridColumnSpan(this Hyper.Widget child, int columns)
+    public static Hyper.Widget GridColumns(this Hyper.Widget child, params Hyper.GridTrack[] tracks)
+```
+
+<a id="hyper-gridtrack"></a>
+## Hyper.GridTrack
+
+```csharp
+public sealed class Hyper.GridTrack
+    public static Hyper.GridTrack Auto { get; }
+    public static Hyper.GridTrack MaxContent { get; }
+    public static Hyper.GridTrack MinContent { get; }
+    public static Hyper.GridTrack Fixed(Hyper.Length size)
+    public static Hyper.GridTrack Fraction(int value = 1)
+    public static Hyper.GridTrack MinMax(Hyper.GridTrack minimum, Hyper.GridTrack maximum)
+    public static Hyper.GridTrack Repeat(int count, Hyper.GridTrack track)
+    public override string ToString()
+    public static Hyper.GridTrack Variable(string property)
 ```
 
 <a id="hyper-headinglevel"></a>
@@ -1628,6 +1657,16 @@ public sealed class Hyper.RenderRequest
     public Hyper.ThemeMode ThemeMode { get; }
 ```
 
+<a id="hyper-responsivelength"></a>
+## Hyper.ResponsiveLength
+
+```csharp
+public enum Hyper.ResponsiveLength
+    public ResponsiveLength()
+    Gap = 0
+    Padding = 1
+```
+
 <a id="hyper-routeattribute"></a>
 
 ## Hyper.RouteAttribute
@@ -2211,6 +2250,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget On<TEvent>(this Hyper.Widget child, Hyper.EventName<TEvent> @event, [ClientLambda] System.Action<TEvent> action, Hyper.EventModifiers modifiers = None) where TEvent : Hyper.DomEvent
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, Hyper.Expr action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
     public static Hyper.Widget OnIntersect(this Hyper.Widget child, [ClientLambda] System.Action action, Hyper.IntersectEdge edge = Enter, int thresholdPercent = 0, bool once = false)
+    public static Hyper.Widget Part(this Hyper.Widget child, string name)
     public static Hyper.Widget PersistedSignals<T>(this Hyper.Widget child, Hyper.Signal<T> signal, T initial, string storageKey)
     public static Hyper.Widget Popover(this Hyper.Widget child, Hyper.PopoverMode mode = Auto)
     public static Hyper.Widget QueryContainer(this Hyper.Widget child)

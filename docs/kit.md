@@ -222,3 +222,48 @@ A `Switch` binds a native checkbox to a Boolean signal. Its thumb uses the curre
 Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog with `data-search-dialog` and its combobox input with `data-search-input` and `autofocus`. Give each option a unique ID inside a listbox. The site search in `samples/Site/Pages/SearchPage.cs` shows the complete markup.
 
 Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
+
+## Style a component through its public CSS hooks
+
+Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
+
+The following table lists the supported hooks. Optional parts appear when you supply the corresponding content.
+
+| Component in `data-hw` | Names in `data-hw-part` |
+| --- | --- |
+| `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
+| `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
+| `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
+| `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
+| `prose`, `button`, `nav-item` | Use the component selector directly. |
+
+Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
+
+```css
+@layer hw.app {
+  .docs-shell {
+    --hw-shell-nav-width: 16rem;
+    --hw-shell-drawer-width: 17rem;
+  }
+
+  @container (max-width: 640px) {
+    .docs-shell [data-hw-part="app-shell-bar"] {
+      --hw-shell-bar-gap: 4px;
+      --hw-shell-bar-padding: 6px;
+      --hw-shell-actions-gap: 4px;
+    }
+  }
+
+  .docs-shell [data-hw="nav-item"][aria-current="page"] {
+    text-decoration: underline;
+  }
+}
+```
+
+The bar padding applies to both inline edges. The drawer width remains bounded by the viewport. Set `--hw-dialog-width` and `--hw-dialog-padding` on a dialog to change its preferred width and body padding. Both dialog variants retain their viewport limits.
+
+Use `Part("invoice-total")` on a widget that you own to publish a part. Choose a component-specific name that starts with a lowercase ASCII letter and contains only lowercase letters, digits and hyphens. Keep each element's part name stable across releases. Use native states such as `:disabled`, `:focus-visible` and `[open]` when they apply.
+
+Wrap a control with `FieldAffix(field, prefix: "£", suffix: "GBP")` to place decorative text alongside it. Include the units in the field label for screen readers. Apply bindings and labels directly to the control.
+
+Use `Kit.Prose(child)` to style document content. Pass the rendered code and its plain text to `Kit.CodeBlock(Text(source), source, "C#")`. To enable copying, register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")` once. Pass `showCopy: false` to omit the button.
