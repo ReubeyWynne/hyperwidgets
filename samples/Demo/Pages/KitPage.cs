@@ -152,9 +152,67 @@ public sealed partial record KitPage : Page
             ], "Project files")),
 
             Panel("Releases", new ReleasesRegion("kit")),
+
+            Panel("Data grid", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    Button("Order ascending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("asc"))),
+                    Button("Order descending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("desc"))),
+                    Button("Show empty", variant: ButtonVariant.Outline, onPressed: Send(new GridState("empty"))),
+                ]),
+                RenderGrid("desc"),
+            ])),
         ]);
 
+    public enum ReleaseColumn { Version, Summary, Status, Size, Actions }
+
+    private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> GridColumns =
+    [
+        new(ReleaseColumn.Version, new DataColumn<Release>("Version", r => Mono(r.Version)) { Sticky = true })
+        {
+            Sortable = true,
+            Sort = r => r.Version,
+        },
+        new(ReleaseColumn.Summary, new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() })
+        {
+            Sortable = true,
+            Sort = r => r.Summary,
+        },
+        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText))),
+        new(ReleaseColumn.Size, new DataColumn<Release>("Size", r => Tabular($"{r.SizeKb} KB")) { AlignEnd = true })
+        {
+            Sortable = true,
+            Sort = r => r.SizeKb,
+        },
+        new(ReleaseColumn.Actions, new DataColumn<Release>("Actions", r =>
+            Button("Inspect", variant: ButtonVariant.Ghost,
+                onPressed: new Expr($"${LastAction.Name} = 'Inspected {r.Version}'")))),
+    ];
+
+    private static Widget RenderGrid(string mode)
+    {
+        var query = mode switch
+        {
+            "asc" => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version),
+            _ => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version).WithSort(ReleaseColumn.Version),
+        };
+        var source = mode == "empty" ? [] : Release.Samples;
+        var result = GridLocal.Apply(source, query, GridColumns);
+        return DataGrid(result.Rows, GridColumns, query,
+            link: q => new GridState(q.Sort?.Direction == SortDirection.Ascending ? "asc" : "desc"),
+            rowKey: r => "grid-rel-" + r.Version.Replace('.', '-'),
+            paging: result.Paging,
+            empty: Text("No matching releases.", style: TextStyle.Muted, key: "kit-grid-empty"),
+            key: "kit-grid");
+    }
+
     private static int nextToastId;
+
+    /// <summary>Reorders or empties the sample data grid.</summary>
+    [Route("GET /kit/grid/{Mode}")]
+    public sealed partial record GridState(string Mode)
+    {
+        public static Patch Handle(GridState route) => Patch.Widgets(RenderGrid(route.Mode));
+    }
 
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]

@@ -87,7 +87,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   await p.screenshot({ path: `${shots}/sheet-desktop.png` });
   await p.keyboard.press('Escape');
   check('nav column beside body', await p.locator('nav.ui-shell-nav').isVisible() && !(await p.locator('.ui-shell-menu').isVisible()));
-  const head = await p.locator('.ui-dl-head').isVisible();
+  const head = await p.locator('.ui-dl-head').first().isVisible();
   check('data list shows header on wide', head);
   check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
   await p.reload(); await p.waitForTimeout(400);
@@ -240,6 +240,35 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.waitForTimeout(200);
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const grid = p.locator('#kit-grid');
+    const initial = await p.evaluate(() => ({
+      tableRole: document.querySelector('#kit-grid table')?.getAttribute('role'),
+      headers: document.querySelectorAll('#kit-grid thead th[scope="col"][role="columnheader"]').length,
+      rowIds: [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id),
+    }));
+    check('data grid renders native table semantics and keyed rows',
+      initial.tableRole === 'table' && initial.headers === 5
+      && JSON.stringify(initial.rowIds) === JSON.stringify(['grid-rel-2-4-0', 'grid-rel-2-3-1', 'grid-rel-2-3-0', 'grid-rel-2-2-0']),
+      JSON.stringify(initial));
+    await p.click('button:has-text("Order ascending")');
+    await p.waitForTimeout(250);
+    const reordered = await p.evaluate(() => [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id));
+    check('data grid keeps stable row keys after reordering',
+      JSON.stringify(reordered) === JSON.stringify(['grid-rel-2-2-0', 'grid-rel-2-3-0', 'grid-rel-2-3-1', 'grid-rel-2-4-0']),
+      JSON.stringify(reordered));
+    const firstAction = grid.locator('#grid-rel-2-2-0 button:has-text("Inspect")');
+    await firstAction.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('data grid row action runs via keyboard', (await p.locator('text=Last action: Inspected 2.2.0').count()) === 1);
+    await p.click('button:has-text("Show empty")');
+    await p.locator('#kit-grid-empty').waitFor({ state: 'visible' });
+    check('data grid renders empty state', await p.locator('#kit-grid-empty').isVisible() && (await p.locator('#kit-grid table').count()) === 0);
+    await p.click('button:has-text("Order descending")');
+    await p.locator('#grid-rel-2-4-0').waitFor({ state: 'visible' });
+  }
   await p.close();
 }
 
@@ -263,7 +292,7 @@ for (const locale of ['en-GB', 'en-US']) {
   await p.goto(base + '/kit'); await p.waitForTimeout(500);
   check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
   check('data list reflows into labelled rows', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
-  check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
+  check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').first().evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
   const phoneCrumbs = await p.evaluate(() => [...document.querySelectorAll('nav.ui-crumbs')].map(n => ({
     visible: [...n.querySelectorAll('li')].filter(l => getComputedStyle(l).display !== 'none').length,
     overflow: n.scrollWidth > n.clientWidth,
@@ -310,6 +339,22 @@ for (const locale of ['en-GB', 'en-US']) {
     return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
   });
   check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
+  const phoneGrid = await p.evaluate(() => {
+    const g = document.getElementById('kit-grid');
+    const cell = g?.querySelector('.ui-dl-cell');
+    const head = g?.querySelector('.ui-dl-head');
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      gridOverflow: g ? g.scrollWidth > g.clientWidth : true,
+      cellDisplay: cell ? getComputedStyle(cell).display : '',
+      headers: g?.querySelectorAll('.ui-dl-head [role="columnheader"]').length ?? 0,
+      headClip: head ? getComputedStyle(head).clipPath : '',
+    };
+  });
+  check('data grid reflows on a phone without horizontal overflow',
+    !phoneGrid.overflow && !phoneGrid.gridOverflow && phoneGrid.cellDisplay === 'grid'
+    && phoneGrid.headers === 5 && phoneGrid.headClip === 'inset(50%)',
+    JSON.stringify(phoneGrid));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

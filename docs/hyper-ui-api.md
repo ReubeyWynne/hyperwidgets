@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 381 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 40 types and 494 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -12,9 +12,19 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (3)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
+- [`Hyper.UI.GridColumn<T, TColumn>`](#hyper-ui-gridcolumn-2) (14)
+- [`Hyper.UI.GridFilter`](#hyper-ui-gridfilter) (12)
+- [`Hyper.UI.GridLocal`](#hyper-ui-gridlocal) (1)
+- [`Hyper.UI.GridPage`](#hyper-ui-gridpage) (12)
+- [`Hyper.UI.GridPaging`](#hyper-ui-gridpaging) (15)
+- [`Hyper.UI.GridPagingKind`](#hyper-ui-gridpagingkind) (4)
+- [`Hyper.UI.GridQuery<TColumn>`](#hyper-ui-gridquery-1) (16)
+- [`Hyper.UI.GridResult<T>`](#hyper-ui-gridresult-1) (11)
+- [`Hyper.UI.GridSelection`](#hyper-ui-gridselection) (12)
+- [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (55)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (56)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -24,6 +34,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.RouteTab`](#hyper-ui-routetab) (13)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
+- [`Hyper.UI.SortDirection`](#hyper-ui-sortdirection) (4)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
 - [`Hyper.UI.SvgIcon`](#hyper-ui-svgicon) (4)
 - [`Hyper.UI.TabPanel`](#hyper-ui-tabpanel) (12)
@@ -166,6 +177,194 @@ public static class Hyper.UI.Drafting
     public static Hyper.ThemeData Theme { get; }
 ```
 
+<a id="hyper-ui-gridcolumn-2"></a>
+
+## Hyper.UI.GridColumn<T, TColumn>
+
+```csharp
+public sealed record Hyper.UI.GridColumn<T, TColumn> : System.IEquatable<Hyper.UI.GridColumn<T, TColumn>> where TColumn : struct, System.Enum
+    public GridColumn(TColumn Key, Hyper.UI.DataColumn<T> Column)
+    public Hyper.UI.DataColumn<T> Column { get; init; }
+    public System.Func<Hyper.UI.GridFilter, Hyper.Widget>? Filter { get; init; }
+    public TColumn Key { get; init; }
+    public System.Func<T, System.IComparable?>? Sort { get; init; }
+    public bool Sortable { get; init; }
+    public Hyper.UI.GridColumn<T, TColumn> <Clone>$()
+    public void Deconstruct(out TColumn Key, out Hyper.UI.DataColumn<T> Column)
+    public bool Equals(Hyper.UI.GridColumn<T, TColumn>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridColumn<T, TColumn>? left, Hyper.UI.GridColumn<T, TColumn>? right)
+    public static bool operator !=(Hyper.UI.GridColumn<T, TColumn>? left, Hyper.UI.GridColumn<T, TColumn>? right)
+```
+
+<a id="hyper-ui-gridfilter"></a>
+
+## Hyper.UI.GridFilter
+
+```csharp
+public sealed record Hyper.UI.GridFilter : System.IEquatable<Hyper.UI.GridFilter>
+    public GridFilter(string Name, string? Attempt, System.Collections.Generic.IReadOnlyList<string> Errors)
+    public string? Attempt { get; init; }
+    public System.Collections.Generic.IReadOnlyList<string> Errors { get; init; }
+    public string Name { get; init; }
+    public Hyper.UI.GridFilter <Clone>$()
+    public void Deconstruct(out string Name, out string? Attempt, out System.Collections.Generic.IReadOnlyList<string> Errors)
+    public bool Equals(Hyper.UI.GridFilter? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridFilter? left, Hyper.UI.GridFilter? right)
+    public static bool operator !=(Hyper.UI.GridFilter? left, Hyper.UI.GridFilter? right)
+```
+
+<a id="hyper-ui-gridlocal"></a>
+
+## Hyper.UI.GridLocal
+
+```csharp
+public static class Hyper.UI.GridLocal
+    public static Hyper.UI.GridResult<T> Apply<T, TColumn>(System.Collections.Generic.IEnumerable<T> source, Hyper.UI.GridQuery<TColumn> query, System.Collections.Generic.IReadOnlyList<Hyper.UI.GridColumn<T, TColumn>> columns, System.Func<T, TColumn, string, bool>? filter = null) where TColumn : struct, System.Enum
+```
+
+<a id="hyper-ui-gridpage"></a>
+
+## Hyper.UI.GridPage
+
+```csharp
+public sealed record Hyper.UI.GridPage : System.IEquatable<Hyper.UI.GridPage>
+    public GridPage(int Number = 1, int Size = 25, string? Cursor = null)
+    public string? Cursor { get; init; }
+    public int Number { get; init; }
+    public int Size { get; init; }
+    public Hyper.UI.GridPage <Clone>$()
+    public void Deconstruct(out int Number, out int Size, out string? Cursor)
+    public bool Equals(Hyper.UI.GridPage? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridPage? left, Hyper.UI.GridPage? right)
+    public static bool operator !=(Hyper.UI.GridPage? left, Hyper.UI.GridPage? right)
+```
+
+<a id="hyper-ui-gridpaging"></a>
+
+## Hyper.UI.GridPaging
+
+```csharp
+public sealed record Hyper.UI.GridPaging : System.IEquatable<Hyper.UI.GridPaging>
+    public bool HasNext { get; }
+    public Hyper.UI.GridPagingKind Kind { get; }
+    public string? NextCursor { get; }
+    public string? PreviousCursor { get; }
+    public int? TotalCount { get; }
+    public Hyper.UI.GridPaging <Clone>$()
+    public static Hyper.UI.GridPaging Cursor(string? next, string? previous)
+    public bool Equals(Hyper.UI.GridPaging? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static Hyper.UI.GridPaging Total(int count)
+    public static Hyper.UI.GridPaging Unknown(bool hasNext)
+    public static bool operator ==(Hyper.UI.GridPaging? left, Hyper.UI.GridPaging? right)
+    public static bool operator !=(Hyper.UI.GridPaging? left, Hyper.UI.GridPaging? right)
+```
+
+<a id="hyper-ui-gridpagingkind"></a>
+
+## Hyper.UI.GridPagingKind
+
+```csharp
+public enum Hyper.UI.GridPagingKind
+    public GridPagingKind()
+    Cursor = 2
+    Total = 0
+    Unknown = 1
+```
+
+<a id="hyper-ui-gridquery-1"></a>
+
+## Hyper.UI.GridQuery<TColumn>
+
+```csharp
+public sealed record Hyper.UI.GridQuery<TColumn> : System.IEquatable<Hyper.UI.GridQuery<TColumn>> where TColumn : struct, System.Enum
+    public GridQuery()
+    public System.Collections.Generic.IReadOnlyDictionary<TColumn, string> Filters { get; init; }
+    public Hyper.UI.GridPage Page { get; init; }
+    public Hyper.UI.GridSort<TColumn>? Sort { get; init; }
+    public Hyper.UI.GridQuery<TColumn> <Clone>$()
+    public bool Equals(Hyper.UI.GridQuery<TColumn>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public Hyper.UI.GridQuery<TColumn> WithCursor(string? cursor)
+    public Hyper.UI.GridQuery<TColumn> WithFilter(TColumn column, string? value)
+    public Hyper.UI.GridQuery<TColumn> WithPage(int number)
+    public Hyper.UI.GridQuery<TColumn> WithPageSize(int size)
+    public Hyper.UI.GridQuery<TColumn> WithSort(TColumn column)
+    public static bool operator ==(Hyper.UI.GridQuery<TColumn>? left, Hyper.UI.GridQuery<TColumn>? right)
+    public static bool operator !=(Hyper.UI.GridQuery<TColumn>? left, Hyper.UI.GridQuery<TColumn>? right)
+```
+
+<a id="hyper-ui-gridresult-1"></a>
+
+## Hyper.UI.GridResult<T>
+
+```csharp
+public sealed record Hyper.UI.GridResult<T> : System.IEquatable<Hyper.UI.GridResult<T>>
+    public GridResult(System.Collections.Generic.IReadOnlyList<T> Rows, Hyper.UI.GridPaging Paging)
+    public Hyper.UI.GridPaging Paging { get; init; }
+    public System.Collections.Generic.IReadOnlyList<T> Rows { get; init; }
+    public Hyper.UI.GridResult<T> <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<T> Rows, out Hyper.UI.GridPaging Paging)
+    public bool Equals(Hyper.UI.GridResult<T>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridResult<T>? left, Hyper.UI.GridResult<T>? right)
+    public static bool operator !=(Hyper.UI.GridResult<T>? left, Hyper.UI.GridResult<T>? right)
+```
+
+<a id="hyper-ui-gridselection"></a>
+
+## Hyper.UI.GridSelection
+
+```csharp
+public sealed record Hyper.UI.GridSelection : System.IEquatable<Hyper.UI.GridSelection>
+    public GridSelection(System.Collections.Generic.IReadOnlySet<string> Keys, string FieldName, Hyper.Widget Actions)
+    public Hyper.Widget Actions { get; init; }
+    public string FieldName { get; init; }
+    public System.Collections.Generic.IReadOnlySet<string> Keys { get; init; }
+    public Hyper.UI.GridSelection <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlySet<string> Keys, out string FieldName, out Hyper.Widget Actions)
+    public bool Equals(Hyper.UI.GridSelection? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridSelection? left, Hyper.UI.GridSelection? right)
+    public static bool operator !=(Hyper.UI.GridSelection? left, Hyper.UI.GridSelection? right)
+```
+
+<a id="hyper-ui-gridsort-1"></a>
+
+## Hyper.UI.GridSort<TColumn>
+
+```csharp
+public sealed record Hyper.UI.GridSort<TColumn> : System.IEquatable<Hyper.UI.GridSort<TColumn>> where TColumn : struct, System.Enum
+    public GridSort(TColumn Column, Hyper.UI.SortDirection Direction)
+    public TColumn Column { get; init; }
+    public Hyper.UI.SortDirection Direction { get; init; }
+    public Hyper.UI.GridSort<TColumn> <Clone>$()
+    public void Deconstruct(out TColumn Column, out Hyper.UI.SortDirection Direction)
+    public bool Equals(Hyper.UI.GridSort<TColumn>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.GridSort<TColumn>? left, Hyper.UI.GridSort<TColumn>? right)
+    public static bool operator !=(Hyper.UI.GridSort<TColumn>? left, Hyper.UI.GridSort<TColumn>? right)
+```
+
 <a id="hyper-ui-hyperuioptions"></a>
 
 ## Hyper.UI.HyperUIOptions
@@ -258,6 +457,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
     public static Hyper.Widget CompactDialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget ConfirmDialog(Hyper.Key key, string title, string message, Hyper.Expr onConfirm, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool danger = true)
+    public static Hyper.Widget DataGrid<T, TColumn>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.GridColumn<T, TColumn>> columns, Hyper.UI.GridQuery<TColumn> query, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Func<T, string> rowKey, Hyper.UI.GridPaging paging, System.Collections.Generic.IReadOnlyDictionary<TColumn, Hyper.UI.GridFilter>? filters = null, Hyper.UI.GridSelection? selection = null, Hyper.Widget? empty = null, Hyper.Key? key = null, Hyper.Length? maxHeight = null) where TColumn : struct, System.Enum
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget DateField(Hyper.Signal<System.DateOnly> bind, System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? lang = null, Hyper.Key? key = null)
     public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
@@ -477,6 +677,18 @@ public sealed record Hyper.UI.SiteLink : System.IEquatable<Hyper.UI.SiteLink>
     public override string ToString()
     public static bool operator ==(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
     public static bool operator !=(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
+```
+
+<a id="hyper-ui-sortdirection"></a>
+
+## Hyper.UI.SortDirection
+
+```csharp
+public enum Hyper.UI.SortDirection
+    public SortDirection()
+    Ascending = 1
+    Descending = 2
+    None = 0
 ```
 
 <a id="hyper-ui-status"></a>

@@ -76,6 +76,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |
 | `Hyper.UI/Icons.cs`, `Hyper.UI/SvgIcon.cs` | The `IconName` enum with its SVG shapes, and `SvgIcon`, which draws a built-in icon or parses an SVG string for `Kit.Icon` |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
+| `Hyper.UI/DataGrid.cs` | `Kit.DataGrid`, `GridQuery<TColumn>`, `GridColumn<T, TColumn>`, `GridPaging` and `GridLocal` |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
 | `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |
 | `Hyper.UI/Scripts/virtual-columns.js` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |

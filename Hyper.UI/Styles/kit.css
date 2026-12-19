@@ -1221,6 +1221,13 @@
   }
 }
 
+.ui-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-sm);
+  min-width: 0;
+  width: 100%;
+}
 .ui-dl-wrap {
   align-self: stretch;
 }

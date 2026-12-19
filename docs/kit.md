@@ -329,6 +329,23 @@ DateField(releaseDate,
 
 Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
 
+## Data grids render keyed rows through DataList.
+
+`Kit.DataGrid` accepts a page of rows, `GridColumn<T, TColumn>` definitions wrapping `DataColumn<T>`, the current `GridQuery<TColumn>`, a typed route builder `link`, a required `rowKey` delegate, and `GridPaging` metadata. It delegates table semantics, native column headers, custom cells, sticky columns and narrow card reflow to `DataList<T>`.
+
+```csharp
+var query = new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version);
+var result = GridLocal.Apply(releases, query, columns);
+
+DataGrid(result.Rows, columns, query,
+    link: q => new ShowReleases(q.Sort?.Direction.ToString()),
+    rowKey: r => "release-" + r.Version.Replace('.', '-'),
+    paging: result.Paging,
+    empty: Text("No matching releases.", style: TextStyle.Muted))
+```
+
+Applications own query execution and URL mapping. `GridQuery<TColumn>` resets the page number and cursor whenever sort, filter or page size changes. `GridPaging` supports known totals (`GridPaging.Total`), unknown totals (`GridPaging.Unknown`) and opaque cursors (`GridPaging.Cursor`). Every row must supply a non-blank, unique `rowKey` so row patches keep focus and identity across reordering.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -347,7 +364,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
 | `card` | A panel includes `panel-title`. |
-| `heading`, `label`, `status`, `field`, `prose`, `nav-item` | Use the component selector directly. |
+| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `data-grid` | Use the component selector directly. |
 
 Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
 

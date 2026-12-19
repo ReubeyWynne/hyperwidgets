@@ -26,6 +26,8 @@ public sealed class CssContractTests
         Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
             "toolbar", "meta", "title", "language", "copy", "pre", "code");
         Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
+        Check(Kit.DataGrid(["a"], [new GridColumn<string, TestGridColumn>(TestGridColumn.Name, new DataColumn<string>("Name", s => Text(s)))],
+            new GridQuery<TestGridColumn>(), _ => new TestGridRoute("/grid"), s => "row-" + s, GridPaging.Total(1)), "data-grid");
 
         void Check(Widget widget, string root, params string[] parts)
         {
@@ -55,4 +57,11 @@ public sealed class CssContractTests
     [InlineData("a.b")]
     public void PartNamesMustBeSingleLowercaseIdentifiers(string name) =>
         Assert.Throws<ArgumentException>(() => Text("Label").Part(name));
+
+    private enum TestGridColumn { Name }
+
+    private sealed record TestGridRoute(string Url) : IRoute
+    {
+        public string Method => "GET";
+    }
 }
