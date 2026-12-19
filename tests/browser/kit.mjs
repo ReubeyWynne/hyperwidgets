@@ -33,6 +33,14 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   await p.mouse.move(0, 0);
   await p.waitForTimeout(200);
   check('tooltip hides when the pointer leaves', !(await p.locator('#kit-tip').isVisible()));
+  const crumbs = await p.evaluate(() => [...document.querySelectorAll('nav.ui-crumbs')].map(n => ({
+    label: n.getAttribute('aria-label'),
+    current: n.querySelectorAll('[aria-current=page]').length,
+    visible: [...n.querySelectorAll('li')].filter(l => getComputedStyle(l).display !== 'none').length,
+    overflow: n.scrollWidth > n.clientWidth,
+  })));
+  check('breadcrumbs name the landmark and mark one current page', crumbs.length === 2 && crumbs.every(c => c.label && c.current === 1), JSON.stringify(crumbs));
+  check('breadcrumbs show every step on a desktop without overflow', crumbs.every(c => c.visible === 4 && !c.overflow), JSON.stringify(crumbs));
   check('viewport allows the keyboard to resize content', (await p.locator('meta[name=viewport]').getAttribute('content')).includes('interactive-widget=resizes-content'));
   check('corner-shape follows the token', (await p.locator('.ui-btn').first().evaluate(e => getComputedStyle(e).cornerShape)) === 'superellipse(1)');
   await p.click('#kit-menu button:has-text("Archive")');
@@ -139,6 +147,12 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
   check('data list reflows into labelled rows', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
   check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
+  const phoneCrumbs = await p.evaluate(() => [...document.querySelectorAll('nav.ui-crumbs')].map(n => ({
+    visible: [...n.querySelectorAll('li')].filter(l => getComputedStyle(l).display !== 'none').length,
+    overflow: n.scrollWidth > n.clientWidth,
+  })));
+  check('breadcrumbs keep the parent and the current page on a phone, in both text directions, without overflow',
+    phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
   const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
   check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
   await p.screenshot({ path: `${shots}/kit-phone.png` });

@@ -34,6 +34,16 @@ public sealed partial record KitPage : Page
                     .Signals("{lastAction: ''}", ifMissing: true),
             ])),
 
+            Panel("Breadcrumbs", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Breadcrumbs([new Crumb("Home", "/"), new Crumb("Projects", "/portfolio"), new Crumb("Hyperwidgets", "/kit"), new Crumb("Release notes")], key: "kit-crumbs"),
+                Breadcrumbs([
+                    new Crumb("الصفحة الرئيسية", "/"),
+                    new Crumb("مشاريع التصميم والتطوير الطويلة جدا", "/portfolio"),
+                    new Crumb("تقارير الإصدار الشهرية المفصلة للمهندسين", "/kit"),
+                    new Crumb("ملاحظات الإصدار الأخيرة للنسخة الجديدة بالكامل"),
+                ], label: "مسار الصفحة", key: "kit-crumbs-rtl").Attr("dir", "rtl").Attr("lang", "ar"),
+            ])),
+
             Panel("Confirmation", Row(spacing: Space.Sm, children: [
                 Button("Delete project", variant: ButtonVariant.Danger, command: Command.ShowModal("kit-confirm")),
                 Text(() => "Confirmed " + Confirmed.Value + " times", style: TextStyle.Muted)

@@ -15,6 +15,13 @@ public enum Density { Compact, Default, Comfortable }
 /// <summary>Places hero content beside or over its media.</summary>
 public enum SiteHeroLayout { Split, Overlay }
 
+/// <summary>One step in <see cref="Kit.Breadcrumbs"/>: a label and, for a page that can be visited, its destination.</summary>
+public sealed record Crumb(string Label, string? Href = null)
+{
+    /// <summary>A step that links to a typed route.</summary>
+    public static Crumb To(string label, IRoute route) => new(label, route.Url);
+}
+
 /// <summary>One tab of <see cref="Kit.Tabs"/>. <paramref name="Value"/> identifies the tab in the signal and in element ids, so keep it short and unique.</summary>
 public sealed record TabPanel(string Value, string Label, Widget Content);
 
@@ -298,6 +305,32 @@ public static partial class Kit
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
     public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, SvgIcon? icon = null) =>
         NavItem(label, route.Url, active, key, icon);
+
+    /// <summary>
+    /// The path to the current page, as a labelled navigation landmark that holds an ordered list. Pass the steps from the
+    /// root to the current page. The last step is the current page: it is plain text with <c>aria-current="page"</c>, even
+    /// if it has an <see cref="Crumb.Href"/>. An earlier step without an href is plain text too. Long labels end in an
+    /// ellipsis, and the full text stays in the title. In a container narrower than 30 rem only the last two steps remain,
+    /// and the browser hides the rest from assistive technology as well, so keep the parent step meaningful.
+    /// The separator follows the text direction. <paramref name="label"/> names the landmark.
+    /// </summary>
+    public static Widget Breadcrumbs(IReadOnlyList<Crumb> items, string label = "Breadcrumb", Key? key = null) =>
+        Container(tag: SemanticTag.Nav, key: key, child:
+            Row(tag: SemanticTag.OrderedList, spacing: 0, children: [
+                .. items.Select((item, index) =>
+                {
+                    var last = index == items.Count - 1;
+                    var text = Text(item.Label);
+                    Widget content = last
+                        ? text.Class("ui-crumb ui-crumb-current").Attr("aria-current", "page").Attr("title", item.Label)
+                        : item.Href is { } href
+                            ? Link(href, text).Class("ui-crumb").Attr("title", item.Label)
+                            : text.Class("ui-crumb").Attr("title", item.Label);
+                    return Container(child: content, tag: SemanticTag.ListItem)
+                        .Class(index == items.Count - 2 ? "ui-crumb-item ui-crumb-parent" : last ? "ui-crumb-item" : "ui-crumb-item ui-crumb-far");
+                }),
+            ]).Class("ui-crumb-list"))
+        .Class("ui-crumbs").Attr("aria-label", label).Attr("data-hw", "breadcrumbs");
 
     /// <summary>
     /// Tabs that switch between panels in the browser. <paramref name="selected"/> holds the <see cref="TabPanel.Value"/> of the

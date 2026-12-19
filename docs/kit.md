@@ -22,7 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
-| Navigation | `AppShell`, `NavItem`, `Tabs`, `RouteTabs` |
+| Navigation | `AppShell`, `NavItem`, `Breadcrumbs`, `Tabs`, `RouteTabs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `ConfirmDialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
@@ -43,6 +43,20 @@ To bring your own icons, pass `SvgIcon.Parse(svg)` anywhere that takes an icon. 
 
 `Button` takes a `ButtonVariant`: `Primary`, `Accent`, `Outline`, `Ghost` or `Danger`. `onPressed: null` disables it. `Tabular` applies `font-variant-numeric: tabular-nums` so numbers align in columns without switching to a monospace font.
 
+## Breadcrumbs show the path to the current page
+
+`Breadcrumbs` takes the steps from the root to the current page and renders a `<nav>` with an `aria-label` that holds an ordered list. The last step is the current page, so it is plain text with `aria-current="page"` even when it has an href. An earlier step without an href is plain text as well. `Crumb.To(label, route)` links a step to a typed route.
+
+```csharp
+Breadcrumbs([
+    Crumb.To("Home", new HomePage.Show()),
+    new Crumb("Projects", "/projects"),
+    new Crumb("Release notes"),
+]),
+```
+
+A long label ends in an ellipsis and keeps its full text in the `title`. The separator and the truncation use logical CSS properties, so a right-to-left page mirrors them. In a container narrower than 30 rem, only the parent and the current page remain, and an ellipsis marks the steps that the browser hides. Hidden steps are hidden from assistive technology as well, so the parent must make sense on its own. Pass `label` to translate the landmark's name.
+
 ## Confirm destructive actions in a native dialog
 
 `ConfirmDialog` asks before an action that can't be undone. The button that starts the action opens it with `Command.ShowModal(key)`, and the confirm button runs `onConfirm` once and closes the dialog:
@@ -55,6 +69,7 @@ ConfirmDialog("confirm-delete", "Delete this project?", "The project and its rel
 ```
 
 Cancel, `Escape` and a click on the backdrop close the dialog without a request, and the browser returns focus to the button that opened it. Focus starts on Cancel, so pressing Enter straight away never confirms. The dialog has `role="alertdialog"`, and its message is the accessible description. Pass `danger: false` for a confirmation that is not destructive. The server still checks the request that `onConfirm` sends.
+
 ## Tabs switch panels or pages
 
 `Tabs` switches between panels in the browser. A signal holds the value of the selected tab and starts as the first tab's value. A name that starts with an underscore keeps the signal off the wire:
