@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Widgets.Main renders a main element. TUnit generates the executable entry point. -->
+    <NoWarn>$(NoWarn);CS0028</NoWarn>
     <InlaySource>../Hyper</InlaySource>
     <EnableTUnitSourceGeneration>false</EnableTUnitSourceGeneration>
     <TUnitReflectionScanner>true</TUnitReflectionScanner>
