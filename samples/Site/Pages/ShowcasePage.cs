@@ -102,13 +102,13 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
     {
         var image = eager
             ? Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Auto, FetchPriority.High)
-            : Shot(Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Lazy);
+            : Image(new ImageSource(imageSrc, imageWidth, imageHeight), imageAlt, ImageLoading.Lazy);
 
-        return ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+        return ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
             Heading(HeadingLevel.H2, title, style: TextStyle.Headline).Class("ui-heading"),
             Text(summary, style: TextStyle.Muted),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: links),
-            image).Class("site-shot"),
+            Shot(image.Class("site-shot")),
         ]));
     }
 
@@ -122,11 +122,22 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
         IRoute route,
         string cta) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-            Shot(Image(new ImageSource(src, width, height), alt, ImageLoading.Lazy)).Class("site-shot"),
+            Shot(Image(new ImageSource(src, width, height), alt, ImageLoading.Lazy).Class("site-shot")),
             Text(title, style: TextStyle.Title),
             Text(caption, style: TextStyle.Muted),
             Link(route, Text(cta)).Class("ui-btn ui-outline"),
         ]));
+
+    private static Widget ShowcaseCard(Widget child) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children: [
+            Rule(),
+            Padding(EdgeInsets.Only(top: 14), child),
+        ]);
+
+    private static Widget Shot(Widget child) => Container(
+        child: child,
+        border: new BorderSide(Colors.Border),
+        radius: CoreTokens.RadiusMd);
 
     [Route("GET /showcase")]
     public sealed partial record Show

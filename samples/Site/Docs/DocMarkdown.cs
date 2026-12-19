@@ -411,7 +411,7 @@ public static class DocMarkdown
             spacing: 6,
             children: [
                 .. list.Items.Select(RenderListItem),
-            ]).Class(list.Ordered ? "site-doc-olist" : "site-doc-list"),
+            ]),
 
         QuoteBlock q => Container(child: RichText(ToSpans(q.Parts))).Class("site-doc-quote"),
 
@@ -425,8 +425,7 @@ public static class DocMarkdown
         TableBlock t => Scroll(
             RawTable(
                 [.. t.Headers.Select(h => (Widget?)RichText(ToSpans(h)))],
-                [.. t.Rows.Select(r => (IReadOnlyList<Widget?>)[.. r.Select(c => (Widget?)RichText(ToSpans(c)))])])
-            .Class("site-doc-table"),
+                [.. t.Rows.Select(r => (IReadOnlyList<Widget?>)[.. r.Select(c => (Widget?)RichText(ToSpans(c)))])]),
             direction: Axis.Horizontal).Class("site-table-scroll"),
 
         ImageBlock img => Image(new ImageSource(img.Src, img.Width, img.Height), img.Alt, ImageLoading.Lazy)
@@ -446,7 +445,7 @@ public static class DocMarkdown
             RichText(ToSpans(item.Parts)),
             Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
                 .. item.Children.Select(c => Container(tag: SemanticTag.ListItem, child: RichText(ToSpans(c)))),
-            ]).Class("site-doc-sublist"),
+            ]),
         ]);
     }
 
