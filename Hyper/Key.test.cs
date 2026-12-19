@@ -1,8 +1,11 @@
+using Inlay;
+using TUnit.Core;
+
 namespace Hyper;
 
 public class KeyTests
 {
-    [Test, Property(Iterations = 500)]
+    [Test, ForAll(Iterations = 500)]
     public void ValidationAndConstructionAgree(string input)
     {
         var valid = Key.IsValid(input);

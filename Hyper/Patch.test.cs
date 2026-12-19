@@ -1,8 +1,11 @@
+using Inlay;
+using TUnit.Core;
+
 namespace Hyper;
 
 public class PatchTests
 {
-    [Test, Property(Iterations = 200)]
+    [Test, ForAll(Iterations = 200)]
     public void CombiningPatchesKeepsTheLastExplicitEventId(byte[] flags)
     {
         var patches = new List<Patch>();
