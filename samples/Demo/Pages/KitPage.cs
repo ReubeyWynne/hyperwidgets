@@ -11,6 +11,8 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> Section = new("_section");
     public static readonly Signal<string> Email = new("email");
     public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
+    public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
+    public static readonly Signal<string> SavedDate = new("savedDate");
 
     public static KitPage Sample() => new();
 
@@ -97,14 +99,100 @@ public sealed partial record KitPage : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
+            Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("saved"))),
+                Button("Notify with action", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("action"))),
+                Button("Notify alert", variant: ButtonVariant.Danger, onPressed: Send(new SendToast("alert"))),
+            ])),
+
+            ToastRegion("kit-toasts", maxVisible: 3),
+            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Send(new SaveDate()), children: [
+                Field("Release date", DateField(ReleaseDate, min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    required: true, key: "kit-date"), hint: "Accepts dates from 2024 to 2026, including leap days."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save date"),
+                    Text(() => "Saved date: " + SavedDate.Value, style: TextStyle.Muted)
+                        .Show(() => SavedDate.Value != ""),
+                ]),
+            ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
+
+            Panel("Tree", Tree("kit-tree", [
+                new TreeNode("tree-src", "src")
+                {
+                    Expanded = true,
+                    Icon = IconName.Folder,
+                    OnSelect = Js(() => LastAction.Value = "Selected src"),
+                    Children = [
+                        new TreeNode("tree-components", "components")
+                        {
+                            Expanded = false,
+                            Icon = IconName.Folder,
+                            OnSelect = Js(() => LastAction.Value = "Selected components"),
+                            Children = [
+                                new TreeNode("tree-button", "Button.cs")
+                                {
+                                    Icon = IconName.File,
+                                    OnSelect = Js(() => LastAction.Value = "Selected Button.cs"),
+                                },
+                            ],
+                        },
+                        new TreeNode("tree-program", "Program.cs")
+                        {
+                            Selected = true,
+                            Icon = IconName.File,
+                            OnSelect = Js(() => LastAction.Value = "Selected Program.cs"),
+                        },
+                    ],
+                },
+                new TreeNode("tree-readme", "README.md")
+                {
+                    Icon = IconName.File,
+                    OnSelect = Js(() => LastAction.Value = "Selected README.md"),
+                },
+            ], "Project files")),
+
             Panel("Releases", new ReleasesRegion("kit")),
         ]);
+
+    private static int nextToastId;
 
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]
     public sealed partial record Show
     {
         public static KitPage Handle(Show route) => Sample();
+    }
+
+    /// <summary>Appends a sample toast notification to the page's toast region.</summary>
+    [Route("POST /kit/toast/{Kind}")]
+    public sealed partial record SendToast(string Kind)
+    {
+        public static Patch Handle(SendToast route)
+        {
+            var id = Interlocked.Increment(ref nextToastId);
+            var key = new Key($"kit-toast-{id}");
+            var toast = route.Kind switch
+            {
+                "action" => Toast(key, "Release archived.", status: Status.Success, title: "Archived",
+                    actionLabel: "Undo", onAction: Js(() => LastAction.Value = "Undid archive"), durationMs: 0),
+                "alert" => Toast(key, "Deploy failed. Check the server logs.", status: Status.Danger,
+                    title: "Deploy failed", durationMs: 0),
+                _ => Toast(key, "Changes saved.", status: Status.Neutral, title: "Saved", durationMs: 5000),
+            };
+            return Patch.Append("kit-toasts", toast);
+        }
+    }
+
+    /// <summary>Validates and echoes a submitted ISO date-only value.</summary>
+    [Route("POST /kit/date")]
+    public sealed partial record SaveDate
+    {
+        public static Patch Handle(SaveDate route, Signals signals)
+        {
+            var date = signals.Get(ReleaseDate);
+            var error = DateConstraints.Validate(date, new DateOnly(2024, 1, 1), new DateOnly(2026, 12, 31));
+            return Patch.Signals(SavedDate, error ?? DateConstraints.FormatIso(date));
+        }
     }
 }
 

@@ -287,6 +287,48 @@ Pass `onQuery` to send debounced input and submit requests to the server, and re
 
 Ctrl+K, Command+K or / opens the palette or search dialog. Arrow keys move across visible, enabled options while focus stays in the input. Disabled options are skipped and cannot be activated by Enter or click. Enter runs or opens the selected command, and Escape closes the dialog and restores focus to the trigger.
 
+## Trees support keyed expansion and keyboard navigation.
+
+Register `options.UseTree()` (which loads `Scripts.tree.js`). Render hierarchical data with `Kit.Tree` and `TreeNode`. Each node keeps a stable key for patches, and the tree uses roving `tabindex` with a single tab stop.
+
+```csharp
+Tree("files", [
+    new TreeNode("src", "src") {
+        Expanded = true,
+        Children = [new TreeNode("app", "Program.cs")],
+    },
+], "Project files")
+```
+
+ArrowDown and ArrowUp move between visible nodes. Home and End jump to the first and last visible nodes. ArrowRight expands a collapsed branch or moves into its first child (reversed in right-to-left text). ArrowLeft collapses an expanded branch and returns focus to it, or moves to the parent branch. Enter or Space selects the focused node.
+
+## Toast notifications announce updates and pause on focus.
+
+Register `options.UseToasts()` (which loads `Scripts.toasts.js`). Render one `Kit.ToastRegion` per notification scope, and append items from a route with `Patch.Append`.
+
+```csharp
+ToastRegion("toasts", maxVisible: 3)
+
+Patch.Append("toasts", Toast("toast-1", "Changes saved.", status: Status.Success, title: "Saved"))
+```
+
+Each region keeps separate polite and assertive live announcers and clears the text briefly before each update so repeated identical messages are announced again. `Status.Danger` announces assertively. Only `maxVisible` toasts are shown at once; queued items appear as earlier toasts are dismissed.
+
+Auto-dismiss timers pause while focus is inside the region or while a non-touch pointer hovers over a toast. Clicking Dismiss or pressing Escape inside a toast removes it and moves focus to a remaining visible toast. Pass `durationMs: 0` to keep a notification open until dismissed. Transitions and animations are disabled under `prefers-reduced-motion: reduce`.
+
+## Constrained date entry keeps ISO values across locales.
+
+`Kit.DateField` wraps `InputField<DateOnly>` for a native `<input type="date">`. Pass typed `DateOnly?` bounds (`min`, `max`) and optional `stepDays`. The kit formats limits as invariant `yyyy-MM-dd` strings so every culture submits the same date-only value without time-zone shifts, while the browser displays the control in the user's locale.
+
+```csharp
+DateField(releaseDate,
+    min: new DateOnly(2024, 1, 1),
+    max: new DateOnly(2026, 12, 31),
+    required: true)
+```
+
+Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -298,6 +340,9 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `tree` | `tree-item`, `tree-group` |
+| `toast-region` | `toast` items appended inside the region |
+| `toast` | `toast-title`, `toast-message`, `toast-actions` |
 | `field-affix` | `field-prefix`, `field-input`, `field-suffix` |
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |

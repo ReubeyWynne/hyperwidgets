@@ -210,3 +210,174 @@ test('the kit stylesheet accepts a consumer override without private selectors',
   await page.addStyleTag({ content: '[data-hw-part="code-block-pre"] { padding-inline: 7px; }' });
   assert.equal(await pre.evaluate((el) => globalThis.getComputedStyle(el).paddingInlineStart), '7px');
 });
+
+test('tree supports nested arrows, Home, End, Enter selection and focus after collapse', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Files">
+      <li data-tree-node role="none">
+        <div id="src" role="treeitem" aria-expanded="true" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>src</span>
+        </div>
+        <ul data-tree-group role="group">
+          <li data-tree-node role="none">
+            <div id="sub" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="-1">
+              <button data-tree-toggle tabindex="-1">▸</button><span>sub</span>
+            </div>
+            <ul data-tree-group role="group" hidden>
+              <li data-tree-node role="none">
+                <div id="leaf" role="treeitem" aria-selected="false" tabindex="-1"><span>leaf.cs</span></div>
+              </li>
+            </ul>
+          </li>
+          <li data-tree-node role="none">
+            <div id="main" role="treeitem" aria-selected="false" tabindex="-1"><span>main.cs</span></div>
+          </li>
+        </ul>
+      </li>
+      <li data-tree-node role="none">
+        <div id="readme" role="treeitem" aria-selected="false" tabindex="-1"><span>README.md</span></div>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  const active = () => page.evaluate(() => globalThis.document.activeElement?.id);
+  await page.focus('#src');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(), 'sub');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#sub').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await active(), 'leaf');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await active(), 'sub');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await active(), 'leaf');
+  await page.keyboard.press('End');
+  assert.equal(await active(), 'readme');
+  await page.keyboard.press('Home');
+  assert.equal(await active(), 'src');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(), 'leaf');
+  await page.click('#sub [data-tree-toggle]');
+  assert.equal(await page.locator('#sub').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#sub').getAttribute('tabindex'), '0');
+  await page.focus('#sub');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#sub').getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await active(), 'src');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#src').getAttribute('aria-expanded'), 'false');
+  assert.equal(await active(), 'src');
+});
+
+test('toasts announce repeated messages, queue overflow items and dismiss via button or Escape', async (t) => {
+  const page = await fixture(
+    t,
+    `<button id="outside">Outside</button>
+    <section id="tr" data-toast-region data-toast-max="2">
+      <div data-toast-live="polite" role="status" aria-live="polite"></div>
+      <div data-toast-live="assertive" role="alert" aria-live="assertive"></div>
+    </section>`,
+    'Hyper.UI/Scripts/toasts.js',
+  );
+  await page.evaluate(() => {
+    const region = globalThis.document.getElementById('tr');
+    const add = (id, title, msg, mode = 'polite', duration = 0, withAction = false) => {
+      const el = globalThis.document.createElement('div');
+      el.id = id;
+      el.dataset.toast = '';
+      el.dataset.toastLiveMode = mode;
+      el.dataset.toastDuration = String(duration);
+      el.innerHTML =
+        `<span data-hw-part="toast-title">${title}</span>` +
+        `<span data-hw-part="toast-message">${msg}</span>` +
+        (withAction ? '<button data-toast-action>Undo</button>' : '') +
+        '<button data-toast-dismiss>Dismiss</button>';
+      region.appendChild(el);
+    };
+    globalThis.addToast = add;
+    globalThis.undone = 0;
+  });
+
+  await page.evaluate(() => globalThis.addToast('t1', 'Saved', 'Changes saved.'));
+  await page.waitForTimeout(80);
+  const polite = page.locator('[data-toast-live="polite"]');
+  assert.equal(await polite.textContent(), 'Saved. Changes saved.');
+  assert.equal(await polite.getAttribute('data-toast-announce-seq'), '1');
+
+  await page.evaluate(() => globalThis.addToast('t2', 'Saved', 'Changes saved.'));
+  await page.waitForTimeout(80);
+  assert.equal(await polite.textContent(), 'Saved. Changes saved.');
+  assert.equal(await polite.getAttribute('data-toast-announce-seq'), '2');
+
+  await page.evaluate(() => globalThis.addToast('t3', 'Error', 'Failed to save.', 'assertive'));
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator('#t3').evaluate((el) => el.hidden), true);
+
+  await page.click('#t1 [data-toast-dismiss]');
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator('#t1').count(), 0);
+  assert.equal(await page.locator('#t3').evaluate((el) => el.hidden), false);
+  assert.equal(await page.locator('[data-toast-live="assertive"]').textContent(), 'Error. Failed to save.');
+
+  await page.focus('#t2 [data-toast-dismiss]');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  assert.equal(await page.locator('#t2').count(), 0);
+  assert.equal(
+    await page.evaluate(() => globalThis.document.activeElement?.closest('[data-toast]')?.id),
+    't3',
+  );
+});
+
+test('toasts pause auto-dismiss while focused and dismiss after action click', async (t) => {
+  const page = await fixture(
+    t,
+    `<button id="outside">Outside</button>
+    <section id="tr" data-toast-region data-toast-max="3">
+      <div data-toast-live="polite" role="status" aria-live="polite"></div>
+      <div data-toast-live="assertive" role="alert" aria-live="assertive"></div>
+      <div id="auto" data-toast data-toast-live-mode="polite" data-toast-duration="220">
+        <span data-hw-part="toast-message">Auto message</span>
+        <button id="act" data-toast-action>Undo</button>
+        <button id="dis" data-toast-dismiss>Dismiss</button>
+      </div>
+    </section>`,
+    'Hyper.UI/Scripts/toasts.js',
+  );
+  await page.evaluate(() => {
+    globalThis.acted = 0;
+    globalThis.document.getElementById('act').addEventListener('click', () => {
+      globalThis.acted += 1;
+    });
+  });
+  await page.focus('#dis');
+  await page.waitForTimeout(320);
+  assert.equal(await page.locator('#auto').count(), 1);
+  await page.focus('#outside');
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('#auto').count(), 0);
+
+  await page.evaluate(() => {
+    const el = globalThis.document.createElement('div');
+    el.id = 'with-act';
+    el.dataset.toast = '';
+    el.dataset.toastLiveMode = 'polite';
+    el.dataset.toastDuration = '0';
+    el.innerHTML =
+      '<span data-hw-part="toast-message">Archived</span>' +
+      '<button id="act2" data-toast-action>Undo</button>' +
+      '<button data-toast-dismiss>Dismiss</button>';
+    globalThis.document.getElementById('tr').appendChild(el);
+    globalThis.document.getElementById('act2').addEventListener('click', () => {
+      globalThis.acted += 1;
+    });
+  });
+  await page.click('#act2');
+  await page.waitForTimeout(50);
+  assert.equal(await page.evaluate(() => globalThis.acted), 1);
+  assert.equal(await page.locator('#with-act').count(), 0);
+});

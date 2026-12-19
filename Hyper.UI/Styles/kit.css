@@ -1591,3 +1591,149 @@ a.ui-crumb:focus-visible {
     transition: none;
   }
 }
+
+/* Tree: keyed hierarchical nodes with roving tabindex and branch disclosure. */
+.ui-tree,
+.ui-tree-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.ui-tree-group {
+  padding-inline-start: 20px;
+}
+.ui-tree-group[hidden] {
+  display: none;
+}
+.ui-tree-item {
+  min-block-size: max(var(--ui-control-h), var(--ui-hit));
+  padding-inline: 8px;
+  border-radius: var(--hw-radius-sm);
+  color: var(--hw-ink);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--hw-motion-hover, 0ms);
+}
+.ui-tree-item:hover {
+  background: var(--ui-surface-subtle);
+}
+.ui-tree-item[aria-selected='true'] {
+  background: var(--ui-accent-soft);
+  font-weight: 600;
+}
+.ui-tree-item:focus-visible {
+  outline: 2px solid var(--hw-focus);
+  outline-offset: -2px;
+}
+.ui-tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-ink-muted);
+  cursor: pointer;
+}
+.ui-tree-chevron {
+  display: inline-block;
+  font-size: 0.75rem;
+  transition: transform var(--hw-motion-hover, 0ms);
+}
+.ui-tree-item[aria-expanded='true'] .ui-tree-chevron {
+  transform: rotate(90deg);
+}
+.ui-tree-indent {
+  flex: none;
+  inline-size: 24px;
+}
+.ui-tree-label,
+.ui-tree-link {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+}
+.ui-tree-link:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tree-item,
+  .ui-tree-chevron {
+    transition: none;
+  }
+}
+
+/* Toasts: scoped live announcers, queued stack and reduced-motion support. */
+.ui-toast-region {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  z-index: 40;
+  inline-size: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+@media (max-width: 639.98px) {
+  .ui-toast-region {
+    inset-inline: 12px;
+    inline-size: auto;
+  }
+}
+.ui-toast-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-toast {
+  pointer-events: auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ui-surface-raised);
+  color: var(--hw-ink);
+  border: 1px solid var(--ui-border);
+  border-inline-start: 3px solid var(--ui-border-strong);
+  border-radius: var(--hw-radius-md);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.ui-toast[hidden] {
+  display: none;
+}
+.ui-toast[data-toast-status='success'] {
+  border-inline-start-color: var(--ui-success);
+}
+.ui-toast[data-toast-status='warning'] {
+  border-inline-start-color: var(--ui-warning);
+}
+.ui-toast[data-toast-status='danger'] {
+  border-inline-start-color: var(--ui-danger);
+}
+.ui-toast-title {
+  font-weight: 600;
+  color: var(--hw-ink);
+}
+.ui-toast-message {
+  color: var(--ui-ink-muted);
+}
+.ui-toast-actions {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Date field: keep native date inputs within narrow containers. */
+.ui-date {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}

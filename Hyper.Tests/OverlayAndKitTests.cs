@@ -524,6 +524,138 @@ public sealed class OverlayAndKitTests
     {
         public string Method => "GET";
     }
+
+    [Fact]
+    public void ATreeRendersRolesLevelsKeysAndRovingTabIndex()
+    {
+        var html = Html(Kit.Tree("files", [
+            new TreeNode("n-src", "src")
+            {
+                Expanded = true,
+                Children = [
+                    new TreeNode("n-sub", "sub")
+                    {
+                        Expanded = false,
+                        HasChildren = true,
+                        Children = [new TreeNode("n-leaf", "Leaf.cs")],
+                    },
+                    new TreeNode("n-main", "Main.cs") { Selected = true },
+                ],
+            },
+            new TreeNode("n-readme", "README.md"),
+        ], "Project files"));
+
+        Assert.Contains("id=\"files\"", html);
+        Assert.Contains("role=\"tree\"", html);
+        Assert.Contains("aria-label=\"Project files\"", html);
+        Assert.Contains("id=\"n-src-item\"", html);
+        Assert.Contains("aria-level=\"1\"", html);
+        Assert.Contains("aria-setsize=\"2\"", html);
+        Assert.Contains("aria-posinset=\"1\"", html);
+        Assert.Contains("aria-expanded=\"true\"", html);
+        Assert.Contains("id=\"n-sub-group\"", html);
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("role=\"group\"", html);
+        Assert.Contains("hidden", html);
+        Assert.Contains("aria-level=\"3\"", html);
+        Assert.Contains("id=\"n-main-item\"", html);
+        Assert.Equal(1, html.Split("tabindex=\"0\"").Length - 1);
+
+        var services = Hosts.Services(o => o.UseHyperUI().UseTree());
+        Assert.Contains("data-tree", services.Options().ClientScriptAsset.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AToastRegionRendersScopedLiveAnnouncersAndQueuedItems()
+    {
+        var html = Html(Kit.ToastRegion("notices", [
+            Kit.Toast("t1", "Saved record.", Status.Success, title: "Saved", actionLabel: "Undo", onAction: new Expr("$undo = true"), durationMs: 4000),
+            Kit.Toast("t2", "Could not save.", Status.Danger, title: "Error", durationMs: 0, dismissible: true),
+        ], label: "App notifications", maxVisible: 3));
+
+        Assert.Contains("id=\"notices\"", html);
+        Assert.Contains("role=\"region\"", html);
+        Assert.Contains("aria-label=\"App notifications\"", html);
+        Assert.Contains("data-toast-max=\"3\"", html);
+        Assert.Contains("data-toast-live=\"polite\"", html);
+        Assert.Contains("data-toast-live=\"assertive\"", html);
+        Assert.Contains("data-toast-status=\"success\"", html);
+        Assert.Contains("data-toast-live-mode=\"polite\"", html);
+        Assert.Contains("data-toast-duration=\"4000\"", html);
+        Assert.Contains("data-toast-action", html);
+        Assert.Contains("Undo", html);
+        Assert.Contains("aria-label=\"Dismiss Saved\"", html);
+        Assert.DoesNotContain("<button disabled type=\"button\" data-hw=\"button\" data-toast-dismiss", html);
+        Assert.Contains("data-toast-status=\"danger\"", html);
+        Assert.Contains("data-toast-live-mode=\"assertive\"", html);
+        Assert.Contains("data-toast-duration=\"0\"", html);
+
+        var services = Hosts.Services(o => o.UseHyperUI().UseToasts());
+        Assert.Contains("data-toast-region", services.Options().ClientScriptAsset.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADateFieldFormatsTypedBoundsAsIsoAcrossCultures()
+    {
+        var bind = new Signal<DateOnly>("releaseDate");
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            foreach (var name in new[] { "en-GB", "en-US" })
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(name);
+                var html = Html(Kit.DateField(bind,
+                    min: new DateOnly(2024, 2, 1),
+                    max: new DateOnly(2024, 2, 29),
+                    stepDays: 7,
+                    required: true,
+                    invalid: true,
+                    lang: name,
+                    key: "release-date"));
+
+                Assert.Contains("type=\"date\"", html);
+                Assert.Contains("min=\"2024-02-01\"", html);
+                Assert.Contains("max=\"2024-02-29\"", html);
+                Assert.Contains("step=\"7\"", html);
+                Assert.Contains($"lang=\"{name}\"", html);
+                Assert.Contains("aria-invalid=\"true\"", html);
+                Assert.Contains("ui-date", html);
+            }
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void DateConstraintsValidateLeapDaysAndCultures()
+    {
+        Assert.True(DateConstraints.TryParseIso("2024-02-29", out var leap));
+        Assert.Equal(new DateOnly(2024, 2, 29), leap);
+        Assert.Equal("2024-02-29", DateConstraints.FormatIso(leap));
+        Assert.False(DateConstraints.TryParseIso("2025-02-29", out _));
+        Assert.False(DateConstraints.TryParseIso("29/02/2024", out _));
+
+        var min = new DateOnly(2024, 2, 1);
+        var max = new DateOnly(2024, 2, 29);
+        Assert.Null(DateConstraints.Validate(leap, min, max));
+
+        var gb = DateConstraints.Validate(new DateOnly(2024, 1, 31), min, max, System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+        var us = DateConstraints.Validate(new DateOnly(2024, 1, 31), min, max, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        Assert.Equal("Enter a date on or after 01/02/2024.", gb);
+        Assert.Equal("Enter a date on or after 2/1/2024.", us);
+
+        var gbMax = DateConstraints.Validate(new DateOnly(2024, 3, 1), min, max, System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+        var usMax = DateConstraints.Validate(new DateOnly(2024, 3, 1), min, max, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        Assert.Equal("Enter a date on or before 29/02/2024.", gbMax);
+        Assert.Equal("Enter a date on or before 2/29/2024.", usMax);
+
+        var bind = new Signal<DateOnly>("releaseDate");
+        Assert.Throws<ArgumentException>(() => Kit.DateField(bind, min: max, max: min));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateField(bind, stepDays: 0));
+        Assert.Throws<ArgumentException>(() => DateConstraints.Validate(leap, min: max, max: min));
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page

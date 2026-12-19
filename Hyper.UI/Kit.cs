@@ -176,6 +176,38 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A native date input bound to a <see cref="DateOnly"/> signal with typed ISO date limits.
+    /// The browser formats and edits the date in the user's locale while always submitting an
+    /// invariant <c>yyyy-MM-dd</c> value without time-zone conversion.
+    /// </summary>
+    public static Widget DateField(
+        Signal<DateOnly> bind,
+        DateOnly? min = null,
+        DateOnly? max = null,
+        int? stepDays = null,
+        string? name = null,
+        Expr? onSubmit = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        bool invalid = false,
+        string? lang = null,
+        Key? key = null)
+    {
+        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (stepDays is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+
+        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
+        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
+        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var input = InputField(bind, name, onSubmit, disabled, readOnly, required, minStr, maxStr, stepStr, invalid, key)
+            .Class("ui-date");
+        return string.IsNullOrWhiteSpace(lang) ? input : input.Attr("lang", lang);
+    }
+
+    /// <summary>
     /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
@@ -692,7 +724,170 @@ public static partial class Kit
             Text(label, style: TextStyle.Small),
         ]);
 
+    /// <summary>
+    /// A scoped container that queues toast notifications, announces them through polite and assertive live regions,
+    /// pauses auto-dismiss timers on focus or hover, and supports manual dismissal. Register the browser script with
+    /// <see cref="HyperUIOptions.UseToasts"/>. Append new items with <c>Patch.Append(key, Kit.Toast(...))</c>.
+    /// </summary>
+    public static Widget ToastRegion(Key key, IReadOnlyList<Widget?>? toasts = null, string label = "Notifications",
+        int maxVisible = 5)
+    {
+        var limit = Math.Max(1, maxVisible);
+        var children = new List<Widget?>
+        {
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "status")
+                .Attr("aria-live", "polite")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "polite"),
+            SizedBox().Class("ui-toast-live")
+                .Attr("role", "alert")
+                .Attr("aria-live", "assertive")
+                .Attr("aria-atomic", "true")
+                .Attr("data-toast-live", "assertive"),
+        };
+        if (toasts is not null) children.AddRange(toasts);
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, tag: SemanticTag.Section, key: key, children: children)
+            .Class("ui-toast-region")
+            .Attr("role", "region")
+            .Attr("aria-label", label)
+            .Attr("data-hw", "toast-region")
+            .Attr("data-toast-region", "")
+            .Attr("data-toast-max", limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// A single notification inside a <see cref="ToastRegion"/>. <see cref="Status.Danger"/> announces assertively;
+    /// other statuses announce politely. Pass <paramref name="durationMs"/> as <c>0</c> to keep the toast open until dismissed.
+    /// </summary>
+    public static Widget Toast(Key key, string message, Status status = Status.Neutral, string? title = null,
+        string? actionLabel = null, Expr? onAction = null, int durationMs = 5000, bool dismissible = true)
+    {
+        var statusName = status switch
+        {
+            Status.Success => "success",
+            Status.Warning => "warning",
+            Status.Danger => "danger",
+            _ => "neutral",
+        };
+        var body = Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            title is not null ? Text(title).Class("ui-toast-title").Part("toast-title") : null,
+            Text(message).Class("ui-toast-message").Part("toast-message"),
+        ]));
+        Widget? actions = null;
+        if (actionLabel is not null || dismissible)
+        {
+            actions = Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
+                actionLabel is not null
+                    ? Button(actionLabel, onPressed: onAction, variant: ButtonVariant.Outline)
+                        .Class("ui-toast-action")
+                        .Attr("data-toast-action", "")
+                    : null,
+                dismissible
+                    ? Button("Dismiss", onPressed: Js("void 0"), variant: ButtonVariant.Ghost)
+                        .Class("ui-toast-dismiss")
+                        .Attr("data-toast-dismiss", "")
+                        .Attr("aria-label", title is not null ? $"Dismiss {title}" : "Dismiss notification")
+                    : null,
+            ]).Class("ui-toast-actions").Part("toast-actions");
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, key: key, children: [body, actions])
+            .Class("ui-toast")
+            .Attr("data-hw", "toast")
+            .Attr("data-toast", "")
+            .Attr("data-toast-status", statusName)
+            .Attr("data-toast-live-mode", status == Status.Danger ? "assertive" : "polite")
+            .Attr("data-toast-duration", Math.Max(0, durationMs).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static string AnchorName(Key key) => "--ui-a-" + Css.Ident(key.Value);
+
+    /// <summary>
+    /// A keyed hierarchical tree with WAI-ARIA treeview semantics, roving tabindex, expansion and selection.
+    /// Register the keyboard navigation script with <see cref="HyperUIOptions.UseTree"/>.
+    /// </summary>
+    public static Widget Tree(Key key, IReadOnlyList<TreeNode> nodes, string label)
+    {
+        var initialKey = FindInitialTreeFocusKey(nodes);
+        return Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, key: key, children: [
+            .. nodes.Select((node, index) => RenderTreeNode(node, level: 1, setSize: nodes.Count, posInSet: index + 1, initialKey)),
+        ])
+        .Class("ui-tree")
+        .Attr("role", "tree")
+        .Attr("aria-label", label)
+        .Attr("data-hw", "tree")
+        .Attr("data-tree", "");
+    }
+
+    private static Key? FindInitialTreeFocusKey(IReadOnlyList<TreeNode> nodes)
+    {
+        static Key? FindSelected(IReadOnlyList<TreeNode> list)
+        {
+            foreach (var node in list)
+            {
+                if (node.Selected) return node.Key;
+                if (node.IsBranch && node.Expanded && node.Children.Count > 0 && FindSelected(node.Children) is { } hit)
+                    return hit;
+            }
+            return null;
+        }
+        return FindSelected(nodes) ?? (nodes.Count > 0 ? nodes[0].Key : null);
+    }
+
+    private static Widget RenderTreeNode(TreeNode node, int level, int setSize, int posInSet, Key? initialKey)
+    {
+        var toggleOrIndent = node.IsBranch
+            ? RawButton(Text("▸").Class("ui-tree-chevron"), onPressed: node.OnToggle ?? Js("void 0"))
+                .Class("ui-tree-toggle")
+                .Attr("tabindex", "-1")
+                .Attr("aria-hidden", "true")
+                .Attr("data-tree-toggle", "")
+            : SizedBox().Class("ui-tree-indent").Attr("aria-hidden", "true");
+
+        var labelWidget = node.Href is not null
+            ? Link(node.Href, Text(node.Label), navigation: node.Navigation).Attr("tabindex", "-1").Class("ui-tree-link")
+            : Text(node.Label).Class("ui-tree-label");
+
+        var row = Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, key: node.Key + "-item", children: [
+            toggleOrIndent,
+            node.Icon is { } icon ? Icon(icon, 16) : null,
+            Expanded(labelWidget),
+        ])
+        .Class("ui-tree-item")
+        .Part("tree-item")
+        .Attr("role", "treeitem")
+        .Attr("data-tree-item", "")
+        .Attr("aria-selected", node.Selected ? "true" : "false")
+        .Attr("aria-level", level.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("aria-setsize", setSize.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("aria-posinset", posInSet.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Attr("tabindex", initialKey == node.Key ? "0" : "-1");
+
+        if (node.IsBranch)
+            row = row.Attr("aria-expanded", node.Expanded ? "true" : "false");
+        if (node.OnSelect is { } onSelect)
+            row = row.On("click", onSelect);
+
+        Widget? group = null;
+        if (node.IsBranch)
+        {
+            var groupWidget = Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2,
+                key: node.Key + "-group",
+                children: [
+                    .. node.Children.Select((child, index) =>
+                        RenderTreeNode(child, level + 1, node.Children.Count, index + 1, initialKey)),
+                ])
+                .Class("ui-tree-group")
+                .Part("tree-group")
+                .Attr("role", "group")
+                .Attr("data-tree-group", "");
+            group = node.Expanded ? groupWidget : groupWidget.Attr("hidden", "");
+        }
+
+        return Column(tag: SemanticTag.ListItem, crossAxisAlignment: CrossAxisAlignment.Stretch, key: node.Key, children: [row, group])
+            .Attr("role", "none")
+            .Attr("data-tree-node", "");
+    }
 
     // Data
 
@@ -773,4 +968,67 @@ public sealed record PaletteCommand(string Label, Expr? OnPressed = null)
         string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
         bool disabled = false, Key? key = null) =>
         new(label, onPressed) { Description = description, Group = group, Shortcut = shortcut, Icon = icon, Disabled = disabled, Key = key };
+}
+
+/// <summary>One keyed node inside a <see cref="Kit.Tree"/>.</summary>
+public sealed record TreeNode(Key Key, string Label)
+{
+    /// <summary>Child nodes rendered inside the branch group.</summary>
+    public IReadOnlyList<TreeNode> Children { get; init; } = [];
+
+    /// <summary>Whether the branch starts expanded.</summary>
+    public bool Expanded { get; init; }
+
+    /// <summary>Marks the node as a branch even before children are loaded.</summary>
+    public bool HasChildren { get; init; }
+
+    /// <summary>Marks the node as the initially selected item.</summary>
+    public bool Selected { get; init; }
+
+    /// <summary>Optional leading icon for the node.</summary>
+    public SvgIcon? Icon { get; init; }
+
+    /// <summary>Optional expression run when the node is selected.</summary>
+    public Expr? OnSelect { get; init; }
+
+    /// <summary>Optional expression run when the branch disclosure toggle is activated.</summary>
+    public Expr? OnToggle { get; init; }
+
+    /// <summary>Optional destination URL rendered as a link inside the node.</summary>
+    public string? Href { get; init; }
+
+    /// <summary>How a link node navigates. Applies only when <see cref="Href"/> is set.</summary>
+    public LinkNavigation Navigation { get; init; }
+
+    /// <summary>True when the node has children or is marked as expandable.</summary>
+    public bool IsBranch => HasChildren || Children.Count > 0;
+}
+
+/// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>
+public static class DateConstraints
+{
+    private const string IsoFormat = "yyyy-MM-dd";
+
+    /// <summary>Formats a <see cref="DateOnly"/> as an invariant <c>yyyy-MM-dd</c> string.</summary>
+    public static string FormatIso(DateOnly value) =>
+        value.ToString(IsoFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Parses a strict invariant <c>yyyy-MM-dd</c> string into a <see cref="DateOnly"/>.</summary>
+    public static bool TryParseIso(string? value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, IsoFormat, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out date);
+
+    /// <summary>Validates <paramref name="value"/> against optional inclusive bounds and formats any error in <paramref name="culture"/>.</summary>
+    public static string? Validate(DateOnly value, DateOnly? min = null, DateOnly? max = null,
+        System.Globalization.CultureInfo? culture = null)
+    {
+        if (min is { } minBound && max is { } maxBound && minBound > maxBound)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        var fmt = culture ?? System.Globalization.CultureInfo.CurrentCulture;
+        if (min is { } lo && value < lo)
+            return $"Enter a date on or after {lo.ToString("d", fmt)}.";
+        if (max is { } hi && value > hi)
+            return $"Enter a date on or before {hi.ToString("d", fmt)}.";
+        return null;
+    }
 }
