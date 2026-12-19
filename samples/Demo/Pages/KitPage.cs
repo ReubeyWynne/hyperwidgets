@@ -7,6 +7,7 @@ namespace Demo.Pages;
 public sealed partial record KitPage : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
+    public static readonly Signal<int> Confirmed = new("confirmed");
     public static readonly Signal<string> Email = new("email");
 
     public static KitPage Sample() => new();
@@ -31,6 +32,15 @@ public sealed partial record KitPage : Page
                     .Show(() => LastAction.Value != "")
                     .Signals("{lastAction: ''}", ifMissing: true),
             ])),
+
+            Panel("Confirmation", Row(spacing: Space.Sm, children: [
+                Button("Delete project", variant: ButtonVariant.Danger, command: Command.ShowModal("kit-confirm")),
+                Text(() => "Confirmed " + Confirmed.Value + " times", style: TextStyle.Muted)
+                    .Signals("{confirmed: 0}", ifMissing: true),
+            ])),
+
+            ConfirmDialog("kit-confirm", "Delete this project?", "The project and its releases are removed. You can't undo this.",
+                Js(() => Confirmed.Value = Confirmed.Value + 1), confirmLabel: "Delete project"),
 
             Dialog("kit-dialog", "Invite a teammate",
                 Field("Email", TextField(Email, type: InputType.Email, placeholder: "ada@example.com"), hint: "They get a link that works for 7 days."),
