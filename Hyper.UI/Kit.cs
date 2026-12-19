@@ -560,6 +560,171 @@ public static partial class Kit
         ]).Class("ui-overlay-head").Part(component + "-header");
 
     /// <summary>
+    /// A modal command palette built on <see cref="Dialog"/> and the shared search script. Register the script with
+    /// <see cref="HyperUIOptions.UseCommandPalette"/>. Without <paramref name="onQuery"/>, the browser filters commands
+    /// locally against each command's label, description and group. With <paramref name="onQuery"/>, the server receives
+    /// debounced input and submit requests so it can patch <see cref="CommandPaletteList"/>. Ctrl+K, Command+K or / opens
+    /// the palette, arrow keys move across enabled commands, Enter runs the selected command, and Escape closes and
+    /// restores focus.
+    /// </summary>
+    public static Widget CommandPalette(
+        Key key,
+        Signal<string> query,
+        IReadOnlyList<PaletteCommand> commands,
+        string title = "Command palette",
+        string placeholder = "Type a command or search...",
+        Expr? onQuery = null,
+        string emptyText = "No matching commands.",
+        Widget? header = null,
+        IReadOnlyList<Widget?>? actions = null)
+    {
+        var input = TextField(query, type: InputType.Search, placeholder: placeholder, name: key.Value + "-query", onSubmit: onQuery)
+            .Attr("data-search-input", "")
+            .Attr("role", "combobox")
+            .Attr("aria-autocomplete", "list")
+            .Attr("aria-controls", key.Value + "-options")
+            .Attr("aria-expanded", "true")
+            .Attr("aria-label", title)
+            .Attr("autofocus", "")
+            .Part("command-palette-input");
+        if (onQuery is { } queryExpr)
+            input = input.On("input__debounce.150ms", queryExpr);
+
+        var body = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+            input,
+            header,
+            CommandPaletteList(key, commands, emptyText),
+            Row(children: [
+                PaletteHint("↑ ↓", "navigate"),
+                PaletteHint("Enter", "run"),
+                PaletteHint("Esc", "close"),
+            ]).Class("ui-palette-hints"),
+        ]).Signals(query, "", ifMissing: true);
+
+        var dialog = Dialog(key, title, body, actions)
+            .Class("ui-palette")
+            .Attr("data-hw", "command-palette")
+            .Attr("data-search-dialog", "");
+        return onQuery is null ? dialog.Attr("data-palette-filter", "local") : dialog;
+    }
+
+    /// <summary>
+    /// The keyed results region inside a <see cref="CommandPalette"/>. Return it from a server query route inside
+    /// <c>Patch.Widgets</c> to replace the matching commands without resetting the input.
+    /// </summary>
+    public static Widget CommandPaletteList(
+        Key paletteKey,
+        IReadOnlyList<PaletteCommand> commands,
+        string emptyText = "No matching commands.",
+        string? statusText = null)
+    {
+        var noun = commands.Count == 1 ? "command" : "commands";
+        var summary = statusText ?? $"{commands.Count} {noun}";
+        var groupOrder = new List<string?>();
+        var grouped = new Dictionary<string, List<(PaletteCommand Command, int Index)>>(StringComparer.Ordinal);
+        var ungrouped = new List<(PaletteCommand Command, int Index)>();
+        for (var i = 0; i < commands.Count; i++)
+        {
+            var cmd = commands[i];
+            if (string.IsNullOrWhiteSpace(cmd.Group))
+            {
+                if (ungrouped.Count == 0) groupOrder.Add(null);
+                ungrouped.Add((cmd, i));
+                continue;
+            }
+            if (!grouped.TryGetValue(cmd.Group, out var bucket))
+            {
+                bucket = [];
+                grouped[cmd.Group] = bucket;
+                groupOrder.Add(cmd.Group);
+            }
+            bucket.Add((cmd, i));
+        }
+
+        var listChildren = new List<Widget>();
+        var groupIndex = 0;
+        foreach (var groupName in groupOrder)
+        {
+            if (groupName is null)
+            {
+                foreach (var (cmd, idx) in ungrouped)
+                    listChildren.Add(RenderPaletteOption(paletteKey, cmd, idx));
+            }
+            else
+            {
+                var headingKey = new Key($"{paletteKey.Value}-group-{groupIndex++}");
+                listChildren.Add(
+                    Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                        Label(groupName, key: headingKey).Class("ui-palette-group-label"),
+                        .. grouped[groupName].Select(item => RenderPaletteOption(paletteKey, item.Command, item.Index)),
+                    ])
+                    .Attr("role", "group")
+                    .Attr("aria-labelledby", headingKey.Value)
+                    .Attr("data-palette-group", ""));
+            }
+        }
+
+        var empty = Text(emptyText, style: TextStyle.Muted)
+            .Class("ui-palette-empty")
+            .Attr("data-palette-empty", "");
+        if (commands.Count > 0)
+            empty = empty.Attr("hidden", "");
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: paletteKey + "-results", children: [
+            Text(summary, style: TextStyle.Muted)
+                .Class("ui-palette-status")
+                .Attr("role", "status")
+                .Attr("aria-live", "polite")
+                .Attr("aria-atomic", "true")
+                .Attr("data-palette-status", ""),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: paletteKey + "-options", children: listChildren)
+                .Class("ui-palette-list")
+                .Part("command-palette-list")
+                .Attr("role", "listbox")
+                .Attr("aria-label", "Commands"),
+            empty,
+        ]);
+    }
+
+    private static Widget RenderPaletteOption(Key paletteKey, PaletteCommand cmd, int index)
+    {
+        var isDisabled = cmd.Disabled || (cmd.Href is null && cmd.OnPressed is null);
+        var optionKey = cmd.Key ?? new Key($"{paletteKey.Value}-option-{index}");
+        var textCol = Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            Text(cmd.Label).Class("ui-palette-option-label"),
+            string.IsNullOrWhiteSpace(cmd.Description) ? null : Text(cmd.Description, style: TextStyle.Small).Class("ui-palette-option-desc"),
+        ]);
+        var content = Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
+            cmd.Icon is { } icon ? Icon(icon, 16) : null,
+            Expanded(textCol),
+            string.IsNullOrWhiteSpace(cmd.Shortcut) ? null : Mono(cmd.Shortcut).Class("ui-palette-kbd").Attr("aria-hidden", "true"),
+        ]);
+
+        Widget control;
+        if (isDisabled)
+            control = RawButton(content, onPressed: null, key: optionKey).Attr("aria-disabled", "true");
+        else if (cmd.Href is not null)
+            control = Link(cmd.Href, content, optionKey, cmd.Navigation);
+        else
+            control = RawButton(content, onPressed: cmd.OnPressed, key: optionKey);
+
+        var searchText = string.Join(" ", new[] { cmd.Label, cmd.Description, cmd.Group }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return control
+            .Class("ui-palette-option")
+            .Part("command-palette-option")
+            .Attr("role", "option")
+            .Attr("aria-selected", "false")
+            .Attr("tabindex", "-1")
+            .Attr("data-command-search", searchText);
+    }
+
+    private static Widget PaletteHint(string keys, string label) =>
+        Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Mono(keys).Class("ui-palette-kbd"),
+            Text(label, style: TextStyle.Small),
+        ]);
+
+    /// <summary>
     /// A scoped container that queues toast notifications, announces them through polite and assertive live regions,
     /// pauses auto-dismiss timers on focus or hover, and supports manual dismissal. Register the browser script with
     /// <see cref="HyperUIOptions.UseToasts"/>. Append new items with <c>Patch.Append(key, Kit.Toast(...))</c>.
@@ -757,6 +922,52 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
 
     public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
         Link(label, route.Url, navigation, key);
+}
+
+/// <summary>One action or route destination in a <see cref="Kit.CommandPalette"/>.</summary>
+public sealed record PaletteCommand(string Label, Expr? OnPressed = null)
+{
+    /// <summary>A destination URL, turning the command into a native link instead of a button.</summary>
+    public string? Href { get; init; }
+
+    /// <summary>How a link command navigates. It applies only when <see cref="Href"/> is set.</summary>
+    public LinkNavigation Navigation { get; init; }
+
+    /// <summary>Optional short explanation shown beneath the label.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Optional group heading used to cluster related commands.</summary>
+    public string? Group { get; init; }
+
+    /// <summary>Optional decorative shortcut hint shown beside the command.</summary>
+    public string? Shortcut { get; init; }
+
+    /// <summary>Optional leading icon for the command.</summary>
+    public SvgIcon? Icon { get; init; }
+
+    /// <summary>Prevents keyboard selection and activation when true.</summary>
+    public bool Disabled { get; init; }
+
+    /// <summary>The key of the command's element, for patches and unique option ids.</summary>
+    public Key? Key { get; init; }
+
+    /// <summary>Creates a command that navigates to a URL.</summary>
+    public static PaletteCommand Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar,
+        string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
+        bool disabled = false, Key? key = null) =>
+        new(label) { Href = href, Navigation = navigation, Description = description, Group = group, Shortcut = shortcut, Icon = icon, Disabled = disabled, Key = key };
+
+    /// <summary>Creates a command that navigates to a typed route.</summary>
+    public static PaletteCommand Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar,
+        string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
+        bool disabled = false, Key? key = null) =>
+        Link(label, route.Url, navigation, description, group, shortcut, icon, disabled, key);
+
+    /// <summary>Creates a command that runs a typed expression.</summary>
+    public static PaletteCommand Action(string label, Expr? onPressed,
+        string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
+        bool disabled = false, Key? key = null) =>
+        new(label, onPressed) { Description = description, Group = group, Shortcut = shortcut, Icon = icon, Disabled = disabled, Key = key };
 }
 
 /// <summary>One keyed node inside a <see cref="Kit.Tree"/>.</summary>

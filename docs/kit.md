@@ -268,11 +268,24 @@ CompactDialog("preferences", "Preferences",
 
 A `Switch` binds a native checkbox to a Boolean signal. Its thumb uses the current reposition timing and honours reduced motion.
 
-## Search dialogs support keyboard selection.
+## Search dialogs and command palettes support keyboard selection.
 
-Register `options.AddAssets(typeof(Kit), "Scripts.search.js")`. Mark the dialog with `data-search-dialog` and its combobox input with `data-search-input` and `autofocus`. Give each option a unique ID inside a listbox. The site search in `samples/Site/Pages/SearchPage.cs` shows the complete markup.
+Register `options.UseCommandPalette()` (which registers `Scripts.search.js`, or call `options.AddAssets(typeof(Kit), "Scripts.search.js")` directly). `Kit.CommandPalette` builds on `Dialog` with a combobox input, a keyed `CommandPaletteList` results region, keyboard hints and local filtering when `onQuery` is omitted.
 
-Ctrl+K, Command+K or / opens search. The arrow keys move the active option while focus stays in the input. Enter opens the selected result.
+```csharp
+CommandPalette("palette", query, [
+    PaletteCommand.Action("Archive release", Js(() => status.Value = "Archived"),
+        group: "Actions", shortcut: "A"),
+    PaletteCommand.Link("Lazy list", new LazyPage.Show(),
+        description: "Open the lazy loading demo", group: "Navigate"),
+    PaletteCommand.Action("Publish", onPressed: null,
+        description: "Unavailable until checks pass", group: "Actions", disabled: true),
+])
+```
+
+Pass `onQuery` to send debounced input and submit requests to the server, and return `Patch.Widgets(CommandPaletteList(key, matches))` to replace only the results list without resetting focus in the input. For custom search dialogs, mark the dialog with `data-search-dialog` and its combobox input with `data-search-input` and `autofocus`, and give each option a unique ID inside a listbox. The site search in `samples/Site/Pages/SearchPage.cs` shows the complete custom markup.
+
+Ctrl+K, Command+K or / opens the palette or search dialog. Arrow keys move across visible, enabled options while focus stays in the input. Disabled options are skipped and cannot be activated by Enter or click. Enter runs or opens the selected command, and Escape closes the dialog and restores focus to the trigger.
 
 ## Trees support keyed expansion and keyboard navigation.
 
@@ -326,6 +339,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | --- | --- |
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
+| `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |

@@ -10,6 +10,7 @@ public sealed partial record KitPage : Page
     public static readonly Signal<int> Confirmed = new("confirmed");
     public static readonly Signal<string> Section = new("_section");
     public static readonly Signal<string> Email = new("email");
+    public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
     public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
     public static readonly Signal<string> SavedDate = new("savedDate");
 
@@ -54,6 +55,26 @@ public sealed partial record KitPage : Page
 
             ConfirmDialog("kit-confirm", "Delete this project?", "The project and its releases are removed. You can't undo this.",
                 Js(() => Confirmed.Value = Confirmed.Value + 1), confirmLabel: "Delete project"),
+
+            Panel("Command palette", Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Button("Command palette", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-palette")),
+                Text("Press Ctrl+K or / to open.", style: TextStyle.Muted),
+            ])),
+
+            CommandPalette("kit-palette", PaletteQuery, [
+                PaletteCommand.Action("Archive release", Js(() => LastAction.Value = "Archived from palette"),
+                    description: "Mark the current draft release as archived.", group: "Actions", shortcut: "A"),
+                PaletteCommand.Action("Publish release", onPressed: null,
+                    description: "Unavailable until checks pass.", group: "Actions", disabled: true),
+                PaletteCommand.Action("Duplicate draft", Js(() => LastAction.Value = "Duplicated from palette"),
+                    description: "Create a copy of the release draft.", group: "Actions", shortcut: "D"),
+                PaletteCommand.Link("Lazy list", new LazyPage.Show(),
+                    description: "Open the incremental loading demo.", group: "Navigate"),
+                PaletteCommand.Link("Virtual list", new VirtualPage.Show(),
+                    description: "Open the fixed-height virtual column demo.", group: "Navigate"),
+                PaletteCommand.Link("Todos", new TodosPage(),
+                    description: "Open the keyed todos region demo.", group: "Navigate"),
+            ], title: "Commands"),
 
             Panel("Tabs", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
                 Tabs("kit-tabs", Section, [

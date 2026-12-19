@@ -137,6 +137,48 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   }
   {
     await p.reload(); await p.waitForTimeout(400);
+    const opener = p.locator('button[command=show-modal][commandfor=kit-palette]');
+    const palette = p.locator('#kit-palette');
+    const input = palette.locator('[data-search-input]');
+    await opener.focus();
+    await p.keyboard.press('Enter');
+    await input.waitFor({ state: 'visible' });
+    await p.waitForTimeout(150);
+    check('command palette opens with focus in the input', await input.evaluate(el => el === document.activeElement));
+    await p.keyboard.press('Escape');
+    await palette.waitFor({ state: 'hidden' });
+    await p.waitForTimeout(100);
+    check('Escape closes the command palette and restores focus to the trigger',
+      await opener.evaluate(el => el === document.activeElement));
+    await opener.click();
+    await input.waitFor({ state: 'visible' });
+    await p.keyboard.press('ArrowDown');
+    const firstActive = await input.getAttribute('aria-activedescendant');
+    await p.keyboard.press('ArrowDown');
+    const secondActive = await input.getAttribute('aria-activedescendant');
+    check('command palette ArrowDown skips the disabled command',
+      firstActive === 'kit-palette-option-0' && secondActive === 'kit-palette-option-2',
+      JSON.stringify({ firstActive, secondActive }));
+    await input.fill('no-such-command');
+    check('command palette shows the empty state when no command matches',
+      await palette.locator('[data-palette-empty]').isVisible());
+    await input.fill('archive');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await palette.waitFor({ state: 'hidden' });
+    await p.waitForTimeout(200);
+    check('command palette Enter runs the selected action and closes',
+      (await p.locator('text=Last action: Archived from palette').count()) === 1);
+    await opener.click();
+    await input.waitFor({ state: 'visible' });
+    await input.fill('todos');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(500);
+    check('command palette route command navigates', p.url().endsWith('/todos'), p.url());
+  }
+  {
+    await p.goto(base + '/kit'); await p.waitForTimeout(500);
     const active = () => p.evaluate(() => document.activeElement?.id);
     await p.locator('#kit-tree [tabindex="0"]').focus();
     const initial = await active();
@@ -230,6 +272,20 @@ for (const locale of ['en-GB', 'en-US']) {
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
   const phoneTabs = await p.evaluate(() => { const l = document.querySelector('#kit-tabs .ui-tablist'); return { scrolls: l.scrollWidth > l.clientWidth, page: document.documentElement.scrollWidth > innerWidth, hit: Math.min(...[...l.children].map(t => t.getBoundingClientRect().height)) }; });
   check('tabs scroll inside their list on a phone and keep a touch-sized hit area', phoneTabs.scrolls && !phoneTabs.page && phoneTabs.hit >= 44, JSON.stringify(phoneTabs));
+  await p.click('button[command=show-modal][commandfor=kit-palette]');
+  await p.locator('#kit-palette').waitFor({ state: 'visible' });
+  await p.waitForTimeout(200);
+  const phonePalette = await p.evaluate(() => {
+    const d = document.getElementById('kit-palette');
+    const r = d.getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, left: r.left, right: r.right, width: innerWidth, scrollOverflow: d.scrollWidth > d.clientWidth };
+  });
+  check('command palette fits on a phone without horizontal overflow',
+    !phonePalette.overflow && !phonePalette.scrollOverflow && phonePalette.left >= 0 && phonePalette.right <= phonePalette.width + 1,
+    JSON.stringify(phonePalette));
+  await p.screenshot({ path: `${shots}/palette-phone.png` });
+  await p.keyboard.press('Escape');
+  await p.locator('#kit-palette').waitFor({ state: 'hidden' });
   const phoneTree = await p.evaluate(() => {
     const t = document.getElementById('kit-tree');
     return { overflow: document.documentElement.scrollWidth > innerWidth, treeOverflow: t.scrollWidth > t.clientWidth };
