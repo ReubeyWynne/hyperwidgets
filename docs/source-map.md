@@ -10,7 +10,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Structure.cs` | Lists declared children without running component builders or loaders |
 | `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
-| `Hyper/Widgets.test.cs` | Leaf order during traversal of nested rows and columns |
+| `Hyper/Widgets.test.cs` | Direct child order and wrapper behaviour |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/BoxDecoration.cs` | Typed decoration of an existing widget element |
 | `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
@@ -95,3 +95,61 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.Generators/RoutePrebuild.cs` | MSBuild prebuild entry point emitting `MapRoutes()` for Native AOT (`HWRBUILD`) |
 | `Hyper.Generators/RegionLowering.cs`, `Hyper.Generators/RegionDesignTimeGenerator.cs` | Validates and lowers `[Region]` declarations into `Region` plumbing and typed routes (`HWP100`) |
 | `Hyper.Generators/buildTransitive/Hyper.Generators.targets` | The pre-build target that writes route registrations into the app's compiler inputs |
+
+## Companion files check production assemblies.
+
+| File | Subject |
+| --- | --- |
+| `Hyper.Generators/ClientTranslatorSemantics.spec.cs` | Client Translator Semantics |
+| `Hyper.Generators/GeneratorSnapshot.spec.cs` | Generator Snapshot |
+| `Hyper.Generators/RawScriptAnalyzer.spec.cs` | Raw Script Analyzer |
+| `Hyper.Generators/RegionGenerator.spec.cs` | Region Generator |
+| `Hyper.Generators/RouteGenerator.spec.cs` | Route Generator |
+| `Hyper.UI/FormControl.spec.cs` | Form Control |
+| `Hyper.UI/KeyedList.spec.cs` | Keyed List |
+| `Hyper.UI/LazyColumn.spec.cs` | Lazy Column |
+| `Hyper.UI/Motion.spec.cs` | Motion |
+| `Hyper.UI/OverlayAndKit.spec.cs` | Overlay And Kit |
+| `Hyper.UI/PathGeometry.spec.cs` | Path Geometry |
+| `Hyper.UI/ThemeExport.spec.cs` | Theme Export |
+| `Hyper.UI/Viewer.spec.cs` | Viewer |
+| `Hyper.UI/VirtualColumn.spec.cs` | Virtual Column |
+| `Hyper/BrowserAsset.spec.cs` | Browser Asset |
+| `Hyper/ClientJson.spec.cs` | Client Json |
+| `Hyper/ClientLambda.spec.cs` | Client Lambda |
+| `Hyper/ClientSignalInstance.spec.cs` | Client Signal Instance |
+| `Hyper/Csrf.spec.cs` | Csrf |
+| `Hyper/CssContract.spec.cs` | Css Contract |
+| `Hyper/CssLayer.spec.cs` | Css Layer |
+| `Hyper/DatastarAsset.spec.cs` | Datastar Asset |
+| `Hyper/Deferred.spec.cs` | Deferred |
+| `Hyper/GridLayout.spec.cs` | Grid Layout |
+| `Hyper/HyperOptions.spec.cs` | Hyper Options |
+| `Hyper/Intersect.spec.cs` | Intersect |
+| `Hyper/Key.spec.cs` | Key |
+| `Hyper/Media.spec.cs` | Media |
+| `Hyper/Navigation.spec.cs` | Navigation |
+| `Hyper/PageMetadata.spec.cs` | Page Metadata |
+| `Hyper/PatchApi.spec.cs` | Patch Api |
+| `Hyper/PatchInspection.spec.cs` | Patch Inspection |
+| `Hyper/PatchStream.spec.cs` | Patch Stream |
+| `Hyper/PublicApi.spec.cs` | Public Api |
+| `Hyper/RegionRuntime.spec.cs` | Region Runtime |
+| `Hyper/RegionTemplate.spec.cs` | Region Template |
+| `Hyper/Responsive.spec.cs` | Responsive |
+| `Hyper/RouteClient.spec.cs` | Route Client |
+| `Hyper/ScriptNonce.spec.cs` | Script Nonce |
+| `Hyper/Semantics.spec.cs` | Semantics |
+| `Hyper/Skeleton.spec.cs` | Skeleton |
+| `Hyper/SkirmishPatch.spec.cs` | Skirmish Patch |
+| `Hyper/StatusAndRedirect.spec.cs` | Status And Redirect |
+| `Hyper/TemplateEquality.spec.cs` | Template Equality |
+| `Hyper/TemplateHole.spec.cs` | Template Hole |
+| `Hyper/Theme.spec.cs` | Theme |
+| `samples/Site/HyperRail.spec.cs` | Hyper Rail |
+| `samples/Site/SiteDocs.spec.cs` | Site Docs |
+| `samples/Site/SourceExample.spec.cs` | Source Example |
+| `samples/Site/Workbench.spec.cs` | Workbench |
+| `Hyper/Consumer.test.cs` | Rejected calls and production isolation |
+| `Hyper/Patch.contract.cs` | HTTP result conversion |
+| `Hyper/Widgets.contract.cs` | External overload resolution and type inference |
