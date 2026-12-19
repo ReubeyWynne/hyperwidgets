@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 23 types and 285 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 25 types and 312 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -12,16 +12,18 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (2)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (45)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (47)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
 - [`Hyper.UI.MenuItem`](#hyper-ui-menuitem) (17)
 - [`Hyper.UI.MotionStyles`](#hyper-ui-motionstyles) (10)
+- [`Hyper.UI.RouteTab`](#hyper-ui-routetab) (13)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
 - [`Hyper.UI.SvgIcon`](#hyper-ui-svgicon) (4)
+- [`Hyper.UI.TabPanel`](#hyper-ui-tabpanel) (12)
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
@@ -233,6 +235,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
+    public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)
     public static Hyper.Widget Rule()
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
@@ -244,6 +247,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, Hyper.Key? key = null)
     public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null)
     public static Hyper.Widget Switch(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
+    public static Hyper.Widget Tabs(Hyper.Key key, Hyper.Signal<string> selected, System.Collections.Generic.IReadOnlyList<Hyper.UI.TabPanel> tabs, string label)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
@@ -348,6 +352,27 @@ public static class Hyper.UI.MotionStyles
     public static Hyper.ThemeData Relaxed { get; }
 ```
 
+<a id="hyper-ui-routetab"></a>
+
+## Hyper.UI.RouteTab
+
+```csharp
+public sealed record Hyper.UI.RouteTab : System.IEquatable<Hyper.UI.RouteTab>
+    public RouteTab(string Label, string Href, bool Active)
+    public bool Active { get; init; }
+    public string Href { get; init; }
+    public string Label { get; init; }
+    public Hyper.UI.RouteTab <Clone>$()
+    public void Deconstruct(out string Label, out string Href, out bool Active)
+    public bool Equals(Hyper.UI.RouteTab? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public static Hyper.UI.RouteTab To(string label, Hyper.IRoute route, bool active)
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.RouteTab? left, Hyper.UI.RouteTab? right)
+    public static bool operator !=(Hyper.UI.RouteTab? left, Hyper.UI.RouteTab? right)
+```
+
 <a id="hyper-ui-siteherolayout"></a>
 
 ## Hyper.UI.SiteHeroLayout
@@ -401,6 +426,26 @@ public sealed class Hyper.UI.SvgIcon
     public static Hyper.UI.SvgIcon FromShapes(string viewBox, System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> shapes)
     public static Hyper.UI.SvgIcon Parse(string svg)
     public static implicit operator Hyper.UI.SvgIcon(Hyper.UI.IconName icon)
+```
+
+<a id="hyper-ui-tabpanel"></a>
+
+## Hyper.UI.TabPanel
+
+```csharp
+public sealed record Hyper.UI.TabPanel : System.IEquatable<Hyper.UI.TabPanel>
+    public TabPanel(string Value, string Label, Hyper.Widget Content)
+    public Hyper.Widget Content { get; init; }
+    public string Label { get; init; }
+    public string Value { get; init; }
+    public Hyper.UI.TabPanel <Clone>$()
+    public void Deconstruct(out string Value, out string Label, out Hyper.Widget Content)
+    public bool Equals(Hyper.UI.TabPanel? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.TabPanel? left, Hyper.UI.TabPanel? right)
+    public static bool operator !=(Hyper.UI.TabPanel? left, Hyper.UI.TabPanel? right)
 ```
 
 <a id="hyper-ui-textroles"></a>

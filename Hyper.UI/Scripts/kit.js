@@ -240,4 +240,18 @@
       true,
     );
   }
+  // Tabs: arrow keys, Home and End move focus along a tablist and wrap. Enter or Space (a button's own behaviour) selects.
+  document.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const list = e.target instanceof Element ? e.target.closest('[role="tablist"]') : null;
+    const tabs = list ? [...list.querySelectorAll('[role="tab"]:not(:disabled)')] : [];
+    const cur = tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    const rtl = getComputedStyle(list).direction === 'rtl';
+    const step = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : -1;
+    const next =
+      e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (cur + step + tabs.length) % tabs.length;
+    e.preventDefault();
+    tabs[next].focus();
+  });
 })();
