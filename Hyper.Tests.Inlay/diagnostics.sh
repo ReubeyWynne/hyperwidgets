@@ -42,4 +42,4 @@ public class ReplayTests
 CS
 expect_failure Hyper.Tests.Inlay INLAY100
 grep -Fq 'Reproduced the expected buffer writes' build.log || { cat build.log; exit 1; }
-grep -Eq 'Replay.test.cs.*INLAY100' build.log || { cat build.log; exit 1; }
+grep -Eq 'Replay[.]test[.]cs[(][0-9]+[)].*INLAY100' build.log || { cat build.log; exit 1; }
