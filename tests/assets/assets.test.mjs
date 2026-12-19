@@ -381,3 +381,56 @@ test('toasts pause auto-dismiss while focused and dismiss after action click', a
   assert.equal(await page.evaluate(() => globalThis.acted), 1);
   assert.equal(await page.locator('#with-act').count(), 0);
 });
+
+test('combobox filters, skips disabled options, distinguishes duplicate labels, and handles Escape', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="cb" data-combobox data-selected-value="" data-selected-label="">
+      <input id="cb-val" type="hidden" name="reviewer" value="" data-combobox-value>
+      <input id="cb-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-list">
+      <button type="button" data-combobox-toggle tabindex="-1">Toggle</button>
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="cb-list" data-combobox-list role="listbox" hidden>
+        <div id="o1" role="option" data-choice-value="usr-17" data-choice-label="Alex Smith" data-choice-search="Alex Smith Platform" aria-selected="false">Alex Smith Platform</div>
+        <div id="o2" role="option" data-choice-value="usr-99" data-choice-label="Legacy Smith" data-choice-search="Legacy Smith Archived" aria-selected="false" aria-disabled="true">Legacy Smith Archived</div>
+        <div id="o3" role="option" data-choice-value="usr-42" data-choice-label="Alex Smith" data-choice-search="Alex Smith Design" aria-selected="false">Alex Smith Design</div>
+        <div id="o4" role="option" data-choice-value="usr-09" data-choice-label="Priya Nair" data-choice-search="Priya Nair Security" aria-selected="false">Priya Nair Security</div>
+        <div data-combobox-empty hidden>No matching options.</div>
+      </div>
+    </div>`,
+    'Hyper.UI/Scripts/combobox.js',
+  );
+  await page.evaluate(() => {
+    globalThis.changes = [];
+    const hidden = globalThis.document.getElementById('cb-val');
+    hidden.addEventListener('change', () => globalThis.changes.push(hidden.value));
+  });
+  const input = page.locator('#cb-in');
+  await input.focus();
+  await input.fill('smith');
+  assert.equal(await input.getAttribute('aria-expanded'), 'true');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o1');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o3');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o1');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o3');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), 'usr-42');
+  assert.equal(await input.inputValue(), 'Alex Smith');
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
+
+  await input.fill('no-such-person');
+  assert.equal(await page.locator('[data-combobox-empty]').evaluate((el) => el.hidden), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  assert.equal(await input.inputValue(), 'Alex Smith');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), 'usr-42');
+  await page.keyboard.press('Escape');
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), '');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
+  assert.deepEqual(await page.evaluate(() => globalThis.changes), ['usr-42', '']);
+});

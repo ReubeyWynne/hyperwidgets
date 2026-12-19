@@ -1,10 +1,13 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 381 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 32 types and 420 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.UI.ButtonVariant`](#hyper-ui-buttonvariant) (6)
+- [`Hyper.UI.Choice<TId>`](#hyper-ui-choice-1) (13)
+- [`Hyper.UI.ChoicePage<TId>`](#hyper-ui-choicepage-1) (11)
+- [`Hyper.UI.ChoiceQuery`](#hyper-ui-choicequery) (12)
 - [`Hyper.UI.Colors`](#hyper-ui-colors) (18)
 - [`Hyper.UI.ColumnWidth`](#hyper-ui-columnwidth) (10)
 - [`Hyper.UI.Crumb`](#hyper-ui-crumb) (12)
@@ -12,9 +15,9 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (3)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
+- [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (55)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (57)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -46,6 +49,66 @@ public enum Hyper.UI.ButtonVariant
     Ghost = 3
     Outline = 2
     Primary = 0
+```
+
+<a id="hyper-ui-choice-1"></a>
+
+## Hyper.UI.Choice<TId>
+
+```csharp
+public sealed record Hyper.UI.Choice<TId> : System.IEquatable<Hyper.UI.Choice<TId>> where TId : notnull
+    public Choice(TId Id, string Label)
+    public string? Description { get; init; }
+    public bool Disabled { get; init; }
+    public TId Id { get; init; }
+    public string Label { get; init; }
+    public Hyper.UI.Choice<TId> <Clone>$()
+    public void Deconstruct(out TId Id, out string Label)
+    public bool Equals(Hyper.UI.Choice<TId>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.Choice<TId>? left, Hyper.UI.Choice<TId>? right)
+    public static bool operator !=(Hyper.UI.Choice<TId>? left, Hyper.UI.Choice<TId>? right)
+```
+
+<a id="hyper-ui-choicepage-1"></a>
+
+## Hyper.UI.ChoicePage<TId>
+
+```csharp
+public sealed record Hyper.UI.ChoicePage<TId> : System.IEquatable<Hyper.UI.ChoicePage<TId>> where TId : notnull
+    public ChoicePage(System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> Items, string? NextCursor = null)
+    public System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> Items { get; init; }
+    public string? NextCursor { get; init; }
+    public Hyper.UI.ChoicePage<TId> <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> Items, out string? NextCursor)
+    public bool Equals(Hyper.UI.ChoicePage<TId>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.ChoicePage<TId>? left, Hyper.UI.ChoicePage<TId>? right)
+    public static bool operator !=(Hyper.UI.ChoicePage<TId>? left, Hyper.UI.ChoicePage<TId>? right)
+```
+
+<a id="hyper-ui-choicequery"></a>
+
+## Hyper.UI.ChoiceQuery
+
+```csharp
+public sealed record Hyper.UI.ChoiceQuery : System.IEquatable<Hyper.UI.ChoiceQuery>
+    public ChoiceQuery(string Text, int Limit = 20, string? Cursor = null)
+    public string? Cursor { get; init; }
+    public int Limit { get; init; }
+    public string Text { get; init; }
+    public Hyper.UI.ChoiceQuery <Clone>$()
+    public void Deconstruct(out string Text, out int Limit, out string? Cursor)
+    public bool Equals(Hyper.UI.ChoiceQuery? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.ChoiceQuery? left, Hyper.UI.ChoiceQuery? right)
+    public static bool operator !=(Hyper.UI.ChoiceQuery? left, Hyper.UI.ChoiceQuery? right)
 ```
 
 <a id="hyper-ui-colors"></a>
@@ -172,6 +235,7 @@ public static class Hyper.UI.Drafting
 
 ```csharp
 public static class Hyper.UI.HyperUIOptions
+    public static Hyper.HyperOptions UseCombobox(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseCommandPalette(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseHyperUI(this Hyper.HyperOptions options, Hyper.ThemeData? theme = null)
     public static Hyper.HyperOptions UseToasts(this Hyper.HyperOptions options)
@@ -253,6 +317,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null)
+    public static Hyper.Widget ChoiceSelect<TId>(Hyper.Signal<TId> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget CodeBlock(Hyper.Widget code, string copyText, string? language = null, bool showCopy = true, string? title = null, Hyper.Key? key = null)
     public static Hyper.Widget CommandPalette(Hyper.Key key, Hyper.Signal<string> query, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string title = "Command palette", string placeholder = "Type a command or search...", Hyper.Expr? onQuery = null, string emptyText = "No matching commands.", Hyper.Widget? header = null, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
@@ -280,6 +345,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
     public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)
     public static Hyper.Widget Rule()
+    public static Hyper.Widget SearchChoice<TId>(Hyper.Signal<TId> bind, Hyper.UI.Choice<TId>? selected, string name, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string? label = null, string? placeholder = null, string emptyText = "No matching options.", bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)

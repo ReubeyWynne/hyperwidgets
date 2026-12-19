@@ -329,6 +329,25 @@ DateField(releaseDate,
 
 Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
 
+## Choices share stable IDs across native selects and local comboboxes.
+
+`Choice<TId>` pairs a route scalar ID (`string`, integer, `Guid` or enum) with a display label and optional description. Duplicate labels are allowed because options are keyed and submitted by ID.
+
+Use `Kit.ChoiceSelect` for a native `<select>` that works with no JavaScript and progressively enhances with `appearance: base-select` where supported. Because native `base-select` pickers do not support hosting a filter `<input>` inside the dropdown across browsers, searchable selection uses a separate ARIA combobox widget.
+
+Register `options.UseCombobox()` (which loads `Scripts.combobox.js`) and render `Kit.SearchChoice` with a local list of choices:
+
+```csharp
+SearchChoice(selectedReviewer, selected: null, name: "reviewer",
+    choices: [
+        new Choice<string>("usr-17", "Alex Smith") { Description = "Platform" },
+        new Choice<string>("usr-42", "Alex Smith") { Description = "Design" },
+    ],
+    placeholder: "Search reviewers...")
+```
+
+The visible text input carries no `name` attribute; a hidden input submits only the selected ID under `name`. Typing filters options by label and description and updates a polite live region. ArrowDown and ArrowUp move the active option, skipping disabled and hidden items and wrapping at the ends. Enter selects the active option and keeps focus in the input. Escape closes an open listbox and restores the selected label; pressing Escape again while closed clears the selection and keeps focus in the input.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -340,6 +359,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |
@@ -347,7 +367,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
 | `card` | A panel includes `panel-title`. |
-| `heading`, `label`, `status`, `field`, `prose`, `nav-item` | Use the component selector directly. |
+| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `choice-select` | Use the component selector directly. |
 
 Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
 

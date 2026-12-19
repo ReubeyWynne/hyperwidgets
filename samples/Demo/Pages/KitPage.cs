@@ -13,6 +13,8 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
     public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
     public static readonly Signal<string> SavedDate = new("savedDate");
+    public static readonly Signal<string> SelectedReviewer = new("selectedReviewer");
+    public static readonly Signal<string> SavedReviewer = new("savedReviewer");
 
     public static KitPage Sample() => new();
 
@@ -151,10 +153,38 @@ public sealed partial record KitPage : Page
                 },
             ], "Project files")),
 
+            Panel("Searchable selection", Form(spacing: Space.Sm, onSubmit: Send(new SaveReviewer()), children: [
+                Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
+                    placeholder: "Search reviewers...", key: "kit-combobox"),
+                    controlId: "kit-combobox-input",
+                    hint: "Includes duplicate labels keyed by distinct IDs."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save reviewer"),
+                    Text(() => "Saved reviewer: " + SavedReviewer.Value, style: TextStyle.Muted)
+                        .Show(() => SavedReviewer.Value != ""),
+                ]),
+            ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true)),
+
             Panel("Releases", new ReleasesRegion("kit")),
         ]);
 
+    private static readonly IReadOnlyList<Choice<string>> ReviewerChoices =
+    [
+        new("usr-17", "Alex Smith") { Description = "Platform" },
+        new("usr-99", "Legacy Bot") { Description = "Archived", Disabled = true },
+        new("usr-42", "Alex Smith") { Description = "Design" },
+        new("usr-09", "Priya Nair") { Description = "Security" },
+    ];
+
     private static int nextToastId;
+
+    /// <summary>Echoes the selected reviewer ID submitted from the local combobox.</summary>
+    [Route("POST /kit/reviewer")]
+    public sealed partial record SaveReviewer
+    {
+        public static Patch Handle(SaveReviewer route, Signals signals) =>
+            Patch.Signals(SavedReviewer, signals.Get(SelectedReviewer) ?? "");
+    }
 
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]

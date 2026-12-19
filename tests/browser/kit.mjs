@@ -240,6 +240,34 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.waitForTimeout(200);
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const input = p.locator('#kit-combobox-input');
+    await input.focus();
+    await input.fill('Smith');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('combobox selects second duplicate-label option and keeps focus',
+      (await input.inputValue()) === 'Alex Smith'
+      && (await p.locator('#kit-combobox [data-combobox-value]').inputValue()) === 'usr-42'
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
+    await p.click('button:has-text("Save reviewer")');
+    await p.waitForTimeout(200);
+    check('combobox submits selected ID to server', (await p.locator('text=Saved reviewer: usr-42').count()) === 1);
+    await input.fill('no-match');
+    check('combobox shows empty state for unmatched query', await p.locator('#kit-combobox [data-combobox-empty]').isVisible());
+    await p.keyboard.press('Escape');
+    check('combobox first Escape closes and restores selected label',
+      (await input.getAttribute('aria-expanded')) === 'false'
+      && (await input.inputValue()) === 'Alex Smith'
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
+    await p.keyboard.press('Escape');
+    check('combobox second Escape clears selection and keeps focus',
+      (await input.inputValue()) === ''
+      && (await p.locator('#kit-combobox [data-combobox-value]').inputValue()) === ''
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
+  }
   await p.close();
 }
 
@@ -310,6 +338,27 @@ for (const locale of ['en-GB', 'en-US']) {
     return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
   });
   check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
+  await p.click('#kit-combobox [data-combobox-toggle]');
+  await p.locator('#kit-combobox-list').waitFor({ state: 'visible' });
+  const phoneCombobox = await p.evaluate(() => {
+    const c = document.getElementById('kit-combobox');
+    const l = document.getElementById('kit-combobox-list');
+    const cr = c?.getBoundingClientRect();
+    const lr = l?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      cRight: cr?.right ?? Infinity,
+      lRight: lr?.right ?? Infinity,
+      lLeft: lr?.left ?? -1,
+    };
+  });
+  check('combobox and listbox fit on a phone without horizontal overflow',
+    !phoneCombobox.overflow && phoneCombobox.cRight <= phoneCombobox.width + 1
+    && phoneCombobox.lLeft >= 0 && phoneCombobox.lRight <= phoneCombobox.width + 1,
+    JSON.stringify(phoneCombobox));
+  await p.keyboard.press('Escape');
+  await p.locator('#kit-combobox-list').waitFor({ state: 'hidden' });
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

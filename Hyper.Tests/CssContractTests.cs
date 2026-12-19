@@ -26,6 +26,9 @@ public sealed class CssContractTests
         Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
             "toolbar", "meta", "title", "language", "copy", "pre", "code");
         Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
+        Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
+        Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
+            "combobox", "input", "list", "option");
 
         void Check(Widget widget, string root, params string[] parts)
         {
