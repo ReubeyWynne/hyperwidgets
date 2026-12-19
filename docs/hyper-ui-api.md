@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 29 types and 381 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 42 types and 503 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -12,9 +12,22 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (3)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
+- [`Hyper.UI.Field<TModel, TValue>`](#hyper-ui-field-2) (11)
+- [`Hyper.UI.FieldPath`](#hyper-ui-fieldpath) (17)
+- [`Hyper.UI.FormAttempt`](#hyper-ui-formattempt) (15)
+- [`Hyper.UI.FormBindResult<TModel>`](#hyper-ui-formbindresult-1) (13)
+- [`Hyper.UI.FormBinder`](#hyper-ui-formbinder) (4)
+- [`Hyper.UI.FormConflict<TModel>`](#hyper-ui-formconflict-1) (11)
+- [`Hyper.UI.FormDescriptor<TModel>`](#hyper-ui-formdescriptor-1) (5)
+- [`Hyper.UI.FormError`](#hyper-ui-formerror) (11)
+- [`Hyper.UI.FormErrors`](#hyper-ui-formerrors) (13)
+- [`Hyper.UI.FormFieldReader`](#hyper-ui-formfieldreader) (11)
+- [`Hyper.UI.FormModelAttribute`](#hyper-ui-formmodelattribute) (1)
+- [`Hyper.UI.FormState`](#hyper-ui-formstate) (5)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (5)
+- [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (55)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (59)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -166,6 +179,220 @@ public static class Hyper.UI.Drafting
     public static Hyper.ThemeData Theme { get; }
 ```
 
+<a id="hyper-ui-field-2"></a>
+
+## Hyper.UI.Field<TModel, TValue>
+
+```csharp
+public sealed record Hyper.UI.Field<TModel, TValue> : System.IEquatable<Hyper.UI.Field<TModel, TValue>>
+    public Field(Hyper.UI.FieldPath Path, System.Func<TModel, TValue> Read)
+    public Hyper.UI.FieldPath Path { get; init; }
+    public System.Func<TModel, TValue> Read { get; init; }
+    public Hyper.UI.Field<TModel, TValue> <Clone>$()
+    public void Deconstruct(out Hyper.UI.FieldPath Path, out System.Func<TModel, TValue> Read)
+    public bool Equals(Hyper.UI.Field<TModel, TValue>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.Field<TModel, TValue>? left, Hyper.UI.Field<TModel, TValue>? right)
+    public static bool operator !=(Hyper.UI.Field<TModel, TValue>? left, Hyper.UI.Field<TModel, TValue>? right)
+```
+
+<a id="hyper-ui-fieldpath"></a>
+
+## Hyper.UI.FieldPath
+
+```csharp
+public readonly struct Hyper.UI.FieldPath : System.IEquatable<Hyper.UI.FieldPath>
+    public FieldPath()
+    public FieldPath(string Value)
+    public string ElementId { get; }
+    public string OrderFieldName { get; }
+    public string PresenceMarkerName { get; }
+    public string Value { get; init; }
+    public Hyper.UI.FieldPath Child(string segment)
+    public static string DecodeKey(string encoded)
+    public void Deconstruct(out string Value)
+    public static string EncodeKey(string key)
+    public bool Equals(Hyper.UI.FieldPath other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public Hyper.UI.FieldPath Item(string key)
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.FieldPath left, Hyper.UI.FieldPath right)
+    public static bool operator !=(Hyper.UI.FieldPath left, Hyper.UI.FieldPath right)
+```
+
+<a id="hyper-ui-formattempt"></a>
+
+## Hyper.UI.FormAttempt
+
+```csharp
+public sealed record Hyper.UI.FormAttempt : System.IEquatable<Hyper.UI.FormAttempt>
+    public FormAttempt(System.Collections.Generic.IReadOnlyDictionary<Hyper.UI.FieldPath, System.Collections.Generic.IReadOnlyList<string>> Values)
+    public static Hyper.UI.FormAttempt Empty { get; }
+    public System.Collections.Generic.IReadOnlyDictionary<Hyper.UI.FieldPath, System.Collections.Generic.IReadOnlyList<string>> Values { get; init; }
+    public Hyper.UI.FormAttempt <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<Hyper.UI.FieldPath, System.Collections.Generic.IReadOnlyList<string>> Values)
+    public string? DisplayValue(Hyper.UI.FieldPath path, string? fallback)
+    public bool Equals(Hyper.UI.FormAttempt? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public bool TryGetMany(Hyper.UI.FieldPath path, out System.Collections.Generic.IReadOnlyList<string> values)
+    public bool TryGetOrder(Hyper.UI.FieldPath collectionPath, out System.Collections.Generic.IReadOnlyList<string> keys)
+    public bool TryGetScalar(Hyper.UI.FieldPath path, out string? value)
+    public static bool operator ==(Hyper.UI.FormAttempt? left, Hyper.UI.FormAttempt? right)
+    public static bool operator !=(Hyper.UI.FormAttempt? left, Hyper.UI.FormAttempt? right)
+```
+
+<a id="hyper-ui-formbindresult-1"></a>
+
+## Hyper.UI.FormBindResult<TModel>
+
+```csharp
+public sealed record Hyper.UI.FormBindResult<TModel> : System.IEquatable<Hyper.UI.FormBindResult<TModel>>
+    public FormBindResult(Hyper.UI.FormAttempt Attempt, TModel? Model, Hyper.UI.FormErrors Errors)
+    public Hyper.UI.FormAttempt Attempt { get; init; }
+    public Hyper.UI.FormErrors Errors { get; init; }
+    public TModel? Model { get; init; }
+    public bool Succeeded { get; }
+    public Hyper.UI.FormBindResult<TModel> <Clone>$()
+    public void Deconstruct(out Hyper.UI.FormAttempt Attempt, out TModel? Model, out Hyper.UI.FormErrors Errors)
+    public bool Equals(Hyper.UI.FormBindResult<TModel>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.FormBindResult<TModel>? left, Hyper.UI.FormBindResult<TModel>? right)
+    public static bool operator !=(Hyper.UI.FormBindResult<TModel>? left, Hyper.UI.FormBindResult<TModel>? right)
+```
+
+<a id="hyper-ui-formbinder"></a>
+
+## Hyper.UI.FormBinder
+
+```csharp
+public static class Hyper.UI.FormBinder
+    public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
+    public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
+    public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, out Hyper.UI.FormErrors errors)
+    public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, out Hyper.UI.FormErrors errors)
+```
+
+<a id="hyper-ui-formconflict-1"></a>
+
+## Hyper.UI.FormConflict<TModel>
+
+```csharp
+public sealed record Hyper.UI.FormConflict<TModel> : System.IEquatable<Hyper.UI.FormConflict<TModel>>
+    public FormConflict(TModel Current, string Version)
+    public TModel Current { get; init; }
+    public string Version { get; init; }
+    public Hyper.UI.FormConflict<TModel> <Clone>$()
+    public void Deconstruct(out TModel Current, out string Version)
+    public bool Equals(Hyper.UI.FormConflict<TModel>? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.FormConflict<TModel>? left, Hyper.UI.FormConflict<TModel>? right)
+    public static bool operator !=(Hyper.UI.FormConflict<TModel>? left, Hyper.UI.FormConflict<TModel>? right)
+```
+
+<a id="hyper-ui-formdescriptor-1"></a>
+
+## Hyper.UI.FormDescriptor<TModel>
+
+```csharp
+public sealed class Hyper.UI.FormDescriptor<TModel>
+    public FormDescriptor()
+    public Hyper.UI.FormDescriptor<TModel> Collection<TItem>(Hyper.UI.Field<TModel, System.Collections.Generic.IReadOnlyList<TItem>> field, System.Func<TItem, string> itemKey, System.Action<Hyper.UI.FormDescriptor<TItem>> item)
+    public Hyper.UI.FormDescriptor<TModel> Many<TId>(Hyper.UI.Field<TModel, System.Collections.Generic.IReadOnlyList<TId>> field) where TId : notnull
+    public Hyper.UI.FormDescriptor<TModel> Number<TNumber>(Hyper.UI.Field<TModel, TNumber> field)
+    public Hyper.UI.FormDescriptor<TModel> Text(Hyper.UI.Field<TModel, string?> field)
+```
+
+<a id="hyper-ui-formerror"></a>
+
+## Hyper.UI.FormError
+
+```csharp
+public sealed record Hyper.UI.FormError : System.IEquatable<Hyper.UI.FormError>
+    public FormError(System.Collections.Generic.IReadOnlyList<Hyper.UI.FieldPath> Paths, string Message)
+    public string Message { get; init; }
+    public System.Collections.Generic.IReadOnlyList<Hyper.UI.FieldPath> Paths { get; init; }
+    public Hyper.UI.FormError <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<Hyper.UI.FieldPath> Paths, out string Message)
+    public bool Equals(Hyper.UI.FormError? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.FormError? left, Hyper.UI.FormError? right)
+    public static bool operator !=(Hyper.UI.FormError? left, Hyper.UI.FormError? right)
+```
+
+<a id="hyper-ui-formerrors"></a>
+
+## Hyper.UI.FormErrors
+
+```csharp
+public sealed record Hyper.UI.FormErrors : System.IEquatable<Hyper.UI.FormErrors>
+    public FormErrors(System.Collections.Generic.IReadOnlyList<Hyper.UI.FormError> Items)
+    public static Hyper.UI.FormErrors Empty { get; }
+    public bool IsEmpty { get; }
+    public System.Collections.Generic.IReadOnlyList<Hyper.UI.FormError> Items { get; init; }
+    public Hyper.UI.FormErrors <Clone>$()
+    public void Deconstruct(out System.Collections.Generic.IReadOnlyList<Hyper.UI.FormError> Items)
+    public bool Equals(Hyper.UI.FormErrors? other)
+    public override bool Equals(object? obj)
+    public System.Collections.Generic.IReadOnlyList<string> ForPath(Hyper.UI.FieldPath path)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.UI.FormErrors? left, Hyper.UI.FormErrors? right)
+    public static bool operator !=(Hyper.UI.FormErrors? left, Hyper.UI.FormErrors? right)
+```
+
+<a id="hyper-ui-formfieldreader"></a>
+
+## Hyper.UI.FormFieldReader
+
+```csharp
+public sealed class Hyper.UI.FormFieldReader
+    public Hyper.UI.FieldPath Prefix { get; }
+    public System.Collections.Generic.IReadOnlyList<TItem> Collection<TItem>(Hyper.UI.FieldPath collectionPath, System.Func<string, Hyper.UI.FormFieldReader, TItem> readItem)
+    public decimal Decimal(Hyper.UI.FieldPath path, bool required = true)
+    public double Double(Hyper.UI.FieldPath path, bool required = true)
+    public int Int(Hyper.UI.FieldPath path, bool required = true)
+    public long Long(Hyper.UI.FieldPath path, bool required = true)
+    public System.Collections.Generic.IReadOnlyList<TId> Many<TId>(Hyper.UI.FieldPath path, System.Func<string, (bool Ok, TId Value)> parser) where TId : notnull
+    public System.Collections.Generic.IReadOnlyList<string> ManyStrings(Hyper.UI.FieldPath path)
+    public string? OptionalText(Hyper.UI.FieldPath path)
+    public Hyper.UI.FieldPath Resolve(Hyper.UI.FieldPath relative)
+    public string Text(Hyper.UI.FieldPath path, bool required = false)
+```
+
+<a id="hyper-ui-formmodelattribute"></a>
+
+## Hyper.UI.FormModelAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Class | System.AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
+public sealed class Hyper.UI.FormModelAttribute : System.Attribute
+    public FormModelAttribute()
+```
+
+<a id="hyper-ui-formstate"></a>
+
+## Hyper.UI.FormState
+
+```csharp
+public enum Hyper.UI.FormState
+    public FormState()
+    Clean = 0
+    Conflict = 3
+    Dirty = 1
+    Pending = 2
+```
+
 <a id="hyper-ui-hyperuioptions"></a>
 
 ## Hyper.UI.HyperUIOptions
@@ -177,6 +404,15 @@ public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseToasts(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseTree(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
+```
+
+<a id="hyper-ui-iformvalidator-1"></a>
+
+## Hyper.UI.IFormValidator<TModel>
+
+```csharp
+public interface Hyper.UI.IFormValidator<TModel>
+    Hyper.UI.FormErrors Validate(TModel model)
 ```
 
 <a id="hyper-ui-iconname"></a>
@@ -265,6 +501,9 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
+    public static Hyper.Widget FormOrderMarker(Hyper.UI.FieldPath collectionPath, string itemKey)
+    public static Hyper.Widget FormPresenceMarker(Hyper.UI.FieldPath path)
+    public static Hyper.Widget FormTextInput(Hyper.UI.FieldPath path, string? value = null, string? placeholder = null, string? inputMode = null, bool required = false, bool invalid = false, string? describedBy = null, Hyper.Key? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
     public static Hyper.Widget Icon(Hyper.UI.SvgIcon icon, double size = 16, string? label = null, Hyper.Key? key = null)
     public static Hyper.Widget IconButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Ghost, Hyper.Command? command = null, Hyper.Key? key = null)
@@ -276,6 +515,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
+    public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
     public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)

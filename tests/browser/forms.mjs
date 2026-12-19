@@ -42,6 +42,32 @@ check('the file signal holds the file as base64', body.orderAttachment?.[0]?.con
 check('the server patches the result', (await p.textContent('#order-result')).includes('Placed 3 for Ada') && (await p.textContent('#order-result')).includes('9 bytes'));
 check('no console errors', errs.length === 0, errs.join('; '));
 
+// Keyed order lines (plain POST round-trip: add, fill, move up, remove, save)
+await p.click('#lines-form button[value="add"]');
+await p.waitForSelector('#line-row-k3');
+await p.fill('#lines-form input[name="Lines[k3].Label"]', 'Steel bolt');
+await p.fill('#lines-form input[name="Lines[k3].Quantity"]', '7');
+await p.click('#line-row-k3 button[value="up:k3"]');
+await p.waitForFunction(() => {
+  const rows = [...document.querySelectorAll('#lines-form [id^="line-row-"]')].map(e => e.id);
+  return rows.indexOf('line-row-k3') < rows.indexOf('line-row-k2');
+});
+await p.click('#line-row-k1 button[value="remove:k1"]');
+await p.waitForSelector('#line-row-k1', { state: 'detached' });
+await p.click('#lines-form button[value="save"]');
+await p.waitForSelector('#lines-summary');
+const linesSummary = await p.textContent('#lines-summary');
+check('keyed form round-trips add, remove and reorder',
+  linesSummary?.includes('Saved 2 lines for Ada Lovelace: k3=Steel bolt(7), k2=Copper spring(5)'),
+  linesSummary ?? '');
+
+const phone = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+await phone.goto(base + '/forms');
+await phone.waitForSelector('#lines-form');
+const phoneOverflow = await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+check('forms page fits on a phone without horizontal overflow', !phoneOverflow);
+await phone.close();
+
 await b.close();
 console.log(out.join('\n'));
 if (out.some(l => l.startsWith('FAIL'))) process.exit(1);

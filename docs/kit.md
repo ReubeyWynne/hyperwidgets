@@ -329,6 +329,24 @@ DateField(releaseDate,
 
 Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
 
+## Typed forms generate field descriptors and bind keyed collections.
+
+Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:
+
+```csharp
+[FormModel]
+public sealed record LineOrderDraft(string Customer, IReadOnlyList<LineItemDraft> Lines);
+
+var descriptor = new FormDescriptor<LineOrderDraft>()
+    .Text(LineOrderDraftFields.Customer)
+    .Collection(LineOrderDraftFields.Lines, item => item.Key, item => item
+        .Text(LineItemDraftFields.Label)
+        .Number(LineItemDraftFields.Quantity)
+        .Many(LineItemDraftFields.Tags));
+```
+
+Collection paths use reversibly encoded item keys rather than numeric indexes (`FieldPath.EncodeKey` and `DecodeKey`), so adding, removing or reordering items preserves row identity and error association. Render plain `<form method="post">` forms with `Kit.PostForm`, text inputs that retain malformed values such as `12x` with `Kit.FormTextInput`, `Kit.FormOrderMarker` for collection order, and `Kit.FormPresenceMarker` so clearing a multiple selection submits an empty list. `FormBinder.Bind` reads the raw submission into a `FormAttempt`, runs your parser, and invokes `IFormValidator<TModel>` only when parsing succeeds.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.

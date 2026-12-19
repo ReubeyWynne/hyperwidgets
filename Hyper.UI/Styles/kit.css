@@ -1737,3 +1737,8 @@ a.ui-crumb:focus-visible {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+
+/* Hidden form binding markers rendered through Widget elements. */
+.ui-form-hidden {
+  display: none;
+}
