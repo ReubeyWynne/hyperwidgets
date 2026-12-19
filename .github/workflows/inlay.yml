@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-env:
-  NO_COLOR: '1'
-  TESTINGPLATFORM_NOCOLOR: '1'
-
 jobs:
   test:
     runs-on: ubuntu-latest
