@@ -45,23 +45,29 @@
 
   const token = name => getComputedStyle(html).getPropertyValue(name).trim();
   const property = el => el.dataset.skinVar + (el.dataset.part ?? '');
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';
+  let canvas;
+  const colour = (name, scheme) => {
+    if (!canvas) {
+      const pixel = document.createElement('canvas');
+      pixel.width = pixel.height = 1;
+      canvas = pixel.getContext('2d', { willReadFrequently: true });
+    }
+    probe.style.colorScheme = scheme;
+    probe.style.color = `var(${name})`;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    canvas.fillRect(0, 0, 1, 1);
+    const rgb = canvas.getImageData(0, 0, 1, 1).data;
+    return '#' + [...rgb.slice(0, 3)].map(x => x.toString(16).padStart(2, '0')).join('');
+  };
   const renderPanel = () => {
     const dialog = editor();
     dialog.dataset.motion = token('--ui-motion-style');
-    const probe = document.createElement('i');
-    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';
     document.body.append(probe);
-    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const colour = (name, scheme) => {
-      probe.style.colorScheme = scheme;
-      probe.style.color = `var(${name})`;
-      canvas.fillStyle = getComputedStyle(probe).color;
-      canvas.fillRect(0, 0, 1, 1);
-      const rgb = canvas.getImageData(0, 0, 1, 1).data;
-      return '#' + [...rgb.slice(0, 3)].map(x => x.toString(16).padStart(2, '0')).join('');
-    };
+    const section = dialog.querySelector('[data-skin-section]').value;
     for (const panel of dialog.querySelectorAll('[data-section]')) {
-      if (panel.dataset.section !== dialog.querySelector('[data-skin-section]').value) continue;
+      if (panel.dataset.section !== section) continue;
       for (const row of panel.querySelectorAll('[data-setting]')) {
         const inputs = [...row.querySelectorAll('[data-skin-var]')];
         const changed = inputs.some(el => state.vars?.[property(el)] != null);

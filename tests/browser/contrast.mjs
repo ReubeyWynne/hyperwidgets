@@ -490,6 +490,17 @@ async function checkSettings(vp) {
     assert.equal(await page.evaluate(() => document.getSelection().toString()), copied);
     await page.keyboard.press('Escape');
     assert.equal(await dialog.isVisible(), false);
+    await page.keyboard.press('/');
+    const search = page.locator('#site-search');
+    const query = search.locator('[data-search-input]');
+    await search.locator('[data-search-input]:focus').waitFor();
+    const hits = search.getByRole('option');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await query.getAttribute('aria-activedescendant'), await hits.last().getAttribute('id'));
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await query.getAttribute('aria-activedescendant'), await hits.first().getAttribute('id'));
+    await page.keyboard.press('Escape');
+    await search.waitFor({ state: 'hidden' });
   } finally {
     await page.close();
   }

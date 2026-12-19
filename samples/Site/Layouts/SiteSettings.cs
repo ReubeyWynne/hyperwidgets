@@ -88,8 +88,8 @@ public sealed partial record SiteSettingsDialog : Component
     ];
 
     internal static IEnumerable<(Token Token, string Member)> Schema =>
-        from group in Sections
-        from control in group.Controls
+        from section in Sections
+        from control in section.Controls
         where control.Token is not null
         select (control.Token!, control.Member);
 
