@@ -22,7 +22,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Icons | `Icon`, `IconButton`, `SvgIcon` |
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
-| Navigation | `AppShell`, `NavItem` |
+| Navigation | `AppShell`, `NavItem`, `Tabs`, `RouteTabs` |
 | Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `ConfirmDialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
@@ -55,6 +55,29 @@ ConfirmDialog("confirm-delete", "Delete this project?", "The project and its rel
 ```
 
 Cancel, `Escape` and a click on the backdrop close the dialog without a request, and the browser returns focus to the button that opened it. Focus starts on Cancel, so pressing Enter straight away never confirms. The dialog has `role="alertdialog"`, and its message is the accessible description. Pass `danger: false` for a confirmation that is not destructive. The server still checks the request that `onConfirm` sends.
+## Tabs switch panels or pages
+
+`Tabs` switches between panels in the browser. A signal holds the value of the selected tab and starts as the first tab's value. A name that starts with an underscore keeps the signal off the wire:
+
+```csharp
+public static readonly Signal<string> Section = new("_section");
+
+Tabs("release-tabs", Section, [
+    new TabPanel("overview", "Overview", Text("A summary of the release.")),
+    new TabPanel("changes", "Changes", ChangesList()),
+], "Release sections"),
+```
+
+The tab list is a `tablist` with `aria-selected` and one tab stop. Arrow keys, `Home` and `End` move focus between tabs, and `Enter` or `Space` selects the focused tab. Each panel is a `tabpanel` that the browser hides with a class, so all panels are in the page and a selected tab keeps its place when the page patches. The tab list scrolls sideways on a narrow container.
+
+`RouteTabs` is for tabs that are pages of their own. It renders links in a labelled `<nav>` with the same look and marks the current page with `aria-current="page"`. Each page has its own URL, so deep links, reloads and the back button work. Tab moves between the links and `Enter` follows one, as for any links. Render the current page's content below the tabs.
+
+```csharp
+RouteTabs([
+    RouteTab.To("Profile", new Account.Profile(), active: true),
+    RouteTab.To("Billing", new Account.Billing(), active: false),
+], "Account"),
+```
 
 ## Overlays open through invoker commands
 
