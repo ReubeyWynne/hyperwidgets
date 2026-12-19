@@ -43,6 +43,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Nodes/Table.cs` | `RawTable` native table primitive |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
+| `Hyper/GridLayout.cs` | Grid tracks, column spans and spacing rules for container breakpoints |
 | `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
@@ -65,6 +66,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/MotionStyles.cs` | Profiles for control feedback, overlays and themed transitions |
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
 | `Hyper.UI/Kit.cs`, `Hyper.UI/KitCss.cs` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
+| `Hyper.UI/FieldAffix.cs` | Prefixes and suffixes for form controls |
+| `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |
 | `Hyper.UI/Icons.cs`, `Hyper.UI/SvgIcon.cs` | The `IconName` enum with its SVG shapes, and `SvgIcon`, which draws a built-in icon or parses an SVG string for `Kit.Icon` |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |

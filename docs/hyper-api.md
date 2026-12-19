@@ -824,6 +824,7 @@ public readonly record struct Hyper.FontWeight : System.IEquatable<Hyper.FontWei
 ```
 
 <a id="hyper-gridlayoutmodifiers"></a>
+
 ## Hyper.GridLayoutModifiers
 
 ```csharp
@@ -834,6 +835,7 @@ public static class Hyper.GridLayoutModifiers
 ```
 
 <a id="hyper-gridtrack"></a>
+
 ## Hyper.GridTrack
 
 ```csharp
@@ -1658,6 +1660,7 @@ public sealed class Hyper.RenderRequest
 ```
 
 <a id="hyper-responsivelength"></a>
+
 ## Hyper.ResponsiveLength
 
 ```csharp

@@ -436,7 +436,14 @@ async function checkSettings(vp) {
     await section.selectOption('Typography');
     await dialog.getByLabel('Headline weight').selectOption('800');
     await section.selectOption('Corners and spacing');
-    await dialog.getByLabel('Medium radius (px)').fill('11');
+    const radius = dialog.getByLabel('Medium radius (px)');
+    const affix = dialog.locator('[data-hw="field-affix"]').filter({ has: page.getByLabel('Medium radius (px)') });
+    assert.equal(await affix.locator('[data-hw-part="field-suffix"]').textContent(), 'px');
+    assert.deepEqual(await affix.evaluate(el => [
+      getComputedStyle(el.parentElement).display,
+      getComputedStyle(el).gridColumnStart,
+    ]), ['grid', 'span 2']);
+    await radius.fill('11');
     assert.equal(await dialog.getByLabel('Large radius (px)').inputValue(), '2');
     await section.selectOption('Motion');
     const profile = dialog.getByLabel('Motion profile', { exact: true });
