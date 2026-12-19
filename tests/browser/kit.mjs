@@ -97,6 +97,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.click('#kit-confirm-confirm');
     await p.waitForTimeout(200);
     check('confirming runs the action once and closes the dialog', (await count()) === 'Confirmed 1 times' && !(await p.locator('#kit-confirm').isVisible()));
+  }
   {
     await p.reload(); await p.waitForTimeout(400);
     const tabs = p.locator('#kit-tabs [role=tab]');
