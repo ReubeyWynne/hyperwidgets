@@ -8,7 +8,7 @@ namespace Hyper;
 /// response without another encoding pass, and template text that was encoded once is copied as bytes.
 /// The storage is rented from the shared array pool, which keeps large pages off the large object heap.
 /// </summary>
-internal sealed class HtmlBuffer : IDisposable
+internal sealed partial class HtmlBuffer : IDisposable
 {
     private byte[] buffer;
     private int length;
