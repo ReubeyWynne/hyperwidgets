@@ -136,15 +136,19 @@ public static class SiteUi
         .site-actions-row{gap:8px}
         .site-settings-dialog{width:min(620px,calc(100vw - 24px));font-size:var(--hw-body-size);--ui-hit:0px}
         @media(pointer:coarse){.site-settings-dialog{--ui-hit:44px}}
+        .site-settings-dialog:has(#site-preview[open]),#site-preview{opacity:0}
+        .site-settings-dialog:has(#site-preview[open])::backdrop,#site-preview::backdrop{background:transparent}
+        #site-preview{width:100%;height:100%;max-width:none;max-height:none}
+        #site-preview>button{width:100%;height:100%;cursor:pointer}
         .site-settings-dialog>div{max-height:calc(100dvh - 36px)}
         .site-settings-dialog .ui-overlay-body{min-height:0;flex:1 1 auto;display:flex;padding:0}
         .site-settings-dialog :is(.ui-overlay-head,.ui-overlay-actions){flex:none}
         .site-settings-dialog .ui-overlay-actions>:first-child{margin-inline-end:auto}
-        .site-skin{flex:1;min-height:0;min-width:0}
+        .site-skin{flex:1 1 auto;min-height:0;min-width:0}
         .site-skin-tools{flex:none;flex-flow:row wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ui-border)}
         .site-skin-tools .site-skin-section{flex:1 1 190px;width:auto;min-width:0}
         .site-mode-btn[aria-pressed=true]{background:var(--ui-primary);color:var(--ui-on-primary)}
-        .site-skin-panel{height:min(490px,62dvh);flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px}
+        .site-skin-panel{max-height:min(490px,62dvh);flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 16px}
         .site-skin-panel[hidden]{display:none}
         .site-skin-panel>*{flex-shrink:0}
         .site-skin-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,22%)) max(32px,var(--ui-hit));
@@ -173,7 +177,8 @@ public static class SiteUi
           .site-skin-row .ui-select{padding-inline-start:6px;padding-inline-end:24px}
           .site-skin-face{padding:10px}
           .site-skin-face .hw-t:nth-child(2){display:none}
-          .site-settings-dialog .ui-overlay-actions .ui-btn{padding-inline:8px}
+          .site-settings-dialog .ui-overlay-actions{gap:4px;flex-wrap:wrap}
+          .site-settings-dialog .ui-overlay-actions .ui-btn{padding-inline:6px}
         }
         .site-version{font-family:var(--ui-font-mono);font-size:var(--ui-small-size);color:var(--ui-ink-muted);
           padding:1px 6px;border:1px solid var(--ui-border);border-radius:var(--hw-radius-sm);background:var(--ui-surface-subtle)}
