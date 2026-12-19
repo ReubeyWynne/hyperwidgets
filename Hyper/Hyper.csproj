@@ -10,7 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="**/*.test.cs" />
+    <PackageReference Include="Inlay.Build" Version="0.1.0-preview.3" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Static" Version="0.1.0-preview.3" PrivateAssets="all" />
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
   </ItemGroup>

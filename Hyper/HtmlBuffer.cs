@@ -8,8 +8,11 @@ namespace Hyper;
 /// response without another encoding pass, and template text that was encoded once is copied as bytes.
 /// The storage is rented from the shared array pool, which keeps large pages off the large object heap.
 /// </summary>
+[Inlay.StaticAssert(HtmlBuffer.MaxBytesPerChar >= 3)]
 internal sealed class HtmlBuffer : IDisposable
 {
+    internal const int MaxBytesPerChar = 3;
+
     private byte[] buffer;
     private int length;
 
@@ -36,7 +39,7 @@ internal sealed class HtmlBuffer : IDisposable
     {
         if (text.IsEmpty) return this;
         // A UTF-16 code unit becomes at most 3 UTF-8 bytes. A surrogate pair is 2 code units and 4 bytes.
-        Reserve(text.Length * 3);
+        Reserve(text.Length * MaxBytesPerChar);
         length += Encoding.UTF8.GetBytes(text, buffer.AsSpan(length));
         return this;
     }
