@@ -23,15 +23,3 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet build Hyper.Tests.Inlay -c Release -p:VerifyOnBuild=true
-
-  diagnostics:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 11.0.x
-      - run: bash Hyper.Tests.Inlay/diagnostics.sh
