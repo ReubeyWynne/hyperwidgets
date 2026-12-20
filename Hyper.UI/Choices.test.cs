@@ -1,0 +1,107 @@
+using System.Text;
+using Hyper.UI;
+using Microsoft.Extensions.DependencyInjection;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+public sealed class ChoicesTests
+{
+    private static string Html(Widget widget)
+    {
+        var result = PageRenderer.Render(widget, Hosts.Context(Hosts.For(false)));
+        try
+        {
+            return Encoding.UTF8.GetString(result.Out.Written);
+        }
+        finally
+        {
+            result.Out.Dispose();
+        }
+    }
+
+    [Fact]
+    public void UseComboboxRegistersClientScript()
+    {
+        var services = new ServiceCollection();
+        services.AddHyper(options => options.UseHyperUI().UseCombobox());
+        using var provider = services.BuildServiceProvider();
+        Assert.Contains("data-combobox", provider.Options().ClientScriptAsset.Text);
+    }
+
+    [Fact]
+    public void ChoiceSelectAllowsDuplicateLabelsAndRejectsDuplicateOrUnsupportedIds()
+    {
+        var bind = new Signal<string>("reviewer");
+        var choices = new Choice<string>[]
+        {
+            new("usr-17", "Alex Smith") { Description = "Platform" },
+            new("usr-42", "Alex Smith") { Description = "Design" },
+            new("usr-99", "Legacy Bot") { Disabled = true },
+        };
+
+        var html = Html(Kit.ChoiceSelect(bind, choices, "reviewer", label: "Reviewer", required: true, invalid: true, key: "rev-sel"));
+        Assert.Contains("data-hw=\"choice-select\"", html);
+        Assert.Contains("<select", html);
+        Assert.Contains("name=\"reviewer\"", html);
+        Assert.Contains("aria-label=\"Reviewer\"", html);
+        Assert.Contains("aria-invalid=\"true\"", html);
+        Assert.Contains("value=\"usr-17\"", html);
+        Assert.Contains("value=\"usr-42\"", html);
+        Assert.Contains("Platform", html);
+        Assert.Contains("Design", html);
+        Assert.Contains("value=\"usr-99\" disabled", html);
+
+        var dup = new Choice<string>[] { new("same", "One"), new("same", "Two") };
+        Assert.Throws<ArgumentException>(() => Kit.ChoiceSelect(bind, dup, "reviewer"));
+        Assert.Throws<NotSupportedException>(() => Kit.ChoiceSelect(new Signal<DateOnly>("d"), [new(new DateOnly(2024, 1, 1), "Day")], "d"));
+    }
+
+    [Fact]
+    public void SearchChoiceRendersComboboxMarkupWithDistinctOptionIds()
+    {
+        var bind = new Signal<string>("reviewer");
+        var choices = new Choice<string>[]
+        {
+            new("usr-17", "Alex Smith") { Description = "Platform" },
+            new("usr-42", "Alex Smith") { Description = "Design" },
+            new("usr-99", "Legacy Bot") { Disabled = true },
+        };
+
+        var html = Html(Kit.SearchChoice(bind, choices[1], "reviewer", choices,
+            label: "Reviewer", placeholder: "Search reviewers...", key: "rev-box"));
+
+        Assert.Contains("id=\"rev-box\"", html);
+        Assert.Contains("data-hw=\"combobox\"", html);
+        Assert.Contains("data-combobox", html);
+        Assert.Contains("data-selected-value=\"usr-42\"", html);
+        Assert.Contains("data-selected-label=\"Alex Smith\"", html);
+        Assert.Contains("type=\"hidden\"", html);
+        Assert.Contains("name=\"reviewer\"", html);
+        Assert.Contains("value=\"usr-42\"", html);
+        Assert.Contains("data-bind:reviewer", html);
+        Assert.Contains("data-combobox-value", html);
+        Assert.Contains("data-hw-part=\"combobox-input\"", html);
+        Assert.Contains("role=\"combobox\"", html);
+        Assert.Contains("aria-autocomplete=\"list\"", html);
+        Assert.Contains("aria-expanded=\"false\"", html);
+        Assert.Contains("aria-controls=\"rev-box-list\"", html);
+        Assert.Contains("data-hw-part=\"combobox-list\"", html);
+        Assert.Contains("data-hw-part=\"combobox-option\"", html);
+        Assert.Contains("aria-disabled=\"true\"", html);
+        Assert.Contains("data-choice-value=\"usr-17\"", html);
+        Assert.Contains("data-choice-value=\"usr-42\"", html);
+
+        var id17 = ChoiceFormat.SafeOptionId("rev-box", "usr-17");
+        var id42 = ChoiceFormat.SafeOptionId("rev-box", "usr-42");
+        Assert.NotEqual(id17, id42);
+        Assert.Contains($"id=\"{id17}\"", html);
+        Assert.Contains($"id=\"{id42}\"", html);
+
+        var dup = new Choice<string>[] { new("same", "One"), new("same", "Two") };
+        Assert.Throws<ArgumentException>(() => Kit.SearchChoice(bind, null, "reviewer", dup));
+        Assert.NotEqual(
+            ChoiceFormat.SafeOptionId("c", "a b"),
+            ChoiceFormat.SafeOptionId("c", "a-b"));
+    }
+}

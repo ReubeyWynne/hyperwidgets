@@ -5,6 +5,9 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
 {
     public static readonly Signal<string> LastAction = new("kitGalleryAction");
     public static readonly Signal<string> Email = new("kitGalleryEmail");
+    public static readonly Signal<bool> GallerySwitch = new("_kitGallerySwitch");
+    public static readonly Signal<string> GallerySize = new("_kitGallerySize");
+    public static readonly Signal<string> GalleryTab = new("_kitGalleryTab");
 
     public override string Title => "Kit gallery | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/kit",
@@ -100,6 +103,37 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     Text("On phones this sheet docks at the bottom and closes with a downward swipe.", style: TextStyle.Muted),
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
+
+            Section("Controls and affixes", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Breadcrumbs([
+                    new Crumb("Home", "/"),
+                    new Crumb("Kit gallery"),
+                ], key: "gallery-crumbs"),
+                Wrap(spacing: Space.Md, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Switch(GallerySwitch, "Notifications", key: "gallery-switch"),
+                    WithDensity(Density.Compact, Switch(GallerySwitch, "Compact switch", key: "gallery-switch-compact")),
+                    IconButton(IconName.Settings, "Preferences", variant: ButtonVariant.Outline, command: Command.ShowModal("gallery-compact")),
+                    AdaptiveButton(IconName.Check, "Confirm", variant: ButtonVariant.Outline, command: Command.ShowModal("gallery-confirm")),
+                    Tooltip("gallery-tip", Button("Tooltip", variant: ButtonVariant.Outline, onPressed: Js(() => LastAction.Value = "Tooltip button")), "Hint shown on hover and keyboard focus."),
+                ]),
+                ConstrainedBox(maxWidth: 320, child: Field("Width", FieldAffix(
+                    TextField(GallerySize, placeholder: "240", key: "gallery-size"), suffix: "px"),
+                    hint: "FieldAffix aligns height with density tokens.", controlId: "gallery-size")),
+                Tabs("gallery-tabs", GalleryTab, [
+                    new TabPanel("summary", "Summary", Text("Switch, FieldAffix, IconButton, AdaptiveButton and CompactDialog now share consistent hooks and density.")),
+                    new TabPanel("errors", "Error states", Switch(GallerySwitch, "Required acknowledgement", key: "gallery-switch-invalid", invalid: true)),
+                ], "Gallery control examples"),
+            ]).Signals("{_kitGallerySwitch: false, _kitGallerySize: '240'}", ifMissing: true)),
+
+            CompactDialog("gallery-compact", "Preferences",
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                    Switch(GallerySwitch, "Receive email updates"),
+                    Text("CompactDialog keeps actions visible while the body scrolls.", style: TextStyle.Muted),
+                ]),
+                actions: [Button("Done", command: Command.Close("gallery-compact"))]),
+
+            ConfirmDialog("gallery-confirm", "Reset preview?", "This resets the preview state in your browser.",
+                Js(() => LastAction.Value = "Reset confirmed"), confirmLabel: "Reset"),
 
             Section("Native data table", new SiteReleasesRegion("gallery")),
 

@@ -76,6 +76,10 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |
 | `Hyper.UI/Icons.cs`, `Hyper.UI/SvgIcon.cs` | The `IconName` enum with its SVG shapes, and `SvgIcon`, which draws a built-in icon or parses an SVG string for `Kit.Icon` |
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
+| `Hyper.UI/DataGrid.cs` | `Kit.DataGrid`, `GridQuery<TColumn>`, `GridColumn<T, TColumn>`, `GridPaging` and `GridLocal` |
+| `Hyper.UI/Pager.cs` | `Kit.Pager` for numbered, unknown-total and opaque cursor pagination |
+| `Hyper.UI/Choices.cs`, `Hyper.UI/Scripts/combobox.js` | `Choice<TId>`, `Kit.ChoiceSelect`, `Kit.SearchChoice` and keyboard navigation for local comboboxes |
+| `Hyper.UI/FormModel.cs`, `Hyper.Generators/FormFieldsGenerator.cs` | `[FormModel]`, generated typed `Field<TModel, TValue>` descriptors, `FormDescriptor<TModel>`, `FormBinder` and plain POST form helpers |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
 | `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |
 | `Hyper.UI/Scripts/virtual-columns.js` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
@@ -153,3 +157,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Consumer.source.test.cs` | Rejected calls and production isolation |
 | `Hyper/Patch.contract.cs` | HTTP result conversion |
 | `Hyper/Widgets.contract.cs` | External overload resolution and type inference |
+| `Hyper.UI/Choices.test.cs` | Choice identifiers and accessible selection |
+| `Hyper.UI/DataGrid.test.cs` | Keyed grid rows, ordering and paging |
+| `Hyper.UI/Pager.test.cs` | Numbered and cursor navigation |
+| `Hyper.UI/FormBinding.test.cs` | Generated field paths and keyed collection binding |

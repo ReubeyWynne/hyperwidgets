@@ -26,6 +26,23 @@ public sealed class CssContractTests
         Check(Kit.CodeBlock(Text("42"), "42", "cs", title: "Example"), "code-block",
             "toolbar", "meta", "title", "language", "copy", "pre", "code");
         Check(Kit.FieldAffix(Kit.TextField(new Signal<string>("amount")), "£", "GBP"), "field-affix");
+        Check(Kit.Tabs("tabs", new Signal<string>("tab"), [new TabPanel("one", "One", Text("Body"))], "Tabs"), "tabs");
+        Check(Kit.RouteTabs([new RouteTab("Home", "/", true)], "Route tabs"), "route-tabs");
+        Check(Kit.Breadcrumbs([new Crumb("Home", "/"), new Crumb("Kit")]), "breadcrumbs");
+        Check(Kit.Sheet("sheet", "Sheet", Text("Body"), []), "sheet");
+        Check(Kit.Popover("pop", Text("Open"), Text("Body")), "popover");
+        Check(Kit.Menu("menu", "Menu", [new MenuItem("Run", Js("void 0"))]), "menu");
+        Check(Kit.Tooltip("tip", Kit.Button("Info"), "Hint"), "tooltip");
+        Check(Kit.Checkbox(new Signal<bool>("check"), "Accept"), "checkbox");
+        Check(Kit.Switch(new Signal<bool>("sw"), "Alerts"), "switch");
+        Check(Kit.RadioGroup(new Signal<string>("radio"), [new ChoiceOption("a", "A")], "radio"), "radio-group");
+        Check(Kit.DataGrid(["a"], [new GridColumn<string, TestGridColumn>(TestGridColumn.Name, new DataColumn<string>("Name", s => Text(s)))],
+            new GridQuery<TestGridColumn>(), _ => new TestGridRoute("/grid"), s => "row-" + s, GridPaging.Total(1)), "data-grid");
+        Check(Kit.Pager(new GridPage(1, 10), GridPaging.Total(30), _ => new TestGridRoute("/p"), pageSizes: [10, 25]),
+            "pager", "status", "nav", "sizes");
+        Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
+        Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
+            "combobox", "input", "list", "option");
 
         void Check(Widget widget, string root, params string[] parts)
         {
@@ -55,4 +72,11 @@ public sealed class CssContractTests
     [InlineData("a.b")]
     public void PartNamesMustBeSingleLowercaseIdentifiers(string name) =>
         Assert.Throws<ArgumentException>(() => Text("Label").Part(name));
+
+    private enum TestGridColumn { Name }
+
+    private sealed record TestGridRoute(string Url) : IRoute
+    {
+        public string Method => "GET";
+    }
 }

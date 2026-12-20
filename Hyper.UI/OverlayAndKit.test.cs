@@ -566,6 +566,33 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void ALazyTreeBranchRendersTypedLoadRouteAndTreeChildren()
+    {
+        var tree = Html(Kit.Tree("lazy-files", [
+            new TreeNode("branch-a", "services") { LoadChildren = new SiteRoute("/tree/services") },
+            new TreeNode("branch-b", "docs") { LoadChildren = new SiteRoute("/tree/docs"), Loaded = true },
+        ], "Lazy files"));
+
+        Assert.Contains("data-tree-load-url=\"/tree/services\"", tree);
+        Assert.Contains("data-tree-load-method=\"GET\"", tree);
+        Assert.Contains("data-tree-level=\"1\"", tree);
+        Assert.Contains("data-tree-loaded=\"true\"", tree);
+        Assert.Equal(2, tree.Split("aria-expanded=\"false\"").Length - 1);
+
+        var children = Html(Kit.TreeChildren("branch-a", [
+            new TreeNode("svc-api", "api.csproj"),
+        ], parentLevel: 1));
+        Assert.Contains("id=\"branch-a-group\"", children);
+        Assert.Contains("data-tree-loaded=\"true\"", children);
+        Assert.Contains("aria-level=\"2\"", children);
+        Assert.Contains("id=\"svc-api-item\"", children);
+
+        var empty = Html(Kit.TreeChildren("branch-empty", [], parentLevel: 1));
+        Assert.Contains("No items.", empty);
+        Assert.Contains("data-tree-loaded=\"true\"", empty);
+    }
+
+    [Fact]
     public void AToastRegionRendersScopedLiveAnnouncersAndQueuedItems()
     {
         var html = Html(Kit.ToastRegion("notices", [
@@ -655,6 +682,100 @@ public sealed class OverlayAndKitTests
         Assert.Throws<ArgumentException>(() => Kit.DateField(bind, min: max, max: min));
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateField(bind, stepDays: 0));
         Assert.Throws<ArgumentException>(() => DateConstraints.Validate(leap, min: max, max: min));
+    }
+
+    [Fact]
+    public void AuditAlignmentExposesHooksDensityAndInvalidStates()
+    {
+        var toggle = new Signal<bool>("toggle");
+        var choice = new Signal<string>("choice");
+        var tab = new Signal<string>("tab");
+        var amount = new Signal<string>("amount");
+
+        var tabsHtml = Html(Kit.Tabs("audit-tabs", tab, [new TabPanel("one", "One", Text("Body"))], "Audit tabs"));
+        var sheetHtml = Html(Kit.Sheet("audit-sheet", "Sheet", Text("Body"), []));
+        var popoverHtml = Html(Kit.Popover("audit-pop", Text("Open"), Text("Body")));
+        var menuHtml = Html(Kit.Menu("audit-menu", "Menu", [new MenuItem("Run", Js("void 0"))]));
+        var tipHtml = Html(Kit.Tooltip("audit-tip", Kit.Button("Info"), "Helpful hint"));
+        var checkHtml = Html(Kit.Checkbox(toggle, "Accept", invalid: true));
+        var switchHtml = Html(Kit.Switch(toggle, "Alerts", invalid: true));
+        var radioHtml = Html(Kit.RadioGroup(choice, [new ChoiceOption("a", "A")], "choice", invalid: true));
+        var affixHtml = Html(Kit.FieldAffix(Kit.TextField(amount, invalid: true), "$", "USD"));
+
+        Assert.Contains("data-hw=\"tabs\"", tabsHtml);
+        Assert.Contains("data-hw=\"sheet\"", sheetHtml);
+        Assert.Contains("data-hw=\"popover\"", popoverHtml);
+        Assert.Contains("data-hw=\"menu\"", menuHtml);
+        Assert.Contains("data-hw=\"tooltip\"", tipHtml);
+        Assert.Contains("data-hw=\"checkbox\"", checkHtml);
+        Assert.Contains("<input type=\"checkbox\" data-bind:toggle aria-invalid=\"true\">", checkHtml);
+        Assert.DoesNotContain("data-hw=\"checkbox\" aria-invalid=\"true\"", checkHtml);
+        Assert.Contains("data-hw=\"switch\"", switchHtml);
+        Assert.Contains("<input type=\"checkbox\" data-bind:toggle aria-invalid=\"true\">", switchHtml);
+        Assert.DoesNotContain("data-hw=\"switch\" aria-invalid=\"true\"", switchHtml);
+        Assert.Contains("data-hw=\"radio-group\"", radioHtml);
+        Assert.Contains("aria-invalid=\"true\"", radioHtml);
+        Assert.Contains("data-hw=\"field-affix\"", affixHtml);
+        Assert.Contains("aria-invalid=\"true\"", affixHtml);
+
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../Hyper.UI/Styles/kit.css"));
+        Assert.Contains("min-height: max(var(--ui-control-h), var(--ui-hit));", css);
+        Assert.Contains(".ui-switch input[aria-invalid='true']", css);
+        Assert.Contains(".ui-check:has(input[aria-invalid='true'])", css);
+        Assert.Contains(".ui-radios[aria-invalid='true']", css);
+        Assert.Contains(".ui-field-affix:has([aria-invalid='true'], :user-invalid)", css);
+    }
+
+    [Fact]
+    public void ADateRangeAssociatesErrorsWithBothControlsAndSupportsOpenBounds()
+    {
+        var start = new Signal<string>("rangeStart");
+        var end = new Signal<string>("rangeEnd");
+
+        var invalidHtml = Html(Kit.DateRange("window", "Release window", start, end,
+            min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+            allowOpenStart: true, allowOpenEnd: false,
+            error: "End date must be on or after start date."));
+
+        Assert.Contains("role=\"group\"", invalidHtml);
+        Assert.Contains("aria-labelledby=\"window-legend\"", invalidHtml);
+        Assert.Contains("id=\"window-description\"", invalidHtml);
+        Assert.Contains("role=\"alert\"", invalidHtml);
+        Assert.Equal(2, invalidHtml.Split("aria-invalid=\"true\"").Length - 1);
+        Assert.Equal(2, invalidHtml.Split("aria-describedby=\"window-description\"").Length - 1);
+        Assert.Matches("""id="window-end"[^>]*required""", invalidHtml);
+        Assert.DoesNotMatch("""id="window-start"[^>]*required""", invalidHtml);
+        Assert.Contains("min=\"2024-01-01\"", invalidHtml);
+        Assert.Contains("max=\"2026-12-31\"", invalidHtml);
+
+        var validHtml = Html(Kit.DateRange("window", "Release window", start, end, hint: "Optional bounds."));
+        Assert.DoesNotContain("aria-invalid", validHtml);
+        Assert.DoesNotContain("role=\"alert\"", validHtml);
+        Assert.Contains("Optional bounds.", validHtml);
+
+        Assert.True(DateConstraints.TryParseOptionalIso("", out var emptyDate));
+        Assert.Null(emptyDate);
+        Assert.True(DateConstraints.TryParseOptionalIso("2024-02-29", out var parsed));
+        Assert.Equal(new DateOnly(2024, 2, 29), parsed);
+        Assert.False(DateConstraints.TryParseOptionalIso("2025-02-29", out _));
+
+        Assert.Equal("End date must be on or after start date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 5)));
+        Assert.Null(DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 10), allowEqual: true));
+        Assert.Equal("End date must be after start date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), new DateOnly(2024, 6, 10), allowEqual: false));
+        Assert.Null(DateConstraints.ValidateRange(null, new DateOnly(2024, 6, 10), allowOpenStart: true));
+        Assert.Equal("Enter a start date.",
+            DateConstraints.ValidateRange(null, new DateOnly(2024, 6, 10), allowOpenStart: false));
+        Assert.Null(DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), null, allowOpenEnd: true));
+        Assert.Equal("Enter an end date.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 6, 10), null, allowOpenEnd: false));
+        Assert.Equal("Enter a date on or after 01/06/2024.",
+            DateConstraints.ValidateRange(new DateOnly(2024, 5, 31), new DateOnly(2024, 6, 10),
+                min: new DateOnly(2024, 6, 1), culture: System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
+        Assert.Throws<ArgumentException>(() => Kit.DateRange("bad", "Bad", start, end,
+            min: new DateOnly(2025, 1, 1), max: new DateOnly(2024, 1, 1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateRange("bad", "Bad", start, end, stepDays: 0));
     }
 }
 

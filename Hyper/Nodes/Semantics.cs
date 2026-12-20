@@ -183,9 +183,37 @@ internal sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
 {
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
+        List<(string Name, string? Value)>? inputAttrs = null;
+        var labelCtx = ctx;
+        if (ctx.Root.Attrs.Count > 0)
+        {
+            var remaining = ctx.Root.Attrs;
+            foreach (var attr in ctx.Root.Attrs)
+            {
+                if (string.Equals(attr.Name, "aria-invalid", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(attr.Name, "aria-describedby", StringComparison.OrdinalIgnoreCase))
+                {
+                    inputAttrs ??= [];
+                    inputAttrs.Add(attr);
+                    remaining = remaining.Remove(attr);
+                }
+            }
+            if (inputAttrs is not null)
+                labelCtx = ctx with { Root = ctx.Root with { Attrs = remaining } };
+        }
+
+        var label = labelCtx.Element("label", Key, labelCtx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
         label.Open();
-        ctx.Out.Append($"<input type=\"checkbox\" data-bind:{Bind.AttrSuffix}>");
+        ctx.Out.Append($"<input type=\"checkbox\" data-bind:{Bind.AttrSuffix}");
+        if (inputAttrs is not null)
+        {
+            foreach (var (name, value) in inputAttrs)
+            {
+                ctx.Out.Append(' ').Append(name);
+                if (value is not null) Html.AppendAttr(ctx.Out.Append("=\""), value).Append('"');
+            }
+        }
+        ctx.Out.Append('>');
         Label.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
         label.Close();
     }

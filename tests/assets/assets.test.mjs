@@ -273,6 +273,103 @@ test('tree supports nested arrows, Home, End, Enter selection and focus after co
   assert.equal(await active(), 'src');
 });
 
+test('lazy tree ignores stale response after collapsing during load', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Lazy">
+      <li data-tree-node role="none">
+        <div id="branch" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>services</span>
+        </div>
+        <ul id="branch-group" data-tree-group role="group" data-tree-load-url="/tree/services" data-tree-load-method="GET" hidden></ul>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  await page.evaluate(() => {
+    globalThis.fetchCalls = 0;
+    globalThis.fetch = () => {
+      globalThis.fetchCalls += 1;
+      return new Promise((resolve) => {
+        globalThis.resolveFetch = () =>
+          resolve({
+            ok: true,
+            status: 200,
+            headers: { get: () => 'text/event-stream' },
+            text: async () =>
+              'data: elements <ul id="branch-group" data-tree-group><li data-tree-node role="none"><div id="stale-child" role="treeitem" tabindex="-1">stale</div></li></ul>\n\n',
+          });
+      });
+    };
+  });
+  await page.focus('#branch');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => globalThis.fetchCalls === 1);
+  assert.equal(await page.locator('#branch').getAttribute('aria-busy'), 'true');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('#branch').getAttribute('aria-expanded'), 'false');
+  await page.evaluate(() => globalThis.resolveFetch());
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator('#branch').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#branch-group').evaluate((el) => el.hidden), true);
+  assert.equal(await page.locator('#stale-child').count(), 0);
+});
+
+test('lazy tree isolates failures per branch and supports retry', async (t) => {
+  const page = await fixture(
+    t,
+    `<ul data-tree role="tree" aria-label="Lazy">
+      <li data-tree-node role="none">
+        <div id="a" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="0">
+          <button data-tree-toggle tabindex="-1">▸</button><span>A</span>
+        </div>
+        <ul id="a-group" data-tree-group role="group" data-tree-load-url="/tree/a" data-tree-load-method="GET" hidden></ul>
+      </li>
+      <li data-tree-node role="none">
+        <div id="b" role="treeitem" aria-expanded="false" aria-selected="false" tabindex="-1">
+          <button data-tree-toggle tabindex="-1">▸</button><span>B</span>
+        </div>
+        <ul id="b-group" data-tree-group role="group" data-tree-load-url="/tree/b" data-tree-load-method="GET" hidden></ul>
+      </li>
+    </ul>`,
+    'Hyper.UI/Scripts/tree.js',
+  );
+  await page.evaluate(() => {
+    globalThis.attempts = { a: 0, b: 0 };
+    globalThis.fetch = async (url) => {
+      if (url === '/tree/a') {
+        globalThis.attempts.a += 1;
+        if (globalThis.attempts.a === 1) {
+          return { ok: false, status: 503, headers: { get: () => 'text/plain' }, text: async () => 'fail' };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => 'text/event-stream' },
+          text: async () =>
+            'data: elements <ul id="a-group" data-tree-group><li data-tree-node role="none"><div id="a-child" role="treeitem" tabindex="-1">A1</div></li></ul>\n\n',
+        };
+      }
+      globalThis.attempts.b += 1;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'text/event-stream' },
+        text: async () =>
+          'data: elements <ul id="b-group" data-tree-group><li data-tree-node role="none"><div id="b-child" role="treeitem" tabindex="-1">B1</div></li></ul>\n\n',
+      };
+    };
+  });
+  await page.click('#a [data-tree-toggle]');
+  await page.click('#b [data-tree-toggle]');
+  await page.locator('#b-child').waitFor();
+  await page.locator('#a-group [data-tree-retry]').waitFor();
+  assert.equal(await page.locator('#a-child').count(), 0);
+  await page.click('#a-group [data-tree-retry]');
+  await page.locator('#a-child').waitFor();
+  assert.deepEqual(await page.evaluate(() => globalThis.attempts), { a: 2, b: 1 });
+});
+
 test('toasts announce repeated messages, queue overflow items and dismiss via button or Escape', async (t) => {
   const page = await fixture(
     t,
@@ -380,4 +477,57 @@ test('toasts pause auto-dismiss while focused and dismiss after action click', a
   await page.waitForTimeout(50);
   assert.equal(await page.evaluate(() => globalThis.acted), 1);
   assert.equal(await page.locator('#with-act').count(), 0);
+});
+
+test('combobox filters, skips disabled options, distinguishes duplicate labels, and handles Escape', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="cb" data-combobox data-selected-value="" data-selected-label="">
+      <input id="cb-val" type="hidden" name="reviewer" value="" data-combobox-value>
+      <input id="cb-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-list">
+      <button type="button" data-combobox-toggle tabindex="-1">Toggle</button>
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="cb-list" data-combobox-list role="listbox" hidden>
+        <div id="o1" role="option" data-choice-value="usr-17" data-choice-label="Alex Smith" data-choice-search="Alex Smith Platform" aria-selected="false">Alex Smith Platform</div>
+        <div id="o2" role="option" data-choice-value="usr-99" data-choice-label="Legacy Smith" data-choice-search="Legacy Smith Archived" aria-selected="false" aria-disabled="true">Legacy Smith Archived</div>
+        <div id="o3" role="option" data-choice-value="usr-42" data-choice-label="Alex Smith" data-choice-search="Alex Smith Design" aria-selected="false">Alex Smith Design</div>
+        <div id="o4" role="option" data-choice-value="usr-09" data-choice-label="Priya Nair" data-choice-search="Priya Nair Security" aria-selected="false">Priya Nair Security</div>
+        <div data-combobox-empty hidden>No matching options.</div>
+      </div>
+    </div>`,
+    'Hyper.UI/Scripts/combobox.js',
+  );
+  await page.evaluate(() => {
+    globalThis.changes = [];
+    const hidden = globalThis.document.getElementById('cb-val');
+    hidden.addEventListener('change', () => globalThis.changes.push(hidden.value));
+  });
+  const input = page.locator('#cb-in');
+  await input.focus();
+  await input.fill('smith');
+  assert.equal(await input.getAttribute('aria-expanded'), 'true');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o1');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o3');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o1');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await input.getAttribute('aria-activedescendant'), 'o3');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), 'usr-42');
+  assert.equal(await input.inputValue(), 'Alex Smith');
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
+
+  await input.fill('no-such-person');
+  assert.equal(await page.locator('[data-combobox-empty]').evaluate((el) => el.hidden), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  assert.equal(await input.inputValue(), 'Alex Smith');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), 'usr-42');
+  await page.keyboard.press('Escape');
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await page.evaluate(() => globalThis.document.getElementById('cb-val').value), '');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
+  assert.deepEqual(await page.evaluate(() => globalThis.changes), ['usr-42', '']);
 });

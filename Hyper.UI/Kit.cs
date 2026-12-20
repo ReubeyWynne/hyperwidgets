@@ -208,6 +208,88 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A paired start and end native date range bound to ISO <c>yyyy-MM-dd</c> string signals so either bound may stay empty.
+    /// Validation errors are announced through a shared alert element and associated with both controls via
+    /// <c>aria-describedby</c> and <c>aria-invalid="true"</c>.
+    /// </summary>
+    public static Widget DateRange(
+        Key key,
+        string legend,
+        Signal<string> start,
+        Signal<string> end,
+        string startLabel = "Start date",
+        string endLabel = "End date",
+        DateOnly? min = null,
+        DateOnly? max = null,
+        int? stepDays = null,
+        bool allowOpenStart = true,
+        bool allowOpenEnd = true,
+        string? hint = null,
+        string? error = null,
+        bool disabled = false,
+        bool readOnly = false,
+        string? lang = null)
+    {
+        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (stepDays is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+
+        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
+        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
+        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var startId = key.Value + "-start";
+        var endId = key.Value + "-end";
+        var legendId = key.Value + "-legend";
+        var description = error ?? hint;
+        var descriptionId = description is null ? null : key.Value + "-description";
+        var hasError = error is not null;
+
+        Widget BuildInput(Signal<string> signal, string id, bool required)
+        {
+            var input = TextField(signal, type: InputType.Date, name: id, invalid: hasError, key: id,
+                disabled: disabled, readOnly: readOnly, required: required, min: minStr, max: maxStr, step: stepStr)
+                .Class("ui-date");
+            if (!string.IsNullOrWhiteSpace(lang))
+                input = input.Attr("lang", lang);
+            if (descriptionId is not null)
+                input = input.Attr("aria-describedby", descriptionId);
+            return input;
+        }
+
+        var startCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            new FieldLabel(startLabel, startId),
+            BuildInput(start, startId, !allowOpenStart),
+        ]).Class("ui-date-range-field");
+
+        var endCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
+            new FieldLabel(endLabel, endId),
+            BuildInput(end, endId, !allowOpenEnd),
+        ]).Class("ui-date-range-field");
+
+        Widget? descriptionWidget = null;
+        if (description is not null)
+        {
+            var desc = Text(description, key: descriptionId)
+                .Class(hasError ? "ui-hint ui-error" : "ui-hint")
+                .Part("date-range-description");
+            descriptionWidget = hasError ? desc.Attr("role", "alert") : desc;
+        }
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
+            Text(legend, key: legendId).Class("ui-label").Part("date-range-legend"),
+            Row(spacing: Space.Sm, children: [Expanded(startCol), Expanded(endCol)])
+                .Class("ui-date-range-fields")
+                .Part("date-range-fields"),
+            descriptionWidget,
+        ])
+        .Class("ui-date-range")
+        .Attr("role", "group")
+        .Attr("aria-labelledby", legendId)
+        .Attr("data-hw", "date-range");
+    }
+
+    /// <summary>
     /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
     /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
@@ -244,16 +326,25 @@ public static partial class Kit
 
     /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
     public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
-        string? label = null, bool disabled = false, Key? key = null) =>
-        RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios");
+        string? label = null, bool disabled = false, Key? key = null, bool invalid = false)
+    {
+        var group = RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios").Attr("data-hw", "radio-group");
+        return invalid ? group.Attr("aria-invalid", "true") : group;
+    }
 
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
-    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null) =>
-        RawCheckbox(bind, Text(label), key).Class("ui-check");
+    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
+    {
+        var check = RawCheckbox(bind, Text(label), key).Class("ui-check").Attr("data-hw", "checkbox");
+        return invalid ? check.Attr("aria-invalid", "true") : check;
+    }
 
     /// <summary>A labelled native checkbox styled as a switch.</summary>
-    public static Widget Switch(Signal<bool> bind, string label, Key? key = null) =>
-        RawCheckbox(bind, Text(label), key).Class("ui-switch");
+    public static Widget Switch(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
+    {
+        var toggle = RawCheckbox(bind, Text(label), key).Class("ui-switch").Attr("data-hw", "switch");
+        return invalid ? toggle.Attr("aria-invalid", "true") : toggle;
+    }
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
@@ -401,7 +492,7 @@ public static partial class Kit
                     .ClassWhen("ui-tab-off", new Expr($"${selected.Name} !== {Literal(tab.Value)}"));
                 return tab == first ? panel : panel.Class("ui-tab-off");
             }),
-        ]).Signals($"{{{selected.Name}: {Literal(first.Value)}}}", ifMissing: true).Class("ui-tabs");
+        ]).Signals($"{{{selected.Name}: {Literal(first.Value)}}}", ifMissing: true).Class("ui-tabs").Attr("data-hw", "tabs");
     }
 
     /// <summary>
@@ -459,7 +550,7 @@ public static partial class Kit
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
             Container(key: key, child: content).Popover()
-                .Class("ui-popover").Var("--ui-anchor", AnchorName(key)),
+                .Class("ui-popover").Attr("data-hw", "popover").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>
@@ -472,7 +563,7 @@ public static partial class Kit
             trigger.Class("ui-tip-trigger").Var("--ui-anchor", AnchorName(key))
                 .Attr("data-ui-tip", key.Value).Attr("aria-describedby", key.Value),
             Container(key: key, child: Text(text)).Popover(PopoverMode.Hint)
-                .Class("ui-tip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
+                .Class("ui-tip").Attr("data-hw", "tooltip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
         ]);
 
     /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
@@ -498,6 +589,7 @@ public static partial class Kit
                 .Attr("aria-labelledby", key + "-trigger"))
                 .Popover()
                 .Class("ui-popover")
+                .Attr("data-hw", "menu")
                 .Var("--ui-anchor", AnchorName(key)),
         ]);
 
@@ -551,6 +643,7 @@ public static partial class Kit
                 SizedBox().Class("ui-sheet-spacer"),
             ]).Class("ui-sheet-scroller"))
         .Attr("aria-labelledby", key + "-title")
+        .Attr("data-hw", "sheet")
         .Class("ui-sheet");
 
     private static Widget OverlayHead(Key key, string title, string component) =>
@@ -880,13 +973,38 @@ public static partial class Kit
                 .Class("ui-tree-group")
                 .Part("tree-group")
                 .Attr("role", "group")
-                .Attr("data-tree-group", "");
+                .Attr("data-tree-group", "")
+                .Attr("data-tree-level", level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (node.LoadChildren is { } route)
+                groupWidget = groupWidget.Attr("data-tree-load-url", route.Url).Attr("data-tree-load-method", route.Method);
+            if (node.Loaded || node.Children.Count > 0)
+                groupWidget = groupWidget.Attr("data-tree-loaded", "true");
             group = node.Expanded ? groupWidget : groupWidget.Attr("hidden", "");
         }
 
         return Column(tag: SemanticTag.ListItem, crossAxisAlignment: CrossAxisAlignment.Stretch, key: node.Key, children: [row, group])
             .Attr("role", "none")
             .Attr("data-tree-node", "");
+    }
+
+    /// <summary>
+    /// Renders the keyed child group for a lazily expanded <see cref="TreeNode"/>. Return it inside
+    /// <c>Patch.Widgets</c> from the branch's <see cref="TreeNode.LoadChildren"/> typed route.
+    /// </summary>
+    public static Widget TreeChildren(Key parentKey, IReadOnlyList<TreeNode> children, int parentLevel = 1)
+    {
+        IReadOnlyList<Widget?> items = children.Count == 0
+            ? [Container(tag: SemanticTag.ListItem, child: Text("No items.", style: TextStyle.Muted)).Class("ui-tree-status").Attr("role", "none")]
+            : [.. children.Select((child, index) => RenderTreeNode(child, parentLevel + 1, children.Count, index + 1, initialKey: null))];
+
+        return Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2,
+            key: parentKey + "-group", children: items)
+            .Class("ui-tree-group")
+            .Part("tree-group")
+            .Attr("role", "group")
+            .Attr("data-tree-group", "")
+            .Attr("data-tree-loaded", "true")
+            .Attr("data-tree-level", parentLevel.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     // Data
@@ -1000,8 +1118,14 @@ public sealed record TreeNode(Key Key, string Label)
     /// <summary>How a link node navigates. Applies only when <see cref="Href"/> is set.</summary>
     public LinkNavigation Navigation { get; init; }
 
-    /// <summary>True when the node has children or is marked as expandable.</summary>
-    public bool IsBranch => HasChildren || Children.Count > 0;
+    /// <summary>Optional typed route fetched when this branch expands and has not yet loaded children.</summary>
+    public IRoute? LoadChildren { get; init; }
+
+    /// <summary>Marks a lazy branch as already loaded so expanding again does not re-fetch.</summary>
+    public bool Loaded { get; init; }
+
+    /// <summary>True when the node has children, a lazy load route, or is marked as expandable.</summary>
+    public bool IsBranch => HasChildren || LoadChildren is not null || Children.Count > 0;
 }
 
 /// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>
@@ -1018,6 +1142,19 @@ public static class DateConstraints
         DateOnly.TryParseExact(value, IsoFormat, System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out date);
 
+    /// <summary>Parses an optional strict invariant <c>yyyy-MM-dd</c> string, returning <c>true</c> with <c>null</c> for blank input.</summary>
+    public static bool TryParseOptionalIso(string? value, out DateOnly? date)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            date = null;
+            return true;
+        }
+        var ok = TryParseIso(value, out var parsed);
+        date = ok ? parsed : null;
+        return ok;
+    }
+
     /// <summary>Validates <paramref name="value"/> against optional inclusive bounds and formats any error in <paramref name="culture"/>.</summary>
     public static string? Validate(DateOnly value, DateOnly? min = null, DateOnly? max = null,
         System.Globalization.CultureInfo? culture = null)
@@ -1029,6 +1166,37 @@ public static class DateConstraints
             return $"Enter a date on or after {lo.ToString("d", fmt)}.";
         if (max is { } hi && value > hi)
             return $"Enter a date on or before {hi.ToString("d", fmt)}.";
+        return null;
+    }
+
+    /// <summary>Validates a paired start/end date range with configurable open bounds and equality.</summary>
+    public static string? ValidateRange(
+        DateOnly? start,
+        DateOnly? end,
+        DateOnly? min = null,
+        DateOnly? max = null,
+        bool allowEqual = true,
+        bool allowOpenStart = true,
+        bool allowOpenEnd = true,
+        System.Globalization.CultureInfo? culture = null)
+    {
+        if (min is { } minBound && max is { } maxBound && minBound > maxBound)
+            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
+        if (!allowOpenStart && start is null)
+            return "Enter a start date.";
+        if (!allowOpenEnd && end is null)
+            return "Enter an end date.";
+        if (start is { } s && Validate(s, min, max, culture) is { } startError)
+            return startError;
+        if (end is { } e && Validate(e, min, max, culture) is { } endError)
+            return endError;
+        if (start is { } lo && end is { } hi)
+        {
+            if (lo > hi)
+                return "End date must be on or after start date.";
+            if (!allowEqual && lo == hi)
+                return "End date must be after start date.";
+        }
         return null;
     }
 }
