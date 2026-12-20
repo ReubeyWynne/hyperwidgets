@@ -43,6 +43,21 @@ public sealed class CssContractTests
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
         Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
             "combobox", "input", "list", "option");
+        Check(Kit.SearchChoice(new Signal<string>("remotePick"), null, "remotePick", _ => new TestGridRoute("/choices")),
+            "combobox", "input", "list");
+        var optionsResult = PageRenderer.Render(
+            Kit.SearchChoiceOptions("remotePick", new ChoicePage<string>([new Choice<string>("a", "Alpha")]), queryText: "a"),
+            Hosts.Context(Hosts.For(templates)));
+        try
+        {
+            var optionsHtml = Encoding.UTF8.GetString(optionsResult.Out.Written);
+            Assert.Contains("data-hw-part=\"combobox-option\"", optionsHtml);
+            Assert.Contains("data-choice-query=\"a\"", optionsHtml);
+        }
+        finally
+        {
+            optionsResult.Out.Dispose();
+        }
 
         void Check(Widget widget, string root, params string[] parts)
         {

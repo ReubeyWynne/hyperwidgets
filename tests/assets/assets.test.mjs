@@ -531,3 +531,203 @@ test('combobox filters, skips disabled options, distinguishes duplicate labels, 
   assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
   assert.deepEqual(await page.evaluate(() => globalThis.changes), ['usr-42', '']);
 });
+
+test('remote combobox isolates reversed A->B->A responses and ignores stale echoed queries', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="r1" data-combobox data-combobox-mode="remote" data-combobox-url="/choices?text=__hw_choice_text__" data-combobox-method="GET" data-combobox-debounce="0" data-combobox-empty-text="No matches." data-selected-value="" data-selected-label="">
+      <input id="r1-val" type="hidden" name="one" value="" data-combobox-value>
+      <input id="r1-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="r1-list">
+      <button type="button" data-combobox-toggle tabindex="-1">Toggle</button>
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="r1-list" data-combobox-list role="listbox" hidden></div>
+    </div>
+    <div id="r2" data-combobox data-combobox-mode="remote" data-combobox-url="/other?text=__hw_choice_text__" data-combobox-method="GET" data-combobox-debounce="0" data-combobox-empty-text="No matches." data-selected-value="" data-selected-label="">
+      <input id="r2-val" type="hidden" name="two" value="" data-combobox-value>
+      <input id="r2-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="r2-list">
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="r2-list" data-combobox-list role="listbox" hidden></div>
+    </div>`,
+    'Hyper.UI/Scripts/combobox.js',
+  );
+  await page.evaluate(() => {
+    globalThis.pending = [];
+    globalThis.fetch = (url, opts) =>
+      new Promise((resolve, reject) => {
+        const entry = { url, signal: opts?.signal, aborted: false, resolve, reject };
+        opts?.signal?.addEventListener('abort', () => {
+          entry.aborted = true;
+        });
+        globalThis.pending.push(entry);
+      });
+    globalThis.reply = (index, query, items, status = 200) => {
+      const html =
+        `<div data-combobox-results data-choice-query="${query}">` +
+        items
+          .map(
+            ([id, label]) =>
+              `<div id="opt-${id}" role="option" data-choice-value="${id}" data-choice-label="${label}" data-choice-search="${label}" aria-selected="false">${label}</div>`,
+          )
+          .join('') +
+        `</div>`;
+      globalThis.pending[index].resolve({
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: () => 'text/html' },
+        text: async () => html,
+      });
+    };
+  });
+
+  await page.focus('#r1-in');
+  await page.evaluate(() => {
+    const type = (id, value) => {
+      const el = globalThis.document.getElementById(id);
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    type('r1-in', 'A');
+    type('r1-in', 'B');
+    type('r1-in', 'A');
+    type('r2-in', 'Z');
+  });
+  assert.equal(await page.evaluate(() => globalThis.pending.length), 4);
+  assert.equal(await page.evaluate(() => globalThis.pending[0].aborted), true);
+  assert.equal(await page.evaluate(() => globalThis.pending[1].aborted), true);
+  assert.equal(await page.evaluate(() => globalThis.pending[2].aborted), false);
+  assert.equal(await page.evaluate(() => globalThis.pending[3].aborted), false);
+
+  await page.evaluate(() => globalThis.reply(2, 'A', [['a3', 'Alpha Latest']]));
+  await page.waitForSelector('#r1-list [data-choice-value="a3"]');
+  await page.evaluate(() => globalThis.reply(0, 'A', [['a1', 'Alpha Stale']]));
+  await page.evaluate(() => globalThis.reply(1, 'B', [['b2', 'Beta Stale']]));
+  await page.evaluate(() => globalThis.reply(3, 'Z', [['z1', 'Zeta Other']]));
+  await page.waitForSelector('#r2-list [data-choice-value="z1"]');
+  await page.waitForTimeout(30);
+
+  const r1Values = await page
+    .locator('#r1-list [role="option"]')
+    .evaluateAll((els) => els.map((e) => e.dataset.choiceValue));
+  const r2Values = await page
+    .locator('#r2-list [role="option"]')
+    .evaluateAll((els) => els.map((e) => e.dataset.choiceValue));
+  assert.deepEqual(r1Values, ['a3']);
+  assert.deepEqual(r2Values, ['z1']);
+
+  // Echoed query mismatch is also rejected even if sequence matched.
+  await page.fill('#r1-in', 'C');
+  await page.evaluate(() => globalThis.reply(4, 'WRONG', [['bad', 'Mismatch']]));
+  await page.waitForTimeout(30);
+  assert.equal(await page.locator('#r1-list [data-choice-value="bad"]').count(), 0);
+});
+
+test('remote combobox handles retry, cursor paging, debounce invalidation, Escape, and disposal', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="rc" data-combobox data-combobox-mode="remote" data-combobox-url="/choices?text=__hw_choice_text__" data-combobox-cursor-url="/choices?text=__hw_choice_text__&cursor=__hw_choice_cursor__" data-combobox-method="GET" data-combobox-debounce="40" data-combobox-empty-text="No matches." data-selected-value="" data-selected-label="">
+      <input id="rc-val" type="hidden" name="reviewer" value="" data-combobox-value>
+      <input id="rc-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rc-list">
+      <button type="button" data-combobox-toggle tabindex="-1">Toggle</button>
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="rc-list" data-combobox-list role="listbox" hidden></div>
+    </div>`,
+    'Hyper.UI/Scripts/combobox.js',
+  );
+  await page.evaluate(() => {
+    globalThis.calls = [];
+    globalThis.failNext = true;
+    globalThis.hold = null;
+    globalThis.fetch = (url, opts) => {
+      const record = { url, aborted: false };
+      globalThis.calls.push(record);
+      opts?.signal?.addEventListener('abort', () => {
+        record.aborted = true;
+      });
+      if (globalThis.hold) {
+        return new Promise((resolve) => {
+          globalThis.hold.resolve = () =>
+            resolve({
+              ok: true,
+              status: 200,
+              headers: { get: () => 'text/html' },
+              text: async () =>
+                '<div data-combobox-results data-choice-query="disposed"><div id="late" role="option" data-choice-value="late" data-choice-label="Late">Late</div></div>',
+            });
+        });
+      }
+      if (globalThis.failNext) {
+        globalThis.failNext = false;
+        return Promise.resolve({
+          ok: false,
+          status: 503,
+          headers: { get: () => 'text/plain' },
+          text: async () => 'fail',
+        });
+      }
+      const u = new URL(url, 'http://local');
+      const text = u.searchParams.get('text') || '';
+      const cursor = u.searchParams.get('cursor');
+      if (cursor === 'p2') {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'text/html' },
+          text: async () =>
+            `<div data-combobox-results data-choice-query="${text}">` +
+            '<div id="o2" role="option" data-choice-value="u2" data-choice-label="Second" data-choice-search="Second" aria-selected="false">Second</div>' +
+            '</div>',
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: { get: () => 'text/html' },
+        text: async () =>
+          `<div data-combobox-results data-choice-query="${text}" data-choice-next-cursor="p2">` +
+          '<div id="o1" role="option" data-choice-value="u1" data-choice-label="First" data-choice-search="First" aria-selected="false">First</div>' +
+          '</div>',
+      });
+    };
+  });
+
+  const input = page.locator('#rc-in');
+  await input.focus();
+  await input.fill('retry');
+  await page.waitForSelector('#rc [data-combobox-retry]');
+  await page.click('#rc [data-combobox-retry]');
+  await page.waitForSelector('#rc [data-choice-value="u1"]');
+  await page.waitForSelector('#rc [data-combobox-more]');
+  await page.click('#rc [data-combobox-more]');
+  await page.waitForSelector('#rc [data-choice-value="u2"]');
+  assert.equal(await page.locator('#rc [data-combobox-more]').count(), 0);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.inputValue('#rc-val'), 'u2');
+  assert.equal(await input.inputValue(), 'Second');
+
+  // Escape before debounce fires cancels pending timer without fetching.
+  const countBefore = await page.evaluate(() => globalThis.calls.length);
+  await input.fill('debounce-cancel');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => globalThis.calls.length), countBefore);
+  assert.equal(await input.inputValue(), 'Second');
+
+  // Second Escape clears selection.
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#rc-val'), '');
+
+  // Disconnecting root aborts pending request.
+  await page.evaluate(() => {
+    globalThis.hold = {};
+  });
+  await input.fill('disposed');
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => globalThis.calls.at(-1)?.aborted), false);
+  await page.evaluate(() => {
+    globalThis.document.getElementById('rc').remove();
+  });
+  await page.waitForTimeout(20);
+  assert.equal(await page.evaluate(() => globalThis.calls.at(-1)?.aborted), true);
+  await page.evaluate(() => globalThis.hold.resolve?.());
+});

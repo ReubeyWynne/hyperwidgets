@@ -1974,6 +1974,33 @@ a.ui-crumb:focus-visible {
 .ui-combobox-empty[hidden] {
   display: none;
 }
+.ui-combobox-loading {
+  padding: 8px 10px;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-small-size);
+}
+.ui-combobox-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  color: var(--ui-danger);
+  font-size: var(--ui-small-size);
+}
+.ui-combobox-retry {
+  min-height: var(--ui-hit);
+  padding: 4px 10px;
+  font-size: var(--ui-small-size);
+}
+.ui-combobox-more {
+  inline-size: 100%;
+  margin-top: 4px;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+  justify-content: center;
+  font-size: var(--ui-small-size);
+}
 @media (prefers-reduced-motion: no-preference) {
   .ui-combobox-option {
     transition: background-color 120ms ease;

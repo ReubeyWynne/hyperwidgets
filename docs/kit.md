@@ -376,6 +376,16 @@ SearchChoice(selectedReviewer, selected: null, name: "reviewer",
 ```
 
 The visible text input carries no `name` attribute; a hidden input submits only the selected ID under `name`. Typing filters options by label and description and updates a polite live region. ArrowDown and ArrowUp move the active option, skipping disabled and hidden items and wrapping at the ends. Enter selects the active option and keeps focus in the input. Escape closes an open listbox and restores the selected label; pressing Escape again while closed clears the selection and keeps focus in the input.
+
+For remote lookup, pass a typed `GET` route factory to the remote `Kit.SearchChoice` overload and return `Kit.SearchChoiceOptions` from the handler:
+
+```csharp
+SearchChoice(remoteReviewer, selected: null, name: "remoteReviewer",
+    lookup: q => new LookupReviewers(q.Text, q.Limit, q.Cursor),
+    placeholder: "Search remote reviewers...")
+```
+
+Each mounted instance aborts previous requests, checks a monotonic request sequence, and compares the echoed `data-choice-query` attribute before applying results, loading state or errors. Pending callbacks are invalidated on input changes before debounce, clear, close and DOM removal. Failed requests show a retry button without clearing the selected value, and pages with a `NextCursor` render a Load more button.
 ## Typed forms generate field descriptors and bind keyed collections.
 
 Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:

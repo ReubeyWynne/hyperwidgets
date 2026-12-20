@@ -26,6 +26,9 @@ public sealed record ChoicePage<TId>(IReadOnlyList<Choice<TId>> Items, string? N
 
 internal static class ChoiceFormat
 {
+    internal const string TextToken = "__hw_choice_text__";
+    internal const string CursorToken = "__hw_choice_cursor__";
+
     public static void ValidateIdType<TId>() where TId : notnull
     {
         var type = typeof(TId);
@@ -89,6 +92,34 @@ internal static class ChoiceFormat
             list.Add((id, choice.Label, choice.Description, choice.Disabled));
         }
         return list;
+    }
+
+    public static void RenderOption(
+        RenderContext ctx,
+        RenderContext contentCtx,
+        Action<Widget, RenderContext> renderChild,
+        string rootId,
+        string id,
+        string text,
+        string? description,
+        bool disabled,
+        bool selected)
+    {
+        var search = string.IsNullOrEmpty(description) ? text : $"{text} {description}";
+        var opt = ctx.Element("div", SafeOptionId(rootId, id), (true, false))
+            .Class("ui-combobox-option")
+            .Attr("data-hw-part", "combobox-option")
+            .Attr("role", "option")
+            .Attr("data-choice-value", id)
+            .Attr("data-choice-label", text)
+            .Attr("data-choice-search", search)
+            .Attr("aria-selected", selected ? "true" : "false");
+        if (disabled) opt.Attr("aria-disabled", "true");
+        opt.Open();
+        renderChild(Text(text).Class("ui-combobox-option-label"), contentCtx);
+        if (!string.IsNullOrEmpty(description))
+            renderChild(Text(description).Class("ui-combobox-option-desc"), contentCtx);
+        opt.Close();
     }
 }
 
@@ -158,6 +189,90 @@ public static partial class Kit
         };
     }
 
+    /// <summary>
+    /// Renders a keyboard-accessible remote combobox bound to <paramref name="bind"/> through a hidden value input.
+    /// The lookup delegate must return a typed GET route carrying <see cref="ChoiceQuery"/> parameters.
+    /// Requires <see cref="HyperUIOptions.UseCombobox"/> for client-side fetching, freshness isolation and keyboard navigation.
+    /// </summary>
+    /// <typeparam name="TId">A route scalar identifier type.</typeparam>
+    public static Widget SearchChoice<TId>(
+        Signal<TId> bind,
+        Choice<TId>? selected,
+        string name,
+        Func<ChoiceQuery, IRoute> lookup,
+        string? label = null,
+        string? placeholder = null,
+        string emptyText = "No matching options.",
+        int limit = 20,
+        int debounceMs = 150,
+        bool required = false,
+        bool invalid = false,
+        Key? key = null)
+        where TId : notnull
+    {
+        ChoiceFormat.ValidateIdType<TId>();
+        ArgumentNullException.ThrowIfNull(bind);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(lookup);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        ArgumentOutOfRangeException.ThrowIfNegative(debounceMs);
+
+        var initialRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, null))
+            ?? throw new InvalidOperationException("Choice lookup route cannot be null.");
+        if (!string.Equals(initialRoute.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"Remote choice lookup must use a GET route, got '{initialRoute.Method}'.", nameof(lookup));
+
+        var cursorRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, ChoiceFormat.CursorToken));
+        var cursorUrl = cursorRoute is not null && cursorRoute.Url.Contains(ChoiceFormat.CursorToken, StringComparison.Ordinal)
+            ? cursorRoute.Url
+            : null;
+
+        var rootKey = key ?? new Key("ui-choice-" + Css.Ident(name));
+        var selectedId = selected is null ? "" : ChoiceFormat.FormatId(selected.Id);
+        var selectedLabel = selected?.Label ?? "";
+        return new SearchChoiceWidget(
+            rootKey.Value,
+            ChoiceFormat.SignalAttrSuffix(bind.Name),
+            selectedId,
+            selectedLabel,
+            name,
+            [],
+            label,
+            placeholder,
+            emptyText,
+            required,
+            invalid,
+            initialRoute.Url,
+            "GET",
+            cursorUrl,
+            debounceMs)
+        {
+            Key = rootKey,
+        };
+    }
+
+    /// <summary>
+    /// Renders a page of remote combobox options echoing <paramref name="queryText"/> and any opaque next cursor.
+    /// Return this widget through <c>Patch.Widgets</c> from a typed GET route used with remote <see cref="SearchChoice{TId}(Signal{TId}, Choice{TId}?, string, Func{ChoiceQuery, IRoute}, string?, string?, string, int, int, bool, bool, Key?)"/>.
+    /// </summary>
+    /// <typeparam name="TId">A route scalar identifier type.</typeparam>
+    public static Widget SearchChoiceOptions<TId>(
+        Key key,
+        ChoicePage<TId> page,
+        string? queryText = null,
+        string? selectedId = null,
+        string emptyText = "No matching options.")
+        where TId : notnull
+    {
+        ChoiceFormat.ValidateIdType<TId>();
+        ArgumentNullException.ThrowIfNull(page);
+        var items = ChoiceFormat.ValidateChoices(page.Items);
+        return new SearchChoiceOptionsWidget(key.Value, items, queryText ?? "", selectedId ?? "", page.NextCursor, emptyText)
+        {
+            Key = new Key(key.Value + "-results"),
+        };
+    }
+
     private sealed record ChoiceSelectWidget(
         string BindSuffix,
         IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
@@ -206,7 +321,11 @@ public static partial class Kit
         string? Placeholder,
         string EmptyText,
         bool Required,
-        bool Invalid) : Widget
+        bool Invalid,
+        string? LookupUrl = null,
+        string? LookupMethod = null,
+        string? CursorUrl = null,
+        int DebounceMs = 150) : Widget
     {
         protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -220,6 +339,16 @@ public static partial class Kit
                 .Attr("data-combobox")
                 .Attr("data-selected-value", SelectedId)
                 .Attr("data-selected-label", SelectedLabel);
+            if (LookupUrl is not null)
+            {
+                root.Attr("data-combobox-mode", "remote")
+                    .Attr("data-combobox-url", LookupUrl)
+                    .Attr("data-combobox-method", LookupMethod ?? "GET")
+                    .Attr("data-combobox-debounce", DebounceMs.ToString(CultureInfo.InvariantCulture))
+                    .Attr("data-combobox-empty-text", EmptyText);
+                if (CursorUrl is not null)
+                    root.Attr("data-combobox-cursor-url", CursorUrl);
+            }
             root.Open();
 
             var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
@@ -281,21 +410,7 @@ public static partial class Kit
             foreach (var (id, text, description, disabled) in Options)
             {
                 var isSelected = string.Equals(id, SelectedId, StringComparison.Ordinal);
-                var search = string.IsNullOrEmpty(description) ? text : $"{text} {description}";
-                var opt = innerCtx.Element("div", ChoiceFormat.SafeOptionId(RootId, id), (true, false))
-                    .Class("ui-combobox-option")
-                    .Attr("data-hw-part", "combobox-option")
-                    .Attr("role", "option")
-                    .Attr("data-choice-value", id)
-                    .Attr("data-choice-label", text)
-                    .Attr("data-choice-search", search)
-                    .Attr("aria-selected", isSelected ? "true" : "false");
-                if (disabled) opt.Attr("aria-disabled", "true");
-                opt.Open();
-                RenderChild(Text(text).Class("ui-combobox-option-label"), optContentCtx);
-                if (!string.IsNullOrEmpty(description))
-                    RenderChild(Text(description).Class("ui-combobox-option-desc"), optContentCtx);
-                opt.Close();
+                ChoiceFormat.RenderOption(innerCtx, optContentCtx, RenderChild, RootId, id, text, description, disabled, isSelected);
             }
             var empty = innerCtx.Element("div", null, (false, false))
                 .Class("ui-combobox-empty")
@@ -307,6 +422,49 @@ public static partial class Kit
             list.Close();
 
             root.Close();
+        }
+    }
+
+    private sealed record SearchChoiceOptionsWidget(
+        string RootId,
+        IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
+        string QueryText,
+        string SelectedId,
+        string? NextCursor,
+        string EmptyText) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var container = ctx.Element("div", Key, (true, false))
+                .Class("ui-combobox-results")
+                .Attr("data-combobox-results")
+                .Attr("data-choice-query", QueryText);
+            if (!string.IsNullOrEmpty(NextCursor))
+                container.Attr("data-choice-next-cursor", NextCursor);
+            container.Open();
+
+            if (Options.Count == 0)
+            {
+                var empty = ctx.Element("div", null, (false, false))
+                    .Class("ui-combobox-empty")
+                    .Attr("data-combobox-empty");
+                empty.Open();
+                RenderChild(Text(EmptyText), ctx);
+                empty.Close();
+            }
+            else
+            {
+                var optContentCtx = ctx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
+                foreach (var (id, text, description, disabled) in Options)
+                {
+                    var isSelected = SelectedId.Length > 0 && string.Equals(id, SelectedId, StringComparison.Ordinal);
+                    ChoiceFormat.RenderOption(ctx, optContentCtx, RenderChild, RootId, id, text, description, disabled, isSelected);
+                }
+            }
+
+            container.Close();
         }
     }
 }
