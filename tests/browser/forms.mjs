@@ -173,6 +173,14 @@ check('a failed save leaves no pending state and keeps the attempt',
   (await state()) === 'clean' && (await p.inputValue(`${form} input[name="Lines[k2].Quantity"]`)) === '12x'
   && (await p.locator(form).getAttribute('aria-busy')) === null);
 
+// Correcting the failed value and saving again succeeds
+await p.fill(`${form} input[name="Lines[k2].Quantity"]`, '3');
+await p.click(`${form} button[value="save"]`);
+await p.locator('#lines-summary').waitFor();
+check('correcting the invalid value and saving again succeeds',
+  (await p.locator('#lines-summary-errors[role="alert"]').count()) === 0 && (await p.locator('#lines-summary').innerText()).includes('k2=Copper spring(3)'),
+  await p.locator('#lines-summary').innerText());
+
 // A concurrent edit: another user saves first, so this form conflicts and keeps the attempt
 await p.goto(base + '/forms');
 await p.waitForSelector(form);
