@@ -1555,6 +1555,44 @@
   }
 }
 
+/* In the card form, a grid shows the header cells that hold a sort link or the select-all box, since a clipped header would hide them from sight and touch. */
+@container (max-width:40rem) {
+  [data-hw='data-grid'] .ui-dl-head:has([data-hw-part='data-grid-sort'], [data-grid-select-all]) {
+    position: static;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 4px 16px;
+    width: auto;
+    height: auto;
+    padding: 8px 12px;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  [data-hw='data-grid']
+    .ui-dl-head:has([data-hw-part='data-grid-sort'], [data-grid-select-all])
+    > .ui-dl-cell {
+    display: block;
+    padding: 0;
+  }
+  [data-hw='data-grid']
+    .ui-dl-head:has([data-hw-part='data-grid-sort'], [data-grid-select-all])
+    > .ui-dl-cell::before {
+    content: none;
+  }
+  [data-hw='data-grid']
+    .ui-dl-head:has([data-hw-part='data-grid-sort'], [data-grid-select-all])
+    > .ui-dl-cell:not(:has([data-hw-part='data-grid-sort'], [data-grid-select-all])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-contrast: more) {
   .ui-card,
   .ui-dl-row,

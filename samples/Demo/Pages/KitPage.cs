@@ -9,7 +9,8 @@ public sealed partial record KitPage(
     string? TeamMessage = null,
     KitPage.GridView? Grid = null,
     IReadOnlySet<string>? BulkSelected = null,
-    string? BulkMessage = null) : Page
+    string? BulkMessage = null,
+    KitPage.RemoteGridView? RemoteGrid = null) : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
@@ -284,6 +285,11 @@ public sealed partial record KitPage(
                 BulkMessage is not null
                     ? Text(BulkMessage, key: "kit-bulk-result", style: TextStyle.Muted).Attr("role", "status")
                     : null,
+            ])),
+
+            Panel("Remote grid", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                RenderRemoteMeta(BuildQueryFor(RemoteGrid ?? new RemoteGridView())),
+                RenderRemoteGrid(RemoteGrid ?? new RemoteGridView()),
             ])),
 
             Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
