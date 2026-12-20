@@ -432,6 +432,32 @@ const ignored = m => {
       && invalidRange.errors.length === 2,
       JSON.stringify(invalidRange));
 
+    // A query change pushes its URL, so back, forward, reload and a shared link restore it
+    await p.goto(base + '/kit');
+    await p.locator('#kit-grid-meta').waitFor();
+    const meta = () => p.locator('#kit-grid-meta').innerText();
+    await p.locator('#kit-grid thead th').nth(1).locator('[data-hw-part="data-grid-sort"]').click();
+    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending)")').waitFor();
+    const sortedUrl = new URL(p.url());
+    check('a grid sort click pushes the typed route URL',
+      sortedUrl.pathname === '/kit/grid/view' && sortedUrl.searchParams.get('sort') === 'Summary' && sortedUrl.searchParams.get('dir') === 'asc'
+      && !sortedUrl.search.includes('datastar'), p.url());
+    await p.goBack();
+    await p.locator('#kit-grid-meta:has-text("sort=Version (Descending)")').waitFor();
+    check('back restores the previous grid query', new URL(p.url()).pathname === '/kit', p.url());
+    await p.goForward();
+    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending)")').waitFor();
+    check('forward restores the sorted grid query', new URL(p.url()).pathname === '/kit/grid/view', p.url());
+    await p.reload();
+    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending)")').waitFor();
+    check('reload keeps the grid query', (await meta()).includes('sort=Summary (Ascending)'), await meta());
+    const shared = await b.newPage({ ignoreHTTPSErrors: true });
+    await shared.goto(sortedUrl.href);
+    await shared.locator('#kit-grid-meta:has-text("sort=Summary (Ascending)")').waitFor();
+    check('a shared grid link opens the same query in a new tab',
+      (await shared.locator('#kit-grid thead th').nth(1).getAttribute('aria-sort')) === 'ascending');
+    await shared.close();
+
     await p.goto(base + '/kit');
   }
   {

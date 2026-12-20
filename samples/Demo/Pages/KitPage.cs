@@ -544,17 +544,8 @@ public sealed partial record KitPage(
         string? SizeKbMin = null,
         string? SizeKbMax = null)
     {
-        public static IResult Handle(GridView route, HttpContext http)
-        {
-            if (http.Request.Headers["Datastar-Request"] == "true")
-            {
-                var state = BuildGridState(route);
-                return Patch.Widgets(
-                    RenderGridMeta(state.Query),
-                    RenderGridView(route, false));
-            }
-            return new KitPage(Grid: route);
-        }
+        // Returning the page makes a link click push this URL, so reload, back and a shared link restore the query.
+        public static IResult Handle(GridView route) => new KitPage(Grid: route);
     }
 
     private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> BulkGridColumns =
