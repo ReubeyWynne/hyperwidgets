@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <TestReference Include="../Hyper.UI/Hyper.UI.csproj" />
     <TestReference Include="../Hyper.Generators/Hyper.Generators.csproj" OutputItemType="Analyzer" />
     <TestReference Include="../Benchmarks/Benchmarks.csproj" />
