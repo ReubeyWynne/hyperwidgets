@@ -435,6 +435,31 @@ const ignored = m => {
     await p.goto(base + '/kit');
   }
   {
+    await p.waitForSelector('#kit-bulk-grid');
+    const row231 = p.locator('#kit-bulk-grid input[data-grid-select-row][value="bulk-rel-2-3-1"]');
+    await row231.focus();
+    await p.keyboard.press('Space');
+    const partialState = await p.evaluate(() => ({
+      indeterminate: document.querySelector('#kit-bulk-grid [data-grid-select-all]')?.indeterminate ?? false,
+      count: document.querySelector('#kit-bulk-grid [data-grid-selection-count]')?.textContent?.trim() ?? '',
+    }));
+    check('bulk selection keyboard Space updates indeterminate select-all and count',
+      partialState.indeterminate === true && partialState.count === '1 of 4 on this page selected',
+      JSON.stringify(partialState));
+
+    await p.locator('#kit-bulk-grid input[data-grid-select-row][value="bulk-rel-2-4-0"]').check();
+    await p.click('button[type="submit"]:has-text("Archive selected")');
+    await p.waitForURL('**/kit/grid/bulk*');
+    const bulkResult = (await p.locator('#kit-bulk-result').textContent())?.trim() ?? '';
+    const protectedChecked = await p.locator('#kit-bulk-grid input[data-grid-select-row][value="bulk-rel-2-4-0"]').isChecked();
+    const validChecked = await p.locator('#kit-bulk-grid input[data-grid-select-row][value="bulk-rel-2-3-1"]').isChecked();
+    check('bulk action handler reauthorises rows and removes unauthorised protected row',
+      bulkResult.includes('Archived: bulk-rel-2-3-1') && bulkResult.includes('Removed unauthorised: bulk-rel-2-4-0')
+      && !protectedChecked && validChecked,
+      JSON.stringify({ bulkResult, protectedChecked, validChecked }));
+    await p.goto(base + '/kit');
+  }
+  {
     await p.reload(); await p.waitForTimeout(400);
     const total = p.locator('#kit-pager-total');
     check('numbered pager starts on page 1 with Previous disabled',
@@ -627,6 +652,20 @@ for (const locale of ['en-GB', 'en-US']) {
     && phoneGrid.filtersRight <= phoneGrid.width + 1 && phoneGrid.cellDisplay === 'grid'
     && phoneGrid.headers === 6 && phoneGrid.headClip === 'inset(50%)',
     JSON.stringify(phoneGrid));
+  const phoneBulk = await p.evaluate(() => {
+    const g = document.getElementById('kit-bulk-grid');
+    const bar = g?.querySelector('[data-hw-part="data-grid-selection"]');
+    const br = bar?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      gridOverflow: g ? g.scrollWidth > g.clientWidth : true,
+      barRight: br?.right ?? Infinity,
+      width: innerWidth,
+    };
+  });
+  check('bulk selection grid fits on a phone without horizontal overflow',
+    !phoneBulk.overflow && !phoneBulk.gridOverflow && phoneBulk.barRight <= phoneBulk.width + 1,
+    JSON.stringify(phoneBulk));
   const phonePagers = await p.evaluate(() => {
     const ids = ['kit-pager-total', 'kit-pager-unknown', 'kit-pager-cursor'];
     return ids.map(id => {

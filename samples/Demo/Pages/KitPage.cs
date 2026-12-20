@@ -4,7 +4,10 @@ namespace Demo.Pages;
 /// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list stack its columns
 /// and the sheet dock at the bottom. None of it needs the server to know the viewport.
 /// </summary>
-public sealed partial record KitPage(KitPage.GridView? Grid = null) : Page
+public sealed partial record KitPage(
+    KitPage.GridView? Grid = null,
+    IReadOnlySet<string>? BulkSelected = null,
+    string? BulkMessage = null) : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
@@ -224,6 +227,24 @@ public sealed partial record KitPage(KitPage.GridView? Grid = null) : Page
                 ]),
                 RenderGridMeta(BuildGridState(Grid ?? new GridView(Sort: "Version", Dir: "desc")).Query),
                 RenderGridView(Grid ?? new GridView(Sort: "Version", Dir: "desc"), false),
+            ])),
+
+            Panel("Bulk row selection", PostForm(new BulkArchiveReleases(), [
+                DataGrid(
+                    Release.Samples,
+                    BulkGridColumns,
+                    new GridQuery<ReleaseColumn>(),
+                    _ => new GridView(),
+                    r => "bulk-rel-" + r.Version.Replace('.', '-'),
+                    GridPaging.Total(Release.Samples.Count),
+                    selection: new GridSelection(
+                        BulkSelected ?? new HashSet<string>(StringComparer.Ordinal),
+                        "selectedReleases",
+                        SubmitButton("Archive selected", variant: ButtonVariant.Outline)),
+                    key: "kit-bulk-grid"),
+                BulkMessage is not null
+                    ? Text(BulkMessage, key: "kit-bulk-result", style: TextStyle.Muted).Attr("role", "status")
+                    : null,
             ])),
 
             Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
@@ -487,6 +508,65 @@ public sealed partial record KitPage(KitPage.GridView? Grid = null) : Page
                     RenderGridView(route, false));
             }
             return new KitPage(route);
+        }
+    }
+
+    private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> BulkGridColumns =
+    [
+        new(ReleaseColumn.Version, new DataColumn<Release>("Version", r => Mono(r.Version)) { Sticky = true }),
+        new(ReleaseColumn.Summary, new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() }),
+        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => r.Version == "2.4.0"
+            ? StatusDot(Status.Warning, "Protected")
+            : StatusDot(Status.Neutral, "Archivable"))),
+    ];
+
+    /// <summary>Reauthorises submitted row keys for the current page and removes unauthorised rows.</summary>
+    [Route("POST /kit/grid/bulk")]
+    public sealed partial record BulkArchiveReleases
+    {
+        public static async Task<KitPage> Handle(BulkArchiveReleases route, HttpRequest http)
+        {
+            var form = await http.ReadFormAsync();
+            var submitted = form["selectedReleases"]
+                .Where(k => !string.IsNullOrWhiteSpace(k))
+                .Select(k => k!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var allowed = Release.Samples
+                .Where(r => r.Version != "2.4.0")
+                .Select(r => "bulk-rel-" + r.Version.Replace('.', '-'))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var archived = new List<string>();
+            var removed = new List<string>();
+            foreach (var key in submitted)
+            {
+                if (allowed.Contains(key)) archived.Add(key);
+                else removed.Add(key);
+            }
+
+            string message;
+            if (submitted.Count == 0)
+            {
+                message = "No rows selected.";
+            }
+            else if (removed.Count == 0)
+            {
+                message = $"Archived: {string.Join(", ", archived)}.";
+            }
+            else if (archived.Count == 0)
+            {
+                message = $"Removed unauthorised: {string.Join(", ", removed)}.";
+            }
+            else
+            {
+                message = $"Archived: {string.Join(", ", archived)}. Removed unauthorised: {string.Join(", ", removed)}.";
+            }
+
+            return new KitPage(
+                BulkSelected: archived.ToHashSet(StringComparer.Ordinal),
+                BulkMessage: message);
         }
     }
 
