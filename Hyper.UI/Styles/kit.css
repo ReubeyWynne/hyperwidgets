@@ -1989,3 +1989,51 @@ a.ui-crumb:focus-visible {
 .ui-form-hidden {
   display: none;
 }
+.ui-form-summary-empty {
+  display: none;
+}
+.ui-form-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-danger);
+  border-inline-start-width: 3px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--hw-ink);
+  box-sizing: border-box;
+}
+.ui-form-summary-title {
+  font-weight: 600;
+  color: var(--ui-danger);
+}
+.ui-form-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+.ui-form-summary-item {
+  display: list-item;
+}
+.ui-form-summary-cross {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.ui-form-summary-link {
+  color: var(--hw-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ui-form-summary-link:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

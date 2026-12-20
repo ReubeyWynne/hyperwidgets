@@ -43,6 +43,8 @@ public sealed class CssContractTests
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
         Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
             "combobox", "input", "list", "option");
+        Check(Kit.FormSummary(new FormErrors([new FormError([new FieldPath("Quantity")], "Enter a whole number.")])),
+            "form-summary", "title", "list", "link");
 
         void Check(Widget widget, string root, params string[] parts)
         {
