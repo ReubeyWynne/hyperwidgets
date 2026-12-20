@@ -252,7 +252,6 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 
 `tests/browser/kit.mjs` exercises each overlay (`Popover`, `Menu`, `Dialog`, `Drawer`, `Sheet`), verifies menu keyboard navigation and accessible names, and checks mobile drawer modality, stacked `DataList` rows, and bottom-sheet swipe dismissal on an emulated mobile viewport. See [Testing](testing.md) for the full browser verification suite.
 
-
 ## Compact dialogs keep actions visible on narrow screens.
 
 `CompactDialog` shares the title and close behaviour of `Dialog`. Its body scrolls independently. Use `AdaptiveButton` for actions that have a recognisable icon. Below 541 CSS pixels the icon replaces the visible label, which remains the accessible name. Set `data-alternate` to `true` to show the alternate icon.
@@ -302,6 +301,8 @@ Tree("files", [
 
 ArrowDown and ArrowUp move between visible nodes. Home and End jump to the first and last visible nodes. ArrowRight expands a collapsed branch or moves into its first child (reversed in right-to-left text). ArrowLeft collapses an expanded branch and returns focus to it, or moves to the parent branch. Enter or Space selects the focused node.
 
+For large hierarchies, set `TreeNode.LoadChildren` to a typed route and return `Patch.Widgets(Kit.TreeChildren(parentKey, children, parentLevel))`. Each branch manages its own request and retry button independently. Collapsing a branch aborts its in-flight request and ignores late responses so a stale reply cannot reopen it.
+
 ## Toast notifications announce updates and pause on focus.
 
 Register `options.UseToasts()` (which loads `Scripts.toasts.js`). Render one `Kit.ToastRegion` per notification scope, and append items from a route with `Patch.Append`.
@@ -329,6 +330,70 @@ DateField(releaseDate,
 
 Use `DateConstraints.FormatIso`, `DateConstraints.TryParseIso`, and `DateConstraints.Validate` on the server to validate boundaries and format locale-appropriate error messages.
 
+For paired bounds that allow empty values, use `Kit.DateRange` with two string signals and validate with `DateConstraints.TryParseOptionalIso` and `DateConstraints.ValidateRange`. Range errors are rendered as an alert and associated with both inputs via `aria-describedby` and `aria-invalid="true"`.
+
+```csharp
+DateRange("window", "Release window", start, end,
+    min: new DateOnly(2024, 1, 1),
+    max: new DateOnly(2026, 12, 31),
+    allowOpenStart: true,
+    allowOpenEnd: true)
+```
+
+## Data grids render keyed rows through DataList.
+
+`Kit.DataGrid` accepts a page of rows, `GridColumn<T, TColumn>` definitions wrapping `DataColumn<T>`, the current `GridQuery<TColumn>`, a typed route builder `link`, a required `rowKey` delegate, and `GridPaging` metadata. It delegates table semantics, native column headers, custom cells, sticky columns and narrow card reflow to `DataList<T>`.
+
+```csharp
+var query = new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version);
+var result = GridLocal.Apply(releases, query, columns);
+
+DataGrid(result.Rows, columns, query,
+    link: q => new ShowReleases(q.Sort?.Direction.ToString()),
+    rowKey: r => "release-" + r.Version.Replace('.', '-'),
+    paging: result.Paging,
+    empty: Text("No matching releases.", style: TextStyle.Muted))
+```
+
+Applications own query execution and URL mapping. `GridQuery<TColumn>` resets the page number and cursor whenever sort, filter or page size changes. `GridPaging` supports known totals (`GridPaging.Total`), unknown totals (`GridPaging.Unknown`) and opaque cursors (`GridPaging.Cursor`). Every row must supply a non-blank, unique `rowKey` so row patches keep focus and identity across reordering.
+
+Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous, Next, page number and page size links without requiring a total count or client script. Numbered mode shows a compact ellipsis window for large totals, unknown-total mode omits any total count, and cursor mode forwards opaque tokens verbatim.
+## Choices share stable IDs across native selects and local comboboxes.
+
+`Choice<TId>` pairs a route scalar ID (`string`, integer, `Guid` or enum) with a display label and optional description. Duplicate labels are allowed because options are keyed and submitted by ID.
+
+Use `Kit.ChoiceSelect` for a native `<select>` that works with no JavaScript and progressively enhances with `appearance: base-select` where supported. Because native `base-select` pickers do not support hosting a filter `<input>` inside the dropdown across browsers, searchable selection uses a separate ARIA combobox widget.
+
+Register `options.UseCombobox()` (which loads `Scripts.combobox.js`) and render `Kit.SearchChoice` with a local list of choices:
+
+```csharp
+SearchChoice(selectedReviewer, selected: null, name: "reviewer",
+    choices: [
+        new Choice<string>("usr-17", "Alex Smith") { Description = "Platform" },
+        new Choice<string>("usr-42", "Alex Smith") { Description = "Design" },
+    ],
+    placeholder: "Search reviewers...")
+```
+
+The visible text input carries no `name` attribute; a hidden input submits only the selected ID under `name`. Typing filters options by label and description and updates a polite live region. ArrowDown and ArrowUp move the active option, skipping disabled and hidden items and wrapping at the ends. Enter selects the active option and keeps focus in the input. Escape closes an open listbox and restores the selected label; pressing Escape again while closed clears the selection and keeps focus in the input.
+## Typed forms generate field descriptors and bind keyed collections.
+
+Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:
+
+```csharp
+[FormModel]
+public sealed record LineOrderDraft(string Customer, IReadOnlyList<LineItemDraft> Lines);
+
+var descriptor = new FormDescriptor<LineOrderDraft>()
+    .Text(LineOrderDraftFields.Customer)
+    .Collection(LineOrderDraftFields.Lines, item => item.Key, item => item
+        .Text(LineItemDraftFields.Label)
+        .Number(LineItemDraftFields.Quantity)
+        .Many(LineItemDraftFields.Tags));
+```
+
+Collection paths use reversibly encoded item keys rather than numeric indexes (`FieldPath.EncodeKey` and `DecodeKey`), so adding, removing or reordering items preserves row identity and error association. Render plain `<form method="post">` forms with `Kit.PostForm`, text inputs that retain malformed values such as `12x` with `Kit.FormTextInput`, `Kit.FormOrderMarker` for collection order, and `Kit.FormPresenceMarker` so clearing a multiple selection submits an empty list. `FormBinder.Bind` reads the raw submission into a `FormAttempt`, runs your parser, and invokes `IFormValidator<TModel>` only when parsing succeeds.
+
 ## Style a component through its public CSS hooks
 
 Select a component with `[data-hw="app-shell"]` and an individual part with `[data-hw-part="app-shell-bar"]`. Use the part name even when a wrapper sits between the component and the part. The kit can change internal classes, element types and wrapper order.
@@ -340,6 +405,9 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
+| `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
+| `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |
@@ -347,7 +415,9 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
 | `card` | A panel includes `panel-title`. |
-| `heading`, `label`, `status`, `field`, `prose`, `nav-item` | Use the component selector directly. |
+| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `tabs`, `route-tabs`, `breadcrumbs`, `sheet`, `popover`, `menu`, `tooltip`, `checkbox`, `switch`, `radio-group`, `data-grid`, `choice-select` | Use the component selector directly. |
+
+Selection controls (`Checkbox`, `Switch`, `RadioGroup`) and `FieldAffix` respect `WithDensity(...)` through `--ui-control-h` and display `--ui-danger` styling when `invalid: true` sets `aria-invalid="true"`.
 
 Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
 

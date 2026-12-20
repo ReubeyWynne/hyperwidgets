@@ -8,7 +8,10 @@ mkdirSync(shots, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const out = [];
 const check = (n, ok, d = '') => out.push(`${ok ? 'PASS' : 'FAIL'} ${n} ${d}`);
-const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
+const ignored = m => {
+  const url = m.location().url ?? '';
+  return url.endsWith('/favicon.ico') || url.includes('/kit/tree/archive');
+};
 
 // Desktop
 {
@@ -38,6 +41,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     current: n.querySelectorAll('[aria-current=page]').length,
     visible: [...n.querySelectorAll('li')].filter(l => getComputedStyle(l).display !== 'none').length,
     overflow: n.scrollWidth > n.clientWidth,
+    widths: [n.clientWidth, n.scrollWidth, ...Array.from(n.querySelectorAll("*"), e => [e.className,e.clientWidth,e.scrollWidth])],
   })));
   check('breadcrumbs name the landmark and mark one current page', crumbs.length === 2 && crumbs.every(c => c.label && c.current === 1), JSON.stringify(crumbs));
   check('breadcrumbs show every step on a desktop without overflow', crumbs.every(c => c.visible === 4 && !c.overflow), JSON.stringify(crumbs));
@@ -87,7 +91,7 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
   await p.screenshot({ path: `${shots}/sheet-desktop.png` });
   await p.keyboard.press('Escape');
   check('nav column beside body', await p.locator('nav.ui-shell-nav').isVisible() && !(await p.locator('.ui-shell-menu').isVisible()));
-  const head = await p.locator('.ui-dl-head').isVisible();
+  const head = await p.locator('.ui-dl-head').first().isVisible();
   check('data list shows header on wide', head);
   check('no console errors (desktop)', errs.length === 0, errs.join(' | '));
   await p.reload(); await p.waitForTimeout(400);
@@ -196,15 +200,28 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.keyboard.press('ArrowLeft');
     const afterCollapse = await active();
     check('tree supports nested arrows, Home, End and focus after collapse',
-      initial === 'tree-program-item' && atHome === 'tree-src-item' && atEnd === 'tree-readme-item'
+      initial === 'tree-program-item' && atHome === 'tree-src-item' && atEnd === 'tree-archive-item'
       && insideChild === 'tree-button-item' && backParent === 'tree-components-item' && afterCollapse === 'tree-components-item',
       JSON.stringify({ initial, atHome, atEnd, insideChild, backParent, afterCollapse }));
-    await p.keyboard.press('End');
+    await p.locator('#tree-readme-item').focus();
     await p.keyboard.press('Enter');
     await p.waitForTimeout(200);
     check('tree Enter selects node and runs expression',
       (await p.locator('#tree-readme-item').getAttribute('aria-selected')) === 'true'
       && (await p.locator('text=Last action: Selected README.md').count()) === 1);
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('ArrowRight');
+    await p.locator('#tree-services-api-item').waitFor({ state: 'visible' });
+    await p.keyboard.press('ArrowRight');
+    const lazyChild = await active();
+    check('lazy tree branch loads children on expansion and supports keyboard navigation',
+      lazyChild === 'tree-services-api-item', lazyChild);
+    await p.click('#tree-archive-item [data-tree-toggle]');
+    await p.locator('#tree-archive-group [data-tree-retry]').waitFor({ state: 'visible' });
+    await p.click('#tree-archive-group [data-tree-retry]');
+    await p.locator('#tree-archive-2025-item').waitFor({ state: 'visible' });
+    check('lazy tree branch isolates failure and loads on retry',
+      (await p.locator('#tree-archive-2025-item').isVisible()));
   }
   {
     await p.reload(); await p.waitForTimeout(400);
@@ -239,6 +256,179 @@ const ignored = m => (m.location().url ?? '').endsWith('/favicon.ico');
     await p.click('button:has-text("Save date")');
     await p.waitForTimeout(200);
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
+    await p.fill('#kit-range-start', '2024-06-10');
+    await p.fill('#kit-range-end', '2024-06-05');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    const rangeErr = await p.locator('#kit-range-description').textContent();
+    const startInvalid = await p.locator('#kit-range-start').getAttribute('aria-invalid');
+    const endInvalid = await p.locator('#kit-range-end').getAttribute('aria-invalid');
+    const startDesc = await p.locator('#kit-range-start').getAttribute('aria-describedby');
+    const endDesc = await p.locator('#kit-range-end').getAttribute('aria-describedby');
+    check('reversed date range associates the error with both controls',
+      rangeErr?.includes('on or after start date') && startInvalid === 'true' && endInvalid === 'true'
+      && startDesc === 'kit-range-description' && endDesc === 'kit-range-description',
+      JSON.stringify({ rangeErr, startInvalid, endInvalid, startDesc, endDesc }));
+    await p.locator('#kit-range-end').focus();
+    await p.fill('#kit-range-end', '2024-06-10');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    check('equal date range clears errors on both controls after correction',
+      (await p.locator('text=Saved range: 2024-06-10 to 2024-06-10').count()) === 1
+      && (await p.locator('#kit-range-start').getAttribute('aria-invalid')) === null
+      && (await p.locator('#kit-range-end').getAttribute('aria-invalid')) === null);
+    await p.fill('#kit-range-start', '');
+    await p.click('button:has-text("Save range")');
+    await p.waitForTimeout(200);
+    check('date range allows an open start bound', (await p.locator('text=Saved range: open to 2024-06-10').count()) === 1);
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const sw = p.locator('#kit-switch input');
+    const before = await sw.isChecked();
+    await sw.focus();
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(100);
+    const after = await sw.isChecked();
+    check('switch toggles via Space', before === false && after === true, JSON.stringify({ before, after }));
+    const heights = await p.evaluate(() => ({
+      normal: document.getElementById('kit-switch')?.getBoundingClientRect().height ?? 0,
+      compact: document.getElementById('kit-switch-compact')?.getBoundingClientRect().height ?? 0,
+    }));
+    check('compact switch respects density token height', heights.compact <= 28.5 && heights.normal >= 32, JSON.stringify(heights));
+    const invalidState = await p.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ui-danger)';
+      document.body.appendChild(probe);
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
+      const swLabel = document.getElementById('kit-switch-invalid');
+      const swInput = swLabel?.querySelector('input');
+      const affixInput = document.getElementById('kit-affix-input');
+      return {
+        danger,
+        swLabelInvalid: swLabel?.getAttribute('aria-invalid'),
+        swInvalid: swInput?.getAttribute('aria-invalid'),
+        swBorder: swInput ? getComputedStyle(swInput).borderColor : '',
+        affixInvalid: affixInput?.getAttribute('aria-invalid'),
+        affixBorder: affixInput ? getComputedStyle(affixInput).borderColor : '',
+      };
+    });
+    check('invalid switch and field affix expose aria-invalid and danger border',
+      invalidState.swLabelInvalid === null && invalidState.swInvalid === 'true' && invalidState.swBorder === invalidState.danger
+      && invalidState.affixInvalid === 'true' && invalidState.affixBorder === invalidState.danger,
+      JSON.stringify(invalidState));
+    const btnNames = await p.evaluate(() => ({
+      icon: document.getElementById('kit-icon-btn')?.getAttribute('aria-label') ?? '',
+      adaptive: document.getElementById('kit-adaptive-btn')?.getAttribute('aria-label') ?? '',
+    }));
+    check('icon and adaptive buttons expose accessible names',
+      btnNames.icon === 'Open compact dialog' && btnNames.adaptive === 'Apply settings',
+      JSON.stringify(btnNames));
+    await p.click('#kit-icon-btn');
+    await p.locator('#kit-compact').waitFor({ state: 'visible' });
+    const compactOpen = await p.evaluate(() => document.getElementById('kit-compact')?.open === true);
+    await p.keyboard.press('Escape');
+    await p.locator('#kit-compact').waitFor({ state: 'hidden' });
+    check('compact dialog opens and closes on Escape', compactOpen && !(await p.evaluate(() => document.getElementById('kit-compact')?.open)));
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const grid = p.locator('#kit-grid');
+    const initial = await p.evaluate(() => ({
+      tableRole: document.querySelector('#kit-grid table')?.getAttribute('role'),
+      headers: document.querySelectorAll('#kit-grid thead th[scope="col"][role="columnheader"]').length,
+      rowIds: [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id),
+    }));
+    check('data grid renders native table semantics and keyed rows',
+      initial.tableRole === 'table' && initial.headers === 5
+      && JSON.stringify(initial.rowIds) === JSON.stringify(['grid-rel-2-4-0', 'grid-rel-2-3-1', 'grid-rel-2-3-0', 'grid-rel-2-2-0']),
+      JSON.stringify(initial));
+    await p.click('button:has-text("Order ascending")');
+    await p.waitForTimeout(250);
+    const reordered = await p.evaluate(() => [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id));
+    check('data grid keeps stable row keys after reordering',
+      JSON.stringify(reordered) === JSON.stringify(['grid-rel-2-2-0', 'grid-rel-2-3-0', 'grid-rel-2-3-1', 'grid-rel-2-4-0']),
+      JSON.stringify(reordered));
+    const firstAction = grid.locator('#grid-rel-2-2-0 button:has-text("Inspect")');
+    await firstAction.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('data grid row action runs via keyboard', (await p.locator('text=Last action: Inspected 2.2.0').count()) === 1);
+    await p.click('button:has-text("Show empty")');
+    await p.locator('#kit-grid-empty').waitFor({ state: 'visible' });
+    check('data grid renders empty state', await p.locator('#kit-grid-empty').isVisible() && (await p.locator('#kit-grid table').count()) === 0);
+    await p.click('button:has-text("Order descending")');
+    await p.locator('#grid-rel-2-4-0').waitFor({ state: 'visible' });
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const total = p.locator('#kit-pager-total');
+    check('numbered pager starts on page 1 with Previous disabled',
+      (await total.locator('[data-hw-part="pager-status"]').textContent())?.trim() === 'Page 1 of 3 (6 items)'
+      && (await total.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true');
+    await total.locator('[aria-label="Next page"]').focus();
+    await p.keyboard.press('Enter');
+    await total.locator('text=Page 2 of 3 (6 items)').waitFor({ state: 'visible' });
+    await total.locator('[aria-label="Next page"]').click();
+    await total.locator('text=Page 3 of 3 (6 items)').waitFor({ state: 'visible' });
+    check('numbered pager disables Next on last page',
+      (await total.locator('[aria-label="Next page"]').getAttribute('aria-disabled')) === 'true');
+    await total.locator('[aria-label="4 per page"]').click();
+    await total.locator('text=Page 1 of 2 (6 items)').waitFor({ state: 'visible' });
+    check('changing page size resets numbered pager to page 1',
+      (await total.locator('[data-hw-part="pager-status"]').textContent())?.trim() === 'Page 1 of 2 (6 items)');
+
+    const unknown = p.locator('#kit-pager-unknown');
+    const unkStatus1 = (await unknown.locator('[data-hw-part="pager-status"]').textContent())?.trim() ?? '';
+    check('unknown-total pager omits total count and disables Previous',
+      unkStatus1 === 'Page 1' && !unkStatus1.includes(' of ')
+      && (await unknown.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true');
+    await unknown.locator('[aria-label="Next page"]').click();
+    await unknown.locator('[data-hw-part="pager-status"]:has-text("Page 2")').waitFor({ state: 'visible' });
+    check('unknown-total pager disables Next on last page',
+      (await unknown.locator('[aria-label="Next page"]').getAttribute('aria-disabled')) === 'true');
+
+    const cursor = p.locator('#kit-pager-cursor');
+    check('cursor pager starts with Previous disabled and Next enabled',
+      (await cursor.locator('[aria-label="Previous page"]').getAttribute('aria-disabled')) === 'true'
+      && (await cursor.locator('[aria-label="Next page"]').getAttribute('href'))?.includes('tok%3A2'));
+    await cursor.locator('[aria-label="Next page"]').click();
+    await cursor.locator('a[aria-label="Previous page"]').waitFor({ state: 'visible' });
+    await cursor.locator('[aria-label="Next page"]').click();
+    await cursor.locator('[aria-label="Next page"][aria-disabled="true"]').waitFor({ state: 'visible' });
+    await cursor.locator('[aria-label="Previous page"]').click();
+    await cursor.locator('a[aria-label="Next page"]').waitFor({ state: 'visible' });
+    check('cursor pager navigates forward and back across opaque cursors',
+      (await cursor.locator('[aria-label="Next page"]').getAttribute('href'))?.includes('tok%3A3'));
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const input = p.locator('#kit-combobox-input');
+    await input.focus();
+    await input.fill('Smith');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(150);
+    check('combobox selects second duplicate-label option and keeps focus',
+      (await input.inputValue()) === 'Alex Smith'
+      && (await p.locator('#kit-combobox [data-combobox-value]').inputValue()) === 'usr-42'
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
+    await p.click('button:has-text("Save reviewer")');
+    await p.waitForTimeout(200);
+    check('combobox submits selected ID to server', (await p.locator('text=Saved reviewer: usr-42').count()) === 1);
+    await input.fill('no-match');
+    check('combobox shows empty state for unmatched query', await p.locator('#kit-combobox [data-combobox-empty]').isVisible());
+    await p.keyboard.press('Escape');
+    check('combobox first Escape closes and restores selected label',
+      (await input.getAttribute('aria-expanded')) === 'false'
+      && (await input.inputValue()) === 'Alex Smith'
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
+    await p.keyboard.press('Escape');
+    check('combobox second Escape clears selection and keeps focus',
+      (await input.inputValue()) === ''
+      && (await p.locator('#kit-combobox [data-combobox-value]').inputValue()) === ''
+      && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
   }
   await p.close();
 }
@@ -263,10 +453,12 @@ for (const locale of ['en-GB', 'en-US']) {
   await p.goto(base + '/kit'); await p.waitForTimeout(500);
   check('nav hidden on phone', !(await p.locator('nav.ui-shell-nav').isVisible()));
   check('data list reflows into labelled rows', await p.locator('.ui-dl-cell').first().evaluate(e => getComputedStyle(e).display === 'grid'));
-  check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
+  check('narrow data list retains accessible column headers', await p.locator('.ui-dl-head [role="columnheader"]').count() > 0 && await p.locator('.ui-dl-head').first().evaluate(e => getComputedStyle(e).clipPath === 'inset(50%)'));
+  await p.screenshot({ path: `${shots}/kit-phone.png`, fullPage: true });
   const phoneCrumbs = await p.evaluate(() => [...document.querySelectorAll('nav.ui-crumbs')].map(n => ({
     visible: [...n.querySelectorAll('li')].filter(l => getComputedStyle(l).display !== 'none').length,
     overflow: n.scrollWidth > n.clientWidth,
+    widths: [n.clientWidth, n.scrollWidth, ...Array.from(n.querySelectorAll("*"), e => [e.className,e.clientWidth,e.scrollWidth])],
   })));
   check('breadcrumbs keep the parent and the current page on a phone, in both text directions, without overflow',
     phoneCrumbs.length === 2 && phoneCrumbs.every(c => c.visible === 2 && !c.overflow), JSON.stringify(phoneCrumbs));
@@ -310,6 +502,90 @@ for (const locale of ['en-GB', 'en-US']) {
     return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
   });
   check('date field fits on a phone without horizontal overflow', !phoneDate.overflow && phoneDate.right <= phoneDate.width + 1, JSON.stringify(phoneDate));
+  const phoneAligned = await p.evaluate(() => {
+    const adaptive = document.getElementById('kit-adaptive-btn');
+    const label = adaptive?.querySelector('.ui-adaptive-label');
+    const icon = adaptive?.querySelector('.ui-adaptive-icon-primary');
+    const ids = ['kit-switch', 'kit-switch-compact', 'kit-switch-invalid', 'kit-icon-btn', 'kit-adaptive-btn', 'kit-affix-input'];
+    const rects = ids.map(id => {
+      const el = document.getElementById(id);
+      const r = el?.getBoundingClientRect();
+      return { id, present: Boolean(el), left: r?.left ?? -1, right: r?.right ?? Infinity };
+    });
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      labelDisplay: label ? getComputedStyle(label).display : '',
+      iconDisplay: icon ? getComputedStyle(icon).display : '',
+      ariaLabel: adaptive?.getAttribute('aria-label') ?? '',
+      rects,
+    };
+  });
+  check('adaptive button collapses to labelled icon on a phone',
+    phoneAligned.labelDisplay === 'none' && phoneAligned.iconDisplay === 'block' && phoneAligned.ariaLabel === 'Apply settings',
+    JSON.stringify({ labelDisplay: phoneAligned.labelDisplay, iconDisplay: phoneAligned.iconDisplay, ariaLabel: phoneAligned.ariaLabel }));
+  check('aligned controls fit on a phone without horizontal overflow',
+    !phoneAligned.overflow && phoneAligned.rects.every(r => r.present && r.left >= 0 && r.right <= phoneAligned.width + 1),
+    JSON.stringify(phoneAligned));
+  const phoneRange = await p.evaluate(() => {
+    const r = document.getElementById('kit-range').getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > innerWidth, right: r.right, width: innerWidth };
+  });
+  check('date range fits on a phone without horizontal overflow', !phoneRange.overflow && phoneRange.right <= phoneRange.width + 1, JSON.stringify(phoneRange));
+  const phoneGrid = await p.evaluate(() => {
+    const g = document.getElementById('kit-grid');
+    const cell = g?.querySelector('.ui-dl-cell');
+    const head = g?.querySelector('.ui-dl-head');
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      gridOverflow: g ? g.scrollWidth > g.clientWidth : true,
+      cellDisplay: cell ? getComputedStyle(cell).display : '',
+      headers: g?.querySelectorAll('.ui-dl-head [role="columnheader"]').length ?? 0,
+      headClip: head ? getComputedStyle(head).clipPath : '',
+    };
+  });
+  check('data grid reflows on a phone without horizontal overflow',
+    !phoneGrid.overflow && !phoneGrid.gridOverflow && phoneGrid.cellDisplay === 'grid'
+    && phoneGrid.headers === 5 && phoneGrid.headClip === 'inset(50%)',
+    JSON.stringify(phoneGrid));
+  const phonePagers = await p.evaluate(() => {
+    const ids = ['kit-pager-total', 'kit-pager-unknown', 'kit-pager-cursor'];
+    return ids.map(id => {
+      const el = document.getElementById(id);
+      const links = [...(el?.querySelectorAll('.ui-pager-link') ?? [])];
+      return {
+        id,
+        present: Boolean(el),
+        overflow: el ? el.scrollWidth > el.clientWidth : true,
+        pageOverflow: document.documentElement.scrollWidth > innerWidth,
+        minHit: links.length ? Math.min(...links.map(l => l.getBoundingClientRect().height)) : 0,
+      };
+    });
+  });
+  check('pagers wrap cleanly on a phone with touch-sized links',
+    phonePagers.every(pg => pg.present && !pg.overflow && !pg.pageOverflow && pg.minHit >= 44),
+    JSON.stringify(phonePagers));
+  await p.click('#kit-combobox [data-combobox-toggle]');
+  await p.locator('#kit-combobox-list').waitFor({ state: 'visible' });
+  const phoneCombobox = await p.evaluate(() => {
+    const c = document.getElementById('kit-combobox');
+    const l = document.getElementById('kit-combobox-list');
+    const cr = c?.getBoundingClientRect();
+    const lr = l?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      cRight: cr?.right ?? Infinity,
+      lRight: lr?.right ?? Infinity,
+      lLeft: lr?.left ?? -1,
+    };
+  });
+  check('combobox and listbox fit on a phone without horizontal overflow',
+    !phoneCombobox.overflow && phoneCombobox.cRight <= phoneCombobox.width + 1
+    && phoneCombobox.lLeft >= 0 && phoneCombobox.lRight <= phoneCombobox.width + 1,
+    JSON.stringify(phoneCombobox));
+  await p.keyboard.press('Escape');
+  await p.locator('#kit-combobox-list').waitFor({ state: 'hidden' });
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

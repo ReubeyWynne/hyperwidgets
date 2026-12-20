@@ -3,15 +3,204 @@ namespace Demo.Pages;
 [Route("GET /forms")]
 public sealed partial record FormsPage : Page
 {
+    public LineOrderDraft Draft { get; init; } = DefaultDraft;
+    public FormAttempt Attempt { get; init; } = FormAttempt.Empty;
+    public FormErrors Errors { get; init; } = FormErrors.Empty;
+    public string? SavedSummary { get; init; }
+
+    public static LineOrderDraft DefaultDraft { get; } = new(
+        "Ada Lovelace",
+        [
+            new LineItemDraft("k1", "Brass gear", 2, ["priority"]),
+            new LineItemDraft("k2", "Copper spring", 5, []),
+        ]);
+
+    public static readonly FormDescriptor<LineOrderDraft> DraftDescriptor =
+        new FormDescriptor<LineOrderDraft>()
+            .Text(LineOrderDraftFields.Customer)
+            .Collection(LineOrderDraftFields.Lines, item => item.Key, item => item
+                .Text(LineItemDraftFields.Label)
+                .Number(LineItemDraftFields.Quantity)
+                .Many(LineItemDraftFields.Tags));
+
     public override string Title => "Forms";
 
     protected override Widget Scaffold() =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Forms"),
             ConstrainedBox(maxWidth: 480, child: new OrderFormRegion()),
+            ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
         ]);
 
+    private Widget RenderLinesPanel()
+    {
+        var linesPath = LineOrderDraftFields.Lines.Path;
+        var customerPath = LineOrderDraftFields.Customer.Path;
+        var customerErrors = Errors.ForPath(customerPath);
+        var lineControls = new List<Widget?>();
+
+        for (var i = 0; i < Draft.Lines.Count; i++)
+        {
+            var line = Draft.Lines[i];
+            var itemPath = linesPath.Item(line.Key);
+            var labelPath = itemPath.Child(LineItemDraftFields.Label.Path.Value);
+            var qtyPath = itemPath.Child(LineItemDraftFields.Quantity.Path.Value);
+            var tagsPath = itemPath.Child(LineItemDraftFields.Tags.Path.Value);
+            var labelValue = Attempt.DisplayValue(labelPath, line.Label);
+            var qtyValue = Attempt.DisplayValue(qtyPath, line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var labelError = Errors.ForPath(labelPath);
+            var qtyError = Errors.ForPath(qtyPath);
+
+            lineControls.Add(Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+                FormOrderMarker(linesPath, line.Key),
+                FormPresenceMarker(tagsPath),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.End, children: [
+                    ConstrainedBox(maxWidth: 240, child: Field($"Line {line.Key} label",
+                        FormTextInput(labelPath, value: labelValue, invalid: labelError.Count > 0),
+                        error: labelError.Count > 0 ? string.Join(" ", labelError) : null,
+                        controlId: labelPath.ElementId)),
+                    ConstrainedBox(maxWidth: 120, child: Field("Quantity",
+                        FormTextInput(qtyPath, value: qtyValue, inputMode: "numeric", invalid: qtyError.Count > 0),
+                        error: qtyError.Count > 0 ? string.Join(" ", qtyError) : null,
+                        controlId: qtyPath.ElementId)),
+                ]),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    i > 0 ? new SubmitOpButton("Move up", $"up:{line.Key}", ButtonVariant.Outline) : null,
+                    new SubmitOpButton("Remove", $"remove:{line.Key}", ButtonVariant.Ghost),
+                ]),
+            ]), key: $"line-row-{line.Key}"));
+        }
+
+        return Panel("Keyed order lines", PostForm(new SaveOrderLines(), [
+            Field("Customer", FormTextInput(customerPath,
+                value: Attempt.DisplayValue(customerPath, Draft.Customer),
+                invalid: customerErrors.Count > 0),
+                error: customerErrors.Count > 0 ? string.Join(" ", customerErrors) : null,
+                controlId: customerPath.ElementId),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls),
+            Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                new SubmitOpButton("Add line", "add", ButtonVariant.Outline),
+                new SubmitOpButton("Save lines", "save", ButtonVariant.Primary),
+            ]),
+            SavedSummary is not null
+                ? Text(SavedSummary, key: "lines-summary", style: TextStyle.Muted)
+                : Errors.IsEmpty
+                    ? null
+                    : Text(string.Join(" ", Errors.Items.Select(e => e.Message)), key: "lines-errors", style: TextStyle.Muted),
+        ], key: "lines-form"));
+    }
+
     public static FormsPage Handle(FormsPage route) => route;
+
+    private sealed record SubmitOpButton(string Label, string Op, ButtonVariant Variant) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var variantClass = Variant switch
+            {
+                ButtonVariant.Primary => "ui-primary",
+                ButtonVariant.Accent => "ui-accent",
+                ButtonVariant.Outline => "ui-outline",
+                ButtonVariant.Danger => "ui-danger",
+                _ => "ui-ghost",
+            };
+            var el = ctx.Element("button", Key, (false, false))
+                .Class("ui-btn").Class(variantClass)
+                .Attr("data-hw", "button")
+                .Attr("type", "submit")
+                .Attr("name", "op")
+                .Attr("value", Op);
+            el.Open();
+            RenderChild(Text(Label), ctx.Child(ctx.Layout.SingleChild((false, false))));
+            el.Close();
+        }
+    }
+}
+
+/// <summary>A single keyed line item in the plain POST forms demo.</summary>
+[FormModel]
+public sealed record LineItemDraft(string Key, string Label, int Quantity, IReadOnlyList<string> Tags);
+
+/// <summary>An order draft composed of a customer name and keyed line items.</summary>
+[FormModel]
+public sealed record LineOrderDraft(string Customer, IReadOnlyList<LineItemDraft> Lines);
+
+/// <summary>Handles plain POST add, remove, reorder and save operations for keyed order lines.</summary>
+[Route("POST /forms/lines")]
+public sealed partial record SaveOrderLines
+{
+    private static int nextKey = 2;
+
+    public static async Task<FormsPage> Handle(SaveOrderLines route, HttpRequest http)
+    {
+        var form = await http.ReadFormAsync();
+        var op = form["op"].ToString();
+
+        var bind = FormBinder.Bind(FormsPage.DraftDescriptor, form, reader =>
+        {
+            var customer = reader.Text(LineOrderDraftFields.Customer.Path, required: true);
+            var lines = reader.Collection(LineOrderDraftFields.Lines.Path, (key, lineReader) =>
+                new LineItemDraft(
+                    key,
+                    lineReader.Text(LineItemDraftFields.Label.Path, required: op == "save"),
+                    lineReader.Int(LineItemDraftFields.Quantity.Path, required: op == "save"),
+                    lineReader.ManyStrings(LineItemDraftFields.Tags.Path)));
+            return new LineOrderDraft(customer, lines);
+        });
+
+        var currentLines = bind.Model?.Lines.ToList() ?? [];
+        if (bind.Model is null)
+        {
+            bind.Attempt.TryGetOrder(LineOrderDraftFields.Lines.Path, out var rawKeys);
+            currentLines = [.. rawKeys.Select(k =>
+            {
+                var itemPath = LineOrderDraftFields.Lines.Path.Item(k);
+                var label = bind.Attempt.DisplayValue(itemPath.Child(LineItemDraftFields.Label.Path.Value), "") ?? "";
+                var qtyRaw = bind.Attempt.DisplayValue(itemPath.Child(LineItemDraftFields.Quantity.Path.Value), "1") ?? "1";
+                _ = int.TryParse(qtyRaw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var qty);
+                return new LineItemDraft(k, label, qty, []);
+            })];
+        }
+
+        if (op == "add")
+        {
+            var addedKey = $"k{Interlocked.Increment(ref nextKey)}";
+            currentLines.Add(new LineItemDraft(addedKey, "", 1, []));
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+        }
+
+        if (op.StartsWith("remove:", StringComparison.Ordinal))
+        {
+            var target = op["remove:".Length..];
+            currentLines.RemoveAll(l => l.Key == target);
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+        }
+
+        if (op.StartsWith("up:", StringComparison.Ordinal))
+        {
+            var target = op["up:".Length..];
+            var idx = currentLines.FindIndex(l => l.Key == target);
+            if (idx > 0)
+            {
+                (currentLines[idx - 1], currentLines[idx]) = (currentLines[idx], currentLines[idx - 1]);
+            }
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+        }
+
+        if (!bind.Succeeded)
+        {
+            return new FormsPage
+            {
+                Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines),
+                Attempt = bind.Attempt,
+                Errors = bind.Errors,
+            };
+        }
+
+        var summary = $"Saved {bind.Model!.Lines.Count} lines for {bind.Model.Customer}: "
+            + string.Join(", ", bind.Model.Lines.Select(l => $"{l.Key}={l.Label}({l.Quantity})"));
+        return new FormsPage { Draft = bind.Model, SavedSummary = summary };
+    }
 }
 
 /// <summary>

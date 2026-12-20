@@ -4,6 +4,8 @@
   const itemSelector = '[role="treeitem"]';
   const groupSelector = '[data-tree-group]';
   const toggleSelector = '[data-tree-toggle]';
+  const retrySelector = '[data-tree-retry]';
+  const inflight = new WeakMap();
 
   const visibleItems = (tree) =>
     [...tree.querySelectorAll(itemSelector)].filter((el) => {
@@ -30,16 +32,103 @@
 
   const groupFor = (item) => item.closest(nodeSelector)?.querySelector(':scope > ' + groupSelector) ?? null;
 
+  const extractHtml = (responseText, contentType) => {
+    if ((contentType || '').includes('text/event-stream') || responseText.includes('data: elements ')) {
+      return responseText
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('data: elements '))
+        .map((line) => line.slice('data: elements '.length))
+        .join('\n');
+    }
+    return responseText;
+  };
+
+  const cancelBranchLoad = (node, item, group) => {
+    const prev = inflight.get(node);
+    if (prev) {
+      prev.controller?.abort();
+      inflight.set(node, { controller: null, seq: prev.seq + 1 });
+    }
+    item.removeAttribute('aria-busy');
+    group.querySelector(':scope > [data-tree-loading]')?.remove();
+  };
+
+  const showLoadError = (group) => {
+    group.innerHTML =
+      '<li role="none" class="ui-tree-status ui-tree-error" data-tree-error="">' +
+      '<span role="alert">Could not load items.</span> ' +
+      '<button type="button" class="ui-btn ui-outline ui-tree-retry" data-tree-retry="">Retry</button>' +
+      '</li>';
+  };
+
+  const loadBranch = async (node, item, group) => {
+    const url = group.dataset.treeLoadUrl;
+    if (!url) return;
+    const method = (group.dataset.treeLoadMethod || 'GET').toUpperCase();
+    const prev = inflight.get(node);
+    prev?.controller?.abort();
+    const controller = new AbortController();
+    const seq = (prev?.seq ?? 0) + 1;
+    inflight.set(node, { controller, seq });
+
+    const isCurrent = () =>
+      inflight.get(node)?.seq === seq &&
+      node.isConnected &&
+      item.getAttribute('aria-expanded') === 'true' &&
+      !group.hidden;
+
+    item.setAttribute('aria-busy', 'true');
+    group.innerHTML =
+      '<li role="none" class="ui-tree-status" data-tree-loading="">' +
+      '<span role="status" aria-live="polite">Loading…</span></li>';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Datastar-Request': 'true',
+          Accept: 'text/event-stream, text/html',
+        },
+        signal: controller.signal,
+      });
+      if (!isCurrent()) return;
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (!isCurrent()) return;
+      const html = extractHtml(text, res.headers.get('content-type'));
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      const incoming = tpl.content.querySelector('[data-tree-group]');
+      const nodes = incoming ? [...incoming.childNodes] : [...tpl.content.childNodes];
+      group.replaceChildren(...nodes);
+      group.dataset.treeLoaded = 'true';
+      item.removeAttribute('aria-busy');
+    } catch (err) {
+      if (err?.name === 'AbortError' || !isCurrent()) return;
+      item.removeAttribute('aria-busy');
+      showLoadError(group);
+    }
+  };
+
   const setExpanded = (tree, item, expanded) => {
     if (!item.hasAttribute('aria-expanded')) return;
-    item.setAttribute('aria-expanded', String(expanded));
+    const node = item.closest(nodeSelector);
     const group = groupFor(item);
-    if (!group) return;
-    group.hidden = !expanded;
     if (!expanded) {
+      if (node && group) cancelBranchLoad(node, item, group);
+      item.setAttribute('aria-expanded', 'false');
+      if (!group) return;
+      group.hidden = true;
       const hadFocus = group.contains(document.activeElement);
       const hadTabStop = Boolean(group.querySelector(itemSelector + '[tabindex="0"]'));
       if (hadFocus || hadTabStop) focusItem(tree, item);
+      return;
+    }
+    item.setAttribute('aria-expanded', 'true');
+    if (!group) return;
+    group.hidden = false;
+    if (node && group.dataset.treeLoadUrl && group.dataset.treeLoaded !== 'true') {
+      loadBranch(node, item, group);
     }
   };
 
@@ -114,6 +203,16 @@
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const retry = target.closest(treeSelector + ' ' + retrySelector);
+    if (retry) {
+      const node = retry.closest(nodeSelector);
+      const group = retry.closest(groupSelector);
+      const item = node?.querySelector(':scope > ' + itemSelector);
+      if (!node || !group || !item) return;
+      event.stopPropagation();
+      loadBranch(node, item, group);
+      return;
+    }
     const toggle = target.closest(treeSelector + ' ' + toggleSelector);
     if (toggle) {
       const item = toggle.closest(itemSelector);

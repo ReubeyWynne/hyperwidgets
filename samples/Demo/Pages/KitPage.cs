@@ -13,6 +13,13 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> PaletteQuery = new("_paletteQuery");
     public static readonly Signal<DateOnly> ReleaseDate = new("releaseDate");
     public static readonly Signal<string> SavedDate = new("savedDate");
+    public static readonly Signal<bool> SwitchOn = new("_switchOn");
+    public static readonly Signal<string> AffixValue = new("_affixValue");
+    public static readonly Signal<string> RangeStart = new("rangeStart");
+    public static readonly Signal<string> RangeEnd = new("rangeEnd");
+    public static readonly Signal<string> SavedRange = new("savedRange");
+    public static readonly Signal<string> SelectedReviewer = new("selectedReviewer");
+    public static readonly Signal<string> SavedReviewer = new("savedReviewer");
 
     public static KitPage Sample() => new();
 
@@ -99,6 +106,26 @@ public sealed partial record KitPage : Page
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
+            Panel("Aligned controls", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Wrap(spacing: Space.Md, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    Switch(SwitchOn, "Alerts", key: "kit-switch"),
+                    WithDensity(Density.Compact, Switch(SwitchOn, "Compact alerts", key: "kit-switch-compact")),
+                    Switch(SwitchOn, "Invalid switch", key: "kit-switch-invalid", invalid: true),
+                    IconButton(IconName.Settings, "Open compact dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-compact"), key: "kit-icon-btn"),
+                    AdaptiveButton(IconName.Check, "Apply settings", variant: ButtonVariant.Outline, onPressed: Js(() => LastAction.Value = "Applied settings")).Attr("id", "kit-adaptive-btn"),
+                ]),
+                ConstrainedBox(maxWidth: 320, child: Field("Amount", FieldAffix(
+                    TextField(AffixValue, placeholder: "120", invalid: true, key: "kit-affix-input"),
+                    prefix: "$", suffix: "USD"), controlId: "kit-affix-input")),
+            ]).Signals("{_switchOn: false, _affixValue: ''}", ifMissing: true)),
+
+            CompactDialog("kit-compact", "Compact preferences",
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                    Switch(SwitchOn, "Email alerts"),
+                    Text("Scrollable compact body with persistent actions.", style: TextStyle.Muted),
+                ]),
+                actions: [Button("Done", command: Command.Close("kit-compact"))]),
+
             Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("saved"))),
                 Button("Notify with action", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("action"))),
@@ -115,6 +142,18 @@ public sealed partial record KitPage : Page
                         .Show(() => SavedDate.Value != ""),
                 ]),
             ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
+
+            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Send(new SaveRange()), children: [
+                DateRange("kit-range", "Release window", RangeStart, RangeEnd,
+                    min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    allowOpenStart: true, allowOpenEnd: true,
+                    hint: "Leave either bound empty for an open range. Equal dates are allowed."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save range"),
+                    Text(() => "Saved range: " + SavedRange.Value, style: TextStyle.Muted)
+                        .Show(() => SavedRange.Value != ""),
+                ]),
+            ]).Signals("{rangeStart: '2024-06-01', rangeEnd: '2024-06-15', savedRange: ''}", ifMissing: true)),
 
             Panel("Tree", Tree("kit-tree", [
                 new TreeNode("tree-src", "src")
@@ -149,12 +188,162 @@ public sealed partial record KitPage : Page
                     Icon = IconName.File,
                     OnSelect = Js(() => LastAction.Value = "Selected README.md"),
                 },
+                new TreeNode("tree-services", "services (lazy)")
+                {
+                    Icon = IconName.Folder,
+                    LoadChildren = new LoadTreeBranch("services"),
+                },
+                new TreeNode("tree-archive", "archive (retry)")
+                {
+                    Icon = IconName.Folder,
+                    LoadChildren = new LoadTreeBranch("archive", DelayMs: 120, FailOnce: true),
+                },
             ], "Project files")),
 
+            Panel("Searchable selection", Form(spacing: Space.Sm, onSubmit: Send(new SaveReviewer()), children: [
+                Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
+                    placeholder: "Search reviewers...", key: "kit-combobox"),
+                    controlId: "kit-combobox-input",
+                    hint: "Includes duplicate labels keyed by distinct IDs."),
+                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    SubmitButton("Save reviewer"),
+                    Text(() => "Saved reviewer: " + SavedReviewer.Value, style: TextStyle.Muted)
+                        .Show(() => SavedReviewer.Value != ""),
+                ]),
+            ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true)),
+
             Panel("Releases", new ReleasesRegion("kit")),
+
+            Panel("Data grid", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    Button("Order ascending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("asc"))),
+                    Button("Order descending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("desc"))),
+                    Button("Show empty", variant: ButtonVariant.Outline, onPressed: Send(new GridState("empty"))),
+                ]),
+                RenderGrid("desc"),
+            ])),
+
+            Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+                RenderTotalPager(1, 2),
+                RenderUnknownPager(1),
+                RenderCursorPager(null),
+            ])),
         ]);
 
+    public enum ReleaseColumn { Version, Summary, Status, Size, Actions }
+
+    private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> GridColumns =
+    [
+        new(ReleaseColumn.Version, new DataColumn<Release>("Version", r => Mono(r.Version)) { Sticky = true })
+        {
+            Sortable = true,
+            Sort = r => r.Version,
+        },
+        new(ReleaseColumn.Summary, new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() })
+        {
+            Sortable = true,
+            Sort = r => r.Summary,
+        },
+        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText))),
+        new(ReleaseColumn.Size, new DataColumn<Release>("Size", r => Tabular($"{r.SizeKb} KB")) { AlignEnd = true })
+        {
+            Sortable = true,
+            Sort = r => r.SizeKb,
+        },
+        new(ReleaseColumn.Actions, new DataColumn<Release>("Actions", r =>
+            Button("Inspect", variant: ButtonVariant.Ghost,
+                onPressed: new Expr($"${LastAction.Name} = 'Inspected {r.Version}'")))),
+    ];
+
+    private static Widget RenderGrid(string mode)
+    {
+        var query = mode switch
+        {
+            "asc" => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version),
+            _ => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version).WithSort(ReleaseColumn.Version),
+        };
+        var source = mode == "empty" ? [] : Release.Samples;
+        var result = GridLocal.Apply(source, query, GridColumns);
+        return DataGrid(result.Rows, GridColumns, query,
+            link: q => new GridState(q.Sort?.Direction == SortDirection.Ascending ? "asc" : "desc"),
+            rowKey: r => "grid-rel-" + r.Version.Replace('.', '-'),
+            paging: result.Paging,
+            empty: Text("No matching releases.", style: TextStyle.Muted, key: "kit-grid-empty"),
+            key: "kit-grid");
+    }
+
+    private static Widget RenderTotalPager(int page, int size) =>
+        Pager(new GridPage(Math.Max(1, page), Math.Max(1, size)), GridPaging.Total(6),
+            next => new PagerTotal(next.Number, next.Size),
+            pageSizes: [2, 4],
+            label: "Numbered pagination",
+            key: "kit-pager-total");
+
+    private static Widget RenderUnknownPager(int page) =>
+        Pager(new GridPage(Math.Max(1, page), 2), GridPaging.Unknown(hasNext: page < 2),
+            next => new PagerUnknown(next.Number),
+            label: "Unknown total pagination",
+            key: "kit-pager-unknown");
+
+    private static Widget RenderCursorPager(string? cursor)
+    {
+        var paging = cursor switch
+        {
+            "tok:2/a" => GridPaging.Cursor("tok:3/b", "tok:1/a"),
+            "tok:3/b" => GridPaging.Cursor(null, "tok:2/a"),
+            _ => GridPaging.Cursor("tok:2/a", null),
+        };
+        return Pager(new GridPage(1, 2, cursor), paging,
+            next => new PagerCursor(next.Cursor),
+            label: "Cursor pagination",
+            key: "kit-pager-cursor");
+    }
+
+    /// <summary>Reorders or empties the sample data grid.</summary>
+    [Route("GET /kit/grid/{Mode}")]
+    public sealed partial record GridState(string Mode)
+    {
+        public static Patch Handle(GridState route) => Patch.Widgets(RenderGrid(route.Mode));
+    }
+
+    /// <summary>Updates the numbered pagination example.</summary>
+    [Route("GET /kit/pager/total/{Page}/{Size}")]
+    public sealed partial record PagerTotal(int Page, int Size)
+    {
+        public static Patch Handle(PagerTotal route) => Patch.Widgets(RenderTotalPager(route.Page, route.Size));
+    }
+
+    /// <summary>Updates the unknown-total pagination example.</summary>
+    [Route("GET /kit/pager/unknown/{Page}")]
+    public sealed partial record PagerUnknown(int Page)
+    {
+        public static Patch Handle(PagerUnknown route) => Patch.Widgets(RenderUnknownPager(route.Page));
+    }
+
+    /// <summary>Updates the opaque cursor pagination example.</summary>
+    [Route("GET /kit/pager/cursor")]
+    public sealed partial record PagerCursor(string? Cursor = null)
+    {
+        public static Patch Handle(PagerCursor route) => Patch.Widgets(RenderCursorPager(route.Cursor));
+    }
+
+    private static readonly IReadOnlyList<Choice<string>> ReviewerChoices =
+    [
+        new("usr-17", "Alex Smith") { Description = "Platform" },
+        new("usr-99", "Legacy Bot") { Description = "Archived", Disabled = true },
+        new("usr-42", "Alex Smith") { Description = "Design" },
+        new("usr-09", "Priya Nair") { Description = "Security" },
+    ];
+
     private static int nextToastId;
+
+    /// <summary>Echoes the selected reviewer ID submitted from the local combobox.</summary>
+    [Route("POST /kit/reviewer")]
+    public sealed partial record SaveReviewer
+    {
+        public static Patch Handle(SaveReviewer route, Signals signals) =>
+            Patch.Signals(SavedReviewer, signals.Get(SelectedReviewer) ?? "");
+    }
 
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]
@@ -192,6 +381,69 @@ public sealed partial record KitPage : Page
             var date = signals.Get(ReleaseDate);
             var error = DateConstraints.Validate(date, new DateOnly(2024, 1, 1), new DateOnly(2026, 12, 31));
             return Patch.Signals(SavedDate, error ?? DateConstraints.FormatIso(date));
+        }
+    }
+
+    /// <summary>Validates paired ISO start/end dates and patches the range group with any shared error.</summary>
+    [Route("POST /kit/date-range")]
+    public sealed partial record SaveRange
+    {
+        public static Patch Handle(SaveRange route, Signals signals)
+        {
+            var rawStart = signals.Get(RangeStart);
+            var rawEnd = signals.Get(RangeEnd);
+            var startOk = DateConstraints.TryParseOptionalIso(rawStart, out var start);
+            var endOk = DateConstraints.TryParseOptionalIso(rawEnd, out var end);
+            string? error;
+            if (!startOk || !endOk)
+                error = "Enter dates in YYYY-MM-DD format.";
+            else
+                error = DateConstraints.ValidateRange(start, end,
+                    min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                    allowEqual: true, allowOpenStart: true, allowOpenEnd: true);
+
+            var range = DateRange("kit-range", "Release window", RangeStart, RangeEnd,
+                min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
+                allowOpenStart: true, allowOpenEnd: true,
+                hint: "Leave either bound empty for an open range. Equal dates are allowed.",
+                error: error);
+            var summary = error is not null
+                ? ""
+                : $"{(start is { } s ? DateConstraints.FormatIso(s) : "open")} to {(end is { } e ? DateConstraints.FormatIso(e) : "open")}";
+            return Patch.Widgets(range) + Patch.Signals(SavedRange, summary);
+        }
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> TreeAttempts = new(StringComparer.Ordinal);
+
+    /// <summary>Returns lazy child nodes for a tree branch, failing once when requested to exercise retry.</summary>
+    [Route("GET /kit/tree/{Branch}")]
+    public sealed partial record LoadTreeBranch(string Branch, int DelayMs = 0, bool FailOnce = false)
+    {
+        public static async Task<IResult> Handle(LoadTreeBranch route, CancellationToken ct)
+        {
+            if (route.Branch is not ("services" or "archive")) return Results.NotFound();
+            var delay = Math.Clamp(route.DelayMs, 0, 2000);
+            if (delay > 0)
+                await Task.Delay(delay, ct);
+
+            var attempt = TreeAttempts.AddOrUpdate(route.Branch, 1, (_, count) => count + 1);
+            if (route.FailOnce && attempt == 1)
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+            var parentKey = new Key("tree-" + route.Branch);
+            TreeNode[] children = route.Branch switch
+            {
+                "services" => [
+                    new("tree-services-api", "Api.csproj") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected Api.csproj") },
+                    new("tree-services-worker", "Worker.csproj") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected Worker.csproj") },
+                ],
+                "archive" => [
+                    new("tree-archive-2025", "2025-notes.md") { Icon = IconName.File, OnSelect = Js(() => LastAction.Value = "Selected 2025-notes.md") },
+                ],
+                _ => [],
+            };
+            return Patch.Widgets(TreeChildren(parentKey, children, parentLevel: 1));
         }
     }
 }
