@@ -228,6 +228,13 @@ public sealed partial record KitPage : Page
                 RenderUnknownPager(1),
                 RenderCursorPager(null),
             ])),
+
+            Panel("Progress", ConstrainedBox(maxWidth: 360, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+                Text("Release upload (64%)", style: TextStyle.Muted),
+                Progress("Release upload", 64, key: "kit-progress"),
+                Text("Syncing replicas", style: TextStyle.Muted),
+                Progress("Syncing replicas", key: "kit-progress-indeterminate"),
+            ]))),
         ]);
 
     public enum ReleaseColumn { Version, Summary, Status, Size, Actions }

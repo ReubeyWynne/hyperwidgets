@@ -405,6 +405,46 @@ public static partial class Kit
             _ => "ui-neutral",
         }).Attr("data-hw", "status");
 
+    /// <summary>
+    /// Renders a native <c>&lt;progress&gt;</c> indicator for determinate or indeterminate work.
+    /// Omit <paramref name="value"/> (or pass <see langword="null"/>) for an indeterminate indicator.
+    /// Always provide an accessible <paramref name="label"/> describing the operation.
+    /// </summary>
+    public static Widget Progress(string label, double? value = null, double max = 100, Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        if (!double.IsFinite(max) || max <= 0)
+            throw new ArgumentOutOfRangeException(nameof(max), max, "Maximum must be a finite positive number.");
+        double? clamped = null;
+        if (value is { } v)
+        {
+            if (!double.IsFinite(v))
+                throw new ArgumentOutOfRangeException(nameof(value), v, "Progress value must be finite.");
+            clamped = Math.Clamp(v, 0, max);
+        }
+        return new ProgressWidget(label, clamped, max) { Key = key };
+    }
+
+    private sealed record ProgressWidget(string Label, double? Value, double Max) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var el = ctx.Element("progress", Key, ctx.Layout.Fill(Expands(ctx)))
+                .Class(Value is null ? "ui-progress ui-progress-indeterminate" : "ui-progress")
+                .Attr("data-hw", "progress")
+                .Attr("aria-label", Label);
+            if (Value is { } v)
+            {
+                el.Attr("value", v.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    .Attr("max", Max.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            el.Open();
+            el.Close();
+        }
+    }
+
     /// <summary>Sets the height of controls and the padding of cards for a part of the page.</summary>
     public static Widget WithDensity(Density density, Widget child) => density switch
     {

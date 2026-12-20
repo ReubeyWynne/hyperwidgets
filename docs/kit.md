@@ -415,9 +415,9 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
 | `card` | A panel includes `panel-title`. |
-| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `tabs`, `route-tabs`, `breadcrumbs`, `sheet`, `popover`, `menu`, `tooltip`, `checkbox`, `switch`, `radio-group`, `data-grid`, `choice-select` | Use the component selector directly. |
+| `heading`, `label`, `status`, `progress`, `field`, `prose`, `nav-item`, `tabs`, `route-tabs`, `breadcrumbs`, `sheet`, `popover`, `menu`, `tooltip`, `checkbox`, `switch`, `radio-group`, `data-grid`, `choice-select` | Use the component selector directly. |
 
-Selection controls (`Checkbox`, `Switch`, `RadioGroup`) and `FieldAffix` respect `WithDensity(...)` through `--ui-control-h` and display `--ui-danger` styling when `invalid: true` sets `aria-invalid="true"`.
+Selection controls (`Checkbox`, `Switch`, `RadioGroup`) and `FieldAffix` respect `WithDensity(...)` through `--ui-control-h` and display `--ui-danger` styling when `invalid: true` sets `aria-invalid="true"`. `Progress` wraps native `<progress>` with a required accessible `label`, supports determinate (`value` and `max`) and indeterminate (`value: null`) states, and disables its slide animation under `prefers-reduced-motion: reduce`.
 
 Place overrides in `hw.app`. Hyper already places rules that you register with `AddCss` or `AddAssets` in this layer. Keep the layer declaration for a standalone stylesheet.
 

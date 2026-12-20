@@ -43,6 +43,7 @@ public sealed class CssContractTests
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
         Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
             "combobox", "input", "list", "option");
+        Check(Kit.Progress("Upload", 40), "progress");
 
         void Check(Widget widget, string root, params string[] parts)
         {

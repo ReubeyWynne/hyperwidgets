@@ -777,6 +777,36 @@ public sealed class OverlayAndKitTests
             min: new DateOnly(2025, 1, 1), max: new DateOnly(2024, 1, 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.DateRange("bad", "Bad", start, end, stepDays: 0));
     }
+
+    [Fact]
+    public void ProgressRendersDeterminateIndeterminateAndValidatesArguments()
+    {
+        var det = Html(Kit.Progress("Release upload", 64, max: 100, key: "up"));
+        Assert.Contains("<progress", det);
+        Assert.Contains("id=\"up\"", det);
+        Assert.Contains("data-hw=\"progress\"", det);
+        Assert.Contains("aria-label=\"Release upload\"", det);
+        Assert.Contains("value=\"64\"", det);
+        Assert.Contains("max=\"100\"", det);
+        Assert.DoesNotContain("ui-progress-indeterminate", det);
+
+        var clampedHigh = Html(Kit.Progress("Over", 250, max: 100));
+        Assert.Contains("value=\"100\"", clampedHigh);
+        var clampedLow = Html(Kit.Progress("Under", -10, max: 50));
+        Assert.Contains("value=\"0\"", clampedLow);
+        Assert.Contains("max=\"50\"", clampedLow);
+
+        var ind = Html(Kit.Progress("Syncing replicas", key: "sync"));
+        Assert.Contains("data-hw=\"progress\"", ind);
+        Assert.Contains("aria-label=\"Syncing replicas\"", ind);
+        Assert.Contains("ui-progress-indeterminate", ind);
+        Assert.DoesNotContain("value=", ind);
+
+        Assert.Throws<ArgumentException>(() => Kit.Progress("  "));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", 10, max: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", 10, max: double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", double.PositiveInfinity));
+    }
 }
 
 public sealed partial record TransitionPage(string Label) : Page

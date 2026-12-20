@@ -119,6 +119,12 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                 ConstrainedBox(maxWidth: 320, child: Field("Width", FieldAffix(
                     TextField(GallerySize, placeholder: "240", key: "gallery-size"), suffix: "px"),
                     hint: "FieldAffix aligns height with density tokens.", controlId: "gallery-size")),
+                ConstrainedBox(maxWidth: 320, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+                    Text("Release upload (64%)", style: TextStyle.Muted),
+                    Progress("Release upload", 64, key: "gallery-progress"),
+                    Text("Syncing replicas", style: TextStyle.Muted),
+                    Progress("Syncing replicas", key: "gallery-progress-indeterminate"),
+                ])),
                 Tabs("gallery-tabs", GalleryTab, [
                     new TabPanel("summary", "Summary", Text("Switch, FieldAffix, IconButton, AdaptiveButton and CompactDialog now share consistent hooks and density.")),
                     new TabPanel("errors", "Error states", Switch(GallerySwitch, "Required acknowledgement", key: "gallery-switch-invalid", invalid: true)),
