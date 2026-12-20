@@ -341,7 +341,7 @@ const ignored = m => {
       rowIds: [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id),
     }));
     check('data grid renders native table semantics and keyed rows',
-      initial.tableRole === 'table' && initial.headers === 5
+      initial.tableRole === 'table' && initial.headers === 6
       && JSON.stringify(initial.rowIds) === JSON.stringify(['grid-rel-2-4-0', 'grid-rel-2-3-1', 'grid-rel-2-3-0', 'grid-rel-2-2-0']),
       JSON.stringify(initial));
     await p.click('button:has-text("Order ascending")');
@@ -362,7 +362,7 @@ const ignored = m => {
     await p.locator('#grid-rel-2-4-0').waitFor({ state: 'visible' });
     const sortStates = await p.evaluate(() => [...document.querySelectorAll('#kit-grid thead th')].map(th => th.getAttribute('aria-sort')));
     check('data grid exposes aria-sort only on sortable headers',
-      JSON.stringify(sortStates) === JSON.stringify(['descending', 'none', null, 'none', null]),
+      JSON.stringify(sortStates) === JSON.stringify(['descending', 'none', null, 'none', 'none', null]),
       JSON.stringify(sortStates));
     const versionSort = p.locator('#kit-grid thead th').nth(0).locator('[data-hw-part="data-grid-sort"]');
     await versionSort.focus();
@@ -376,12 +376,63 @@ const ignored = m => {
       JSON.stringify(afterSortIds) === JSON.stringify(['grid-rel-2-2-0', 'grid-rel-2-3-0', 'grid-rel-2-3-1', 'grid-rel-2-4-0']),
       JSON.stringify(afterSortIds));
     await p.click('button:has-text("Page 2 (filtered)")');
-    await p.locator('#kit-grid-meta:has-text("page=2, filter=keep")').waitFor({ state: 'visible' });
+    await p.locator('#kit-grid-meta:has-text("page=2, filter=e")').waitFor({ state: 'visible' });
     await p.locator('#kit-grid thead th').nth(1).locator('[data-hw-part="data-grid-sort"]').focus();
     await p.keyboard.press('Enter');
-    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending), page=1, filter=keep")').waitFor({ state: 'visible' });
+    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending), page=1, filter=e")').waitFor({ state: 'visible' });
     check('sorting from page 2 resets pagination to page 1 and preserves filter',
       (await p.locator('#kit-grid thead th').nth(1).getAttribute('aria-sort')) === 'ascending');
+
+    // Typed GET filters: text, enum, date range, numeric range
+    await p.fill('#kit-grid input[name="filter"]', 'e');
+    await p.selectOption('#kit-grid select[name="status"]', 'Success');
+    await p.fill('#kit-grid input[name="shippedFrom"]', '2025-04-01');
+    await p.fill('#kit-grid input[name="shippedTo"]', '2025-05-31');
+    await p.fill('#kit-grid input[name="sizeKbMin"]', '175');
+    await p.fill('#kit-grid input[name="sizeKbMax"]', '185');
+    await p.click('#kit-grid button[type="submit"]:has-text("Apply filters")');
+    await p.waitForURL('**/kit/grid/view*');
+    const filteredIds = await p.evaluate(() => [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id));
+    check('grid filters apply text, enum, date range and numeric range',
+      JSON.stringify(filteredIds) === JSON.stringify(['grid-rel-2-3-1', 'grid-rel-2-4-0']),
+      JSON.stringify(filteredIds));
+
+    // Clear ONE filter via keyboard Enter without losing the others
+    await p.locator('#kit-grid [aria-label="Clear Summary filter"]').focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(200);
+    const afterClearOne = await p.evaluate(() => ({
+      filter: document.querySelector('#kit-grid input[name="filter"]')?.value ?? '',
+      status: document.querySelector('#kit-grid select[name="status"]')?.value ?? '',
+      shippedFrom: document.querySelector('#kit-grid input[name="shippedFrom"]')?.value ?? '',
+      sizeKbMin: document.querySelector('#kit-grid input[name="sizeKbMin"]')?.value ?? '',
+    }));
+    check('clearing one grid filter preserves the other active filters',
+      afterClearOne.filter === '' && afterClearOne.status === 'Success'
+      && afterClearOne.shippedFrom === '2025-04-01' && afterClearOne.sizeKbMin === '175',
+      JSON.stringify(afterClearOne));
+
+    // Reject invalid date and numeric ranges while retaining attempted text
+    await p.fill('#kit-grid input[name="shippedFrom"]', '2025-05-15');
+    await p.fill('#kit-grid input[name="shippedTo"]', '2025-02-01');
+    await p.fill('#kit-grid input[name="sizeKbMin"]', '200');
+    await p.fill('#kit-grid input[name="sizeKbMax"]', '100');
+    await p.click('#kit-grid button[type="submit"]:has-text("Apply filters")');
+    await p.waitForURL('**/kit/grid/view*shippedFrom=2025-05-15*');
+    const invalidRange = await p.evaluate(() => ({
+      dateInvalid: document.querySelector('#kit-grid input[name="shippedFrom"]')?.getAttribute('aria-invalid'),
+      dateVal: document.querySelector('#kit-grid input[name="shippedFrom"]')?.value ?? '',
+      numInvalid: document.querySelector('#kit-grid input[name="sizeKbMin"]')?.getAttribute('aria-invalid'),
+      numVal: document.querySelector('#kit-grid input[name="sizeKbMin"]')?.value ?? '',
+      errors: [...document.querySelectorAll('#kit-grid .ui-field-error')].map(e => e.textContent?.trim()),
+    }));
+    check('invalid date and numeric ranges keep attempts and show errors',
+      invalidRange.dateInvalid === 'true' && invalidRange.dateVal === '2025-05-15'
+      && invalidRange.numInvalid === 'true' && invalidRange.numVal === '200'
+      && invalidRange.errors.length === 2,
+      JSON.stringify(invalidRange));
+
+    await p.goto(base + '/kit');
   }
   {
     await p.reload(); await p.waitForTimeout(400);
@@ -558,17 +609,23 @@ for (const locale of ['en-GB', 'en-US']) {
     const g = document.getElementById('kit-grid');
     const cell = g?.querySelector('.ui-dl-cell');
     const head = g?.querySelector('.ui-dl-head');
+    const filters = g?.querySelector('[data-hw-part="data-grid-filters"]');
+    const fr = filters?.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth > innerWidth,
       gridOverflow: g ? g.scrollWidth > g.clientWidth : true,
+      filtersOverflow: filters ? filters.scrollWidth > filters.clientWidth : true,
+      filtersRight: fr?.right ?? Infinity,
+      width: innerWidth,
       cellDisplay: cell ? getComputedStyle(cell).display : '',
       headers: g?.querySelectorAll('.ui-dl-head [role="columnheader"]').length ?? 0,
       headClip: head ? getComputedStyle(head).clipPath : '',
     };
   });
   check('data grid reflows on a phone without horizontal overflow',
-    !phoneGrid.overflow && !phoneGrid.gridOverflow && phoneGrid.cellDisplay === 'grid'
-    && phoneGrid.headers === 5 && phoneGrid.headClip === 'inset(50%)',
+    !phoneGrid.overflow && !phoneGrid.gridOverflow && !phoneGrid.filtersOverflow
+    && phoneGrid.filtersRight <= phoneGrid.width + 1 && phoneGrid.cellDisplay === 'grid'
+    && phoneGrid.headers === 6 && phoneGrid.headClip === 'inset(50%)',
     JSON.stringify(phoneGrid));
   const phonePagers = await p.evaluate(() => {
     const ids = ['kit-pager-total', 'kit-pager-unknown', 'kit-pager-cursor'];

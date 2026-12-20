@@ -246,8 +246,136 @@ public static class GridLocal
     }
 }
 
+/// <summary>Helpers for joining, splitting and validating paired grid range filter values.</summary>
+public static class GridFilterRange
+{
+    private const string Separator = "..";
+
+    /// <summary>Joins two optional raw range bounds into a single attempt string, returning null when both are blank.</summary>
+    public static string? Join(string? start, string? end)
+    {
+        var lo = string.IsNullOrWhiteSpace(start) ? "" : start.Trim();
+        var hi = string.IsNullOrWhiteSpace(end) ? "" : end.Trim();
+        return lo.Length == 0 && hi.Length == 0 ? null : lo + Separator + hi;
+    }
+
+    /// <summary>Splits a joined attempt string back into its start and end raw text values.</summary>
+    public static (string? Start, string? End) Split(string? attempt)
+    {
+        if (string.IsNullOrEmpty(attempt)) return (null, null);
+        var idx = attempt.IndexOf(Separator, StringComparison.Ordinal);
+        if (idx < 0) return (attempt, null);
+        var lo = attempt[..idx];
+        var hi = attempt[(idx + Separator.Length)..];
+        return (lo.Length == 0 ? null : lo, hi.Length == 0 ? null : hi);
+    }
+
+    /// <summary>Parses and validates an optional ISO date range filter (<c>yyyy-MM-dd</c>).</summary>
+    public static bool TryParseDateRange(
+        string? from,
+        string? to,
+        out DateOnly? start,
+        out DateOnly? end,
+        out IReadOnlyList<string> errors,
+        DateOnly? min = null,
+        DateOnly? max = null)
+    {
+        var fromOk = DateConstraints.TryParseOptionalIso(from, out start);
+        var toOk = DateConstraints.TryParseOptionalIso(to, out end);
+        if (!fromOk || !toOk)
+        {
+            errors = ["Enter dates in YYYY-MM-DD format."];
+            return false;
+        }
+        var err = DateConstraints.ValidateRange(start, end, min: min, max: max,
+            allowEqual: true, allowOpenStart: true, allowOpenEnd: true);
+        if (err is not null)
+        {
+            errors = [err];
+            return false;
+        }
+        errors = [];
+        return true;
+    }
+
+    /// <summary>Parses and validates an optional invariant numeric range filter.</summary>
+    public static bool TryParseNumericRange(
+        string? minText,
+        string? maxText,
+        out decimal? min,
+        out decimal? max,
+        out IReadOnlyList<string> errors)
+    {
+        min = null;
+        max = null;
+        var minOk = true;
+        var maxOk = true;
+        if (!string.IsNullOrWhiteSpace(minText))
+        {
+            minOk = decimal.TryParse(minText.Trim(), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsedMin);
+            if (minOk) min = parsedMin;
+        }
+        if (!string.IsNullOrWhiteSpace(maxText))
+        {
+            maxOk = decimal.TryParse(maxText.Trim(), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsedMax);
+            if (maxOk) max = parsedMax;
+        }
+        if (!minOk || !maxOk)
+        {
+            errors = ["Enter valid numbers for the range."];
+            return false;
+        }
+        if (min is { } lo && max is { } hi && lo > hi)
+        {
+            errors = ["Maximum must be greater than or equal to minimum."];
+            return false;
+        }
+        errors = [];
+        return true;
+    }
+}
+
 public static partial class Kit
 {
+    /// <summary>Renders a labelled text search filter input bound to a GET filter form.</summary>
+    public static Widget GridTextFilter(GridFilter filter, string label, string? placeholder = null, string? formId = null)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        return new GridTextFilterWidget(filter, label, placeholder, formId);
+    }
+
+    /// <summary>Renders a labelled enum select filter bound to a GET filter form.</summary>
+    public static Widget GridEnumFilter(GridFilter filter, string label, IReadOnlyList<ChoiceOption> options,
+        string allLabel = "All", string? formId = null)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(options);
+        return new GridEnumFilterWidget(filter, label, options, allLabel, formId);
+    }
+
+    /// <summary>Renders a paired ISO date range filter fieldset bound to a GET filter form.</summary>
+    public static Widget GridDateRangeFilter(GridFilter filter, string label,
+        string fromSuffix = "From", string toSuffix = "To", string? formId = null)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        return new GridRangeFilterWidget(filter, label, IsDate: true, fromSuffix, toSuffix, null, null, formId);
+    }
+
+    /// <summary>Renders a paired numeric range filter fieldset retaining raw attempted text on error.</summary>
+    public static Widget GridNumericRangeFilter(GridFilter filter, string label,
+        string minSuffix = "Min", string maxSuffix = "Max",
+        string? placeholderMin = "Min", string? placeholderMax = "Max", string? formId = null)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        return new GridRangeFilterWidget(filter, label, IsDate: false, minSuffix, maxSuffix, placeholderMin, placeholderMax, formId);
+    }
+
     /// <summary>
     /// Renders a keyed data grid by delegating table markup, native headers, custom cells, sticky columns and
     /// narrow card reflow to <see cref="DataList{T}"/>. A non-blank, unique <paramref name="rowKey"/> is required
@@ -262,6 +390,7 @@ public static partial class Kit
         Func<GridQuery<TColumn>, IRoute> link,
         Func<T, string> rowKey,
         GridPaging paging,
+        IReadOnlyDictionary<TColumn, GridFilter>? filters = null,
         Widget? empty = null,
         Key? key = null,
         Length? maxHeight = null)
@@ -318,6 +447,89 @@ public static partial class Kit
                 .Part("data-grid-sort");
         }
 
+        Widget? filterBar = null;
+        if (filters is { Count: > 0 })
+        {
+            var entries = new List<(GridColumn<T, TColumn> Column, GridFilter Filter)>();
+            foreach (var col in columns)
+            {
+                if (col.Filter is not null && filters.TryGetValue(col.Key, out var filter))
+                    entries.Add((col, filter));
+            }
+
+            if (entries.Count > 0)
+            {
+                var rootId = key?.Value ?? "ui-grid";
+                var baseQuery = new GridQuery<TColumn>
+                {
+                    Sort = query.Sort,
+                    Page = new GridPage(1, query.Page.Size, null),
+                };
+                var baseRoute = link(baseQuery);
+                var (actionPath, queryPairs) = ParseRouteUrl(baseRoute.Url);
+
+                var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (_, f) in entries)
+                {
+                    excluded.Add(f.Name);
+                    excluded.Add(f.Name + "From");
+                    excluded.Add(f.Name + "To");
+                    excluded.Add(f.Name + "Min");
+                    excluded.Add(f.Name + "Max");
+                }
+
+                var hiddenInputs = new List<Widget>();
+                foreach (var (paramKey, paramValue) in queryPairs)
+                {
+                    if (!excluded.Contains(paramKey))
+                        hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+                }
+
+                var fieldWidgets = entries
+                    .Select(e => Container(child: e.Column.Filter!(e.Filter))
+                        .Class("ui-grid-filter-item")
+                        .Part("data-grid-filter"))
+                    .ToList();
+
+                var actionWidgets = new List<Widget>
+                {
+                    SubmitButton("Apply filters", variant: ButtonVariant.Primary),
+                };
+                var activeCount = 0;
+                foreach (var (col, f) in entries)
+                {
+                    if (!query.Filters.ContainsKey(col.Key) && string.IsNullOrWhiteSpace(f.Attempt))
+                        continue;
+                    activeCount++;
+                    actionWidgets.Add(
+                        Link(link(query.WithFilter(col.Key, null)), Text($"Clear {col.Column.Header}"))
+                            .Class("ui-btn ui-outline ui-grid-filter-clear")
+                            .Part("data-grid-filter-clear")
+                            .Attr("aria-label", $"Clear {col.Column.Header} filter"));
+                }
+                if (activeCount >= 2)
+                {
+                    actionWidgets.Add(
+                        Link(baseRoute, Text("Clear all"))
+                            .Class("ui-btn ui-ghost ui-grid-filter-clear"));
+                }
+
+                var formChildren = new List<Widget>(hiddenInputs.Count + 2);
+                formChildren.AddRange(hiddenInputs);
+                formChildren.Add(Wrap(fieldWidgets, spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.End)
+                    .Class("ui-grid-filters-fields"));
+                formChildren.Add(Wrap(actionWidgets, spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center)
+                    .Class("ui-grid-filters-actions"));
+
+                filterBar = Column(formChildren, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+                    spacing: Space.Sm, tag: SemanticTag.Form, key: new Key(rootId + "-filters"))
+                    .Class("ui-grid-filters")
+                    .Part("data-grid-filters")
+                    .Attr("method", "get")
+                    .Attr("action", actionPath);
+            }
+        }
+
         var list = new Nodes.DataList<T>(rows, [.. columns.Select(c => c.Column)])
         {
             RowKey = rowKey,
@@ -329,9 +541,218 @@ public static partial class Kit
         var showPager = paging.Kind != GridPagingKind.Total
             || paging.TotalCount > query.Page.Size
             || query.Page.Number > 1;
-        Widget content = showPager
-            ? Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [list, Pager(query, paging, link)])
-            : list;
+        var parts = new List<Widget>(3);
+        if (filterBar is not null) parts.Add(filterBar);
+        parts.Add(list);
+        if (showPager) parts.Add(Pager(query, paging, link));
+        Widget content = parts.Count == 1
+            ? list
+            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: parts);
         return Container(key: key, child: content).Class("ui-grid").Attr("data-hw", "data-grid");
+    }
+
+    private static (string Path, List<(string Key, string Value)> Query) ParseRouteUrl(string url)
+    {
+        var qIndex = url.IndexOf('?');
+        if (qIndex < 0) return (url, []);
+        var path = url[..qIndex];
+        var rawQuery = url[(qIndex + 1)..];
+        var pairs = new List<(string, string)>();
+        foreach (var part in rawQuery.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var eq = part.IndexOf('=');
+            if (eq < 0)
+                pairs.Add((Uri.UnescapeDataString(part.Replace('+', ' ')), ""));
+            else
+                pairs.Add((
+                    Uri.UnescapeDataString(part[..eq].Replace('+', ' ')),
+                    Uri.UnescapeDataString(part[(eq + 1)..].Replace('+', ' '))));
+        }
+        return (path, pairs);
+    }
+
+    private static string GridFilterId(string name) => "ui-grid-filter-" + Css.Ident(name);
+
+    private sealed record GridHiddenInputWidget(string Name, string Value) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx) =>
+            ctx.Element("input", null, (false, false))
+                .Class("ui-form-hidden")
+                .Attr("type", "hidden")
+                .Attr("name", Name)
+                .Attr("value", Value)
+                .OpenVoid();
+    }
+
+    private sealed record GridTextFilterWidget(GridFilter Filter, string Label, string? Placeholder, string? FormId) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var id = GridFilterId(Filter.Name);
+            var errId = id + "-error";
+            var hasErrors = Filter.Errors.Count > 0;
+            var wrap = ctx.Element("div", null, ctx.Layout.Fill(Expands(ctx))).Class("ui-grid-filter-field");
+            wrap.Open();
+            var inner = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
+            var lbl = inner.Element("label", null, (false, false)).Class("ui-field-label").Attr("for", id);
+            lbl.Open();
+            RenderChild(Text(Label), inner);
+            lbl.Close();
+
+            var input = inner.Element("input", id, (true, false))
+                .Class("ui-field")
+                .Attr("data-hw", "field")
+                .Attr("type", "search")
+                .Attr("name", Filter.Name)
+                .Attr("value", Filter.Attempt ?? "");
+            if (Placeholder is not null) input.Attr("placeholder", Placeholder);
+            if (FormId is not null) input.Attr("form", FormId);
+            if (hasErrors)
+                input.Attr("aria-invalid", "true").Attr("aria-describedby", errId);
+            input.OpenVoid();
+
+            if (hasErrors)
+            {
+                var err = inner.Element("span", errId, (false, false)).Class("ui-field-error").Attr("role", "alert");
+                err.Open();
+                RenderChild(Text(string.Join(" ", Filter.Errors)), inner);
+                err.Close();
+            }
+            wrap.Close();
+        }
+    }
+
+    private sealed record GridEnumFilterWidget(
+        GridFilter Filter,
+        string Label,
+        IReadOnlyList<ChoiceOption> Options,
+        string AllLabel,
+        string? FormId) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var id = GridFilterId(Filter.Name);
+            var errId = id + "-error";
+            var hasErrors = Filter.Errors.Count > 0;
+            var wrap = ctx.Element("div", null, ctx.Layout.Fill(Expands(ctx))).Class("ui-grid-filter-field");
+            wrap.Open();
+            var inner = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
+            var lbl = inner.Element("label", null, (false, false)).Class("ui-field-label").Attr("for", id);
+            lbl.Open();
+            RenderChild(Text(Label), inner);
+            lbl.Close();
+
+            var sel = inner.Element("select", id, (true, false))
+                .Class("ui-field ui-select")
+                .Attr("data-hw", "field")
+                .Attr("name", Filter.Name);
+            if (FormId is not null) sel.Attr("form", FormId);
+            if (hasErrors)
+                sel.Attr("aria-invalid", "true").Attr("aria-describedby", errId);
+            sel.Open();
+            var optCtx = inner.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
+            var allOpt = optCtx.Element("option", null, (false, false)).Attr("value", "");
+            if (string.IsNullOrEmpty(Filter.Attempt)) allOpt.Attr("selected");
+            allOpt.Open();
+            RenderChild(Text(AllLabel), optCtx);
+            allOpt.Close();
+            foreach (var option in Options)
+            {
+                var opt = optCtx.Element("option", null, (false, false)).Attr("value", option.Value);
+                if (string.Equals(Filter.Attempt, option.Value, StringComparison.OrdinalIgnoreCase))
+                    opt.Attr("selected");
+                opt.Open();
+                RenderChild(Text(option.Label), optCtx);
+                opt.Close();
+            }
+            sel.Close();
+
+            if (hasErrors)
+            {
+                var err = inner.Element("span", errId, (false, false)).Class("ui-field-error").Attr("role", "alert");
+                err.Open();
+                RenderChild(Text(string.Join(" ", Filter.Errors)), inner);
+                err.Close();
+            }
+            wrap.Close();
+        }
+    }
+
+    private sealed record GridRangeFilterWidget(
+        GridFilter Filter,
+        string Label,
+        bool IsDate,
+        string StartSuffix,
+        string EndSuffix,
+        string? PlaceholderStart,
+        string? PlaceholderEnd,
+        string? FormId) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var id = GridFilterId(Filter.Name);
+            var startName = Filter.Name + StartSuffix;
+            var endName = Filter.Name + EndSuffix;
+            var startId = id + "-start";
+            var endId = id + "-end";
+            var errId = id + "-error";
+            var (startVal, endVal) = GridFilterRange.Split(Filter.Attempt);
+            var hasErrors = Filter.Errors.Count > 0;
+
+            var fs = ctx.Element("fieldset", null, ctx.Layout.Fill(Expands(ctx))).Class("ui-grid-filter-range");
+            fs.Open();
+            var inner = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
+            var legend = inner.Element("legend", null, (false, false)).Class("ui-field-label");
+            legend.Open();
+            RenderChild(Text(Label), inner);
+            legend.Close();
+
+            var inputs = inner.Element("div", null, (true, false)).Class("ui-grid-filter-range-inputs");
+            inputs.Open();
+            var inputCtx = inner.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = true, BoundedHeight = false });
+            RenderBound(inputCtx, startId, startName, IsDate ? $"{Label} from" : $"{Label} minimum", startVal, PlaceholderStart, errId, hasErrors);
+            RenderBound(inputCtx, endId, endName, IsDate ? $"{Label} to" : $"{Label} maximum", endVal, PlaceholderEnd, errId, hasErrors);
+            inputs.Close();
+
+            if (hasErrors)
+            {
+                var err = inner.Element("span", errId, (false, false)).Class("ui-field-error").Attr("role", "alert");
+                err.Open();
+                RenderChild(Text(string.Join(" ", Filter.Errors)), inner);
+                err.Close();
+            }
+            fs.Close();
+        }
+
+        private void RenderBound(
+            RenderContext ctx,
+            string id,
+            string name,
+            string ariaLabel,
+            string? value,
+            string? placeholder,
+            string errId,
+            bool hasErrors)
+        {
+            var input = ctx.Element("input", id, (true, false))
+                .Class("ui-field")
+                .Attr("data-hw", "field")
+                .Attr("type", IsDate ? "date" : "text")
+                .Attr("name", name)
+                .Attr("aria-label", ariaLabel)
+                .Attr("value", value ?? "");
+            if (!IsDate) input.Attr("inputmode", "decimal");
+            if (placeholder is not null) input.Attr("placeholder", placeholder);
+            if (FormId is not null) input.Attr("form", FormId);
+            if (hasErrors)
+                input.Attr("aria-invalid", "true").Attr("aria-describedby", errId);
+            input.OpenVoid();
+        }
     }
 }

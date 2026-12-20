@@ -1279,6 +1279,76 @@
 .ui-dl-cell.ui-end .ui-grid-sort {
   justify-content: flex-end;
 }
+.ui-grid-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-bottom: var(--hw-space-sm);
+  border-bottom: 1px solid var(--ui-border);
+}
+.ui-grid-filters-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ui-grid-filter-item {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ui-grid-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.ui-grid-filter-field .ui-field {
+  min-inline-size: 0;
+  inline-size: 100%;
+  box-sizing: border-box;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
+.ui-grid-filter-range {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ui-grid-filter-range-inputs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.ui-grid-filter-range-inputs .ui-field {
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
+.ui-grid-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+}
+.ui-grid-filter-clear {
+  text-decoration: none;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
 .ui-pager {
   display: flex;
   flex-direction: column;
