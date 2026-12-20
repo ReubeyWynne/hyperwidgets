@@ -286,7 +286,46 @@ public static partial class Kit
                 throw new ArgumentException($"Duplicate grid row key '{id}'.", nameof(rowKey));
         }
 
-        var list = DataList(rows, [.. columns.Select(c => c.Column)], rowKey, empty: empty, maxHeight: maxHeight);
+        var headerCells = new Widget?[columns.Count];
+        var headerSort = new string?[columns.Count];
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var col = columns[i];
+            if (!col.Sortable) continue;
+
+            var direction = query.Sort is { } active && EqualityComparer<TColumn>.Default.Equals(active.Column, col.Key)
+                ? active.Direction
+                : SortDirection.None;
+            headerSort[i] = direction switch
+            {
+                SortDirection.Ascending => "ascending",
+                SortDirection.Descending => "descending",
+                _ => "none",
+            };
+            Widget indicator = direction switch
+            {
+                SortDirection.Ascending => Icon(IconName.ArrowUp, 12),
+                SortDirection.Descending => Icon(IconName.ArrowDown, 12),
+                _ => Text("\u2195").Class("ui-grid-sort-idle").Attr("aria-hidden", "true"),
+            };
+            headerCells[i] = Link(
+                link(query.WithSort(col.Key)),
+                Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
+                    Label(col.Column.Header),
+                    indicator,
+                ]))
+                .Class("ui-grid-sort")
+                .Part("data-grid-sort");
+        }
+
+        var list = new Nodes.DataList<T>(rows, [.. columns.Select(c => c.Column)])
+        {
+            RowKey = rowKey,
+            Empty = empty,
+            MaxHeight = maxHeight,
+            HeaderCells = headerCells,
+            HeaderSort = headerSort,
+        };
         var showPager = paging.Kind != GridPagingKind.Total
             || paging.TotalCount > query.Page.Size
             || query.Page.Number > 1;

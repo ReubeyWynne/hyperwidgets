@@ -357,6 +357,8 @@ DataGrid(result.Rows, columns, query,
 
 Applications own query execution and URL mapping. `GridQuery<TColumn>` resets the page number and cursor whenever sort, filter or page size changes. `GridPaging` supports known totals (`GridPaging.Total`), unknown totals (`GridPaging.Unknown`) and opaque cursors (`GridPaging.Cursor`). Every row must supply a non-blank, unique `rowKey` so row patches keep focus and identity across reordering.
 
+Setting `Sortable = true` on a `GridColumn<T, TColumn>` renders a typed link inside its native `<th scope="col">` header and sets `aria-sort` to `ascending`, `descending` or `none`. Activating the header cycles ascending, descending and unsorted while preserving active filters and resetting the page number and cursor.
+
 Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous, Next, page number and page size links without requiring a total count or client script. Numbered mode shows a compact ellipsis window for large totals, unknown-total mode omits any total count, and cursor mode forwards opaque tokens verbatim.
 ## Choices share stable IDs across native selects and local comboboxes.
 
@@ -405,6 +407,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
+| `data-grid` | `data-grid-sort` |
 | `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
 | `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
 | `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |
@@ -415,7 +418,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `code-block` | `code-block-toolbar`, `code-block-meta`, `code-block-title`, `code-block-language`, `code-block-copy`, `code-block-pre`, `code-block-code` |
 | `button` | `data-hw-variant` identifies `primary`, `accent`, `outline`, `ghost` or `danger`. |
 | `card` | A panel includes `panel-title`. |
-| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `tabs`, `route-tabs`, `breadcrumbs`, `sheet`, `popover`, `menu`, `tooltip`, `checkbox`, `switch`, `radio-group`, `data-grid`, `choice-select` | Use the component selector directly. |
+| `heading`, `label`, `status`, `field`, `prose`, `nav-item`, `tabs`, `route-tabs`, `breadcrumbs`, `sheet`, `popover`, `menu`, `tooltip`, `checkbox`, `switch`, `radio-group`, `choice-select` | Use the component selector directly. |
 
 Selection controls (`Checkbox`, `Switch`, `RadioGroup`) and `FieldAffix` respect `WithDensity(...)` through `--ui-control-h` and display `--ui-danger` styling when `invalid: true` sets `aria-invalid="true"`.
 
