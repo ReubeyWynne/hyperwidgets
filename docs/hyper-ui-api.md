@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 663 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 57 types and 671 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -29,6 +29,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.FormState`](#hyper-ui-formstate) (5)
 - [`Hyper.UI.GridColumn<T, TColumn>`](#hyper-ui-gridcolumn-2) (14)
 - [`Hyper.UI.GridFilter`](#hyper-ui-gridfilter) (12)
+- [`Hyper.UI.GridFilterRange`](#hyper-ui-gridfilterrange) (4)
 - [`Hyper.UI.GridLocal`](#hyper-ui-gridlocal) (1)
 - [`Hyper.UI.GridPage`](#hyper-ui-gridpage) (12)
 - [`Hyper.UI.GridPaging`](#hyper-ui-gridpaging) (15)
@@ -40,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (66)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (70)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -511,6 +512,18 @@ public sealed record Hyper.UI.GridFilter : System.IEquatable<Hyper.UI.GridFilter
     public static bool operator !=(Hyper.UI.GridFilter? left, Hyper.UI.GridFilter? right)
 ```
 
+<a id="hyper-ui-gridfilterrange"></a>
+
+## Hyper.UI.GridFilterRange
+
+```csharp
+public static class Hyper.UI.GridFilterRange
+    public static string? Join(string? start, string? end)
+    public static (string? Start, string? End) Split(string? attempt)
+    public static bool TryParseDateRange(string? from, string? to, out System.DateOnly? start, out System.DateOnly? end, out System.Collections.Generic.IReadOnlyList<string> errors, System.DateOnly? min = null, System.DateOnly? max = null)
+    public static bool TryParseNumericRange(string? minText, string? maxText, out decimal? min, out decimal? max, out System.Collections.Generic.IReadOnlyList<string> errors)
+```
+
 <a id="hyper-ui-gridlocal"></a>
 
 ## Hyper.UI.GridLocal
@@ -760,7 +773,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
     public static Hyper.Widget CompactDialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget ConfirmDialog(Hyper.Key key, string title, string message, Hyper.Expr onConfirm, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool danger = true)
-    public static Hyper.Widget DataGrid<T, TColumn>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.GridColumn<T, TColumn>> columns, Hyper.UI.GridQuery<TColumn> query, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Func<T, string> rowKey, Hyper.UI.GridPaging paging, Hyper.Widget? empty = null, Hyper.Key? key = null, Hyper.Length? maxHeight = null) where TColumn : struct, System.Enum
+    public static Hyper.Widget DataGrid<T, TColumn>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.GridColumn<T, TColumn>> columns, Hyper.UI.GridQuery<TColumn> query, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Func<T, string> rowKey, Hyper.UI.GridPaging paging, System.Collections.Generic.IReadOnlyDictionary<TColumn, Hyper.UI.GridFilter>? filters = null, Hyper.Widget? empty = null, Hyper.Key? key = null, Hyper.Length? maxHeight = null) where TColumn : struct, System.Enum
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget DateField(Hyper.Signal<System.DateOnly> bind, System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, string? name = null, Hyper.Expr? onSubmit = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? lang = null, Hyper.Key? key = null)
     public static Hyper.Widget DateRange(Hyper.Key key, string legend, Hyper.Signal<string> start, Hyper.Signal<string> end, string startLabel = "Start date", string endLabel = "End date", System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, bool allowOpenStart = true, bool allowOpenEnd = true, string? hint = null, string? error = null, bool disabled = false, bool readOnly = false, string? lang = null)
@@ -772,6 +785,10 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FormOrderMarker(Hyper.UI.FieldPath collectionPath, string itemKey)
     public static Hyper.Widget FormPresenceMarker(Hyper.UI.FieldPath path)
     public static Hyper.Widget FormTextInput(Hyper.UI.FieldPath path, string? value = null, string? placeholder = null, string? inputMode = null, bool required = false, bool invalid = false, string? describedBy = null, Hyper.Key? key = null)
+    public static Hyper.Widget GridDateRangeFilter(Hyper.UI.GridFilter filter, string label, string fromSuffix = "From", string toSuffix = "To", string? formId = null)
+    public static Hyper.Widget GridEnumFilter(Hyper.UI.GridFilter filter, string label, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string allLabel = "All", string? formId = null)
+    public static Hyper.Widget GridNumericRangeFilter(Hyper.UI.GridFilter filter, string label, string minSuffix = "Min", string maxSuffix = "Max", string? placeholderMin = "Min", string? placeholderMax = "Max", string? formId = null)
+    public static Hyper.Widget GridTextFilter(Hyper.UI.GridFilter filter, string label, string? placeholder = null, string? formId = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
     public static Hyper.Widget Icon(Hyper.UI.SvgIcon icon, double size = 16, string? label = null, Hyper.Key? key = null)
     public static Hyper.Widget IconButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Ghost, Hyper.Command? command = null, Hyper.Key? key = null)
