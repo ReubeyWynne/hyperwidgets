@@ -27,7 +27,6 @@ jobs:
 
       - run: dotnet inlay test --subject DataGrid
       - name: Check Kit and forms on desktop and mobile
-        if: always() && !cancelled()
         run: |
           npm ci --prefix tests/browser --ignore-scripts
           export CHROME_PATH="$(command -v google-chrome)"
@@ -38,6 +37,13 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$BASE_URL/kit" >/dev/null
           node tests/browser/forms.mjs
           node tests/browser/kit.mjs
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: kit-browser-screenshots
+          path: /tmp/pwtest/*.png
+          retention-days: 5
 
   assets:
     name: Browser assets

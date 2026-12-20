@@ -1468,6 +1468,9 @@
   min-inline-size: 0;
 }
 .ui-crumb-list {
+  display: flex;
+  inline-size: 100%;
+  box-sizing: border-box;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1518,6 +1521,10 @@ a.ui-crumb:focus-visible {
   min-inline-size: 4ch;
 }
 @container (max-width: 30rem) {
+  .ui-crumb-list > .ui-crumb-item {
+    flex: 1 1 0;
+    max-inline-size: 50%;
+  }
   .ui-crumb-far {
     display: none;
   }
