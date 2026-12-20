@@ -6,7 +6,10 @@ namespace Demo.Pages;
 /// </summary>
 public sealed partial record KitPage(
     IReadOnlyList<Choice<string>>? TeamSelected = null,
-    string? TeamMessage = null) : Page
+    string? TeamMessage = null,
+    KitPage.GridView? Grid = null,
+    IReadOnlySet<string>? BulkSelected = null,
+    string? BulkMessage = null) : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
@@ -259,10 +262,28 @@ public sealed partial record KitPage(
                     Button("Order descending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("desc"))),
                     Button("Show empty", variant: ButtonVariant.Outline, onPressed: Send(new GridState("empty"))),
                     Button("Page 2 (filtered)", variant: ButtonVariant.Outline,
-                        onPressed: Send(new GridView(Sort: "Version", Dir: "desc", Page: 2, Size: 2, Filter: "keep"))),
+                        onPressed: Send(new GridView(Sort: "Version", Dir: "desc", Page: 2, Size: 2, Filter: "e"))),
                 ]),
-                RenderGridMeta(new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version).WithSort(ReleaseColumn.Version)),
-                RenderGridView("Version", "desc", 1, 25, null, false),
+                RenderGridMeta(BuildGridState(Grid ?? new GridView(Sort: "Version", Dir: "desc")).Query),
+                RenderGridView(Grid ?? new GridView(Sort: "Version", Dir: "desc"), false),
+            ])),
+
+            Panel("Bulk row selection", PostForm(new BulkArchiveReleases(), [
+                DataGrid(
+                    Release.Samples,
+                    BulkGridColumns,
+                    new GridQuery<ReleaseColumn>(),
+                    _ => new GridView(),
+                    r => "bulk-rel-" + r.Version.Replace('.', '-'),
+                    GridPaging.Total(Release.Samples.Count),
+                    selection: new GridSelection(
+                        BulkSelected ?? new HashSet<string>(StringComparer.Ordinal),
+                        "selectedReleases",
+                        SubmitButton("Archive selected", variant: ButtonVariant.Outline)),
+                    key: "kit-bulk-grid"),
+                BulkMessage is not null
+                    ? Text(BulkMessage, key: "kit-bulk-result", style: TextStyle.Muted).Attr("role", "status")
+                    : null,
             ])),
 
             Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
@@ -279,7 +300,7 @@ public sealed partial record KitPage(
             ]))),
         ]);
 
-    public enum ReleaseColumn { Version, Summary, Status, Size, Actions }
+    public enum ReleaseColumn { Version, Summary, Status, Shipped, Size, Actions }
 
     private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> GridColumns =
     [
@@ -292,31 +313,121 @@ public sealed partial record KitPage(
         {
             Sortable = true,
             Sort = r => r.Summary,
+            Filter = f => GridTextFilter(f, "Summary", placeholder: "Contains text..."),
         },
-        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText))),
+        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => StatusDot(r.Status, r.StatusText)))
+        {
+            Filter = f => GridEnumFilter(f, "Status", [
+                new("Success", "Shipped"),
+                new("Warning", "Rolling out"),
+                new("Neutral", "Draft"),
+            ]),
+        },
+        new(ReleaseColumn.Shipped, new DataColumn<Release>("Shipped", r => Tabular(DateConstraints.FormatIso(r.Shipped))))
+        {
+            Sortable = true,
+            Sort = r => r.Shipped,
+            Filter = f => GridDateRangeFilter(f, "Shipped"),
+        },
         new(ReleaseColumn.Size, new DataColumn<Release>("Size", r => Tabular($"{r.SizeKb} KB")) { AlignEnd = true })
         {
             Sortable = true,
             Sort = r => r.SizeKb,
+            Filter = f => GridNumericRangeFilter(f, "Size (KB)", placeholderMin: "Min KB", placeholderMax: "Max KB"),
         },
         new(ReleaseColumn.Actions, new DataColumn<Release>("Actions", r =>
             Button("Inspect", variant: ButtonVariant.Ghost,
                 onPressed: new Expr($"${LastAction.Name} = 'Inspected {r.Version}'")))),
     ];
 
-    private static GridQuery<ReleaseColumn> BuildGridQuery(string? sort, string? dir, int page, int size, string? filter)
+    private sealed record GridFilterState(
+        GridQuery<ReleaseColumn> Query,
+        Dictionary<ReleaseColumn, GridFilter> Filters,
+        Status? StatusFilter,
+        DateOnly? ShippedFrom,
+        DateOnly? ShippedTo,
+        decimal? SizeMin,
+        decimal? SizeMax);
+
+    private static GridFilterState BuildGridState(GridView route)
     {
-        var query = new GridQuery<ReleaseColumn>().WithPageSize(Math.Max(1, size));
-        if (!string.IsNullOrEmpty(filter))
-            query = query.WithFilter(ReleaseColumn.Summary, filter);
-        if (Enum.TryParse<ReleaseColumn>(sort, ignoreCase: true, out var column))
+        var query = new GridQuery<ReleaseColumn>().WithPageSize(Math.Max(1, route.Size));
+        var filterMap = new Dictionary<ReleaseColumn, GridFilter>();
+
+        var summaryText = string.IsNullOrWhiteSpace(route.Filter) ? null : route.Filter.Trim();
+        filterMap[ReleaseColumn.Summary] = new GridFilter("filter", summaryText, []);
+        if (summaryText is not null)
+            query = query.WithFilter(ReleaseColumn.Summary, summaryText);
+
+        Status? statusFilter = null;
+        var rawStatus = string.IsNullOrWhiteSpace(route.Status) ? null : route.Status.Trim();
+        if (rawStatus is not null)
         {
-            if (string.Equals(dir, "asc", StringComparison.OrdinalIgnoreCase))
+            if (Enum.TryParse<Status>(rawStatus, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
+            {
+                statusFilter = parsed;
+                filterMap[ReleaseColumn.Status] = new GridFilter("status", parsed.ToString(), []);
+                query = query.WithFilter(ReleaseColumn.Status, parsed.ToString());
+            }
+            else
+            {
+                filterMap[ReleaseColumn.Status] = new GridFilter("status", rawStatus, ["Choose a valid status."]);
+            }
+        }
+        else
+        {
+            filterMap[ReleaseColumn.Status] = new GridFilter("status", null, []);
+        }
+
+        var shippedAttempt = GridFilterRange.Join(route.ShippedFrom, route.ShippedTo);
+        DateOnly? shippedStart = null;
+        DateOnly? shippedEnd = null;
+        if (shippedAttempt is not null)
+        {
+            if (GridFilterRange.TryParseDateRange(route.ShippedFrom, route.ShippedTo, out shippedStart, out shippedEnd, out var shippedErrors))
+            {
+                filterMap[ReleaseColumn.Shipped] = new GridFilter("shipped", shippedAttempt, []);
+                query = query.WithFilter(ReleaseColumn.Shipped, shippedAttempt);
+            }
+            else
+            {
+                filterMap[ReleaseColumn.Shipped] = new GridFilter("shipped", shippedAttempt, shippedErrors);
+            }
+        }
+        else
+        {
+            filterMap[ReleaseColumn.Shipped] = new GridFilter("shipped", null, []);
+        }
+
+        var sizeAttempt = GridFilterRange.Join(route.SizeKbMin, route.SizeKbMax);
+        decimal? sizeMin = null;
+        decimal? sizeMax = null;
+        if (sizeAttempt is not null)
+        {
+            if (GridFilterRange.TryParseNumericRange(route.SizeKbMin, route.SizeKbMax, out sizeMin, out sizeMax, out var sizeErrors))
+            {
+                filterMap[ReleaseColumn.Size] = new GridFilter("sizeKb", sizeAttempt, []);
+                query = query.WithFilter(ReleaseColumn.Size, sizeAttempt);
+            }
+            else
+            {
+                filterMap[ReleaseColumn.Size] = new GridFilter("sizeKb", sizeAttempt, sizeErrors);
+            }
+        }
+        else
+        {
+            filterMap[ReleaseColumn.Size] = new GridFilter("sizeKb", null, []);
+        }
+
+        if (Enum.TryParse<ReleaseColumn>(route.Sort, ignoreCase: true, out var column))
+        {
+            if (string.Equals(route.Dir, "asc", StringComparison.OrdinalIgnoreCase))
                 query = query.WithSort(column);
-            else if (string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(route.Dir, "desc", StringComparison.OrdinalIgnoreCase))
                 query = query.WithSort(column).WithSort(column);
         }
-        return query.WithPage(Math.Max(1, page));
+        query = query.WithPage(Math.Max(1, route.Page));
+        return new GridFilterState(query, filterMap, statusFilter, shippedStart, shippedEnd, sizeMin, sizeMax);
     }
 
     private static Widget RenderGridMeta(GridQuery<ReleaseColumn> query)
@@ -327,30 +438,55 @@ public sealed partial record KitPage(
             style: TextStyle.Muted, key: "kit-grid-meta");
     }
 
-    private static Widget RenderGridView(string? sort, string? dir, int page, int size, string? filter, bool empty)
+    private static Widget RenderGridView(GridView route, bool empty)
     {
-        var query = BuildGridQuery(sort, dir, page, size, filter);
+        var state = BuildGridState(route);
         var source = empty ? [] : Release.Samples;
-        var result = GridLocal.Apply(source, query, GridColumns,
-            filter: (_, _, _) => true);
-        return DataGrid(result.Rows, GridColumns, query,
-            link: q => new GridView(
-                Sort: q.Sort?.Column.ToString(),
-                Dir: q.Sort?.Direction switch { SortDirection.Ascending => "asc", SortDirection.Descending => "desc", _ => null },
-                Page: q.Page.Number,
-                Size: q.Page.Size,
-                Filter: q.Filters.TryGetValue(ReleaseColumn.Summary, out var f) ? f : null),
+        var result = GridLocal.Apply(source, state.Query, GridColumns, filter: (release, col, _) => col switch
+        {
+            ReleaseColumn.Summary => state.Query.Filters.TryGetValue(ReleaseColumn.Summary, out var text)
+                && release.Summary.Contains(text, StringComparison.OrdinalIgnoreCase),
+            ReleaseColumn.Status => state.StatusFilter is null || release.Status == state.StatusFilter,
+            ReleaseColumn.Shipped => (state.ShippedFrom is null || release.Shipped >= state.ShippedFrom)
+                && (state.ShippedTo is null || release.Shipped <= state.ShippedTo),
+            ReleaseColumn.Size => (state.SizeMin is null || release.SizeKb >= state.SizeMin)
+                && (state.SizeMax is null || release.SizeKb <= state.SizeMax),
+            _ => true,
+        });
+
+        return DataGrid(result.Rows, GridColumns, state.Query,
+            link: q =>
+            {
+                var (shipFrom, shipTo) = q.Filters.TryGetValue(ReleaseColumn.Shipped, out var sv)
+                    ? GridFilterRange.Split(sv)
+                    : (null, null);
+                var (sMin, sMax) = q.Filters.TryGetValue(ReleaseColumn.Size, out var nv)
+                    ? GridFilterRange.Split(nv)
+                    : (null, null);
+                return new GridView(
+                    Sort: q.Sort?.Column.ToString(),
+                    Dir: q.Sort?.Direction switch { SortDirection.Ascending => "asc", SortDirection.Descending => "desc", _ => null },
+                    Page: q.Page.Number,
+                    Size: q.Page.Size,
+                    Filter: q.Filters.TryGetValue(ReleaseColumn.Summary, out var f) ? f : null,
+                    Status: q.Filters.TryGetValue(ReleaseColumn.Status, out var st) ? st : null,
+                    ShippedFrom: shipFrom,
+                    ShippedTo: shipTo,
+                    SizeKbMin: sMin,
+                    SizeKbMax: sMax);
+            },
             rowKey: r => "grid-rel-" + r.Version.Replace('.', '-'),
             paging: result.Paging,
+            filters: state.Filters,
             empty: Text("No matching releases.", style: TextStyle.Muted, key: "kit-grid-empty"),
             key: "kit-grid");
     }
 
     private static Widget RenderGrid(string mode) => mode switch
     {
-        "asc" => RenderGridView("Version", "asc", 1, 25, null, false),
-        "empty" => RenderGridView("Version", "desc", 1, 25, null, true),
-        _ => RenderGridView("Version", "desc", 1, 25, null, false),
+        "asc" => RenderGridView(new GridView(Sort: "Version", Dir: "asc"), false),
+        "empty" => RenderGridView(new GridView(Sort: "Version", Dir: "desc"), true),
+        _ => RenderGridView(new GridView(Sort: "Version", Dir: "desc"), false),
     };
 
     private static Widget RenderTotalPager(int page, int size) =>
@@ -386,23 +522,97 @@ public sealed partial record KitPage(
     {
         public static Patch Handle(GridState route)
         {
-            var query = route.Mode == "asc"
-                ? BuildGridQuery("Version", "asc", 1, 25, null)
-                : BuildGridQuery("Version", "desc", 1, 25, null);
-            return Patch.Widgets(RenderGridMeta(query), RenderGrid(route.Mode));
+            var view = route.Mode == "asc"
+                ? new GridView(Sort: "Version", Dir: "asc")
+                : new GridView(Sort: "Version", Dir: "desc");
+            var state = BuildGridState(view);
+            return Patch.Widgets(RenderGridMeta(state.Query), RenderGrid(route.Mode));
         }
     }
 
     /// <summary>Applies typed sort, filter and pagination parameters to the sample data grid.</summary>
     [Route("GET /kit/grid/view")]
-    public sealed partial record GridView(string? Sort = null, string? Dir = null, int Page = 1, int Size = 25, string? Filter = null)
+    public sealed partial record GridView(
+        string? Sort = null,
+        string? Dir = null,
+        int Page = 1,
+        int Size = 25,
+        string? Filter = null,
+        string? Status = null,
+        string? ShippedFrom = null,
+        string? ShippedTo = null,
+        string? SizeKbMin = null,
+        string? SizeKbMax = null)
     {
-        public static Patch Handle(GridView route)
+        public static IResult Handle(GridView route, HttpContext http)
         {
-            var query = BuildGridQuery(route.Sort, route.Dir, route.Page, route.Size, route.Filter);
-            return Patch.Widgets(
-                RenderGridMeta(query),
-                RenderGridView(route.Sort, route.Dir, route.Page, route.Size, route.Filter, false));
+            if (http.Request.Headers["Datastar-Request"] == "true")
+            {
+                var state = BuildGridState(route);
+                return Patch.Widgets(
+                    RenderGridMeta(state.Query),
+                    RenderGridView(route, false));
+            }
+            return new KitPage(Grid: route);
+        }
+    }
+
+    private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> BulkGridColumns =
+    [
+        new(ReleaseColumn.Version, new DataColumn<Release>("Version", r => Mono(r.Version)) { Sticky = true }),
+        new(ReleaseColumn.Summary, new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() }),
+        new(ReleaseColumn.Status, new DataColumn<Release>("Status", r => r.Version == "2.4.0"
+            ? StatusDot(Status.Warning, "Protected")
+            : StatusDot(Status.Neutral, "Archivable"))),
+    ];
+
+    /// <summary>Reauthorises submitted row keys for the current page and removes unauthorised rows.</summary>
+    [Route("POST /kit/grid/bulk")]
+    public sealed partial record BulkArchiveReleases
+    {
+        public static async Task<KitPage> Handle(BulkArchiveReleases route, HttpRequest http)
+        {
+            var form = await http.ReadFormAsync();
+            var submitted = form["selectedReleases"]
+                .Where(k => !string.IsNullOrWhiteSpace(k))
+                .Select(k => k!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var allowed = Release.Samples
+                .Where(r => r.Version != "2.4.0")
+                .Select(r => "bulk-rel-" + r.Version.Replace('.', '-'))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var archived = new List<string>();
+            var removed = new List<string>();
+            foreach (var key in submitted)
+            {
+                if (allowed.Contains(key)) archived.Add(key);
+                else removed.Add(key);
+            }
+
+            string message;
+            if (submitted.Count == 0)
+            {
+                message = "No rows selected.";
+            }
+            else if (removed.Count == 0)
+            {
+                message = $"Archived: {string.Join(", ", archived)}.";
+            }
+            else if (archived.Count == 0)
+            {
+                message = $"Removed unauthorised: {string.Join(", ", removed)}.";
+            }
+            else
+            {
+                message = $"Archived: {string.Join(", ", archived)}. Removed unauthorised: {string.Join(", ", removed)}.";
+            }
+
+            return new KitPage(
+                BulkSelected: archived.ToHashSet(StringComparer.Ordinal),
+                BulkMessage: message);
         }
     }
 
@@ -649,13 +859,13 @@ public sealed partial record KitPage(
     }
 }
 
-public sealed record Release(string Version, string Summary, Status Status, string StatusText, int SizeKb)
+public sealed record Release(string Version, string Summary, Status Status, string StatusText, int SizeKb, DateOnly Shipped)
 {
     public static IReadOnlyList<Release> Samples { get; } =
     [
-        new("2.4.0", "Swipe to close sheets", Status.Success, "Shipped", 182),
-        new("2.3.1", "Menus stay within the window", Status.Success, "Shipped", 176),
-        new("2.3.0", "Theme options for labels", Status.Warning, "Rolling out", 175),
-        new("2.2.0", "Data lists fit narrow screens", Status.Neutral, "Draft", 171),
+        new("2.4.0", "Swipe to close sheets", Status.Success, "Shipped", 182, new DateOnly(2025, 5, 15)),
+        new("2.3.1", "Menus stay within the window", Status.Success, "Shipped", 176, new DateOnly(2025, 4, 20)),
+        new("2.3.0", "Theme options for labels", Status.Warning, "Rolling out", 175, new DateOnly(2025, 3, 10)),
+        new("2.2.0", "Data lists fit narrow screens", Status.Neutral, "Draft", 171, new DateOnly(2025, 2, 1)),
     ];
 }

@@ -261,4 +261,204 @@ public sealed class DataGridTests
             rowKey: i => i.Id,
             paging: GridPaging.Total(items.Length)));
     }
+
+    [Fact]
+    public void GridFilterRangeParsesAndRejectsInvalidBounds()
+    {
+        Assert.Equal("2025-01-01..2025-05-01", GridFilterRange.Join(" 2025-01-01 ", " 2025-05-01 "));
+        Assert.Equal("..2025-05-01", GridFilterRange.Join("", "2025-05-01"));
+        Assert.Null(GridFilterRange.Join("  ", null));
+
+        Assert.Equal(("2025-01-01", "2025-05-01"), GridFilterRange.Split("2025-01-01..2025-05-01"));
+        Assert.Equal((null, "2025-05-01"), GridFilterRange.Split("..2025-05-01"));
+        Assert.Equal((null, null), GridFilterRange.Split(""));
+
+        Assert.True(GridFilterRange.TryParseDateRange("2025-02-01", "2025-04-01", out var ds, out var de, out var dErr));
+        Assert.Equal(new DateOnly(2025, 2, 1), ds);
+        Assert.Equal(new DateOnly(2025, 4, 1), de);
+        Assert.Empty(dErr);
+
+        Assert.False(GridFilterRange.TryParseDateRange("2025-05-01", "2025-02-01", out _, out _, out dErr));
+        Assert.NotEmpty(dErr);
+        Assert.False(GridFilterRange.TryParseDateRange("2025-02-30", null, out _, out _, out dErr));
+        Assert.NotEmpty(dErr);
+
+        Assert.True(GridFilterRange.TryParseNumericRange("170", "185", out var nMin, out var nMax, out var nErr));
+        Assert.Equal(170m, nMin);
+        Assert.Equal(185m, nMax);
+        Assert.Empty(nErr);
+
+        Assert.False(GridFilterRange.TryParseNumericRange("200", "100", out _, out _, out nErr));
+        Assert.NotEmpty(nErr);
+        Assert.False(GridFilterRange.TryParseNumericRange("abc", "100", out _, out _, out nErr));
+        Assert.NotEmpty(nErr);
+    }
+
+    [Fact]
+    public void TypedFilterControlsRenderAttemptsAndErrors()
+    {
+        var textHtml = Html(Kit.GridTextFilter(new GridFilter("filter", "swipe", []), "Summary", placeholder: "Search..."));
+        Assert.Contains("type=\"search\"", textHtml);
+        Assert.Contains("name=\"filter\"", textHtml);
+        Assert.Contains("value=\"swipe\"", textHtml);
+
+        var enumHtml = Html(Kit.GridEnumFilter(
+            new GridFilter("status", "Invalid", ["Choose a valid status."]),
+            "Status",
+            [new("Success", "Shipped"), new("Neutral", "Draft")]));
+        Assert.Contains("name=\"status\"", enumHtml);
+        Assert.Contains("aria-invalid=\"true\"", enumHtml);
+        Assert.Contains("Choose a valid status.", enumHtml);
+
+        var dateHtml = Html(Kit.GridDateRangeFilter(
+            new GridFilter("shipped", "2025-05-01..2025-02-01", ["End date must be on or after start date."]),
+            "Shipped"));
+        Assert.Contains("name=\"shippedFrom\"", dateHtml);
+        Assert.Contains("value=\"2025-05-01\"", dateHtml);
+        Assert.Contains("name=\"shippedTo\"", dateHtml);
+        Assert.Contains("value=\"2025-02-01\"", dateHtml);
+        Assert.Contains("aria-invalid=\"true\"", dateHtml);
+
+        var numHtml = Html(Kit.GridNumericRangeFilter(
+            new GridFilter("sizeKb", "12x..100", ["Enter valid numbers for the range."]),
+            "Size (KB)"));
+        Assert.Contains("name=\"sizeKbMin\"", numHtml);
+        Assert.Contains("value=\"12x\"", numHtml);
+        Assert.Contains("name=\"sizeKbMax\"", numHtml);
+        Assert.Contains("value=\"100\"", numHtml);
+        Assert.Contains("aria-invalid=\"true\"", numHtml);
+    }
+
+    [Fact]
+    public void DataGridFilterBarPreservesSortAndClearsOneFilterAtATime()
+    {
+        var items = new[] { new GridItem("a", "Alpha", 10) };
+        var columns = new[]
+        {
+            new GridColumn<GridItem, ItemColumn>(ItemColumn.Name, new DataColumn<GridItem>("Name", i => Text(i.Name)))
+            {
+                Sortable = true,
+                Sort = i => i.Name,
+                Filter = f => Kit.GridTextFilter(f, "Name"),
+            },
+            new GridColumn<GridItem, ItemColumn>(ItemColumn.Count, new DataColumn<GridItem>("Count", i => Text(i.Count?.ToString() ?? "")))
+            {
+                Filter = f => Kit.GridNumericRangeFilter(f, "Count"),
+            },
+        };
+        var query = new GridQuery<ItemColumn>()
+            .WithSort(ItemColumn.Name)
+            .WithFilter(ItemColumn.Name, "alp")
+            .WithFilter(ItemColumn.Count, "5..20")
+            .WithPageSize(10)
+            .WithPage(2);
+        var filters = new Dictionary<ItemColumn, GridFilter>
+        {
+            [ItemColumn.Name] = new("name", "alp", []),
+            [ItemColumn.Count] = new("count", "5..20", []),
+        };
+
+        var html = Html(Kit.DataGrid(
+            items,
+            columns,
+            query,
+            link: next =>
+            {
+                var (min, max) = next.Filters.TryGetValue(ItemColumn.Count, out var c)
+                    ? GridFilterRange.Split(c)
+                    : (null, null);
+                return new DummyRoute(
+                    $"/grid?sort={next.Sort?.Column}&dir={next.Sort?.Direction}&page={next.Page.Number}&size={next.Page.Size}&name={next.Filters.GetValueOrDefault(ItemColumn.Name)}&countMin={min}&countMax={max}");
+            },
+            rowKey: i => i.Id,
+            paging: GridPaging.Total(1),
+            filters: filters,
+            key: "g1"));
+
+        Assert.Contains("data-hw-part=\"data-grid-filters\"", html);
+        Assert.Contains("method=\"get\"", html);
+        Assert.Contains("action=\"/grid\"", html);
+        Assert.Contains("name=\"sort\" value=\"Name\"", html);
+        Assert.Contains("name=\"dir\" value=\"Ascending\"", html);
+        Assert.Contains("name=\"page\" value=\"1\"", html);
+        Assert.Contains("name=\"size\" value=\"10\"", html);
+        Assert.Contains("data-hw-part=\"data-grid-filter-clear\"", html);
+        Assert.Contains("aria-label=\"Clear Name filter\"", html);
+        Assert.Contains("countMin=5&amp;countMax=20", html);
+        Assert.Contains("Clear all", html);
+    }
+
+    [Fact]
+    public void DataGridSelectionIntersectsVisibleRowsAndSupportsExternalFilterForm()
+    {
+        var items = new[]
+        {
+            new GridItem("r1", "Alpha", 1),
+            new GridItem("r2", "Bravo", 2),
+        };
+        var columns = new[]
+        {
+            new GridColumn<GridItem, ItemColumn>(ItemColumn.Name, new DataColumn<GridItem>("Name", i => Text(i.Name)))
+            {
+                Sortable = true,
+                Sort = i => i.Name,
+                Filter = f => Kit.GridTextFilter(f, "Name", formId: "ext-filters"),
+            },
+        };
+        var query = new GridQuery<ItemColumn>().WithSort(ItemColumn.Name).WithFilter(ItemColumn.Name, "a");
+        var filters = new Dictionary<ItemColumn, GridFilter>
+        {
+            [ItemColumn.Name] = new("name", "a", []),
+        };
+        var partialSelection = new GridSelection(
+            new HashSet<string>(StringComparer.Ordinal) { "r1", "off-page-99" },
+            "selected",
+            Kit.SubmitButton("Archive"));
+
+        var html = Html(Kit.DataGrid(
+            items,
+            columns,
+            query,
+            link: next => new DummyRoute($"/grid?sort={next.Sort?.Column}&page={next.Page.Number}&name={next.Filters.GetValueOrDefault(ItemColumn.Name)}"),
+            rowKey: i => i.Id,
+            paging: GridPaging.Total(2),
+            filters: filters,
+            selection: partialSelection,
+            key: "sel-grid",
+            filterFormId: "ext-filters"));
+
+        Assert.Contains("data-hw-part=\"data-grid-selection\"", html);
+        Assert.Contains("data-hw-part=\"data-grid-select\"", html);
+        Assert.Contains("1 of 2 on this page selected", html);
+        Assert.Contains("data-indeterminate=\"true\"", html);
+        Assert.Contains("name=\"selected\" value=\"r1\"", html);
+        Assert.Contains("name=\"selected\" value=\"r2\"", html);
+        Assert.DoesNotContain("off-page-99", html);
+        Assert.DoesNotContain("<form", html);
+        Assert.Contains("form=\"ext-filters\"", html);
+
+        var fullSelection = new GridSelection(
+            new HashSet<string>(StringComparer.Ordinal) { "r1", "r2" },
+            "selected",
+            Kit.SubmitButton("Archive"));
+        var fullHtml = Html(Kit.DataGrid(items, columns, query,
+            link: _ => new DummyRoute("/grid"),
+            rowKey: i => i.Id,
+            paging: GridPaging.Total(2),
+            selection: fullSelection));
+        Assert.Contains("2 of 2 on this page selected", fullHtml);
+        Assert.DoesNotContain("data-indeterminate=", fullHtml);
+
+        var extForm = Html(Kit.GridFilterForm("ext-filters", query,
+            next => new DummyRoute($"/grid?sort={next.Sort?.Column}&page={next.Page.Number}&name={next.Filters.GetValueOrDefault(ItemColumn.Name)}"),
+            filters));
+        Assert.Contains("id=\"ext-filters\"", extForm);
+        Assert.Contains("method=\"get\"", extForm);
+        Assert.Contains("name=\"sort\" value=\"Name\"", extForm);
+        Assert.DoesNotContain("name=\"name\"", extForm);
+
+        var noSelection = Html(Kit.DataGrid(items, columns, new GridQuery<ItemColumn>(), _ => new DummyRoute("/grid"), i => i.Id, GridPaging.Total(2)));
+        Assert.DoesNotContain("data-grid-selection", noSelection);
+        Assert.DoesNotContain("data-grid-select", noSelection);
+    }
 }

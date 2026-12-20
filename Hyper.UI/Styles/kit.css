@@ -1279,6 +1279,111 @@
 .ui-dl-cell.ui-end .ui-grid-sort {
   justify-content: flex-end;
 }
+.ui-grid-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-bottom: var(--hw-space-sm);
+  border-bottom: 1px solid var(--ui-border);
+}
+.ui-grid-filters-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ui-grid-filter-item {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ui-grid-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.ui-grid-filter-field .ui-field {
+  min-inline-size: 0;
+  inline-size: 100%;
+  box-sizing: border-box;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
+.ui-grid-filter-range {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ui-grid-filter-range-inputs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.ui-grid-filter-range-inputs .ui-field {
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
+.ui-grid-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+}
+.ui-grid-filter-clear {
+  text-decoration: none;
+  min-height: max(var(--ui-control-h), var(--ui-hit));
+}
+.ui-grid-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hw-space-sm);
+  min-inline-size: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.ui-grid-selection-count {
+  font-size: var(--ui-small-size);
+  font-variant-numeric: tabular-nums;
+}
+.ui-grid-select-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--ui-hit);
+  min-block-size: var(--ui-hit);
+  cursor: pointer;
+}
+.ui-grid-select-all,
+.ui-grid-select-row {
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  cursor: pointer;
+}
+.ui-grid-select-all:focus-visible,
+.ui-grid-select-row:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
 .ui-pager {
   display: flex;
   flex-direction: column;

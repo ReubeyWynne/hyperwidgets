@@ -255,4 +255,35 @@
     e.preventDefault();
     tabs[next].focus();
   });
+  // DataGrid: keep select-all indeterminate state and page-scoped count in sync.
+  const syncGridSelection = (grid) => {
+    const selectAll = grid.querySelector('[data-grid-select-all]');
+    if (!selectAll) return;
+    const rows = [...grid.querySelectorAll('[data-grid-select-row]')];
+    const total = rows.length;
+    const checked = rows.filter((el) => el.checked).length;
+    selectAll.checked = total > 0 && checked === total;
+    selectAll.indeterminate = checked > 0 && checked < total;
+    const countEl = grid.querySelector('[data-grid-selection-count]');
+    if (countEl) countEl.textContent = `${checked} of ${total} on this page selected`;
+  };
+  const initGridSelections = () => {
+    for (const grid of document.querySelectorAll('[data-hw="data-grid"]')) {
+      syncGridSelection(grid);
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initGridSelections);
+  else initGridSelections();
+  document.addEventListener('change', (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const grid = target.closest('[data-hw="data-grid"]');
+    if (!grid) return;
+    if (target.matches('[data-grid-select-all]')) {
+      for (const row of grid.querySelectorAll('[data-grid-select-row]')) row.checked = target.checked;
+      syncGridSelection(grid);
+    } else if (target.matches('[data-grid-select-row]')) {
+      syncGridSelection(grid);
+    }
+  });
 })();
