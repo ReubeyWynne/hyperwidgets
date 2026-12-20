@@ -377,6 +377,41 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// Renders an external hidden GET <c>&lt;form&gt;</c> preserving sort and unrelated query values outside a POST bulk-action form.
+    /// Associate grid filter controls and the Apply button with this form via <paramref name="formId"/>.
+    /// </summary>
+    public static Widget GridFilterForm<TColumn>(
+        Key formId,
+        GridQuery<TColumn> query,
+        Func<GridQuery<TColumn>, IRoute> link,
+        IReadOnlyDictionary<TColumn, GridFilter>? filters = null)
+        where TColumn : struct, Enum
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(link);
+        var baseQuery = new GridQuery<TColumn>
+        {
+            Sort = query.Sort,
+            Page = new GridPage(1, query.Page.Size, null),
+        };
+        var baseRoute = link(baseQuery);
+        var (actionPath, queryPairs) = ParseRouteUrl(baseRoute.Url);
+        var excluded = BuildExcludedFilterNames(filters?.Values);
+        var hiddenInputs = new List<Widget>();
+        foreach (var (paramKey, paramValue) in queryPairs)
+        {
+            if (!excluded.Contains(paramKey))
+                hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+        }
+
+        return Column(hiddenInputs, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+            tag: SemanticTag.Form, key: formId)
+            .Class("ui-form-hidden")
+            .Attr("method", "get")
+            .Attr("action", actionPath);
+    }
+
+    /// <summary>
     /// Renders a keyed data grid by delegating table markup, native headers, custom cells, sticky columns and
     /// narrow card reflow to <see cref="DataList{T}"/>. A non-blank, unique <paramref name="rowKey"/> is required
     /// for stable patching and focus identity.
@@ -391,9 +426,11 @@ public static partial class Kit
         Func<T, string> rowKey,
         GridPaging paging,
         IReadOnlyDictionary<TColumn, GridFilter>? filters = null,
+        GridSelection? selection = null,
         Widget? empty = null,
         Key? key = null,
-        Length? maxHeight = null)
+        Length? maxHeight = null,
+        string? filterFormId = null)
         where TColumn : struct, Enum
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -415,8 +452,44 @@ public static partial class Kit
                 throw new ArgumentException($"Duplicate grid row key '{id}'.", nameof(rowKey));
         }
 
-        var headerCells = new Widget?[columns.Count];
-        var headerSort = new string?[columns.Count];
+        HashSet<string>? selectedKeys = null;
+        Widget? selectionBar = null;
+        var dataColumns = new List<DataColumn<T>>(columns.Count + (selection is null ? 0 : 1));
+        var colOffset = selection is null ? 0 : 1;
+        if (selection is not null)
+        {
+            ArgumentNullException.ThrowIfNull(selection.Keys);
+            ArgumentException.ThrowIfNullOrWhiteSpace(selection.FieldName);
+            ArgumentNullException.ThrowIfNull(selection.Actions);
+
+            selectedKeys = new HashSet<string>(selection.Keys.Where(seen.Contains), StringComparer.Ordinal);
+            dataColumns.Add(new DataColumn<T>("Select", row =>
+            {
+                var id = rowKey(row);
+                return new GridRowSelectWidget(selection.FieldName, id, selectedKeys.Contains(id));
+            })
+            {
+                Width = ColumnWidth.Fixed(Length.Px(44)),
+                Sticky = columns[0].Column.Sticky,
+            });
+            selectionBar = Wrap([
+                Text($"{selectedKeys.Count} of {rows.Count} on this page selected", style: TextStyle.Muted)
+                    .Class("ui-grid-selection-count")
+                    .Attr("data-grid-selection-count")
+                    .Attr("aria-live", "polite"),
+                selection.Actions,
+            ], spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center)
+                .Class("ui-grid-selection")
+                .Part("data-grid-selection")
+                .Attr("data-grid-selection");
+        }
+        dataColumns.AddRange(columns.Select(c => c.Column));
+
+        var headerCells = new Widget?[columns.Count + colOffset];
+        var headerSort = new string?[columns.Count + colOffset];
+        if (selection is not null)
+            headerCells[0] = new GridSelectAllWidget(rows.Count, selectedKeys!.Count);
+
         for (var i = 0; i < columns.Count; i++)
         {
             var col = columns[i];
@@ -425,7 +498,7 @@ public static partial class Kit
             var direction = query.Sort is { } active && EqualityComparer<TColumn>.Default.Equals(active.Column, col.Key)
                 ? active.Direction
                 : SortDirection.None;
-            headerSort[i] = direction switch
+            headerSort[i + colOffset] = direction switch
             {
                 SortDirection.Ascending => "ascending",
                 SortDirection.Descending => "descending",
@@ -437,7 +510,7 @@ public static partial class Kit
                 SortDirection.Descending => Icon(IconName.ArrowDown, 12),
                 _ => Text("\u2195").Class("ui-grid-sort-idle").Attr("aria-hidden", "true"),
             };
-            headerCells[i] = Link(
+            headerCells[i + colOffset] = Link(
                 link(query.WithSort(col.Key)),
                 Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
                     Label(col.Column.Header),
@@ -467,22 +540,17 @@ public static partial class Kit
                 };
                 var baseRoute = link(baseQuery);
                 var (actionPath, queryPairs) = ParseRouteUrl(baseRoute.Url);
-
-                var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var (_, f) in entries)
-                {
-                    excluded.Add(f.Name);
-                    excluded.Add(f.Name + "From");
-                    excluded.Add(f.Name + "To");
-                    excluded.Add(f.Name + "Min");
-                    excluded.Add(f.Name + "Max");
-                }
+                var external = !string.IsNullOrEmpty(filterFormId);
 
                 var hiddenInputs = new List<Widget>();
-                foreach (var (paramKey, paramValue) in queryPairs)
+                if (!external)
                 {
-                    if (!excluded.Contains(paramKey))
-                        hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+                    var excluded = BuildExcludedFilterNames(entries.Select(e => e.Filter));
+                    foreach (var (paramKey, paramValue) in queryPairs)
+                    {
+                        if (!excluded.Contains(paramKey))
+                            hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+                    }
                 }
 
                 var fieldWidgets = entries
@@ -493,7 +561,9 @@ public static partial class Kit
 
                 var actionWidgets = new List<Widget>
                 {
-                    SubmitButton("Apply filters", variant: ButtonVariant.Primary),
+                    external
+                        ? new GridFormSubmitWidget("Apply filters", filterFormId!)
+                        : SubmitButton("Apply filters", variant: ButtonVariant.Primary),
                 };
                 var activeCount = 0;
                 foreach (var (col, f) in entries)
@@ -521,16 +591,26 @@ public static partial class Kit
                 formChildren.Add(Wrap(actionWidgets, spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center)
                     .Class("ui-grid-filters-actions"));
 
-                filterBar = Column(formChildren, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
-                    spacing: Space.Sm, tag: SemanticTag.Form, key: new Key(rootId + "-filters"))
-                    .Class("ui-grid-filters")
-                    .Part("data-grid-filters")
-                    .Attr("method", "get")
-                    .Attr("action", actionPath);
+                if (external)
+                {
+                    filterBar = Column(formChildren, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+                        spacing: Space.Sm, key: new Key(rootId + "-filters"))
+                        .Class("ui-grid-filters")
+                        .Part("data-grid-filters");
+                }
+                else
+                {
+                    filterBar = Column(formChildren, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+                        spacing: Space.Sm, tag: SemanticTag.Form, key: new Key(rootId + "-filters"))
+                        .Class("ui-grid-filters")
+                        .Part("data-grid-filters")
+                        .Attr("method", "get")
+                        .Attr("action", actionPath);
+                }
             }
         }
 
-        var list = new Nodes.DataList<T>(rows, [.. columns.Select(c => c.Column)])
+        var list = new Nodes.DataList<T>(rows, dataColumns)
         {
             RowKey = rowKey,
             Empty = empty,
@@ -541,14 +621,85 @@ public static partial class Kit
         var showPager = paging.Kind != GridPagingKind.Total
             || paging.TotalCount > query.Page.Size
             || query.Page.Number > 1;
-        var parts = new List<Widget>(3);
+        var parts = new List<Widget>(4);
         if (filterBar is not null) parts.Add(filterBar);
+        if (selectionBar is not null) parts.Add(selectionBar);
         parts.Add(list);
         if (showPager) parts.Add(Pager(query, paging, link));
         Widget content = parts.Count == 1
             ? list
             : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: parts);
         return Container(key: key, child: content).Class("ui-grid").Attr("data-hw", "data-grid");
+    }
+
+    private static HashSet<string> BuildExcludedFilterNames(IEnumerable<GridFilter>? filters)
+    {
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (filters is null) return excluded;
+        foreach (var f in filters)
+        {
+            excluded.Add(f.Name);
+            excluded.Add(f.Name + "From");
+            excluded.Add(f.Name + "To");
+            excluded.Add(f.Name + "Min");
+            excluded.Add(f.Name + "Max");
+        }
+        return excluded;
+    }
+
+    private sealed record GridFormSubmitWidget(string Label, string FormId) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var btn = ctx.Element("button", null, (false, false))
+                .Class("ui-btn ui-primary")
+                .Attr("data-hw", "button")
+                .Attr("data-hw-variant", "primary")
+                .Attr("type", "submit")
+                .Attr("form", FormId);
+            btn.Open();
+            RenderChild(Text(Label), ctx.Child(ctx.Layout.SingleChild((false, false))));
+            btn.Close();
+        }
+    }
+
+    private sealed record GridSelectAllWidget(int TotalCount, int SelectedCount) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var wrap = ctx.Element("label", null, (false, false)).Class("ui-grid-select-cell");
+            wrap.Open();
+            var input = ctx.Element("input", null, (false, false))
+                .Class("ui-grid-select-all")
+                .Attr("type", "checkbox")
+                .Attr("data-grid-select-all")
+                .Attr("aria-label", "Select all rows on this page");
+            if (TotalCount == 0) input.Attr("disabled");
+            if (TotalCount > 0 && SelectedCount == TotalCount) input.Attr("checked");
+            if (SelectedCount > 0 && SelectedCount < TotalCount) input.Attr("data-indeterminate", "true");
+            input.OpenVoid();
+            wrap.Close();
+        }
+    }
+
+    private sealed record GridRowSelectWidget(string FieldName, string RowKey, bool Selected) : Widget
+    {
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var wrap = ctx.Element("label", null, (false, false)).Class("ui-grid-select-cell");
+            wrap.Open();
+            var input = ctx.Element("input", null, (false, false))
+                .Class("ui-grid-select-row")
+                .Attr("type", "checkbox")
+                .Attr("data-hw-part", "data-grid-select")
+                .Attr("data-grid-select-row")
+                .Attr("name", FieldName)
+                .Attr("value", RowKey)
+                .Attr("aria-label", $"Select row {RowKey}");
+            if (Selected) input.Attr("checked");
+            input.OpenVoid();
+            wrap.Close();
+        }
     }
 
     private static (string Path, List<(string Key, string Value)> Query) ParseRouteUrl(string url)

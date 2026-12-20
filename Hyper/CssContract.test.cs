@@ -46,8 +46,9 @@ public sealed class CssContractTests
             _ => new TestGridRoute("/grid"),
             s => "row-" + s,
             GridPaging.Total(1),
-            filters: new Dictionary<TestGridColumn, GridFilter> { [TestGridColumn.Name] = new("name", "a", []) }),
-            "data-grid", "sort", "filters", "filter", "filter-clear");
+            filters: new Dictionary<TestGridColumn, GridFilter> { [TestGridColumn.Name] = new("name", "a", []) },
+            selection: new GridSelection(new HashSet<string>(StringComparer.Ordinal) { "row-a" }, "sel", Kit.SubmitButton("Run"))),
+            "data-grid", "sort", "filters", "filter", "filter-clear", "selection", "select");
         Check(Kit.Pager(new GridPage(1, 10), GridPaging.Total(30), _ => new TestGridRoute("/p"), pageSizes: [10, 25]),
             "pager", "status", "nav", "sizes");
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
