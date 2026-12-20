@@ -262,8 +262,6 @@ public static partial class Kit
         Func<GridQuery<TColumn>, IRoute> link,
         Func<T, string> rowKey,
         GridPaging paging,
-        IReadOnlyDictionary<TColumn, GridFilter>? filters = null,
-        GridSelection? selection = null,
         Widget? empty = null,
         Key? key = null,
         Length? maxHeight = null)
@@ -287,9 +285,6 @@ public static partial class Kit
             if (!seen.Add(id))
                 throw new ArgumentException($"Duplicate grid row key '{id}'.", nameof(rowKey));
         }
-
-        _ = filters;
-        _ = selection;
 
         var list = DataList(rows, [.. columns.Select(c => c.Column)], rowKey, empty: empty, maxHeight: maxHeight);
         var showPager = paging.Kind != GridPagingKind.Total

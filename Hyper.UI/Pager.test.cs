@@ -1,6 +1,6 @@
-using System.Text;
 using Hyper.UI;
 using static Hyper.Widgets;
+using static Hyper.Tests.KitRendering;
 
 namespace Hyper.Tests;
 
@@ -11,19 +11,6 @@ public sealed class PagerTests
     private sealed record StubRoute(string Url) : IRoute
     {
         public string Method => "GET";
-    }
-
-    private static string Html(Widget widget)
-    {
-        var result = PageRenderer.Render(widget, Hosts.Context(Hosts.For(false)));
-        try
-        {
-            return Encoding.UTF8.GetString(result.Out.Written);
-        }
-        finally
-        {
-            result.Out.Dispose();
-        }
     }
 
     [Fact]

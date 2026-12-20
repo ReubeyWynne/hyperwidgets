@@ -1,25 +1,12 @@
-using System.Text;
 using Hyper.UI;
 using Microsoft.Extensions.DependencyInjection;
 using static Hyper.Widgets;
+using static Hyper.Tests.KitRendering;
 
 namespace Hyper.Tests;
 
 public sealed class ChoicesTests
 {
-    private static string Html(Widget widget)
-    {
-        var result = PageRenderer.Render(widget, Hosts.Context(Hosts.For(false)));
-        try
-        {
-            return Encoding.UTF8.GetString(result.Out.Written);
-        }
-        finally
-        {
-            result.Out.Dispose();
-        }
-    }
-
     [Fact]
     public void UseComboboxRegistersClientScript()
     {
