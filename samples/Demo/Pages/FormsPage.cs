@@ -24,6 +24,7 @@ public sealed partial record FormsPage : Page
                 .Many(LineItemDraftFields.Tags));
 
     public override string Title => "Forms";
+    public override int StatusCode => Errors.IsEmpty ? StatusCodes.Status200OK : StatusCodes.Status422UnprocessableEntity;
 
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
@@ -32,11 +33,27 @@ public sealed partial record FormsPage : Page
             ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
         ]);
 
+    private static string DescribePath(FieldPath path)
+    {
+        if (path.Value == LineOrderDraftFields.Customer.Path.Value)
+            return "Customer";
+        if (path.Value.StartsWith("Lines[", StringComparison.Ordinal))
+        {
+            var close = path.Value.IndexOf(']');
+            if (close > 6)
+            {
+                var key = FieldPath.DecodeKey(path.Value[6..close]);
+                if (path.Value.EndsWith(".Label", StringComparison.Ordinal)) return $"Line {key} label";
+                if (path.Value.EndsWith(".Quantity", StringComparison.Ordinal)) return $"Line {key} quantity";
+            }
+        }
+        return path.Value;
+    }
+
     private Widget RenderLinesPanel()
     {
         var linesPath = LineOrderDraftFields.Lines.Path;
         var customerPath = LineOrderDraftFields.Customer.Path;
-        var customerErrors = Errors.ForPath(customerPath);
         var lineControls = new List<Widget?>();
 
         for (var i = 0; i < Draft.Lines.Count; i++)
@@ -46,23 +63,16 @@ public sealed partial record FormsPage : Page
             var labelPath = itemPath.Child(LineItemDraftFields.Label.Path.Value);
             var qtyPath = itemPath.Child(LineItemDraftFields.Quantity.Path.Value);
             var tagsPath = itemPath.Child(LineItemDraftFields.Tags.Path.Value);
-            var labelValue = Attempt.DisplayValue(labelPath, line.Label);
-            var qtyValue = Attempt.DisplayValue(qtyPath, line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            var labelError = Errors.ForPath(labelPath);
-            var qtyError = Errors.ForPath(qtyPath);
 
             lineControls.Add(Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
                 FormOrderMarker(linesPath, line.Key),
                 FormPresenceMarker(tagsPath),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.End, children: [
-                    ConstrainedBox(maxWidth: 240, child: Field($"Line {line.Key} label",
-                        FormTextInput(labelPath, value: labelValue, invalid: labelError.Count > 0),
-                        error: labelError.Count > 0 ? string.Join(" ", labelError) : null,
-                        controlId: labelPath.ElementId)),
-                    ConstrainedBox(maxWidth: 120, child: Field("Quantity",
-                        FormTextInput(qtyPath, value: qtyValue, inputMode: "numeric", invalid: qtyError.Count > 0),
-                        error: qtyError.Count > 0 ? string.Join(" ", qtyError) : null,
-                        controlId: qtyPath.ElementId)),
+                    ConstrainedBox(maxWidth: 240, child: FormField($"Line {line.Key} label", labelPath, Attempt, Errors,
+                        modelValue: line.Label)),
+                    ConstrainedBox(maxWidth: 120, child: FormField("Quantity", qtyPath, Attempt, Errors,
+                        modelValue: line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        inputMode: "numeric")),
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                     i > 0 ? new SubmitOpButton("Move up", $"up:{line.Key}", ButtonVariant.Outline) : null,
@@ -72,11 +82,8 @@ public sealed partial record FormsPage : Page
         }
 
         return Panel("Keyed order lines", PostForm(new SaveOrderLines(), [
-            Field("Customer", FormTextInput(customerPath,
-                value: Attempt.DisplayValue(customerPath, Draft.Customer),
-                invalid: customerErrors.Count > 0),
-                error: customerErrors.Count > 0 ? string.Join(" ", customerErrors) : null,
-                controlId: customerPath.ElementId),
+            FormSummary(Errors, labelFor: DescribePath, key: "lines-summary-errors"),
+            FormField("Customer", customerPath, Attempt, Errors, modelValue: Draft.Customer),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                 new SubmitOpButton("Add line", "add", ButtonVariant.Outline),
@@ -84,9 +91,7 @@ public sealed partial record FormsPage : Page
             ]),
             SavedSummary is not null
                 ? Text(SavedSummary, key: "lines-summary", style: TextStyle.Muted)
-                : Errors.IsEmpty
-                    ? null
-                    : Text(string.Join(" ", Errors.Items.Select(e => e.Message)), key: "lines-errors", style: TextStyle.Muted),
+                : null,
         ], key: "lines-form"));
     }
 
@@ -146,7 +151,7 @@ public sealed partial record SaveOrderLines
                     lineReader.Int(LineItemDraftFields.Quantity.Path, required: op == "save"),
                     lineReader.ManyStrings(LineItemDraftFields.Tags.Path)));
             return new LineOrderDraft(customer, lines);
-        });
+        }, validator: op == "save" ? new LineOrderValidator() : null);
 
         var currentLines = bind.Model?.Lines.ToList() ?? [];
         if (bind.Model is null)
@@ -200,6 +205,29 @@ public sealed partial record SaveOrderLines
         var summary = $"Saved {bind.Model!.Lines.Count} lines for {bind.Model.Customer}: "
             + string.Join(", ", bind.Model.Lines.Select(l => $"{l.Key}={l.Label}({l.Quantity})"));
         return new FormsPage { Draft = bind.Model, SavedSummary = summary };
+    }
+}
+
+internal sealed class LineOrderValidator : IFormValidator<LineOrderDraft>
+{
+    public FormErrors Validate(LineOrderDraft model)
+    {
+        var items = new List<FormError>();
+        var total = 0;
+        var qtyPaths = new List<FieldPath>(model.Lines.Count);
+        foreach (var line in model.Lines)
+        {
+            var qtyPath = LineOrderDraftFields.Lines.Path.Item(line.Key).Child(LineItemDraftFields.Quantity.Path.Value);
+            qtyPaths.Add(qtyPath);
+            if (line.Quantity < 1)
+                items.Add(new FormError([qtyPath], "Quantity must be at least 1."));
+            total += line.Quantity;
+        }
+
+        if (total > 20 && qtyPaths.Count > 0)
+            items.Add(new FormError(qtyPaths, "Total quantity across lines cannot exceed 20."));
+
+        return items.Count == 0 ? FormErrors.Empty : new FormErrors(items);
     }
 }
 

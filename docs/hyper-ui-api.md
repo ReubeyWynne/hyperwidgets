@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 668 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 670 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -40,7 +40,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (71)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (73)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -770,8 +770,10 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
+    public static Hyper.Widget FormField(string label, Hyper.UI.FieldPath path, Hyper.UI.FormAttempt attempt, Hyper.UI.FormErrors errors, string? modelValue = null, string? hint = null, string? placeholder = null, string? inputMode = null, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget FormOrderMarker(Hyper.UI.FieldPath collectionPath, string itemKey)
     public static Hyper.Widget FormPresenceMarker(Hyper.UI.FieldPath path)
+    public static Hyper.Widget FormSummary(Hyper.UI.FormErrors errors, System.Func<Hyper.UI.FieldPath, string>? labelFor = null, string title = "Fix the following errors", Hyper.Key? key = null)
     public static Hyper.Widget FormTextInput(Hyper.UI.FieldPath path, string? value = null, string? placeholder = null, string? inputMode = null, bool required = false, bool invalid = false, string? describedBy = null, Hyper.Key? key = null)
     public static Hyper.Widget Headline(string text, Hyper.HeadingLevel level = H1, Hyper.Key? key = null)
     public static Hyper.Widget Icon(Hyper.UI.SvgIcon icon, double size = 16, string? label = null, Hyper.Key? key = null)

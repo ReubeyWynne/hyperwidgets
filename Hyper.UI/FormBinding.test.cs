@@ -183,4 +183,49 @@ public sealed class FormBindingTests
         Assert.False(result.Succeeded);
         Assert.NotEmpty(result.Errors.ForPath(OrderModelFields.Lines.Path));
     }
+
+    [Fact]
+    public void FormFieldAndFormSummaryAssociateSingleAndCrossFieldErrors()
+    {
+        var linesPath = OrderModelFields.Lines.Path;
+        var q1 = linesPath.Item("k1").Child("Quantity");
+        var q2 = linesPath.Item("k2").Child("Quantity");
+        var attempt = new FormAttempt(new Dictionary<FieldPath, IReadOnlyList<string>>
+        {
+            [q1] = ["12x"],
+            [q2] = ["10"],
+        });
+        var errors = new FormErrors([
+            new FormError([q1], "Enter a whole number."),
+            new FormError([q1, q2], "Total quantity cannot exceed 20."),
+        ]);
+
+        var fieldHtml = KitRendering.Html(Kit.FormField("Line k1 quantity", q1, attempt, errors, modelValue: "1"));
+        Assert.Contains("value=\"12x\"", fieldHtml);
+        Assert.Contains($"id=\"{q1.ElementId}\"", fieldHtml);
+        Assert.Contains($"aria-describedby=\"{q1.ElementId}-description\"", fieldHtml);
+        Assert.Equal(1, fieldHtml.Split("aria-invalid=").Length - 1);
+        Assert.Contains("Enter a whole number.", fieldHtml);
+        Assert.Contains("Total quantity cannot exceed 20.", fieldHtml);
+
+        var q2Html = KitRendering.Html(Kit.FormField("Line k2 quantity", q2, attempt, errors, modelValue: "1"));
+        Assert.Contains("Total quantity cannot exceed 20.", q2Html);
+        Assert.Equal(1, q2Html.Split("aria-invalid=").Length - 1);
+
+        var summaryHtml = KitRendering.Html(Kit.FormSummary(errors,
+            labelFor: p => p.Value == q1.Value ? "Line k1 quantity" : "Line k2 quantity",
+            key: "summary"));
+        Assert.Contains("data-hw=\"form-summary\"", summaryHtml);
+        Assert.Contains("role=\"alert\"", summaryHtml);
+        Assert.Contains("data-hw-part=\"form-summary-title\"", summaryHtml);
+        Assert.Contains("data-hw-part=\"form-summary-list\"", summaryHtml);
+        Assert.Contains("data-hw-part=\"form-summary-link\"", summaryHtml);
+        Assert.Contains($"href=\"#{q1.ElementId}\"", summaryHtml);
+        Assert.Contains($"href=\"#{q2.ElementId}\"", summaryHtml);
+        Assert.DoesNotContain("data-on:click", summaryHtml);
+
+        var emptyHtml = KitRendering.Html(Kit.FormSummary(FormErrors.Empty, key: "empty-summary"));
+        Assert.Contains("ui-form-summary-empty", emptyHtml);
+        Assert.DoesNotContain("role=\"alert\"", emptyHtml);
+    }
 }

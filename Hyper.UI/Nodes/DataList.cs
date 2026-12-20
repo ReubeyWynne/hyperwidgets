@@ -20,6 +20,10 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
     /// </summary>
     public Length? MaxHeight { get; init; }
 
+    internal IReadOnlyList<Widget?>? HeaderCells { get; init; }
+
+    internal IReadOnlyList<string?>? HeaderSort { get; init; }
+
     protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
     protected override void RenderCore(RenderContext ctx)
@@ -53,14 +57,20 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
         thead.Open();
         var head = rowContext.Element("tr", null, (true, false)).Class("ui-dl-row").Class("ui-dl-head").Attr("role", "row");
         head.Open();
-        foreach (var column in Columns)
+        for (var i = 0; i < Columns.Count; i++)
         {
+            var column = Columns[i];
             var cell = cellContext.Element("th", null, (false, false)).Class("ui-dl-cell")
                 .Attr("scope", "col").Attr("role", "columnheader");
             if (column.AlignEnd) cell.Class("ui-end");
             if (column.Sticky) cell.Class("ui-sticky");
+            if (HeaderSort is { } sorts && i < sorts.Count && sorts[i] is { } sortAttr)
+                cell.Attr("aria-sort", sortAttr);
             cell.Open();
-            RenderChild(Kit.Label(column.Header), contentContext);
+            var header = HeaderCells is { } headers && i < headers.Count && headers[i] is { } custom
+                ? custom
+                : Kit.Label(column.Header);
+            RenderChild(header, contentContext);
             cell.Close();
         }
         head.Close();

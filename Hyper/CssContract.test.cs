@@ -36,8 +36,8 @@ public sealed class CssContractTests
         Check(Kit.Checkbox(new Signal<bool>("check"), "Accept"), "checkbox");
         Check(Kit.Switch(new Signal<bool>("sw"), "Alerts"), "switch");
         Check(Kit.RadioGroup(new Signal<string>("radio"), [new ChoiceOption("a", "A")], "radio"), "radio-group");
-        Check(Kit.DataGrid(["a"], [new GridColumn<string, TestGridColumn>(TestGridColumn.Name, new DataColumn<string>("Name", s => Text(s)))],
-            new GridQuery<TestGridColumn>(), _ => new TestGridRoute("/grid"), s => "row-" + s, GridPaging.Total(1)), "data-grid");
+        Check(Kit.DataGrid(["a"], [new GridColumn<string, TestGridColumn>(TestGridColumn.Name, new DataColumn<string>("Name", s => Text(s))) { Sortable = true }],
+            new GridQuery<TestGridColumn>(), _ => new TestGridRoute("/grid"), s => "row-" + s, GridPaging.Total(1)), "data-grid", "sort");
         Check(Kit.Pager(new GridPage(1, 10), GridPaging.Total(30), _ => new TestGridRoute("/p"), pageSizes: [10, 25]),
             "pager", "status", "nav", "sizes");
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
@@ -63,6 +63,8 @@ public sealed class CssContractTests
         Check(Kit.SearchChoiceMany(new Signal<string[]>("teamSearch"), [new Choice<string>("a", "Alpha")], "teamSearch",
             [new Choice<string>("a", "Alpha")]),
             "combobox", "chips", "chip", "chip-remove", "input", "list");
+        Check(Kit.FormSummary(new FormErrors([new FormError([new FieldPath("Quantity")], "Enter a whole number.")])),
+            "form-summary", "title", "list", "link");
 
         void Check(Widget widget, string root, params string[] parts)
         {

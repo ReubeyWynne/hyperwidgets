@@ -618,6 +618,126 @@ public static partial class Kit
     public static Widget FormOrderMarker(FieldPath collectionPath, string itemKey) =>
         new FormHiddenInputWidget(collectionPath.OrderFieldName, FieldPath.EncodeKey(itemKey));
 
+    /// <summary>
+    /// Renders a labelled text input bound to <paramref name="path"/> that preserves attempted text after failed
+    /// submissions and associates single-field or cross-field errors through <c>aria-describedby</c> and <c>aria-invalid</c>.
+    /// </summary>
+    public static Widget FormField(
+        string label,
+        FieldPath path,
+        FormAttempt attempt,
+        FormErrors errors,
+        string? modelValue = null,
+        string? hint = null,
+        string? placeholder = null,
+        string? inputMode = null,
+        bool required = false,
+        Key? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(errors);
+        var displayValue = attempt.DisplayValue(path, modelValue);
+        var fieldErrors = errors.ForPath(path);
+        var errorText = fieldErrors.Count > 0 ? string.Join(" ", fieldErrors) : null;
+        return Field(
+            label,
+            FormTextInput(path, value: displayValue, placeholder: placeholder, inputMode: inputMode, required: required, invalid: false),
+            hint: hint,
+            error: errorText,
+            key: key,
+            controlId: path.ElementId);
+    }
+
+    /// <summary>
+    /// Renders a validation error summary with plain <c>#field-id</c> anchors to every invalid control,
+    /// including multiple anchors for cross-field errors. Renders an empty placeholder when there are no errors.
+    /// </summary>
+    public static Widget FormSummary(
+        FormErrors errors,
+        Func<FieldPath, string>? labelFor = null,
+        string title = "Fix the following errors",
+        Key? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        if (errors.IsEmpty)
+            return key is null ? SizedBox() : Container(key: key).Class("ui-form-summary-empty");
+
+        return new FormSummaryWidget(errors, labelFor, title) { Key = key };
+    }
+
+    private sealed record FormSummaryWidget(
+        FormErrors Errors,
+        Func<FieldPath, string>? LabelFor,
+        string Title) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var root = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
+                .Class("ui-form-summary")
+                .Attr("data-hw", "form-summary")
+                .Attr("role", "alert")
+                .Attr("tabindex", "-1");
+            root.Open();
+
+            var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
+            var heading = innerCtx.Element("div", null, (true, false))
+                .Class("ui-form-summary-title")
+                .Attr("data-hw-part", "form-summary-title");
+            heading.Open();
+            RenderChild(Text(Title), innerCtx);
+            heading.Close();
+
+            var list = innerCtx.Element("ul", null, (true, false))
+                .Class("ui-form-summary-list")
+                .Attr("data-hw-part", "form-summary-list");
+            list.Open();
+            var inlineCtx = innerCtx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
+            foreach (var error in Errors.Items)
+            {
+                var li = innerCtx.Element("li", null, (false, false)).Class("ui-form-summary-item");
+                li.Open();
+                if (error.Paths.Count == 1)
+                {
+                    var path = error.Paths[0];
+                    var linkText = LabelFor is null ? error.Message : $"{LabelFor(path)}: {error.Message}";
+                    RenderAnchor(inlineCtx, path, linkText);
+                }
+                else if (error.Paths.Count > 1)
+                {
+                    var row = innerCtx.Element("div", null, (false, false)).Class("ui-form-summary-cross");
+                    row.Open();
+                    RenderChild(Text(error.Message), inlineCtx);
+                    foreach (var path in error.Paths)
+                    {
+                        var label = LabelFor?.Invoke(path) ?? path.Value;
+                        RenderAnchor(inlineCtx, path, label);
+                    }
+                    row.Close();
+                }
+                else
+                {
+                    RenderChild(Text(error.Message), inlineCtx);
+                }
+                li.Close();
+            }
+            list.Close();
+            root.Close();
+        }
+
+        private static void RenderAnchor(RenderContext ctx, FieldPath path, string text)
+        {
+            var anchor = ctx.Element("a", null, (false, false))
+                .Class("ui-form-summary-link")
+                .Attr("data-hw-part", "form-summary-link")
+                .Attr("href", "#" + path.ElementId);
+            anchor.Open();
+            RenderChild(Text(text), ctx);
+            anchor.Close();
+        }
+    }
+
     private sealed record FormTextInputWidget(
         FieldPath Path,
         string? Value,

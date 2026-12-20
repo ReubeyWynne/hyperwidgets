@@ -258,8 +258,11 @@ public sealed partial record KitPage(
                     Button("Order ascending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("asc"))),
                     Button("Order descending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("desc"))),
                     Button("Show empty", variant: ButtonVariant.Outline, onPressed: Send(new GridState("empty"))),
+                    Button("Page 2 (filtered)", variant: ButtonVariant.Outline,
+                        onPressed: Send(new GridView(Sort: "Version", Dir: "desc", Page: 2, Size: 2, Filter: "keep"))),
                 ]),
-                RenderGrid("desc"),
+                RenderGridMeta(new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version).WithSort(ReleaseColumn.Version)),
+                RenderGridView("Version", "desc", 1, 25, null, false),
             ])),
 
             Panel("Pagination", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
@@ -294,22 +297,54 @@ public sealed partial record KitPage(
                 onPressed: new Expr($"${LastAction.Name} = 'Inspected {r.Version}'")))),
     ];
 
-    private static Widget RenderGrid(string mode)
+    private static GridQuery<ReleaseColumn> BuildGridQuery(string? sort, string? dir, int page, int size, string? filter)
     {
-        var query = mode switch
+        var query = new GridQuery<ReleaseColumn>().WithPageSize(Math.Max(1, size));
+        if (!string.IsNullOrEmpty(filter))
+            query = query.WithFilter(ReleaseColumn.Summary, filter);
+        if (Enum.TryParse<ReleaseColumn>(sort, ignoreCase: true, out var column))
         {
-            "asc" => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version),
-            _ => new GridQuery<ReleaseColumn>().WithSort(ReleaseColumn.Version).WithSort(ReleaseColumn.Version),
-        };
-        var source = mode == "empty" ? [] : Release.Samples;
-        var result = GridLocal.Apply(source, query, GridColumns);
+            if (string.Equals(dir, "asc", StringComparison.OrdinalIgnoreCase))
+                query = query.WithSort(column);
+            else if (string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase))
+                query = query.WithSort(column).WithSort(column);
+        }
+        return query.WithPage(Math.Max(1, page));
+    }
+
+    private static Widget RenderGridMeta(GridQuery<ReleaseColumn> query)
+    {
+        var sortLabel = query.Sort is { } s ? $"{s.Column} ({s.Direction})" : "none";
+        var filterLabel = query.Filters.TryGetValue(ReleaseColumn.Summary, out var f) ? f : "none";
+        return Text($"Grid query: sort={sortLabel}, page={query.Page.Number}, filter={filterLabel}",
+            style: TextStyle.Muted, key: "kit-grid-meta");
+    }
+
+    private static Widget RenderGridView(string? sort, string? dir, int page, int size, string? filter, bool empty)
+    {
+        var query = BuildGridQuery(sort, dir, page, size, filter);
+        var source = empty ? [] : Release.Samples;
+        var result = GridLocal.Apply(source, query, GridColumns,
+            filter: (_, _, _) => true);
         return DataGrid(result.Rows, GridColumns, query,
-            link: q => new GridState(q.Sort?.Direction == SortDirection.Ascending ? "asc" : "desc"),
+            link: q => new GridView(
+                Sort: q.Sort?.Column.ToString(),
+                Dir: q.Sort?.Direction switch { SortDirection.Ascending => "asc", SortDirection.Descending => "desc", _ => null },
+                Page: q.Page.Number,
+                Size: q.Page.Size,
+                Filter: q.Filters.TryGetValue(ReleaseColumn.Summary, out var f) ? f : null),
             rowKey: r => "grid-rel-" + r.Version.Replace('.', '-'),
             paging: result.Paging,
             empty: Text("No matching releases.", style: TextStyle.Muted, key: "kit-grid-empty"),
             key: "kit-grid");
     }
+
+    private static Widget RenderGrid(string mode) => mode switch
+    {
+        "asc" => RenderGridView("Version", "asc", 1, 25, null, false),
+        "empty" => RenderGridView("Version", "desc", 1, 25, null, true),
+        _ => RenderGridView("Version", "desc", 1, 25, null, false),
+    };
 
     private static Widget RenderTotalPager(int page, int size) =>
         Pager(new GridPage(Math.Max(1, page), Math.Max(1, size)), GridPaging.Total(6),
@@ -342,7 +377,26 @@ public sealed partial record KitPage(
     [Route("GET /kit/grid/{Mode}")]
     public sealed partial record GridState(string Mode)
     {
-        public static Patch Handle(GridState route) => Patch.Widgets(RenderGrid(route.Mode));
+        public static Patch Handle(GridState route)
+        {
+            var query = route.Mode == "asc"
+                ? BuildGridQuery("Version", "asc", 1, 25, null)
+                : BuildGridQuery("Version", "desc", 1, 25, null);
+            return Patch.Widgets(RenderGridMeta(query), RenderGrid(route.Mode));
+        }
+    }
+
+    /// <summary>Applies typed sort, filter and pagination parameters to the sample data grid.</summary>
+    [Route("GET /kit/grid/view")]
+    public sealed partial record GridView(string? Sort = null, string? Dir = null, int Page = 1, int Size = 25, string? Filter = null)
+    {
+        public static Patch Handle(GridView route)
+        {
+            var query = BuildGridQuery(route.Sort, route.Dir, route.Page, route.Size, route.Filter);
+            return Patch.Widgets(
+                RenderGridMeta(query),
+                RenderGridView(route.Sort, route.Dir, route.Page, route.Size, route.Filter, false));
+        }
     }
 
     /// <summary>Updates the numbered pagination example.</summary>
