@@ -8,6 +8,12 @@ public sealed partial record FormsPage : Page
     public FormErrors Errors { get; init; } = FormErrors.Empty;
     public string? SavedSummary { get; init; }
 
+    /// <summary>The version of the saved order that this form was rendered from. Saving sends it back.</summary>
+    public string? Version { get; init; }
+
+    /// <summary>Set when another save changed the order after this form was rendered.</summary>
+    public FormConflict<LineOrderDraft>? Conflict { get; init; }
+
     public static LineOrderDraft DefaultDraft { get; } = new(
         "Ada Lovelace",
         [
@@ -24,13 +30,14 @@ public sealed partial record FormsPage : Page
                 .Many(LineItemDraftFields.Tags));
 
     public override string Title => "Forms";
-    public override int StatusCode => Errors.IsEmpty ? StatusCodes.Status200OK : StatusCodes.Status422UnprocessableEntity;
+    public override int StatusCode => Errors.IsEmpty && Conflict is null ? StatusCodes.Status200OK : StatusCodes.Status422UnprocessableEntity;
 
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Forms"),
             ConstrainedBox(maxWidth: 480, child: new OrderFormRegion()),
             ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
+            ConstrainedBox(maxWidth: 640, child: RenderOtherUserPanel()),
         ]);
 
     private static string DescribePath(FieldPath path)
@@ -82,6 +89,10 @@ public sealed partial record FormsPage : Page
         }
 
         return Panel("Keyed order lines", PostForm(new SaveOrderLines(), [
+            FormVersion(Version ?? OrderStore.Read().Version),
+            Conflict is { } conflict
+                ? FormConflictNotice(conflict, RenderSavedOrder, key: "lines-conflict")
+                : null,
             FormSummary(Errors, labelFor: DescribePath, key: "lines-summary-errors"),
             FormField("Customer", customerPath, Attempt, Errors, modelValue: Draft.Customer),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls),
@@ -92,10 +103,26 @@ public sealed partial record FormsPage : Page
             SavedSummary is not null
                 ? Text(SavedSummary, key: "lines-summary", style: TextStyle.Muted)
                 : null,
-        ], key: "lines-form"));
+        ], key: "lines-form", state: Conflict is null ? FormState.Clean : FormState.Conflict));
     }
 
-    public static FormsPage Handle(FormsPage route) => route;
+    private static Widget RenderSavedOrder(LineOrderDraft order) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
+            Text($"Customer: {order.Customer}"),
+            .. order.Lines.Select(l => Text($"{l.Label} \u00d7 {l.Quantity}")),
+        ]);
+
+    private static Widget RenderOtherUserPanel() =>
+        Panel("Concurrent edit", PostForm(new SaveAsOtherUser(), [
+            Text("Save a change as another user, then save the form above to see a conflict.", style: TextStyle.Muted),
+            new SubmitOpButton("Save as another user", "other", ButtonVariant.Outline),
+        ], key: "other-user-form"));
+
+    public static FormsPage Handle(FormsPage route)
+    {
+        var current = OrderStore.Read();
+        return route with { Draft = current.Draft, Version = current.Version, SavedSummary = current.Summary };
+    }
 
     private sealed record SubmitOpButton(string Label, string Op, ButtonVariant Variant) : Widget
     {
@@ -136,10 +163,11 @@ public sealed partial record SaveOrderLines
 {
     private static int nextKey = 2;
 
-    public static async Task<FormsPage> Handle(SaveOrderLines route, HttpRequest http)
+    public static async Task<IResult> Handle(SaveOrderLines route, HttpRequest http)
     {
         var form = await http.ReadFormAsync();
         var op = form["op"].ToString();
+        var version = FormBinder.ReadVersion(form);
 
         var bind = FormBinder.Bind(FormsPage.DraftDescriptor, form, reader =>
         {
@@ -171,14 +199,14 @@ public sealed partial record SaveOrderLines
         {
             var addedKey = $"k{Interlocked.Increment(ref nextKey)}";
             currentLines.Add(new LineItemDraft(addedKey, "", 1, []));
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
         }
 
         if (op.StartsWith("remove:", StringComparison.Ordinal))
         {
             var target = op["remove:".Length..];
             currentLines.RemoveAll(l => l.Key == target);
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
         }
 
         if (op.StartsWith("up:", StringComparison.Ordinal))
@@ -189,7 +217,7 @@ public sealed partial record SaveOrderLines
             {
                 (currentLines[idx - 1], currentLines[idx]) = (currentLines[idx], currentLines[idx - 1]);
             }
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines) };
+            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
         }
 
         if (!bind.Succeeded)
@@ -199,12 +227,75 @@ public sealed partial record SaveOrderLines
                 Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines),
                 Attempt = bind.Attempt,
                 Errors = bind.Errors,
+                Version = version,
             };
         }
 
         var summary = $"Saved {bind.Model!.Lines.Count} lines for {bind.Model.Customer}: "
             + string.Join(", ", bind.Model.Lines.Select(l => $"{l.Key}={l.Label}({l.Quantity})"));
-        return new FormsPage { Draft = bind.Model, SavedSummary = summary };
+        if (!OrderStore.TrySave(version, bind.Model, summary, out var current))
+        {
+            // Keep the attempt, show the server's values beside it, and carry the server's version so that saving again replaces them on purpose.
+            return new FormsPage
+            {
+                Draft = bind.Model,
+                Attempt = bind.Attempt,
+                Version = current.Version,
+                Conflict = new FormConflict<LineOrderDraft>(current.Draft, current.Version),
+            };
+        }
+        return Patch.Redirect("/forms");
+    }
+}
+
+/// <summary>Saves a change as if another user had edited the order, so that a stale form conflicts.</summary>
+[Route("POST /forms/other-user")]
+public sealed partial record SaveAsOtherUser
+{
+    public static Patch Handle(SaveAsOtherUser route)
+    {
+        OrderStore.SaveElsewhere();
+        return Patch.Redirect("/forms");
+    }
+}
+
+/// <summary>The saved order and its version, kept in memory for the demo.</summary>
+internal static class OrderStore
+{
+    private static readonly Lock Gate = new();
+    private static LineOrderDraft draft = FormsPage.DefaultDraft;
+    private static int version = 1;
+    private static string? summary;
+
+    public static (LineOrderDraft Draft, string Version, string? Summary) Read()
+    {
+        lock (Gate) return (draft, version.ToString(System.Globalization.CultureInfo.InvariantCulture), summary);
+    }
+
+    /// <summary>Saves <paramref name="next"/> only when <paramref name="expectedVersion"/> is still current.</summary>
+    public static bool TrySave(string? expectedVersion, LineOrderDraft next, string nextSummary,
+        out (LineOrderDraft Draft, string Version, string? Summary) current)
+    {
+        lock (Gate)
+        {
+            current = (draft, version.ToString(System.Globalization.CultureInfo.InvariantCulture), summary);
+            if (expectedVersion != current.Version) return false;
+            draft = next;
+            summary = nextSummary;
+            version++;
+            current = (draft, version.ToString(System.Globalization.CultureInfo.InvariantCulture), summary);
+            return true;
+        }
+    }
+
+    public static void SaveElsewhere()
+    {
+        lock (Gate)
+        {
+            draft = draft with { Customer = "Grace Hopper" };
+            summary = "Saved by another user.";
+            version++;
+        }
     }
 }
 

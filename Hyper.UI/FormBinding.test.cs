@@ -1,4 +1,5 @@
 using Hyper.UI;
+using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
@@ -227,5 +228,47 @@ public sealed class FormBindingTests
         var emptyHtml = KitRendering.Html(Kit.FormSummary(FormErrors.Empty, key: "empty-summary"));
         Assert.Contains("ui-form-summary-empty", emptyHtml);
         Assert.DoesNotContain("role=\"alert\"", emptyHtml);
+    }
+
+    private sealed record SaveRoute : IRoute
+    {
+        public string Method => "POST";
+        public string Url => "/orders/save";
+    }
+
+    [Fact]
+    public void PostFormReportsItsStateForTheScriptAndTheServer()
+    {
+        var clean = KitRendering.Html(Kit.PostForm(new SaveRoute(), [Kit.FormVersion("7")], key: "order"));
+        Assert.Contains("data-ui-form", clean);
+        Assert.Contains("data-state=\"clean\"", clean);
+        Assert.Contains("name=\"__version\"", clean);
+        Assert.Contains("value=\"7\"", clean);
+
+        var conflicted = KitRendering.Html(Kit.PostForm(new SaveRoute(), [], key: "order", state: FormState.Conflict));
+        Assert.Contains("data-state=\"conflict\"", conflicted);
+    }
+
+    [Fact]
+    public void TheVersionTokenRoundTripsThroughAPost()
+    {
+        var form = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>
+        {
+            ["Customer"] = "Ada",
+            [FormBinder.VersionFieldName] = "7",
+        };
+        Assert.Equal("7", FormBinder.ReadVersion(form));
+        Assert.Null(FormBinder.ReadVersion(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues> { ["Customer"] = "Ada" }));
+    }
+
+    [Fact]
+    public void AConflictNoticeShowsTheServerValuesAsAnAlert()
+    {
+        var conflict = new FormConflict<OrderModel>(new OrderModel("Grace", []), "8");
+        var html = KitRendering.Html(Kit.FormConflictNotice(conflict, order => Text($"Customer: {order.Customer}"), key: "conflict"));
+        Assert.Contains("role=\"alert\"", html);
+        Assert.Contains("data-hw=\"form-conflict\"", html);
+        Assert.Contains("Someone else saved this record first", html);
+        Assert.Contains("Customer: Grace", html);
     }
 }
