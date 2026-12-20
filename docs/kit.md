@@ -361,6 +361,8 @@ Setting `Sortable = true` on a `GridColumn<T, TColumn>` renders a typed link ins
 
 Supply `filters` (`IReadOnlyDictionary<TColumn, GridFilter>`) alongside `GridColumn.Filter` builders to render a GET filter form above the grid. Use `Kit.GridTextFilter`, `Kit.GridEnumFilter`, `Kit.GridDateRangeFilter` and `Kit.GridNumericRangeFilter` with `GridFilterRange` parsing helpers. Submitting resets pagination to page 1 while preserving active sort and unrelated query values, invalid values stay visible beside their errors, and each active filter renders a clear link that keeps all other filters intact.
 
+Supply `selection` (`GridSelection`) to add page-scoped row checkboxes keyed by `rowKey` and a bulk action bar inside your `Kit.PostForm`. The grid intersects selected keys with visible rows and keeps the select-all checkbox's indeterminate state and count updated. Always reauthorise submitted keys on the server. When combining filters with a POST bulk form, render `Kit.GridFilterForm` outside the POST form and pass its ID as `filterFormId`.
+
 Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous, Next, page number and page size links without requiring a total count or client script. Numbered mode shows a compact ellipsis window for large totals, unknown-total mode omits any total count, and cursor mode forwards opaque tokens verbatim.
 ## Choices share stable IDs across native selects and local comboboxes.
 
@@ -409,7 +411,7 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `app-shell` | `app-shell-bar`, `app-shell-brand`, `app-shell-actions`, `app-shell-navigation`, `app-shell-content` |
 | `dialog` | `dialog-header`, `dialog-title`, `dialog-body`, `dialog-actions` |
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
-| `data-grid` | `data-grid-sort`, `data-grid-filters`, `data-grid-filter`, `data-grid-filter-clear` |
+| `data-grid` | `data-grid-sort`, `data-grid-filters`, `data-grid-filter`, `data-grid-filter-clear`, `data-grid-selection`, `data-grid-select` |
 | `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
 | `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
 | `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |

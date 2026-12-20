@@ -531,3 +531,47 @@ test('combobox filters, skips disabled options, distinguishes duplicate labels, 
   assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'cb-in');
   assert.deepEqual(await page.evaluate(() => globalThis.changes), ['usr-42', '']);
 });
+
+test('data grid selection syncs select-all indeterminate state and page count', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="dg" data-hw="data-grid">
+      <div data-hw-part="data-grid-selection" data-grid-selection>
+        <span data-grid-selection-count>1 of 2 on this page selected</span>
+      </div>
+      <table>
+        <thead><tr><th><input id="all" type="checkbox" data-grid-select-all data-indeterminate="true"></th></tr></thead>
+        <tbody>
+          <tr><td><input id="r1" type="checkbox" data-grid-select-row value="1" checked></td></tr>
+          <tr><td><input id="r2" type="checkbox" data-grid-select-row value="2"></td></tr>
+        </tbody>
+      </table>
+    </div>`,
+    'Hyper.UI/Scripts/kit.js',
+  );
+
+  const state = () =>
+    page.evaluate(() => ({
+      allChecked: globalThis.document.getElementById('all').checked,
+      allIndeterminate: globalThis.document.getElementById('all').indeterminate,
+      count: globalThis.document.querySelector('[data-grid-selection-count]')?.textContent,
+    }));
+
+  assert.deepEqual(await state(), {
+    allChecked: false,
+    allIndeterminate: true,
+    count: '1 of 2 on this page selected',
+  });
+  await page.click('#r2');
+  assert.deepEqual(await state(), {
+    allChecked: true,
+    allIndeterminate: false,
+    count: '2 of 2 on this page selected',
+  });
+  await page.click('#all');
+  assert.deepEqual(await state(), {
+    allChecked: false,
+    allIndeterminate: false,
+    count: '0 of 2 on this page selected',
+  });
+});
