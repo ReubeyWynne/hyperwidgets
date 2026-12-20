@@ -5,49 +5,39 @@
 // so that a visible update exists, and dispatches Datastar's own `datastar-fetch` event. Nothing replaces the
 // morphing, so the results describe what the runtime does today.
 //
-// A case that fails on purpose is listed in KNOWN with the issue that will fix it. The run exits with an
-// error only for a failure that is not listed, or for a listed case that now passes.
+// A case that fails on purpose is a `todo` that names the issue that will fix it. node:test reports it without
+// failing the run. A todo that starts to pass shows as a pass, so remove the marker when #191 lands.
 //
 //   cd samples/Site && ASPNETCORE_ENVIRONMENT=Development dotnet run
-//   cd tests/browser && node viewer-identity.mjs        # BASE_URL defaults to https://localhost:5085
+//   cd tests/browser && node --test viewer-identity.mjs   # BASE_URL defaults to https://localhost:5085
+//
+// `dotnet inlay test RailMap` runs the same file through samples/Site/Pages/RailMap.test.cs, which starts the Site.
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright-core';
 
 const base = process.env.BASE_URL ?? 'https://localhost:5085';
-// Measured on Datastar 1.0.2. A morph that carries server HTML clears the layer's inline transform, because the
-// server does not render the browser-owned camera. #191 decides the ownership contract that fixes this.
-const KNOWN = new Map([
-  ['the keyed viewer: the camera is unchanged', '#191'],
-  ['the enclosing region: the camera is unchanged', '#191'],
-  ['limits: a lower maximum keeps the camera within it', '#191'],
-  ['limits: a lower maximum does not reset the camera', '#191'],
-  ['reorder: each viewer keeps its camera', '#191'],
-]);
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
-const results = [];
-const errors = [];
+let browser;
 let page;
+const errors = [];
 
-async function check(name, run) {
-  try {
-    await run();
-    results.push({ name, ok: true });
-  } catch (error) {
-    results.push({ name, ok: false, message: String(error.message ?? error).split('\n')[0] });
-  }
-}
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+});
 
-function equal(actual, expected, label) {
-  if (JSON.stringify(actual) !== JSON.stringify(expected))
-    throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-}
+after(async () => {
+  await page?.close();
+  await browser?.close();
+  assert.deepEqual([...new Set(errors)], [], 'page errors');
+});
 
-function near(actual, expected, label, tolerance = 0.6) {
-  if (Math.abs(actual - expected) > tolerance) throw new Error(`${label}: expected ${expected}, got ${actual}`);
-}
+const equal = (actual, expected, label) => assert.deepEqual(actual, expected, label);
+const near = (actual, expected, label, tolerance = 0.6) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected}, got ${actual}`);
 
 // Counts observers, listeners and timers that the plugin creates, per element, before any page script runs.
 async function open() {
-  page?.close();
+  await page?.close();
   page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -162,53 +152,6 @@ async function gestureMoves(before) {
   near(after.scale, before.scale, 'scale after the next gesture', 0.001);
 }
 
-const targets = [
-  ['one marker', '[id^=rail-marker-]'],
-  ['the fleet', '#rail-fleet'],
-  ['the keyed viewer', '#rail-view'],
-  ['the enclosing region', '#rail-desk'],
-];
-
-for (const [label, selector] of targets) {
-  await open();
-  const before = await pose();
-  await patch({ elements: await server(selector) });
-  const after = await camera();
-  const kept = await identity();
-  await check(`${label}: the scene updates`, async () => {
-    const labels = await page.evaluate(() =>
-      [...document.querySelectorAll('[id^=rail-marker-]')].filter(el => el.getAttribute('aria-label').endsWith(' PROBE')).length);
-    equal(labels, 1, 'markers that show the patched label');
-  });
-  await check(`${label}: the camera is unchanged`, async () => equal(after, before, 'camera'));
-  await check(`${label}: the host keeps its identity`, async () => equal(kept.host, true, 'host kept'));
-  await check(`${label}: the layer keeps its identity`, async () => equal(kept.layer, true, 'layer kept'));
-  await check(`${label}: the next gesture moves the visible layer`, async () => gestureMoves(before));
-}
-
-// Scale limits: the camera must stay inside revised limits without a needless reset.
-await open();
-{
-  const view = page.locator('#rail-view');
-  await view.focus();
-  for (let i = 0; i < 8; i++) await view.press('+');
-  await page.waitForTimeout(300);
-  const before = await camera();
-  await patch({ elements: await server('#rail-view', html => html.replace('data-hyper-viewer="1,4"', 'data-hyper-viewer="1,2"')) });
-  const after = await camera();
-  await check('limits: a lower maximum keeps the camera within it', async () => {
-    equal(before.scale, 4, 'scale before');
-    near(after.scale, 2, 'scale after', 0.001);
-  });
-  await check('limits: a lower maximum does not reset the camera', async () => {
-    if (after.x === 0 && after.y === 0 && after.scale === 1) throw new Error('camera reset to the origin');
-  });
-  await check('limits: the camera stays inside the bounds', async () => {
-    const width = await page.evaluate(() => document.getElementById('rail-view').clientWidth);
-    if (after.x > 0.01 || after.x < width * (1 - after.scale) - 0.01) throw new Error('x ' + after.x + ' is outside the bounds');
-  });
-}
-
 // Two keyed viewers, reordered by an outer patch of their container.
 const viewer = id =>
   `<div id="${id}" class="w hw-fw" style="height:200px;overflow:hidden" tabindex="0" data-hyper-viewer="1,4">` +
@@ -224,92 +167,149 @@ const read = id => page.evaluate(id => {
   return el?.firstElementChild.style.transform ?? null;
 }, id);
 
-await open();
-await record();
-await patch({ selector: '#rail-desk', mode: 'append', elements: pair('vt-a', 'vt-b') });
-await page.locator('#vt-a').focus();
-await page.locator('#vt-a').press('+');
-await page.waitForTimeout(300);
-const a0 = await read('vt-a'), b0 = await read('vt-b');
-await page.evaluate(() => {
-  for (const id of ['vt-a', 'vt-b']) document.getElementById(id).__mark = id;
-  window.__events.length = 0;
-});
-await patch({ elements: pair('vt-b', 'vt-a') });
-await check('reorder: both viewers move without being replaced', async () => {
-  const order = await page.evaluate(() => [...document.getElementById('vt-pair').children].map(el => [el.id, el.__mark]));
-  equal(order, [['vt-b', 'vt-b'], ['vt-a', 'vt-a']], 'order and identity');
-});
-await check('reorder: each viewer keeps its camera', async () => {
-  equal([await read('vt-a'), await read('vt-b')], [a0, b0], 'transforms');
-});
-await check('reorder: an action on one viewer leaves the other alone', async () => {
-  await page.waitForTimeout(300);
-  const beforeAction = { a: await read('vt-a'), b: await read('vt-b') };
-  await page.evaluate(() => { window.__events.length = 0; });
-  await page.locator('#vt-b').focus();
-  await page.locator('#vt-b').press('+');
-  await page.waitForTimeout(300);
-  equal(await read('vt-a'), beforeAction.a, 'transform of vt-a');
-  if ((await read('vt-b')) === beforeAction.b) throw new Error('vt-b did not move');
-  const targets = await page.evaluate(() => [...new Set(window.__events.map(e => e[1]))]);
-  equal(targets, ['vt-b'], 'targets of viewer events');
-});
+const targets = [
+  ['one marker', '[id^=rail-marker-]'],
+  ['the fleet', '#rail-fleet'],
+  ['the keyed viewer', '#rail-view'],
+  ['the enclosing region', '#rail-desk'],
+];
 
-// Remove and recreate: one cleanup per removed instance, and nothing left running.
-await open();
-await record();
-await patch({ selector: '#rail-desk', mode: 'append', elements: pair('vt-a', 'vt-b') });
-const live = () => page.evaluate(() => ({
-  observing: window.__observers.filter(o => o.observes && o.target.isConnected && !o.disconnects).length,
-  frames: window.__frames.size,
-}));
-const baseline = (await live()).observing;
-await page.evaluate(() => { window.__removed = document.getElementById('vt-a'); window.__seen = 0; for (const t of ['viewer-start', 'viewer-change', 'viewer-settled', 'viewer-end']) window.__removed.addEventListener(t, () => window.__seen++); });
-await patch({ selector: '#vt-a', mode: 'remove' });
-await check('remove: the observer is disconnected exactly once', async () => {
-  const counts = await page.evaluate(() => window.__observers.filter(o => o.target === window.__removed).map(o => o.disconnects));
-  equal(counts, [1], 'disconnects for the removed viewer');
-});
-await check('remove: no handler, timer or frame answers the removed element', async () => {
-  await page.evaluate(() => {
-    const el = window.__removed;
-    el.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
-    el.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 9, bubbles: true }));
+// A morph that carries server HTML clears the layer's inline transform, because the server does not render the
+// browser-owned camera. #191 decides the ownership contract that fixes this.
+const clears = { todo: '#191: a keyed morph clears the layer transform' };
+
+for (const [label, selector] of targets) {
+  describe(`patching ${label}`, () => {
+    const seen = {};
+    before(async () => {
+      await open();
+      seen.before = await pose();
+      await patch({ elements: await server(selector) });
+      seen.after = await camera();
+      seen.kept = await identity();
+    });
+    const cleared = ['the keyed viewer', 'the enclosing region'].includes(label) ? clears : {};
+    it('updates the scene', async () => {
+      const labels = await page.evaluate(() =>
+        [...document.querySelectorAll('[id^=rail-marker-]')].filter(el => el.getAttribute('aria-label').endsWith(' PROBE')).length);
+      equal(labels, 1, 'markers that show the patched label');
+    });
+    it('leaves the camera unchanged', cleared, () => equal(seen.after, seen.before, 'camera'));
+    it('keeps the host', () => equal(seen.kept.host, true, 'host kept'));
+    it('keeps the layer', () => equal(seen.kept.layer, true, 'layer kept'));
+    it('moves the visible layer on the next gesture', () => gestureMoves(seen.before));
   });
-  await page.waitForTimeout(500);
-  equal(await page.evaluate(() => window.__seen), 0, 'events from the removed viewer');
-});
-await check('remove: one observer fewer remains', async () => equal((await live()).observing, baseline - 1, 'observers'));
-await patch({ selector: '#rail-desk', mode: 'append', elements: viewer('vt-a') });
-await check('recreate: one new observer starts', async () => equal((await live()).observing, baseline, 'observers'));
-await check('recreate: the new viewer starts from the origin and responds', async () => {
-  await page.locator('#vt-a').focus();
-  await page.locator('#vt-a').press('+');
-  await page.waitForTimeout(300);
-  const state = await read('vt-a');
-  if (!/scale\(1\.25\)/.test(state ?? '')) throw new Error('unexpected transform ' + state);
-});
-await check('remove everything: every observer of a removed viewer is disconnected', async () => {
-  await patch({ selector: '#vt-pair', mode: 'remove' });
-  await patch({ selector: '#vt-a', mode: 'remove' });
-  await page.waitForTimeout(500);
-  const state = await live();
-  equal(state.observing, baseline - 2, 'observers');
+}
+
+describe('changing the scale limits', () => {
+  const seen = {};
+  before(async () => {
+    await open();
+    const view = page.locator('#rail-view');
+    await view.focus();
+    for (let i = 0; i < 8; i++) await view.press('+');
+    await page.waitForTimeout(300);
+    seen.before = await camera();
+    await patch({ elements: await server('#rail-view', html => html.replace('data-hyper-viewer="1,4"', 'data-hyper-viewer="1,2"')) });
+    seen.after = await camera();
+  });
+  const resets = { todo: '#191: Datastar re-runs the plugin when its attribute changes, which resets the camera' };
+  it('keeps the camera within a lower maximum', resets, () => {
+    equal(seen.before.scale, 4, 'scale before');
+    near(seen.after.scale, 2, 'scale after', 0.001);
+  });
+  it('does not reset the camera', resets, () => {
+    assert.ok(!(seen.after.x === 0 && seen.after.y === 0 && seen.after.scale === 1), 'camera reset to the origin');
+  });
+  it('keeps the camera inside the bounds', async () => {
+    const width = await page.evaluate(() => document.getElementById('rail-view').clientWidth);
+    assert.ok(seen.after.x <= 0.01 && seen.after.x >= width * (1 - seen.after.scale) - 0.01, 'x ' + seen.after.x + ' is outside the bounds');
+  });
 });
 
-await browser.close();
-
-let failed = 0;
-const rows = results.map(r => {
-  const known = KNOWN.get(r.name);
-  let status;
-  if (r.ok) status = known ? 'FIXED (remove from KNOWN)' : 'pass';
-  else status = known ? `known ${known}` : 'FAIL';
-  if ((!r.ok && !known) || (r.ok && known)) failed++;
-  return `${status.padEnd(14)} ${r.name}${r.ok ? '' : ' (' + r.message + ')'}`;
+describe('reordering two keyed viewers', () => {
+  const seen = {};
+  before(async () => {
+    await open();
+    await record();
+    await patch({ selector: '#rail-desk', mode: 'append', elements: pair('vt-a', 'vt-b') });
+    await page.locator('#vt-a').focus();
+    await page.locator('#vt-a').press('+');
+    await page.waitForTimeout(300);
+    seen.a0 = await read('vt-a');
+    seen.b0 = await read('vt-b');
+    await page.evaluate(() => {
+      for (const id of ['vt-a', 'vt-b']) document.getElementById(id).__mark = id;
+    });
+    await patch({ elements: pair('vt-b', 'vt-a') });
+  });
+  it('moves both viewers without replacing them', async () => {
+    const order = await page.evaluate(() => [...document.getElementById('vt-pair').children].map(el => [el.id, el.__mark]));
+    equal(order, [['vt-b', 'vt-b'], ['vt-a', 'vt-a']], 'order and identity');
+  });
+  it('keeps each camera', { todo: '#191: the reorder clears both layer transforms' }, async () => {
+    equal([await read('vt-a'), await read('vt-b')], [seen.a0, seen.b0], 'transforms');
+  });
+  it('sends an action to one viewer only', async () => {
+    await page.waitForTimeout(300);
+    const before = { a: await read('vt-a'), b: await read('vt-b') };
+    await page.evaluate(() => { window.__events.length = 0; });
+    await page.locator('#vt-b').focus();
+    await page.locator('#vt-b').press('+');
+    await page.waitForTimeout(300);
+    equal(await read('vt-a'), before.a, 'transform of vt-a');
+    assert.notEqual(await read('vt-b'), before.b, 'vt-b did not move');
+    equal(await page.evaluate(() => [...new Set(window.__events.map(e => e[1]))]), ['vt-b'], 'targets of viewer events');
+  });
 });
-console.log(rows.join('\n'));
-if (errors.length) console.log('\npage errors:\n' + [...new Set(errors)].join('\n'));
-console.log(`\n${results.filter(r => r.ok).length}/${results.length} passed`);
-process.exit(failed || errors.length ? 1 : 0);
+
+describe('removing and recreating a viewer', () => {
+  let baseline;
+  const live = () => page.evaluate(() => ({
+    observing: window.__observers.filter(o => o.observes && o.target.isConnected && !o.disconnects).length,
+  }));
+  before(async () => {
+    await open();
+    await record();
+    await patch({ selector: '#rail-desk', mode: 'append', elements: pair('vt-a', 'vt-b') });
+    baseline = (await live()).observing;
+    await page.evaluate(() => {
+      window.__removed = document.getElementById('vt-a');
+      window.__seen = 0;
+      for (const t of ['viewer-start', 'viewer-change', 'viewer-settled', 'viewer-end'])
+        window.__removed.addEventListener(t, () => window.__seen++);
+    });
+    await patch({ selector: '#vt-a', mode: 'remove' });
+  });
+  it('disconnects the observer exactly once', async () => {
+    const counts = await page.evaluate(() => window.__observers.filter(o => o.target === window.__removed).map(o => o.disconnects));
+    equal(counts, [1], 'disconnects for the removed viewer');
+  });
+  it('leaves no handler, timer or frame that answers the removed element', async () => {
+    await page.evaluate(() => {
+      const el = window.__removed;
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
+      el.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 9, bubbles: true }));
+    });
+    await page.waitForTimeout(500);
+    equal(await page.evaluate(() => window.__seen), 0, 'events from the removed viewer');
+  });
+  it('leaves one observer fewer', async () => equal((await live()).observing, baseline - 1, 'observers'));
+  it('starts one new observer on recreation', async () => {
+    await patch({ selector: '#rail-desk', mode: 'append', elements: viewer('vt-a') });
+    equal((await live()).observing, baseline, 'observers');
+  });
+  it('starts the recreated viewer at the origin and responds', async () => {
+    await page.locator('#vt-a').focus();
+    await page.locator('#vt-a').press('+');
+    await page.waitForTimeout(300);
+    const state = await read('vt-a');
+    assert.match(state ?? '', /scale\(1\.25\)/, 'transform ' + state);
+  });
+  it('disconnects every observer of a removed viewer', async () => {
+    await patch({ selector: '#vt-pair', mode: 'remove' });
+    await patch({ selector: '#vt-a', mode: 'remove' });
+    await page.waitForTimeout(500);
+    equal((await live()).observing, baseline - 2, 'observers');
+  });
+});

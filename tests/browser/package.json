@@ -14,7 +14,7 @@
     "test:contrast": "node contrast.mjs",
     "test:grid": "node grid.mjs",
     "test:site": "node site.mjs",
-    "test:viewer": "node viewer-identity.mjs"
+    "test:viewer": "node --test viewer-identity.mjs"
   },
   "dependencies": {
     "playwright-core": "^1"

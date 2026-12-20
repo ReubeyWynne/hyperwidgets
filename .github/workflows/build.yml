@@ -21,6 +21,9 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet tool restore
+      # The browser checks that dotnet inlay test starts use these.
+      - run: npm ci --prefix tests/browser --ignore-scripts
+      - run: echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - run: dotnet inlay inspect Hyper.Patch.Combine
       - run: dotnet inlay test
       - run: dotnet inlay test --subject Hyper.Patch.Combine
