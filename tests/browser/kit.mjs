@@ -442,6 +442,15 @@ const ignored = m => {
     check('a grid sort click pushes the typed route URL',
       sortedUrl.pathname === '/kit/grid/view' && sortedUrl.searchParams.get('sort') === 'Summary' && sortedUrl.searchParams.get('dir') === 'asc'
       && !sortedUrl.search.includes('datastar'), p.url());
+    const sizes = await p.evaluate(async () => {
+      const ds = { headers: { 'Datastar-Request': 'true' } };
+      const [grid, page] = await Promise.all([
+        fetch('/kit/grid/view?sort=Summary&dir=asc&page=1&size=25', ds).then(r => r.text()),
+        fetch('/kit', ds).then(r => r.text()),
+      ]);
+      return { grid: grid.length, page: page.length };
+    });
+    check('a grid click sends only the grid, far less than the page', sizes.grid < sizes.page / 3, JSON.stringify(sizes));
     await p.goBack();
     await p.locator('#kit-grid-meta:has-text("sort=Version (Descending)")').waitFor();
     check('back restores the previous grid query', new URL(p.url()).pathname === '/kit', p.url());

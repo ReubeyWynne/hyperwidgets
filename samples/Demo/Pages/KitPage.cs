@@ -544,8 +544,13 @@ public sealed partial record KitPage(
         string? SizeKbMin = null,
         string? SizeKbMax = null)
     {
-        // Returning the page makes a link click push this URL, so reload, back and a shared link restore the query.
-        public static IResult Handle(GridView route) => new KitPage(Grid: route);
+        // A link click patches only the grid and its summary, then pushes the route's URL. A page load renders the same query in full.
+        public static IResult Handle(GridView route, HttpContext http)
+        {
+            if (http.Request.Headers["Datastar-Request"] != "true") return new KitPage(Grid: route);
+            var state = BuildGridState(route);
+            return Patch.Widgets(RenderGridMeta(state.Query), RenderGridView(route, false)) + Patch.PushUrl(route);
+        }
     }
 
     private static readonly IReadOnlyList<GridColumn<Release, ReleaseColumn>> BulkGridColumns =

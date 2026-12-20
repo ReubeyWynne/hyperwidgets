@@ -291,7 +291,8 @@
 // A post form reports its state in data-state (clean, dirty, pending or conflict) and ignores a second submission while one is in flight.
 (() => {
   const formOf = (e) => e.target.closest?.('form[data-ui-form]');
-  const submitters = (form) => form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+  const submitters = (form) =>
+    form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
   const settle = (form) => {
     form.removeAttribute('aria-busy');
     for (const b of submitters(form)) b.removeAttribute('aria-disabled');
@@ -329,7 +330,9 @@
         ? [...el.options].some((o) => o.selected !== o.defaultSelected)
         : el instanceof HTMLInputElement &&
           !['hidden', 'submit', 'button', 'reset', 'image'].includes(el.type) &&
-          (el.type === 'checkbox' || el.type === 'radio' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue);
+          (el.type === 'checkbox' || el.type === 'radio'
+            ? el.checked !== el.defaultChecked
+            : el.value !== el.defaultValue);
   new MutationObserver((records) => {
     for (const r of records) {
       const form = r.target;

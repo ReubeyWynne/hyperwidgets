@@ -256,6 +256,28 @@ public sealed partial class Patch : IResult
     private sealed record RedirectTarget(string Url);
 
     /// <summary>
+    /// Adds a browser history entry for <paramref name="url"/> without loading anything. Pair it with the patch that shows
+    /// that URL's state, so that a link click updates only part of the page and reload, Back and a shared link still restore it.
+    /// It adds no entry when the browser is already at <paramref name="url"/>, which is the case after Back or Forward.
+    /// </summary>
+    /// <param name="url">A path on this server, with an optional query string, such as <c>/orders?page=2</c>.</param>
+    /// <exception cref="ArgumentException">The URL is empty, has no leading slash, starts with <c>//</c> or <c>/\</c>, or contains a control character.</exception>
+    public static Patch PushUrl(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.Length == 0 || url[0] != '/' || (url.Length > 1 && url[1] is '/' or '\\') || url.Any(char.IsControl))
+            throw new ArgumentException("A pushed URL must be a path on this server, such as \"/orders?page=2\". It cannot be an absolute URL, start with \"//\" or contain control characters.", nameof(url));
+        return new Patch(null, [new Step(PatchOpKind.Script, null, null, PageRenderer.PushUrlScript(url))]);
+    }
+
+    /// <summary>Adds a history entry for the page that <paramref name="route"/> names. See <see cref="PushUrl(string)"/>.</summary>
+    public static Patch PushUrl(IRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        return PushUrl(route.Url);
+    }
+
+    /// <summary>
     /// Runs a side effect that can fail, such as decoding an upload, and returns the patch for its outcome. An exception
     /// from <paramref name="attempt"/> goes to <paramref name="failed"/> instead of becoming a 500 response.
     /// Cancellation still propagates. The patch builders themselves run outside the <c>try</c>, so their bugs surface.

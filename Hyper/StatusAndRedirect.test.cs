@@ -76,6 +76,18 @@ public sealed class StatusAndRedirectTests
         Assert.Equal("", body);
     }
 
+    [Fact]
+    public async Task APushedUrlPatchesNothingButAddsAHistoryEntry()
+    {
+        var (http, body) = await Run(Patch.Widgets(Text("Rows", key: "rows")) + Patch.PushUrl(new FakeRoute("/orders?page=2")), datastar: true);
+        Assert.Equal(200, http.Response.StatusCode);
+        Assert.Contains("id=\"rows\"", body);
+        Assert.Contains("history.pushState(null, '', ", body);
+        Assert.Contains("/orders?page=2", body);
+        Assert.Contains("location.pathname + location.search !==", body);
+        Assert.DoesNotContain("location.assign", body);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("play")]
@@ -85,4 +97,21 @@ public sealed class StatusAndRedirectTests
     [InlineData("/a\nb")]
     public void ARedirectRefusesAnythingButALocalPath(string url) =>
         Assert.Throws<ArgumentException>(() => Patch.Redirect(url));
+
+    [Fact]
+    public async Task APushedUrlCannotBreakOutOfItsScriptString()
+    {
+        var (_, body) = await Run(Patch.PushUrl("/orders?q=\");alert(1);//"), datastar: true);
+        Assert.DoesNotContain("\");alert(1)", body);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("orders")]
+    [InlineData("//evil.example")]
+    [InlineData("/\\evil.example")]
+    [InlineData("https://evil.example")]
+    [InlineData("/a\nb")]
+    public void APushedUrlRefusesAnythingButALocalPath(string url) =>
+        Assert.Throws<ArgumentException>(() => Patch.PushUrl(url));
 }
