@@ -224,6 +224,39 @@ const ignored = m => {
       (await p.locator('#tree-archive-2025-item').isVisible()));
   }
   {
+    // A branch that is collapsed while its children load ignores the late response
+    const q = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } });
+    let release;
+    const held = new Promise(r => { release = r; });
+    let heldRequests = 0;
+    await q.route(/\/kit\/tree\/services/, async route => { heldRequests++; await held; await route.continue(); });
+    await q.goto(base + '/kit');
+    await q.waitForSelector('#tree-services-item');
+    await q.locator('#tree-services-item [data-tree-toggle]').click();
+    await q.waitForTimeout(300);
+    await q.locator('#tree-services-item [data-tree-toggle]').click();
+    release();
+    await q.waitForTimeout(900);
+    check('a collapsed tree branch ignores a late load',
+      heldRequests === 1 && (await q.locator('#tree-services-item').getAttribute('aria-expanded')) === 'false'
+      && !(await q.locator('#tree-services-api-item').isVisible().catch(() => false)),
+      `requests=${heldRequests}`);
+    await q.close();
+  }
+  for (const [locale, timezoneId] of [['en-US', 'Pacific/Kiritimati'], ['de-DE', 'America/Los_Angeles'], ['ar-EG', 'Asia/Kolkata'], ['ja-JP', 'Pacific/Pago_Pago']]) {
+    // A date-only value keeps its ISO text in two cultures and across time zones from UTC-11 to UTC+14
+    const ctx = await b.newContext({ ignoreHTTPSErrors: true, locale, timezoneId, viewport: { width: 1280, height: 900 } });
+    const q = await ctx.newPage();
+    await q.goto(base + '/kit');
+    await q.fill('#kit-date', '2024-02-29');
+    const typed = await q.inputValue('#kit-date');
+    await q.click('button:has-text("Save date")');
+    await q.locator('text=Saved date: 2024-02-29').waitFor({ timeout: 5000 }).catch(() => {});
+    check(`a date keeps its ISO value for ${locale} in ${timezoneId}`,
+      typed === '2024-02-29' && (await q.locator('text=Saved date: 2024-02-29').count()) === 1, typed);
+    await ctx.close();
+  }
+  {
     await p.reload(); await p.waitForTimeout(400);
     await p.click('button:has-text("Notify saved")');
     await p.waitForTimeout(200);
