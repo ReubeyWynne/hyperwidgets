@@ -224,13 +224,119 @@
     for (const el of allOptions(root)) el.setAttribute('aria-selected', 'false');
   };
 
+  const isMultiple = (root) => root.dataset.comboboxMultiple === 'true';
+  const valuesBoxFor = (root) => root.querySelector('[data-combobox-values]');
+  const chipsBoxFor = (root) => root.querySelector('[data-combobox-chips]');
+  const selectedValues = (root) => {
+    if (!isMultiple(root)) {
+      const single = root.dataset.selectedValue ?? '';
+      return new Set(single ? [single] : []);
+    }
+    const box = valuesBoxFor(root);
+    return new Set([...(box?.querySelectorAll('input[type="hidden"]') ?? [])].map((el) => el.value));
+  };
+
+  const syncMultiAriaSelected = (root) => {
+    const picked = selectedValues(root);
+    for (const el of allOptions(root)) {
+      el.setAttribute('aria-selected', picked.has(el.dataset.choiceValue ?? '') ? 'true' : 'false');
+    }
+  };
+
+  const removeChip = (root, val, { announce = true } = {}) => {
+    const valuesBox = valuesBoxFor(root);
+    if (valuesBox) {
+      for (const hidden of [...valuesBox.querySelectorAll('input[type="hidden"]')]) {
+        if (hidden.value === val) hidden.remove();
+      }
+    }
+    let removedLabel = val;
+    const chipsBox = chipsBoxFor(root);
+    if (chipsBox) {
+      for (const chip of [...chipsBox.querySelectorAll('[data-combobox-chip]')]) {
+        if (chip.dataset.choiceValue === val) {
+          removedLabel = chip.dataset.choiceLabel || val;
+          chip.remove();
+        }
+      }
+    }
+    syncMultiAriaSelected(root);
+    root.dispatchEvent(new Event('change', { bubbles: true }));
+    if (announce) {
+      const status = statusFor(root);
+      if (status) status.textContent = `Removed ${removedLabel}.`;
+    }
+  };
+
+  const addChip = (root, val, label, desc) => {
+    const current = selectedValues(root);
+    if (current.has(val)) return true;
+    const maxRaw = Number.parseInt(root.dataset.comboboxMax ?? '', 10);
+    if (Number.isFinite(maxRaw) && maxRaw > 0 && current.size >= maxRaw) {
+      const status = statusFor(root);
+      if (status) status.textContent = `Maximum of ${maxRaw} selections reached.`;
+      return false;
+    }
+
+    const valuesBox = valuesBoxFor(root);
+    if (valuesBox) {
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.className = 'ui-form-hidden';
+      hidden.name = root.dataset.comboboxName || '';
+      hidden.value = val;
+      valuesBox.appendChild(hidden);
+    }
+
+    const chipsBox = chipsBoxFor(root);
+    if (chipsBox) {
+      const chip = document.createElement('span');
+      chip.className = 'ui-combobox-chip';
+      chip.setAttribute('data-hw-part', 'combobox-chip');
+      chip.setAttribute('data-combobox-chip', '');
+      chip.setAttribute('data-choice-value', val);
+      chip.setAttribute('data-choice-label', label);
+      const textSpan = document.createElement('span');
+      textSpan.className = 'ui-combobox-chip-label';
+      textSpan.textContent = label;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'ui-combobox-chip-remove';
+      removeBtn.setAttribute('data-hw-part', 'combobox-chip-remove');
+      removeBtn.setAttribute('data-combobox-chip-remove', '');
+      const removeName = desc ? `${label} (${desc})` : label;
+      removeBtn.setAttribute('aria-label', `Remove ${removeName}`);
+      removeBtn.textContent = '\u00D7';
+      chip.append(textSpan, removeBtn);
+      chipsBox.appendChild(chip);
+    }
+
+    syncMultiAriaSelected(root);
+    root.dispatchEvent(new Event('change', { bubbles: true }));
+    const status = statusFor(root);
+    if (status) status.textContent = `Added ${label}.`;
+    return true;
+  };
+
   const selectOption = (root, option) => {
     if (!option || isDisabled(option)) return;
     const val = option.dataset.choiceValue ?? '';
     const label = option.dataset.choiceLabel ?? '';
+    const desc = option.dataset.choiceDescription ?? '';
+    const input = inputFor(root);
+    if (isMultiple(root)) {
+      if (selectedValues(root).has(val)) {
+        removeChip(root, val);
+      } else {
+        addChip(root, val, label, desc);
+      }
+      if (input) input.value = '';
+      closeList(root);
+      input?.focus();
+      return;
+    }
     root.dataset.selectedValue = val;
     root.dataset.selectedLabel = label;
-    const input = inputFor(root);
     if (input) input.value = label;
     notifyValue(valueFor(root), val);
     for (const el of allOptions(root)) {
@@ -294,7 +400,7 @@
       list.querySelector('[data-combobox-more]')?.remove();
 
       const incoming = [...(resultsEl ?? tpl.content).querySelectorAll('[role="option"]')];
-      const selectedValue = root.dataset.selectedValue ?? '';
+      const picked = selectedValues(root);
       const existingValues = new Set(
         append ? allOptions(root).map((el) => el.dataset.choiceValue ?? '') : [],
       );
@@ -307,7 +413,7 @@
         const val = opt.dataset.choiceValue ?? '';
         if (append && existingValues.has(val)) continue;
         existingValues.add(val);
-        opt.setAttribute('aria-selected', selectedValue !== '' && val === selectedValue ? 'true' : 'false');
+        opt.setAttribute('aria-selected', picked.has(val) ? 'true' : 'false');
         list.insertBefore(opt, empty);
         added.push(opt);
       }
@@ -349,7 +455,9 @@
       if (!append) {
         const hits = enabledVisible(root);
         const selectedOpt =
-          expectedQuery.trim() === '' ? hits.find((el) => el.getAttribute('aria-selected') === 'true') : null;
+          !isMultiple(root) && expectedQuery.trim() === ''
+            ? hits.find((el) => el.getAttribute('aria-selected') === 'true')
+            : null;
         setActive(root, selectedOpt ?? hits[0] ?? null);
       } else if (!activeOption(root)) {
         const firstAdded = added.find((el) => !isDisabled(el));
@@ -430,9 +538,14 @@
         event.preventDefault();
         event.stopPropagation();
         closeList(root);
-        input.value = root.dataset.selectedLabel ?? '';
+        input.value = isMultiple(root) ? '' : (root.dataset.selectedLabel ?? '');
         input.focus();
-      } else if (target === input && (input.value || root.dataset.selectedValue)) {
+      } else if (target === input && isMultiple(root) && input.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        input.value = '';
+        input.focus();
+      } else if (target === input && !isMultiple(root) && (input.value || root.dataset.selectedValue)) {
         event.preventDefault();
         event.stopPropagation();
         clearSelection(root);
@@ -443,11 +556,29 @@
 
     if (target !== input) return;
 
+    if (
+      event.key === 'Backspace' &&
+      isMultiple(root) &&
+      input.value === '' &&
+      input.selectionStart === 0 &&
+      input.selectionEnd === 0
+    ) {
+      const chips = [...(chipsBoxFor(root)?.querySelectorAll('[data-combobox-chip]') ?? [])];
+      const last = chips[chips.length - 1];
+      if (last) {
+        event.preventDefault();
+        removeChip(root, last.dataset.choiceValue ?? '');
+        input.focus();
+      }
+      return;
+    }
+
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       if (!isOpen(root)) {
-        const term = input.value === (root.dataset.selectedLabel ?? '') ? '' : input.value;
+        const term =
+          !isMultiple(root) && input.value === (root.dataset.selectedLabel ?? '') ? '' : input.value;
         if (isRemote(root)) {
           scheduleRemote(root, term, true);
           return;
@@ -494,6 +625,17 @@
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+    const removeBtn = target.closest('[data-combobox-chip-remove]');
+    if (removeBtn) {
+      const chip = removeBtn.closest('[data-combobox-chip]');
+      const root = removeBtn.closest(rootSelector);
+      if (!chip || !root) return;
+      event.stopPropagation();
+      removeChip(root, chip.dataset.choiceValue ?? '');
+      inputFor(root)?.focus();
+      return;
+    }
+
     const toggle = target.closest('[data-combobox-toggle]');
     if (toggle) {
       const root = toggle.closest(rootSelector);
@@ -556,6 +698,10 @@
     closeList(root);
     const input = inputFor(root);
     if (!input) return;
+    if (isMultiple(root)) {
+      input.value = '';
+      return;
+    }
     if (input.value.trim() === '') {
       clearSelection(root);
     } else {

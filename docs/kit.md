@@ -386,6 +386,8 @@ SearchChoice(remoteReviewer, selected: null, name: "remoteReviewer",
 ```
 
 Each mounted instance aborts previous requests, checks a monotonic request sequence, and compares the echoed `data-choice-query` attribute before applying results, loading state or errors. Pending callbacks are invalidated on input changes before debounce, clear, close and DOM removal. Failed requests show a retry button without clearing the selected value, and pages with a `NextCursor` render a Load more button.
+
+For multiple selections, use `Kit.ChoiceSelectMany` for a native `<select multiple>` or `Kit.SearchChoiceMany` (local or remote) for removable chips. Both emit a form presence marker (`name.__present`) so clearing all selections submits an empty list, and `SearchChoiceMany` emits one hidden input per selected ID under `name` while keeping the search text unnamed. Backspace on an empty input removes the last chip, each chip exposes a named remove button (including description text for duplicate labels), and optional `max` limits are enforced on both client and server.
 ## Typed forms generate field descriptors and bind keyed collections.
 
 Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:
@@ -417,7 +419,8 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `command-palette` | `command-palette-input`, `command-palette-list`, `command-palette-option` |
 | `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
 | `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
-| `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |
+| `choice-select-many` | `choice-select-many-select` |
+| `combobox` | `combobox-input`, `combobox-list`, `combobox-option`, `combobox-chips`, `combobox-chip`, `combobox-chip-remove` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |
