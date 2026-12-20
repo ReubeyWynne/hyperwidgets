@@ -731,3 +731,82 @@ test('remote combobox handles retry, cursor paging, debounce invalidation, Escap
   assert.equal(await page.evaluate(() => globalThis.calls.at(-1)?.aborted), true);
   await page.evaluate(() => globalThis.hold.resolve?.());
 });
+
+test('multi-select combobox preserves distinct IDs across searches, enforces max, and supports keyboard removal', async (t) => {
+  const page = await fixture(
+    t,
+    `<div id="mc" data-combobox data-combobox-multiple="true" data-combobox-name="reviewers" data-combobox-max="2" data-combobox-mode="remote" data-combobox-url="/choices?text=__hw_choice_text__" data-combobox-method="GET" data-combobox-debounce="0" data-combobox-empty-text="No matches.">
+      <input type="hidden" name="reviewers.__present" value="1">
+      <div data-combobox-values></div>
+      <div data-combobox-chips></div>
+      <input id="mc-in" type="text" data-combobox-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-list">
+      <button type="button" data-combobox-toggle tabindex="-1">Toggle</button>
+      <div data-combobox-status aria-live="polite"></div>
+      <div id="mc-list" data-combobox-list role="listbox" aria-multiselectable="true" hidden></div>
+    </div>`,
+    'Hyper.UI/Scripts/combobox.js',
+  );
+  await page.evaluate(() => {
+    const db = [
+      ['usr-17', 'Alex Smith', 'Platform'],
+      ['usr-42', 'Alex Smith', 'Design'],
+      ['usr-09', 'Priya Nair', 'Security'],
+    ];
+    globalThis.fetch = async (url) => {
+      const q = new URL(url, 'http://local').searchParams.get('text') || '';
+      const hits = db.filter(([, l, d]) => !q || (l + ' ' + d).toLowerCase().includes(q.toLowerCase()));
+      const html =
+        `<div data-combobox-results data-choice-query="${q}">` +
+        hits
+          .map(
+            ([id, l, d]) =>
+              `<div id="mc-opt-${id}" role="option" data-choice-value="${id}" data-choice-label="${l}" data-choice-description="${d}" data-choice-search="${l} ${d}" aria-selected="false">${l} ${d}</div>`,
+          )
+          .join('') +
+        `</div>`;
+      return { ok: true, status: 200, headers: { get: () => 'text/html' }, text: async () => html };
+    };
+  });
+
+  const values = () =>
+    page
+      .locator('#mc [data-combobox-values] input[name="reviewers"]')
+      .evaluateAll((els) => els.map((e) => e.value));
+
+  const input = page.locator('#mc-in');
+  await input.focus();
+  await input.fill('Smith');
+  await page.waitForSelector('#mc-opt-usr-17');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await values(), ['usr-17']);
+
+  await input.fill('Smith');
+  await page.waitForSelector('#mc-opt-usr-42');
+  assert.equal(await page.locator('#mc-opt-usr-17').getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await values(), ['usr-17', 'usr-42']);
+
+  // Max=2 rejects a third selection.
+  await input.fill('Priya');
+  await page.waitForSelector('#mc-opt-usr-09');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await values(), ['usr-17', 'usr-42']);
+  assert.equal(
+    await page.locator('#mc [data-combobox-status]').textContent(),
+    'Maximum of 2 selections reached.',
+  );
+
+  // Backspace on empty input removes the last chip while keeping focus.
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await values(), ['usr-17']);
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'mc-in');
+
+  // Named remove button removes final chip and keeps presence marker.
+  const rmBtn = page.locator('#mc [aria-label="Remove Alex Smith (Platform)"]');
+  await rmBtn.focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await values(), []);
+  assert.equal(await page.locator('#mc input[name="reviewers.__present"]').inputValue(), '1');
+  assert.equal(await page.evaluate(() => globalThis.document.activeElement?.id), 'mc-in');
+});

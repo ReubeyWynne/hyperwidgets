@@ -4,7 +4,9 @@ namespace Demo.Pages;
 /// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list stack its columns
 /// and the sheet dock at the bottom. None of it needs the server to know the viewport.
 /// </summary>
-public sealed partial record KitPage : Page
+public sealed partial record KitPage(
+    IReadOnlyList<Choice<string>>? TeamSelected = null,
+    string? TeamMessage = null) : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
@@ -22,6 +24,7 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> SavedReviewer = new("savedReviewer");
     public static readonly Signal<string> RemoteReviewer = new("remoteReviewer");
     public static readonly Signal<string> SavedRemoteReviewer = new("savedRemoteReviewer");
+    public static readonly Signal<string[]> TeamReviewers = new("teamReviewers");
 
     public static KitPage Sample() => new();
 
@@ -229,6 +232,23 @@ public sealed partial record KitPage : Page
                             .Show(() => SavedRemoteReviewer.Value != ""),
                     ]),
                 ]).Signals("{remoteReviewer: '', savedRemoteReviewer: ''}", ifMissing: true),
+                PostForm(new SaveTeamReviewers(), [
+                    Field("Team reviewers", SearchChoiceMany(TeamReviewers, TeamSelected ?? [], "teamReviewers",
+                        q => new LookupReviewers(q.Text, q.Limit, q.Cursor, Target: "kit-multi-combobox"),
+                        max: 3,
+                        placeholder: "Add reviewers...",
+                        limit: 6,
+                        debounceMs: 60,
+                        key: "kit-multi-combobox"),
+                        controlId: "kit-multi-combobox-input",
+                        hint: "Select up to 3 reviewers across searches. Remove with Backspace or each chip button."),
+                    Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        SubmitButton("Save team"),
+                        TeamMessage is not null
+                            ? Text(TeamMessage, key: "kit-team-result", style: TextStyle.Muted).Attr("role", "status")
+                            : null,
+                    ]),
+                ]),
             ])),
 
             Panel("Releases", new ReleasesRegion("kit")),
@@ -389,7 +409,7 @@ public sealed partial record KitPage : Page
 
     /// <summary>Returns a paged list of reviewers for the remote combobox, failing once on "retry".</summary>
     [Route("GET /kit/choices/reviewers")]
-    public sealed partial record LookupReviewers(string? Text = null, int Limit = 4, string? Cursor = null)
+    public sealed partial record LookupReviewers(string? Text = null, int Limit = 4, string? Cursor = null, string? Target = null)
     {
         public static IResult Handle(LookupReviewers route)
         {
@@ -421,7 +441,43 @@ public sealed partial record KitPage : Page
                 ? (offset + pageSize).ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : null;
             var page = new ChoicePage<string>(items, nextCursor);
-            return Patch.Widgets(SearchChoiceOptions("kit-remote-combobox", page, queryText: rawText));
+            var targetKey = string.IsNullOrWhiteSpace(route.Target) ? "kit-remote-combobox" : route.Target;
+            return Patch.Widgets(SearchChoiceOptions(targetKey, page, queryText: rawText));
+        }
+    }
+
+    /// <summary>Validates submitted team reviewer IDs, enforcing maximum count server-side.</summary>
+    [Route("POST /kit/team-reviewers")]
+    public sealed partial record SaveTeamReviewers
+    {
+        public static async Task<KitPage> Handle(SaveTeamReviewers route, HttpRequest http)
+        {
+            var form = await http.ReadFormAsync();
+            var submitted = form["teamReviewers"]
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var known = RemoteReviewerChoices.ToDictionary(c => c.Id, StringComparer.Ordinal);
+            var resolved = new List<Choice<string>>();
+            foreach (var id in submitted)
+            {
+                if (known.TryGetValue(id, out var choice) && !choice.Disabled)
+                    resolved.Add(choice);
+            }
+
+            if (resolved.Count > 3)
+            {
+                return new KitPage(
+                    TeamSelected: resolved.Take(3).ToList(),
+                    TeamMessage: "Choose at most 3 reviewers.");
+            }
+
+            var summary = resolved.Count == 0
+                ? "Saved team: none"
+                : $"Saved team: {string.Join(", ", resolved.Select(c => c.Id))}";
+            return new KitPage(TeamSelected: resolved, TeamMessage: summary);
         }
     }
 

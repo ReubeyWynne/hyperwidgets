@@ -503,6 +503,44 @@ const ignored = m => {
       page1Count === 4 && page2Count > page1Count,
       JSON.stringify({ page1Count, page2Count }));
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const mInput = p.locator('#kit-multi-combobox-input');
+    const mList = p.locator('#kit-multi-combobox-list');
+
+    await mInput.focus();
+    await mInput.fill('Smith');
+    await mList.locator('[data-choice-value="usr-17"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('Enter');
+
+    await mInput.fill('Smith');
+    await mList.locator('[data-choice-value="usr-42"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+
+    await mInput.fill('Priya');
+    await mList.locator('[data-choice-value="usr-09"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('Enter');
+
+    // Remove Priya via Backspace on empty input
+    await p.keyboard.press('Backspace');
+    await p.click('button[type="submit"]:has-text("Save team")');
+    await p.waitForURL('**/kit/team-reviewers*');
+    const firstSave = (await p.locator('#kit-team-result').textContent())?.trim() ?? '';
+    check('multi-select submits distinct duplicate-label IDs after Backspace removal',
+      firstSave === 'Saved team: usr-17, usr-42', firstSave);
+
+    // Remove Alex Smith (Design) using keyboard only on its named remove button
+    const rmDesign = p.locator('#kit-multi-combobox [aria-label="Remove Alex Smith (Design)"]');
+    await rmDesign.focus();
+    await p.keyboard.press('Enter');
+    await p.click('button[type="submit"]:has-text("Save team")');
+    await p.waitForURL('**/kit/team-reviewers*');
+    const secondSave = (await p.locator('#kit-team-result').textContent())?.trim() ?? '';
+    check('multi-select removes chip via keyboard on named remove button',
+      secondSave === 'Saved team: usr-17', secondSave);
+    await p.goto(base + '/kit');
+  }
   await p.close();
 }
 
@@ -659,6 +697,19 @@ for (const locale of ['en-GB', 'en-US']) {
     JSON.stringify(phoneCombobox));
   await p.keyboard.press('Escape');
   await p.locator('#kit-combobox-list').waitFor({ state: 'hidden' });
+  const phoneMulti = await p.evaluate(() => {
+    const m = document.getElementById('kit-multi-combobox');
+    const mr = m?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      mLeft: mr?.left ?? -1,
+      mRight: mr?.right ?? Infinity,
+    };
+  });
+  check('multi-select combobox fits on a phone without horizontal overflow',
+    !phoneMulti.overflow && phoneMulti.mLeft >= 0 && phoneMulti.mRight <= phoneMulti.width + 1,
+    JSON.stringify(phoneMulti));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);

@@ -58,6 +58,11 @@ public sealed class CssContractTests
         {
             optionsResult.Out.Dispose();
         }
+        Check(Kit.ChoiceSelectMany(new Signal<string[]>("teamPick"), [new Choice<string>("a", "Alpha")], "teamPick"),
+            "choice-select-many", "select");
+        Check(Kit.SearchChoiceMany(new Signal<string[]>("teamSearch"), [new Choice<string>("a", "Alpha")], "teamSearch",
+            [new Choice<string>("a", "Alpha")]),
+            "combobox", "chips", "chip", "chip-remove", "input", "list");
 
         void Check(Widget widget, string root, params string[] parts)
         {
