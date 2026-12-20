@@ -1,45 +1,71 @@
-using CsCheck;
-using Inlay;
-using TUnit.Core;
-using TUnit.Assertions;
-using TUnit.Assertions.Extensions;
+namespace Hyper.Tests;
 
-namespace Hyper;
-
-public sealed class ValidKey : IGenerator<string>
+public sealed class KeyTests
 {
-    public static Gen<string> Generate() =>
-        Gen.String[Gen.Char["abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"], 1, 128];
-}
-
-public class KeyTests
-{
-    [Test, ForAll]
-    public bool ValidKeysPreserveTheirValue([From<ValidKey>] string input) =>
-        Key.IsValid(input) && new Key(input).Value == input;
-
-    [Test, ForAll]
-    public async Task InvalidCharactersAreRejected([From<ValidKey>] string input)
+    [Theory]
+    [InlineData("todo-1")]
+    [InlineData("Rail_Map")]
+    [InlineData("7")]
+    public void AValidStringBecomesAKeyImplicitly(string text)
     {
-        var invalid = input[..^1] + "/";
-        await Assert.That(Key.IsValid(invalid)).IsFalse();
-        await Assert.That(() => new Key(invalid)).Throws<ArgumentException>();
+        Key key = text;
+        Assert.Equal(text, key.Value);
+        Assert.Equal(text, key.ToString());
     }
 
-    [Test, ForAll]
-    public async Task ConstructionAgreesWithValidation([From<Utf16>] string input)
+    [Theory]
+    [InlineData("")]
+    [InlineData("has space")]
+    [InlineData("/regions/todos")]
+    [InlineData("a.b")]
+    [InlineData("quote\"")]
+    [InlineData("caf\u00e9")]
+    public void AnInvalidStringThrowsWhereItIsWritten(string text) =>
+        Assert.Throws<ArgumentException>(() => new Key(text));
+
+    [Fact]
+    public void ALongKeyThrows() => Assert.Throws<ArgumentException>(() => new Key(new string('a', Key.MaxLength + 1)));
+
+    [Fact]
+    public void ANullStringConvertsToANullKey()
     {
-        if (Key.IsValid(input))
-            await Assert.That(new Key(input).Value).IsEqualTo(input);
-        else
-            await Assert.That(() => new Key(input)).Throws<ArgumentException>();
+        string? text = null;
+        Key? key = text;
+        Assert.Null(key);
     }
 
-    [Test]
-    public async Task SuffixSeparatorCountsTowardsTheLengthLimit()
+    [Theory]
+    [InlineData("0.1.0-alpha.4", "0-1-0-alpha-4")]
+    [InlineData("/regions/releases/kit", "regions-releases-kit")]
+    [InlineData("  Hello,  World! ", "Hello-World")]
+    public void FromCleansDataIntoAKey(string data, string expected) => Assert.Equal(expected, Key.From(data).Value);
+
+    [Fact]
+    public void FromThrowsWhenNothingUsableIsLeft() => Assert.Throws<ArgumentException>(() => Key.From("..."));
+
+    [Fact]
+    public void KeysWithTheSameTextAreEqual()
     {
-        var prefix = new Key(new string('a', 126));
-        await Assert.That(prefix.Then("b").Value.Length).IsEqualTo(128);
-        await Assert.That(() => prefix.Then("bc")).Throws<ArgumentException>();
+        Assert.Equal(new Key("a"), new Key("a"));
+        Assert.NotEqual(new Key("a"), new Key("b"));
+        Assert.Equal(new Key("a").GetHashCode(), new Key("a").GetHashCode());
+    }
+
+    [Fact]
+    public void ThenAppendsAValidatedSuffix()
+    {
+        Assert.Equal("todo-row", new Key("todo").Then("row").Value);
+        Assert.Throws<ArgumentException>(() => new Key("todo").Then("a b"));
+    }
+
+    [Fact]
+    public void AWidgetWithABadKeyFailsWhereTheKeyIsWritten() =>
+        Assert.Throws<ArgumentException>(() => Widgets.Text("x", key: "not valid"));
+
+    [Fact]
+    public void ACommandTargetsAValidatedKey()
+    {
+        Assert.Equal("dlg", Command.ShowModal("dlg").Target.Value);
+        Assert.Throws<ArgumentException>(() => Command.ShowModal("a b"));
     }
 }

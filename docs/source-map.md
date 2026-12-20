@@ -10,7 +10,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Structure.cs` | Lists declared children without running component builders or loaders |
 | `Hyper/Skeleton.cs` | Projects a sample layout into inert loading placeholders |
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
-| `Hyper/Widgets.test.cs` | Leaf order during traversal of nested rows and columns |
+| `Hyper/Widgets.source.test.cs` | Direct child order and wrapper behaviour |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
 | `Hyper/BoxDecoration.cs` | Typed decoration of an existing widget element |
 | `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
@@ -34,7 +34,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
-| `Hyper/HtmlBuffer.test.cs` | UTF-8 byte offsets and replacement of unpaired surrogates |
+| `Hyper/HtmlBuffer.source.test.cs` | UTF-8 byte offsets and replacement of unpaired surrogates |
 | `Hyper/Nodes/Boxes.cs` | `Box` (`Container`, `SizedBox`, `Padding`), `Align`, `Center`, `Stack`, `Positioned` and `Scroll` |
 | `Hyper/Nodes/Decorators.cs` | Wrapper attribute and theme nodes (`Attributes` and `Theme`) |
 | `Hyper/Nodes/Flex.cs` | `Flex` (`Row`, `Column`), `Expanded` and `Flexible` |
@@ -51,18 +51,18 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Dom.cs` | The typed browser objects and events for translated lambdas (`Events`, `DomEvent`, `CssStyle`) |
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
-| `Hyper/Patch.test.cs` | Operation order, identity, associativity and event IDs during composition |
+| `Hyper/Patch.source.test.cs` | Operation order, identity, associativity and event IDs during composition |
 | `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |
 | `Hyper/Key.cs` | `Key`, the validated name of an element that patches and overlay commands target |
-| `Hyper/Key.test.cs` | Key validation and suffix length limits |
+| `Hyper/Key.source.test.cs` | Key validation and suffix length limits |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
 | `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
-| `Hyper/Templates.test.cs` | Sparse template storage and reuse across renders |
+| `Hyper/Templates.source.test.cs` | Sparse template storage and reuse across renders |
 | `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
 
 ## Hyper.UI (Kit)
@@ -95,3 +95,61 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.Generators/RoutePrebuild.cs` | MSBuild prebuild entry point emitting `MapRoutes()` for Native AOT (`HWRBUILD`) |
 | `Hyper.Generators/RegionLowering.cs`, `Hyper.Generators/RegionDesignTimeGenerator.cs` | Validates and lowers `[Region]` declarations into `Region` plumbing and typed routes (`HWP100`) |
 | `Hyper.Generators/buildTransitive/Hyper.Generators.targets` | The pre-build target that writes route registrations into the app's compiler inputs |
+
+## Companion files check production assemblies.
+
+| File | Subject |
+| --- | --- |
+| `Hyper.Generators/ClientTranslatorSemantics.test.cs` | Client Translator Semantics |
+| `Hyper.Generators/GeneratorSnapshot.test.cs` | Generator Snapshot |
+| `Hyper.Generators/RawScriptAnalyzer.test.cs` | Raw Script Analyzer |
+| `Hyper.Generators/RegionGenerator.test.cs` | Region Generator |
+| `Hyper.Generators/RouteGenerator.test.cs` | Route Generator |
+| `Hyper.UI/FormControl.test.cs` | Form Control |
+| `Hyper.UI/KeyedList.test.cs` | Keyed List |
+| `Hyper.UI/LazyColumn.test.cs` | Lazy Column |
+| `Hyper.UI/Motion.test.cs` | Motion |
+| `Hyper.UI/OverlayAndKit.test.cs` | Overlay And Kit |
+| `Hyper.UI/PathGeometry.test.cs` | Path Geometry |
+| `Hyper.UI/ThemeExport.test.cs` | Theme Export |
+| `Hyper.UI/Viewer.test.cs` | Viewer |
+| `Hyper.UI/VirtualColumn.test.cs` | Virtual Column |
+| `Hyper/BrowserAsset.test.cs` | Browser Asset |
+| `Hyper/ClientJson.test.cs` | Client Json |
+| `Hyper/ClientLambda.test.cs` | Client Lambda |
+| `Hyper/ClientSignalInstance.test.cs` | Client Signal Instance |
+| `Hyper/Csrf.test.cs` | Csrf |
+| `Hyper/CssContract.test.cs` | Css Contract |
+| `Hyper/CssLayer.test.cs` | Css Layer |
+| `Hyper/DatastarAsset.test.cs` | Datastar Asset |
+| `Hyper/Deferred.test.cs` | Deferred |
+| `Hyper/GridLayout.test.cs` | Grid Layout |
+| `Hyper/HyperOptions.test.cs` | Hyper Options |
+| `Hyper/Intersect.test.cs` | Intersect |
+| `Hyper/Key.test.cs` | Key |
+| `Hyper/Media.test.cs` | Media |
+| `Hyper/Navigation.test.cs` | Navigation |
+| `Hyper/PageMetadata.test.cs` | Page Metadata |
+| `Hyper/PatchApi.test.cs` | Patch Api |
+| `Hyper/PatchInspection.test.cs` | Patch Inspection |
+| `Hyper/PatchStream.test.cs` | Patch Stream |
+| `Hyper/PublicApi.test.cs` | Public Api |
+| `Hyper/RegionRuntime.test.cs` | Region Runtime |
+| `Hyper/RegionTemplate.test.cs` | Region Template |
+| `Hyper/Responsive.test.cs` | Responsive |
+| `Hyper/RouteClient.test.cs` | Route Client |
+| `Hyper/ScriptNonce.test.cs` | Script Nonce |
+| `Hyper/Semantics.test.cs` | Semantics |
+| `Hyper/Skeleton.test.cs` | Skeleton |
+| `Hyper/SkirmishPatch.test.cs` | Skirmish Patch |
+| `Hyper/StatusAndRedirect.test.cs` | Status And Redirect |
+| `Hyper/TemplateEquality.test.cs` | Template Equality |
+| `Hyper/TemplateHole.test.cs` | Template Hole |
+| `Hyper/Theme.test.cs` | Theme |
+| `samples/Site/HyperRail.test.cs` | Hyper Rail |
+| `samples/Site/SiteDocs.test.cs` | Site Docs |
+| `samples/Site/SourceExample.test.cs` | Source Example |
+| `samples/Site/Workbench.test.cs` | Workbench |
+| `Hyper/Consumer.source.test.cs` | Rejected calls and production isolation |
+| `Hyper/Patch.contract.cs` | HTTP result conversion |
+| `Hyper/Widgets.contract.cs` | External overload resolution and type inference |

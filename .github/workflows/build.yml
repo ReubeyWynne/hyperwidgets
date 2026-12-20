@@ -20,8 +20,10 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - run: dotnet build HyperWidgets.slnx --configuration Release
-      - run: dotnet test --solution HyperWidgets.slnx --configuration Release --no-build
+      - run: dotnet tool restore
+      - run: dotnet inlay inspect Hyper.Patch.Combine
+      - run: dotnet inlay test
+      - run: dotnet inlay test --subject Hyper.Patch.Combine
 
   assets:
     name: Browser assets

@@ -1,6 +1,5 @@
 <Project>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Hyper/Scripts/*.js" LogicalName="Hyper.Scripts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Hyper/Styles/*.css" LogicalName="Hyper.Styles.%(Filename)%(Extension)" />
   </ItemGroup>
