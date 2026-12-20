@@ -2,6 +2,7 @@
 
   <!-- Settings that every project shares. C# 15 is the default language version for net11.0. -->
   <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/*.test.cs;**/*.contract.cs</DefaultItemExcludes>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

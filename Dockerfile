@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props ./
+COPY global.json Directory.Build.props Hyper.Shared.props ./
 COPY Hyper/ Hyper/
 COPY Hyper.Generators/ Hyper.Generators/
 COPY Hyper.UI/ Hyper.UI/

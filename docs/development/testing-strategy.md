@@ -4,7 +4,7 @@ Follow [the repository setup](../../CLAUDE.md) and [testing guide](../testing.md
 
 | Change | Evidence |
 | --- | --- |
-| Core or generators | Run `dotnet build HyperWidgets.slnx -c Release` and `dotnet test --solution HyperWidgets.slnx -c Release --no-build`. Verify generated and runtime parity, diagnostics and AOT publication. |
+| Core or generators | Run `dotnet build HyperWidgets.slnx -c Release` and `dotnet inlay test`. Verify generated and runtime parity, diagnostics and AOT publication. |
 | Kit | Check roles, accessible names, keyboard focus after patches, touch, phone widths and scoped themes. Include desktop and mobile captures. |
 | Browser assets | Run the checks and tests in `tests/assets`. Exercise both enhanced behaviour and the fallback. |
 | Regions and streams | Delay and reorder reads, interrupt writes and reconnect over HTTP/2. Check for lost input and duplicate mutations. |

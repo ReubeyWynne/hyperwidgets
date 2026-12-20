@@ -37,7 +37,7 @@ A patched widget renders without the page around it, so **its element must rende
 - **Theme tokens and text styles reach an element through CSS inheritance**, so a widget alone uses the same tokens as in the page.
 
 > [!TIP]
-> Never patch an element wrapped directly by `Expanded` or `Flexible`, because its flex factor belongs to the parent layout. Patch an inner keyed element instead, or patch the whole list container when transitioning between empty and non-empty states. `Hyper.Tests/SkirmishPatchTests.cs` shows how to assert patch-to-full-render parity in unit tests.
+> Never patch an element wrapped directly by `Expanded` or `Flexible`, because its flex factor belongs to the parent layout. Patch an inner keyed element instead, or patch the whole list container when transitioning between empty and non-empty states. `Hyper/SkirmishPatch.test.cs` shows how to assert patch-to-full-render parity in unit tests.
 
 ### Elements of a page render
 

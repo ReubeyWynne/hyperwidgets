@@ -1,44 +1,71 @@
-using Inlay;
-using TUnit.Core;
+namespace Hyper.Tests;
 
-namespace Hyper;
-
-public class KeyTests
+public sealed class KeyTests
 {
-    [Test, ForAll(Iterations = 500)]
-    public void ValidationAndConstructionAgree(string input)
+    [Theory]
+    [InlineData("todo-1")]
+    [InlineData("Rail_Map")]
+    [InlineData("7")]
+    public void AValidStringBecomesAKeyImplicitly(string text)
     {
-        var valid = Key.IsValid(input);
-        Key key;
-        try
-        {
-            key = new Key(input);
-        }
-        catch (ArgumentException) when (!valid)
-        {
-            return;
-        }
-
-        if (!valid || key.Value != input)
-            throw new InvalidOperationException("Construction accepted an invalid key or changed its value.");
+        Key key = text;
+        Assert.Equal(text, key.Value);
+        Assert.Equal(text, key.ToString());
     }
 
-    [Test]
-    public void SuffixSeparatorCountsTowardsTheLengthLimit()
+    [Theory]
+    [InlineData("")]
+    [InlineData("has space")]
+    [InlineData("/regions/todos")]
+    [InlineData("a.b")]
+    [InlineData("quote\"")]
+    [InlineData("caf\u00e9")]
+    public void AnInvalidStringThrowsWhereItIsWritten(string text) =>
+        Assert.Throws<ArgumentException>(() => new Key(text));
+
+    [Fact]
+    public void ALongKeyThrows() => Assert.Throws<ArgumentException>(() => new Key(new string('a', Key.MaxLength + 1)));
+
+    [Fact]
+    public void ANullStringConvertsToANullKey()
     {
-        var prefix = new Key(new string('a', Key.MaxLength - 2));
-        if (prefix.Then("b").Value.Length != Key.MaxLength)
-            throw new InvalidOperationException("The suffix did not fill the remaining space.");
+        string? text = null;
+        Key? key = text;
+        Assert.Null(key);
+    }
 
-        try
-        {
-            prefix.Then("bc");
-        }
-        catch (ArgumentException)
-        {
-            return;
-        }
+    [Theory]
+    [InlineData("0.1.0-alpha.4", "0-1-0-alpha-4")]
+    [InlineData("/regions/releases/kit", "regions-releases-kit")]
+    [InlineData("  Hello,  World! ", "Hello-World")]
+    public void FromCleansDataIntoAKey(string data, string expected) => Assert.Equal(expected, Key.From(data).Value);
 
-        throw new InvalidOperationException("The key exceeded the length limit.");
+    [Fact]
+    public void FromThrowsWhenNothingUsableIsLeft() => Assert.Throws<ArgumentException>(() => Key.From("..."));
+
+    [Fact]
+    public void KeysWithTheSameTextAreEqual()
+    {
+        Assert.Equal(new Key("a"), new Key("a"));
+        Assert.NotEqual(new Key("a"), new Key("b"));
+        Assert.Equal(new Key("a").GetHashCode(), new Key("a").GetHashCode());
+    }
+
+    [Fact]
+    public void ThenAppendsAValidatedSuffix()
+    {
+        Assert.Equal("todo-row", new Key("todo").Then("row").Value);
+        Assert.Throws<ArgumentException>(() => new Key("todo").Then("a b"));
+    }
+
+    [Fact]
+    public void AWidgetWithABadKeyFailsWhereTheKeyIsWritten() =>
+        Assert.Throws<ArgumentException>(() => Widgets.Text("x", key: "not valid"));
+
+    [Fact]
+    public void ACommandTargetsAValidatedKey()
+    {
+        Assert.Equal("dlg", Command.ShowModal("dlg").Target.Value);
+        Assert.Throws<ArgumentException>(() => Command.ShowModal("a b"));
     }
 }

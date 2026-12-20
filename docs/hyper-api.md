@@ -2347,7 +2347,8 @@ public static class Hyper.Widgets
 The .NET test suite checks this baseline against the compiled assembly. After an intentional API change, build the solution and regenerate the baseline with:
 
 ```sh
-UPDATE_PUBLIC_API=1 dotnet test --project Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
+dotnet inlay test
+UPDATE_PUBLIC_API=1 dotnet test --project obj/inlay/Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
 ```
 
 The matched Hyper generator lowers [`[Region]` classes](regions.md) and adds `IRoute.Method` and `IRoute.Url` to route records and emits `MapRoutes` for each consuming assembly. See [regions](regions.md), [routes](routes.md), [client code](client-code.md), and [templates](templates.md) for the generated contracts. The template and client-code helpers exposed in the runtime are shared with the matched generator.

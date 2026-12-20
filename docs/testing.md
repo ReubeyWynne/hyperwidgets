@@ -2,6 +2,30 @@
 
 Test pages, components, patches and routes with fast xUnit tests that need no server or browser, then add Playwright checks for contrast, overflow and client scripts.
 
+## Find and run the checks for a subject.
+
+Run these commands from the repository root with the .NET 11 SDK. Restore the pinned tool after checkout or a version change.
+
+```sh
+dotnet tool restore
+dotnet inlay inspect Patch
+dotnet inlay test --subject Hyper.Patch.Combine
+dotnet inlay inspect Hyper.Patch.Combine
+dotnet inlay test
+```
+
+Inspection lists declarations with their file and line. The first search term matches a companion filename or method name. Further terms match names in the declaration. This syntax search cannot prove coverage through helpers or distinguish overloads.
+
+Use `test` for the complete suite. Running `dotnet test --solution HyperWidgets.slnx` alone skips the generated runners. Use `generate` to open `obj/inlay/Verification.slnx` in an editor. Run it again after adding files. Use `verify` for the Inlay companion build with TRX diagnostics.
+
+| Companion | Execution |
+| --- | --- |
+| `*.test.cs` | xUnit exercises built assemblies with access to internals and the Hyper generators. |
+| `*.source.test.cs` | TUnit compiles the core source with its internal properties and examples. |
+| `*.contract.cs` | The compiler checks ordinary C# against Hyper from a separate assembly without friend access. |
+
+Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Inlay uses one source project per configuration and one shared set of dependencies for xUnit. Browser checks and benchmarks retain their own commands.
+
 ## Inspecting patches without an HTTP server
 
 `Patch.Ops` exposes every step queued on a `Patch` in insertion order without executing any HTML renderer. This keeps handler unit tests instant and deterministic:
