@@ -4,12 +4,14 @@ Test pages, components, patches and routes with fast xUnit tests that need no se
 
 ## Find and run the checks for a subject.
 
-Run these commands from the repository root with the .NET 11 SDK.
+Run these commands from the repository root with the .NET 11 SDK. Restore the pinned tool after checkout or a version change.
 
 ```sh
-dotnet run --file eng/Inlay.cs -- inspect Patch
-dotnet run --file eng/Inlay.cs -- inspect Hyper.Patch.Combine
-dotnet run --file eng/Inlay.cs -- test
+dotnet tool restore
+dotnet inlay inspect Patch
+dotnet inlay test --subject Hyper.Patch.Combine
+dotnet inlay inspect Hyper.Patch.Combine
+dotnet inlay test
 ```
 
 Inspection lists declarations with their file and line. The first search term matches a companion filename or method name. Further terms match names in the declaration. This syntax search cannot prove coverage through helpers or distinguish overloads.
@@ -18,11 +20,11 @@ Use `test` for the complete suite. Running `dotnet test --solution HyperWidgets.
 
 | Companion | Execution |
 | --- | --- |
-| `*.spec.cs` | xUnit exercises built assemblies with access to internals and the Hyper generators. |
-| `*.test.cs` | TUnit compiles the core source with its internal properties and examples. |
+| `*.test.cs` | xUnit exercises built assemblies with access to internals and the Hyper generators. |
+| `*.source.test.cs` | TUnit compiles the core source with its internal properties and examples. |
 | `*.contract.cs` | The compiler checks ordinary C# against Hyper from a separate assembly without friend access. |
 
-Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. The prototype uses one source project per configuration and one shared set of dependencies for xUnit. Browser checks and benchmarks retain their own commands.
+Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Inlay uses one source project per configuration and one shared set of dependencies for xUnit. Browser checks and benchmarks retain their own commands.
 
 ## Inspecting patches without an HTTP server
 

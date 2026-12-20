@@ -2347,7 +2347,7 @@ public static class Hyper.Widgets
 The .NET test suite checks this baseline against the compiled assembly. After an intentional API change, build the solution and regenerate the baseline with:
 
 ```sh
-dotnet run --file eng/Inlay.cs -- test
+dotnet inlay test
 UPDATE_PUBLIC_API=1 dotnet test --project obj/inlay/Hyper.Tests/Hyper.Tests.csproj --configuration Release --no-build -- --filter-class Hyper.Tests.PublicApiTests
 ```
 

@@ -20,8 +20,23 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - run: dotnet run --file eng/Inlay.cs -- inspect Hyper.Patch.Combine
-      - run: dotnet run --file eng/Inlay.cs -- test
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ReubeyWynne/Inlay
+          ref: 31af1869f15ec435ef9a93ea56603c434a03f313
+          path: .inlay-source
+          persist-credentials: false
+      - run: |
+          cd .inlay-source
+          mkdir -p packages
+          for project in Inlay.Build Inlay.Static Inlay.CsCheck Inlay.Compilation Inlay.Cli; do
+            dotnet pack "$project" -o "$RUNNER_TEMP/inlay"
+          done
+          dotnet nuget add source "$RUNNER_TEMP/inlay" --name local-inlay
+      - run: dotnet tool restore
+      - run: dotnet inlay inspect Hyper.Patch.Combine
+      - run: dotnet inlay test
+      - run: dotnet inlay test --subject Hyper.Patch.Combine
 
   assets:
     name: Browser assets

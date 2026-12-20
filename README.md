@@ -297,7 +297,7 @@ Requires the .NET 11 SDK pinned in [`global.json`](https://github.com/ReubeyWynn
 | `samples/Demo` | Feature showcase, Fieldwork Studio portfolio (`/portfolio`), and browser-test fixture |
 | `samples/Skirmish` | Real-time isometric strategy game streaming HTTP/2 patches per connected tab |
 | `Benchmarks` | BenchmarkDotNet render suites and HTTP load server |
-| `*.spec.cs` | Colocated xUnit suites for template output equivalence, snapshots, routes, regions, semantics, and public API baselines |
+| `*.test.cs` | Colocated xUnit suites for template output equivalence, snapshots, routes, regions, semantics, and public API baselines |
 | `tests/browser` | Playwright contrast, overflow, decoded-image, semantics, and functional verification scripts |
 | `tests/package-smoke` | Offline NuGet feed packing and consumer build verification |
 | `tests/load` | HTTP/2 SSE load generator and fan-out latency probe for Skirmish |
@@ -307,7 +307,8 @@ Run the public docs site, demo fixtures, or test suites locally:
 ```sh
 dotnet dev-certs https --trust                 # once, for local HTTP/2 HTTPS certificates
 dotnet build HyperWidgets.slnx
-dotnet run --file eng/Inlay.cs -- test
+dotnet tool restore
+dotnet inlay test
 
 dotnet run --project samples/Site/Site.csproj         # https://localhost:5085
 dotnet run --project samples/Demo/Demo.csproj         # https://localhost:5080

@@ -4,7 +4,7 @@ Read [CLAUDE.md](CLAUDE.md) for project conventions and verification commands.
 
 ## Run the generated verification solution.
 
-Run `dotnet run --file eng/Inlay.cs -- inspect Patch` to find related examples and `dotnet run --file eng/Inlay.cs -- test` to run the full suite. The production solution omits generated tests. See [testing](docs/testing.md) for companion file conventions.
+Restore tools with `dotnet tool restore`. Run `dotnet inlay inspect Patch` to find related examples and `dotnet inlay test` to run the full suite. The production solution omits generated tests. See [testing](docs/testing.md) for companion file conventions.
 
 ## Reference skills
 
