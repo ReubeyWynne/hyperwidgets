@@ -217,4 +217,48 @@ public sealed class DataGridTests
         Assert.Empty(result.Rows);
         Assert.Equal(1, result.Paging.TotalCount);
     }
+
+    [Fact]
+    public void SortableHeadersExposeAriaSortCycleAndPreserveFilters()
+    {
+        var items = new[] { new GridItem("a", "Alpha", 1) };
+        var columns = Columns();
+        var baseQuery = new GridQuery<ItemColumn>()
+            .WithFilter(ItemColumn.Name, "keep")
+            .WithPageSize(10)
+            .WithPage(3);
+
+        var noneHtml = RenderSortGrid(baseQuery);
+        Assert.Contains("aria-sort=\"none\"", noneHtml);
+        Assert.Contains("data-hw-part=\"data-grid-sort\"", noneHtml);
+        Assert.Contains("href=\"/grid?sort=Name&amp;dir=Ascending&amp;filter=keep&amp;page=1\"", noneHtml);
+        Assert.Contains("href=\"/grid?sort=Count&amp;dir=Ascending&amp;filter=keep&amp;page=1\"", noneHtml);
+        // Non-sortable Actions column omits aria-sort.
+        Assert.Equal(2, noneHtml.Split("aria-sort=").Length - 1);
+
+        var ascQuery = baseQuery.WithSort(ItemColumn.Name);
+        var ascHtml = RenderSortGrid(ascQuery);
+        Assert.Contains("aria-sort=\"ascending\"", ascHtml);
+        Assert.Contains("href=\"/grid?sort=Name&amp;dir=Descending&amp;filter=keep&amp;page=1\"", ascHtml);
+
+        var descQuery = ascQuery.WithSort(ItemColumn.Name);
+        var descHtml = RenderSortGrid(descQuery);
+        Assert.Contains("aria-sort=\"descending\"", descHtml);
+        Assert.Contains("href=\"/grid?sort=&amp;dir=&amp;filter=keep&amp;page=1\"", descHtml);
+
+        var cleared = descQuery.WithSort(ItemColumn.Name);
+        Assert.Null(cleared.Sort);
+        Assert.Equal("keep", cleared.Filters[ItemColumn.Name]);
+        Assert.Equal(1, cleared.Page.Number);
+        Assert.Null(cleared.Page.Cursor);
+
+        string RenderSortGrid(GridQuery<ItemColumn> q) => Html(Kit.DataGrid(
+            items,
+            columns,
+            q,
+            link: next => new DummyRoute(
+                $"/grid?sort={next.Sort?.Column}&dir={next.Sort?.Direction}&filter={next.Filters.GetValueOrDefault(ItemColumn.Name)}&page={next.Page.Number}"),
+            rowKey: i => i.Id,
+            paging: GridPaging.Total(items.Length)));
+    }
 }

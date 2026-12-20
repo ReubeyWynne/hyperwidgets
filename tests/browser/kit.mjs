@@ -360,6 +360,28 @@ const ignored = m => {
     check('data grid renders empty state', await p.locator('#kit-grid-empty').isVisible() && (await p.locator('#kit-grid table').count()) === 0);
     await p.click('button:has-text("Order descending")');
     await p.locator('#grid-rel-2-4-0').waitFor({ state: 'visible' });
+    const sortStates = await p.evaluate(() => [...document.querySelectorAll('#kit-grid thead th')].map(th => th.getAttribute('aria-sort')));
+    check('data grid exposes aria-sort only on sortable headers',
+      JSON.stringify(sortStates) === JSON.stringify(['descending', 'none', null, 'none', null]),
+      JSON.stringify(sortStates));
+    const versionSort = p.locator('#kit-grid thead th').nth(0).locator('[data-hw-part="data-grid-sort"]');
+    await versionSort.focus();
+    await p.keyboard.press('Enter');
+    await p.locator('#kit-grid thead th').nth(0).and(p.locator('[aria-sort="none"]')).waitFor({ state: 'visible' });
+    await p.locator('#kit-grid thead th').nth(0).locator('[data-hw-part="data-grid-sort"]').focus();
+    await p.keyboard.press('Enter');
+    await p.locator('#kit-grid thead th').nth(0).and(p.locator('[aria-sort="ascending"]')).waitFor({ state: 'visible' });
+    const afterSortIds = await p.evaluate(() => [...document.querySelectorAll('#kit-grid tbody tr[role="row"]')].map(r => r.id));
+    check('keyboard header sort cycles descending, none, ascending and keeps row keys',
+      JSON.stringify(afterSortIds) === JSON.stringify(['grid-rel-2-2-0', 'grid-rel-2-3-0', 'grid-rel-2-3-1', 'grid-rel-2-4-0']),
+      JSON.stringify(afterSortIds));
+    await p.click('button:has-text("Page 2 (filtered)")');
+    await p.locator('#kit-grid-meta:has-text("page=2, filter=keep")').waitFor({ state: 'visible' });
+    await p.locator('#kit-grid thead th').nth(1).locator('[data-hw-part="data-grid-sort"]').focus();
+    await p.keyboard.press('Enter');
+    await p.locator('#kit-grid-meta:has-text("sort=Summary (Ascending), page=1, filter=keep")').waitFor({ state: 'visible' });
+    check('sorting from page 2 resets pagination to page 1 and preserves filter',
+      (await p.locator('#kit-grid thead th').nth(1).getAttribute('aria-sort')) === 'ascending');
   }
   {
     await p.reload(); await p.waitForTimeout(400);

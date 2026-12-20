@@ -61,11 +61,73 @@ check('keyed form round-trips add, remove and reorder',
   linesSummary?.includes('Saved 2 lines for Ada Lovelace: k3=Steel bolt(7), k2=Copper spring(5)'),
   linesSummary ?? '');
 
+// Invalid number: HTTP 422, attempted value retained, summary anchor focuses control
+await p.fill('#lines-form input[name="Lines[k2].Quantity"]', '12x');
+const [invalidResp] = await Promise.all([
+  p.waitForResponse(r => r.url().includes('/forms/lines') && r.request().method() === 'POST'),
+  p.click('#lines-form button[value="save"]'),
+]);
+await p.waitForSelector('#lines-summary-errors[role="alert"]');
+const invalidInfo = await p.evaluate(() => {
+  const input = document.querySelector('#lines-form input[name="Lines[k2].Quantity"]');
+  const desc = input?.getAttribute('aria-describedby');
+  return {
+    value: input?.value,
+    invalid: input?.getAttribute('aria-invalid'),
+    descText: desc ? document.getElementById(desc)?.textContent : '',
+  };
+});
+check('invalid number returns 422, preserves 12x and links error via aria-describedby',
+  invalidResp.status() === 422 && invalidInfo.value === '12x' && invalidInfo.invalid === 'true'
+  && (invalidInfo.descText ?? '').includes('Enter a whole number.'),
+  JSON.stringify({ status: invalidResp.status(), ...invalidInfo }));
+await p.locator('#lines-summary-errors a[data-hw-part="form-summary-link"]').first().focus();
+await p.keyboard.press('Enter');
+check('summary anchor moves keyboard focus to the invalid field',
+  await p.evaluate(() => document.activeElement?.getAttribute('name') === 'Lines[k2].Quantity'));
+
+// Cross-field validation: total > 20 links both quantity inputs and summary anchors
+await p.fill('#lines-form input[name="Lines[k3].Quantity"]', '15');
+await p.fill('#lines-form input[name="Lines[k2].Quantity"]', '10');
+const [crossResp] = await Promise.all([
+  p.waitForResponse(r => r.url().includes('/forms/lines') && r.request().method() === 'POST'),
+  p.click('#lines-form button[value="save"]'),
+]);
+await p.waitForSelector('#lines-summary-errors[role="alert"]');
+const crossInfo = await p.evaluate(() => {
+  const q3 = document.querySelector('#lines-form input[name="Lines[k3].Quantity"]');
+  const q2 = document.querySelector('#lines-form input[name="Lines[k2].Quantity"]');
+  const links = [...document.querySelectorAll('#lines-summary-errors a[data-hw-part="form-summary-link"]')].map(a => a.getAttribute('href'));
+  return {
+    summary: document.getElementById('lines-summary-errors')?.textContent ?? '',
+    links,
+    q3Invalid: q3?.getAttribute('aria-invalid'),
+    q2Invalid: q2?.getAttribute('aria-invalid'),
+    q3Desc: q3?.getAttribute('aria-describedby') ? document.getElementById(q3.getAttribute('aria-describedby'))?.textContent : '',
+    q2Desc: q2?.getAttribute('aria-describedby') ? document.getElementById(q2.getAttribute('aria-describedby'))?.textContent : '',
+  };
+});
+check('cross-field error returns 422 and links both quantity controls',
+  crossResp.status() === 422
+  && crossInfo.summary.includes('cannot exceed 20')
+  && crossInfo.links.length === 2
+  && crossInfo.q3Invalid === 'true' && crossInfo.q2Invalid === 'true'
+  && (crossInfo.q3Desc ?? '').includes('cannot exceed 20')
+  && (crossInfo.q2Desc ?? '').includes('cannot exceed 20'),
+  JSON.stringify({ status: crossResp.status(), ...crossInfo }));
+await p.locator('#lines-summary-errors a[data-hw-part="form-summary-link"]').nth(1).focus();
+await p.keyboard.press('Enter');
+check('cross-field summary second anchor focuses second quantity input',
+  await p.evaluate(() => document.activeElement?.getAttribute('name') === 'Lines[k2].Quantity'));
+
 const phone = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
 await phone.goto(base + '/forms');
 await phone.waitForSelector('#lines-form');
+await phone.fill('#lines-form input[name="Lines[k2].Quantity"]', '12x');
+await phone.click('#lines-form button[value="save"]');
+await phone.waitForSelector('#lines-summary-errors[role="alert"]');
 const phoneOverflow = await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-check('forms page fits on a phone without horizontal overflow', !phoneOverflow);
+check('forms page with error summary fits on a phone without horizontal overflow', !phoneOverflow);
 await phone.close();
 
 await b.close();
