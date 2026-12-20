@@ -378,6 +378,18 @@ SearchChoice(selectedReviewer, selected: null, name: "reviewer",
 ```
 
 The visible text input carries no `name` attribute; a hidden input submits only the selected ID under `name`. Typing filters options by label and description and updates a polite live region. ArrowDown and ArrowUp move the active option, skipping disabled and hidden items and wrapping at the ends. Enter selects the active option and keeps focus in the input. Escape closes an open listbox and restores the selected label; pressing Escape again while closed clears the selection and keeps focus in the input.
+
+For remote lookup, pass a typed `GET` route factory to the remote `Kit.SearchChoice` overload and return `Kit.SearchChoiceOptions` from the handler:
+
+```csharp
+SearchChoice(remoteReviewer, selected: null, name: "remoteReviewer",
+    lookup: q => new LookupReviewers(q.Text, q.Limit, q.Cursor),
+    placeholder: "Search remote reviewers...")
+```
+
+Each mounted instance aborts previous requests, checks a monotonic request sequence, and compares the echoed `data-choice-query` attribute before applying results, loading state or errors. Pending callbacks are invalidated on input changes before debounce, clear, close and DOM removal. Failed requests show a retry button without clearing the selected value, and pages with a `NextCursor` render a Load more button.
+
+For multiple selections, use `Kit.ChoiceSelectMany` for a native `<select multiple>` or `Kit.SearchChoiceMany` (local or remote) for removable chips. Both emit a form presence marker (`name.__present`) so clearing all selections submits an empty list, and `SearchChoiceMany` emits one hidden input per selected ID under `name` while keeping the search text unnamed. Backspace on an empty input removes the last chip, each chip exposes a named remove button (including description text for duplicate labels), and optional `max` limits are enforced on both client and server.
 ## Typed forms generate field descriptors and bind keyed collections.
 
 Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:
@@ -413,7 +425,8 @@ The following table lists the supported hooks. Optional parts appear when you su
 | `date-range` | `date-range-legend`, `date-range-fields`, `date-range-description` |
 | `form-summary` | `form-summary-title`, `form-summary-list`, `form-summary-link` |
 | `pager` | `pager-status`, `pager-nav`, `pager-sizes` |
-| `combobox` | `combobox-input`, `combobox-list`, `combobox-option` |
+| `choice-select-many` | `choice-select-many-select` |
+| `combobox` | `combobox-input`, `combobox-list`, `combobox-option`, `combobox-chips`, `combobox-chip`, `combobox-chip-remove` |
 | `tree` | `tree-item`, `tree-group` |
 | `toast-region` | `toast` items appended inside the region |
 | `toast` | `toast-title`, `toast-message`, `toast-actions` |

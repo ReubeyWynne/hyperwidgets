@@ -78,7 +78,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/DataColumns.cs` | `DataColumn<T>` and `ColumnWidth` for `DataList` |
 | `Hyper.UI/DataGrid.cs` | `Kit.DataGrid`, `GridQuery<TColumn>`, `GridColumn<T, TColumn>`, `GridPaging` and `GridLocal` |
 | `Hyper.UI/Pager.cs` | `Kit.Pager` for numbered, unknown-total and opaque cursor pagination |
-| `Hyper.UI/Choices.cs`, `Hyper.UI/Scripts/combobox.js` | `Choice<TId>`, `Kit.ChoiceSelect`, `Kit.SearchChoice` and keyboard navigation for local comboboxes |
+| `Hyper.UI/Choices.cs`, `Hyper.UI/Scripts/combobox.js` | `Choice<TId>`, `Kit.ChoiceSelect`, `Kit.ChoiceSelectMany`, local and remote `Kit.SearchChoice` / `Kit.SearchChoiceMany`, `Kit.SearchChoiceOptions`, removable chips, stale-response isolation and keyboard navigation |
 | `Hyper.UI/FormModel.cs`, `Hyper.Generators/FormFieldsGenerator.cs` | `[FormModel]`, generated typed `Field<TModel, TValue>` descriptors, `FormDescriptor<TModel>`, `FormBinder` and plain POST form helpers |
 | `Hyper.UI/LazyColumn.cs` | `LazyColumn<T>` and `LazyBatch<T>`: an append-only list that loads batches on press or intersection |
 | `Hyper.UI/VirtualColumn.cs` | `VirtualColumn<T>`: a fixed or variable-height list that sends only the rows that the browser lacks |

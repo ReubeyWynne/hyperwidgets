@@ -91,4 +91,107 @@ public sealed class ChoicesTests
             ChoiceFormat.SafeOptionId("c", "a b"),
             ChoiceFormat.SafeOptionId("c", "a-b"));
     }
+
+    [Fact]
+    public void RemoteSearchChoiceRendersLookupAttributesAndRejectsInvalidArguments()
+    {
+        var bind = new Signal<string>("reviewer");
+        Func<ChoiceQuery, IRoute> lookup = q =>
+        {
+            var url = $"/choices?text={Uri.EscapeDataString(q.Text)}&limit={q.Limit}";
+            if (q.Cursor is not null) url += $"&cursor={Uri.EscapeDataString(q.Cursor)}";
+            return new StubRoute("GET", url);
+        };
+
+        var html = Html(Kit.SearchChoice(bind, new Choice<string>("usr-42", "Alex Smith"), "reviewer", lookup,
+            label: "Reviewer", placeholder: "Search...", emptyText: "Nothing found.", limit: 12, debounceMs: 120, key: "remote-box"));
+
+        Assert.Contains("id=\"remote-box\"", html);
+        Assert.Contains("data-combobox-mode=\"remote\"", html);
+        Assert.Contains("data-combobox-method=\"GET\"", html);
+        Assert.Contains("data-combobox-url=\"/choices?text=__hw_choice_text__&amp;limit=12\"", html);
+        Assert.Contains("data-combobox-cursor-url=\"/choices?text=__hw_choice_text__&amp;limit=12&amp;cursor=__hw_choice_cursor__\"", html);
+        Assert.Contains("data-combobox-debounce=\"120\"", html);
+        Assert.Contains("data-combobox-empty-text=\"Nothing found.\"", html);
+        Assert.Contains("data-selected-value=\"usr-42\"", html);
+        Assert.Contains("data-selected-label=\"Alex Smith\"", html);
+
+        Assert.Throws<ArgumentException>(() => Kit.SearchChoice(bind, null, "reviewer", _ => new StubRoute("POST", "/choices")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.SearchChoice(bind, null, "reviewer", lookup, limit: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.SearchChoice(bind, null, "reviewer", lookup, debounceMs: -1));
+        Assert.Throws<NotSupportedException>(() => Kit.SearchChoice(new Signal<DateOnly>("d"), null, "d", lookup));
+    }
+
+    [Fact]
+    public void SearchChoiceOptionsEchoesQueryCursorKeyedOptionsAndEmptyState()
+    {
+        var page = new ChoicePage<string>(
+            [
+                new("usr-17", "Alex Smith") { Description = "Platform" },
+                new("usr-42", "Alex Smith") { Description = "Design" },
+                new("usr-99", "Legacy Bot") { Disabled = true },
+            ],
+            NextCursor: "cur:4");
+
+        var html = Html(Kit.SearchChoiceOptions("remote-box", page, queryText: "Smith", selectedId: "usr-42"));
+        Assert.Contains("data-combobox-results", html);
+        Assert.Contains("data-choice-query=\"Smith\"", html);
+        Assert.Contains("data-choice-next-cursor=\"cur:4\"", html);
+        Assert.Contains($"id=\"{ChoiceFormat.SafeOptionId("remote-box", "usr-17")}\"", html);
+        Assert.Contains($"id=\"{ChoiceFormat.SafeOptionId("remote-box", "usr-42")}\"", html);
+        Assert.Contains("data-choice-value=\"usr-42\"", html);
+        Assert.Contains("aria-selected=\"true\"", html);
+        Assert.Contains("aria-disabled=\"true\"", html);
+
+        var emptyHtml = Html(Kit.SearchChoiceOptions("remote-box", new ChoicePage<string>([]), queryText: "zzz", emptyText: "No matches."));
+        Assert.Contains("data-choice-query=\"zzz\"", emptyHtml);
+        Assert.Contains("data-combobox-empty", emptyHtml);
+        Assert.Contains("No matches.", emptyHtml);
+
+        Assert.Throws<ArgumentException>(() => Kit.SearchChoiceOptions("remote-box", new ChoicePage<string>([new("dup", "A"), new("dup", "B")])));
+    }
+
+    [Fact]
+    public void ChoiceSelectManyAndSearchChoiceManyRenderPresenceMarkersAndRemovableChips()
+    {
+        var bind = new Signal<string[]>("team");
+        var choices = new Choice<string>[]
+        {
+            new("usr-17", "Alex Smith") { Description = "Platform" },
+            new("usr-42", "Alex Smith") { Description = "Design" },
+            new("usr-09", "Priya Nair") { Description = "Security" },
+        };
+
+        var nativeHtml = Html(Kit.ChoiceSelectMany(bind, choices, "team", max: 2, label: "Team", required: true, invalid: true, key: "team-sel"));
+        Assert.Contains("data-hw=\"choice-select-many\"", nativeHtml);
+        Assert.Contains("data-hw-part=\"choice-select-many-select\"", nativeHtml);
+        Assert.Contains("multiple", nativeHtml);
+        Assert.Contains("data-choice-max=\"2\"", nativeHtml);
+        Assert.Contains($"name=\"{new FieldPath("team").PresenceMarkerName}\"", nativeHtml);
+        Assert.Contains("value=\"usr-17\"", nativeHtml);
+        Assert.Contains("value=\"usr-42\"", nativeHtml);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.ChoiceSelectMany(bind, choices, "team", max: 0));
+        Assert.Throws<NotSupportedException>(() => Kit.ChoiceSelectMany(new Signal<DateOnly[]>("d"), [new(new DateOnly(2024, 1, 1), "Day")], "d"));
+
+        var localHtml = Html(Kit.SearchChoiceMany(bind, [choices[0], choices[1]], "team", choices, max: 3, placeholder: "Add...", key: "team-box"));
+        Assert.Contains("data-combobox-multiple=\"true\"", localHtml);
+        Assert.Contains("aria-multiselectable=\"true\"", localHtml);
+        Assert.Contains("data-combobox-max=\"3\"", localHtml);
+        Assert.Contains($"name=\"{new FieldPath("team").PresenceMarkerName}\"", localHtml);
+        Assert.Contains("name=\"team\" value=\"usr-17\"", localHtml);
+        Assert.Contains("name=\"team\" value=\"usr-42\"", localHtml);
+        Assert.Contains("aria-label=\"Remove Alex Smith (Platform)\"", localHtml);
+        Assert.Contains("aria-label=\"Remove Alex Smith (Design)\"", localHtml);
+        Assert.DoesNotContain("data-combobox-input\" name=", localHtml);
+
+        Func<ChoiceQuery, IRoute> lookup = q => new StubRoute("GET", $"/choices?text={Uri.EscapeDataString(q.Text)}");
+        var remoteHtml = Html(Kit.SearchChoiceMany(bind, [choices[0]], "team", lookup, max: 2, key: "team-remote"));
+        Assert.Contains("data-combobox-mode=\"remote\"", remoteHtml);
+        Assert.Contains("data-combobox-multiple=\"true\"", remoteHtml);
+        Assert.Contains("aria-label=\"Remove Alex Smith (Platform)\"", remoteHtml);
+        Assert.Throws<ArgumentException>(() => Kit.SearchChoiceMany(bind, [], "team", _ => new StubRoute("POST", "/choices")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.SearchChoiceMany(bind, [], "team", choices, max: 0));
+    }
+
+    private sealed record StubRoute(string Method, string Url) : IRoute;
 }

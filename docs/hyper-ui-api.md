@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 665 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 670 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -40,7 +40,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (68)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (73)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -755,6 +755,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget ChoiceSelect<TId>(Hyper.Signal<TId> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
+    public static Hyper.Widget ChoiceSelectMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, int? max = null, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget CodeBlock(Hyper.Widget code, string copyText, string? language = null, bool showCopy = true, string? title = null, Hyper.Key? key = null)
     public static Hyper.Widget CommandPalette(Hyper.Key key, Hyper.Signal<string> query, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string title = "Command palette", string placeholder = "Type a command or search...", Hyper.Expr? onQuery = null, string emptyText = "No matching commands.", Hyper.Widget? header = null, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
@@ -793,6 +794,10 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)
     public static Hyper.Widget Rule()
     public static Hyper.Widget SearchChoice<TId>(Hyper.Signal<TId> bind, Hyper.UI.Choice<TId>? selected, string name, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string? label = null, string? placeholder = null, string emptyText = "No matching options.", bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
+    public static Hyper.Widget SearchChoice<TId>(Hyper.Signal<TId> bind, Hyper.UI.Choice<TId>? selected, string name, System.Func<Hyper.UI.ChoiceQuery, Hyper.IRoute> lookup, string? label = null, string? placeholder = null, string emptyText = "No matching options.", int limit = 20, int debounceMs = 150, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
+    public static Hyper.Widget SearchChoiceMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> selected, string name, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, int? max = null, string? label = null, string? placeholder = null, string emptyText = "No matching options.", bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
+    public static Hyper.Widget SearchChoiceMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> selected, string name, System.Func<Hyper.UI.ChoiceQuery, Hyper.IRoute> lookup, int? max = null, string? label = null, string? placeholder = null, string emptyText = "No matching options.", int limit = 20, int debounceMs = 150, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
+    public static Hyper.Widget SearchChoiceOptions<TId>(Hyper.Key key, Hyper.UI.ChoicePage<TId> page, string? queryText = null, string? selectedId = null, string emptyText = "No matching options.") where TId : notnull
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)

@@ -10,7 +10,7 @@ const out = [];
 const check = (n, ok, d = '') => out.push(`${ok ? 'PASS' : 'FAIL'} ${n} ${d}`);
 const ignored = m => {
   const url = m.location().url ?? '';
-  return url.endsWith('/favicon.ico') || url.includes('/kit/tree/archive');
+  return url.endsWith('/favicon.ico') || url.includes('/kit/tree/archive') || url.includes('/kit/choices/reviewers');
 };
 
 // Desktop
@@ -452,6 +452,117 @@ const ignored = m => {
       && (await p.locator('#kit-combobox [data-combobox-value]').inputValue()) === ''
       && (await p.evaluate(() => document.activeElement?.id)) === 'kit-combobox-input');
   }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const input = p.locator('#kit-remote-combobox-input');
+    const list = p.locator('#kit-remote-combobox-list');
+
+    // 1. Reversed A -> B -> A responses arriving in order 3, 1, 2
+    const routes = [];
+    const routePattern = '**/kit/choices/reviewers*';
+    await p.route(routePattern, async route => {
+      const u = new URL(route.request().url());
+      const q = u.searchParams.get('text') ?? '';
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      routes.push({ q, route, release });
+      await gate;
+    });
+    const makeHtml = (q, id, label) =>
+      `<div data-combobox-results data-choice-query="${q}"><div id="kit-remote-combobox-opt-${id}" class="ui-combobox-option" data-hw-part="combobox-option" role="option" data-choice-value="${id}" data-choice-label="${label}" data-choice-search="${label}" aria-selected="false">${label}</div></div>`;
+
+    await input.focus();
+    await input.fill('A');
+    await p.waitForTimeout(140);
+    await input.fill('B');
+    await p.waitForTimeout(140);
+    await input.fill('A');
+    await p.waitForTimeout(140);
+    // Abort might prevent a request from arriving if it was still in debounce; release in reverse order (3, 1, 2)
+    const lastIdx = routes.length - 1;
+    if (lastIdx >= 0) {
+      await routes[lastIdx].route.fulfill({ status: 200, contentType: 'text/html', body: makeHtml('A', 'a-latest', 'Alpha Latest') }).catch(() => {});
+      routes[lastIdx].release();
+    }
+    await list.locator('[data-choice-value="a-latest"]').waitFor({ state: 'visible' });
+    for (let i = 0; i < lastIdx; i++) {
+      await routes[i].route.fulfill({ status: 200, contentType: 'text/html', body: makeHtml(routes[i].q, `stale-${i}`, `Stale ${routes[i].q}`) }).catch(() => {});
+      routes[i].release();
+    }
+    await p.waitForTimeout(100);
+    const afterReversed = await list.locator('[role="option"]').evaluateAll(els => els.map(e => e.dataset.choiceValue));
+    check('remote combobox keeps only the latest response after reversed replies',
+      JSON.stringify(afterReversed) === JSON.stringify(['a-latest']),
+      JSON.stringify({ captured: routes.length, afterReversed }));
+    await p.unroute(routePattern);
+
+    // 2. Server fail-once retry followed by keyboard selection and submission
+    await p.reload(); await p.waitForTimeout(400);
+    const rInput = p.locator('#kit-remote-combobox-input');
+    const rList = p.locator('#kit-remote-combobox-list');
+    await rInput.focus();
+    await rInput.fill('retry');
+    await rList.locator('[data-combobox-retry]').waitFor({ state: 'visible' });
+    await rList.locator('[data-combobox-retry]').click();
+    await rList.locator('[data-choice-value="usr-retry"]').waitFor({ state: 'visible' });
+    await rInput.focus();
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(100);
+    await p.click('button:has-text("Save remote reviewer")');
+    await p.waitForTimeout(200);
+    check('remote combobox retries after failure and submits selected ID',
+      (await p.locator('text=Saved remote reviewer: usr-retry').count()) === 1
+      && (await rInput.inputValue()) === 'Retry Reviewer');
+
+    // 3. Cursor pagination loads additional options
+    await rInput.fill('');
+    await rList.locator('[data-combobox-more]').waitFor({ state: 'visible' });
+    const page1Count = await rList.locator('[role="option"]').count();
+    await rList.locator('[data-combobox-more]').click();
+    await p.waitForTimeout(200);
+    const page2Count = await rList.locator('[role="option"]').count();
+    check('remote combobox loads more options via cursor pagination',
+      page1Count === 4 && page2Count > page1Count,
+      JSON.stringify({ page1Count, page2Count }));
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
+    const mInput = p.locator('#kit-multi-combobox-input');
+    const mList = p.locator('#kit-multi-combobox-list');
+
+    await mInput.focus();
+    await mInput.fill('Smith');
+    await mList.locator('[data-choice-value="usr-17"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('Enter');
+
+    await mInput.fill('Smith');
+    await mList.locator('[data-choice-value="usr-42"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+
+    await mInput.fill('Priya');
+    await mList.locator('[data-choice-value="usr-09"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('Enter');
+
+    // Remove Priya via Backspace on empty input
+    await p.keyboard.press('Backspace');
+    await p.click('button[type="submit"]:has-text("Save team")');
+    await p.waitForURL('**/kit/team-reviewers*');
+    const firstSave = (await p.locator('#kit-team-result').textContent())?.trim() ?? '';
+    check('multi-select submits distinct duplicate-label IDs after Backspace removal',
+      firstSave === 'Saved team: usr-17, usr-42', firstSave);
+
+    // Remove Alex Smith (Design) using keyboard only on its named remove button
+    const rmDesign = p.locator('#kit-multi-combobox [aria-label="Remove Alex Smith (Design)"]');
+    await rmDesign.focus();
+    await p.keyboard.press('Enter');
+    await p.click('button[type="submit"]:has-text("Save team")');
+    await p.waitForURL('**/kit/team-reviewers*');
+    const secondSave = (await p.locator('#kit-team-result').textContent())?.trim() ?? '';
+    check('multi-select removes chip via keyboard on named remove button',
+      secondSave === 'Saved team: usr-17', secondSave);
+    await p.goto(base + '/kit');
+  }
   await p.close();
 }
 
@@ -608,6 +719,19 @@ for (const locale of ['en-GB', 'en-US']) {
     JSON.stringify(phoneCombobox));
   await p.keyboard.press('Escape');
   await p.locator('#kit-combobox-list').waitFor({ state: 'hidden' });
+  const phoneMulti = await p.evaluate(() => {
+    const m = document.getElementById('kit-multi-combobox');
+    const mr = m?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      mLeft: mr?.left ?? -1,
+      mRight: mr?.right ?? Infinity,
+    };
+  });
+  check('multi-select combobox fits on a phone without horizontal overflow',
+    !phoneMulti.overflow && phoneMulti.mLeft >= 0 && phoneMulti.mRight <= phoneMulti.width + 1,
+    JSON.stringify(phoneMulti));
   await p.screenshot({ path: `${shots}/kit-phone.png` });
   const minH = await p.locator('button[command=show-modal][commandfor=kit-dialog]').evaluate(e => e.getBoundingClientRect().height);
   check('controls grow to 44 px under a coarse pointer', minH >= 44, minH);
