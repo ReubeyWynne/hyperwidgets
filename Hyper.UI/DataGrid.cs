@@ -227,8 +227,8 @@ public static class GridLocal
         }
 
         var list = items.ToList();
-        var skip = (query.Page.Number - 1) * query.Page.Size;
-        var pageRows = skip >= list.Count ? [] : list.Skip(skip).Take(query.Page.Size).ToList();
+        var skip = (query.Page.Number - 1L) * query.Page.Size;
+        var pageRows = skip >= list.Count ? [] : list.Skip((int)skip).Take(query.Page.Size).ToList();
         return new GridResult<T>(pageRows, GridPaging.Total(list.Count));
     }
 

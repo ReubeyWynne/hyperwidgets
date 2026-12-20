@@ -718,7 +718,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("data-hw=\"field-affix\"", affixHtml);
         Assert.Contains("aria-invalid=\"true\"", affixHtml);
 
-        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../Hyper.UI/Styles/kit.css"));
+        var css = File.ReadAllText(Path.Combine(Repo.Root, "Hyper.UI", "Styles", "kit.css"));
         Assert.Contains("min-height: max(var(--ui-control-h), var(--ui-hit));", css);
         Assert.Contains(".ui-switch input[aria-invalid='true']", css);
         Assert.Contains(".ui-check:has(input[aria-invalid='true'])", css);

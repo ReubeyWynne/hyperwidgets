@@ -221,4 +221,13 @@ public sealed class DataGridTests
         var unsortable = new GridQuery<ItemColumn>().WithSort(ItemColumn.Actions);
         Assert.Throws<InvalidOperationException>(() => GridLocal.Apply(items, unsortable, columns));
     }
+
+    [Fact]
+    public void LargePageOffsetsDoNotWrapToTheFirstRow()
+    {
+        var query = new GridQuery<ItemColumn>().WithPageSize(4).WithPage(1_073_741_825);
+        var result = GridLocal.Apply(new[] { new GridItem("x", "Row", 1) }, query, Columns());
+        Assert.Empty(result.Rows);
+        Assert.Equal(1, result.Paging.TotalCount);
+    }
 }

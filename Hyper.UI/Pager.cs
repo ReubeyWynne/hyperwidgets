@@ -38,7 +38,7 @@ public static partial class Kit
             case GridPagingKind.Total:
             {
                 var totalCount = paging.TotalCount ?? 0;
-                var totalPages = Math.Max(1, (totalCount + page.Size - 1) / page.Size);
+                var totalPages = totalCount == 0 ? 1 : 1 + (totalCount - 1) / page.Size;
                 var current = Math.Clamp(page.Number, 1, totalPages);
                 var noun = totalCount == 1 ? "item" : "items";
                 statusText = $"Page {current} of {totalPages} ({totalCount} {noun})";
@@ -87,7 +87,7 @@ public static partial class Kit
                     ariaLabel: $"Page {page.Number}"));
                 navItems.Add(PageLink(
                     "Next",
-                    paging.HasNext ? link(new GridPage(page.Number + 1, page.Size, null)) : null,
+                    paging.HasNext && page.Number < int.MaxValue ? link(new GridPage(page.Number + 1, page.Size, null)) : null,
                     ariaLabel: "Next page"));
                 break;
             }
@@ -218,7 +218,7 @@ public static partial class Kit
             yield return null;
 
         var start = Math.Max(2, current - 1);
-        var end = Math.Min(totalPages - 1, current + 1);
+        var end = current >= totalPages - 1 ? totalPages - 1 : current + 1;
         for (var i = start; i <= end; i++)
             yield return i;
 

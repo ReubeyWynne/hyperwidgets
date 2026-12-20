@@ -124,4 +124,14 @@ public sealed class PagerTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             Kit.Pager(new GridPage(1, 10), GridPaging.Total(10), _ => new StubRoute("/"), pageSizes: [0]));
     }
+
+    [Fact]
+    public void LargeTotalsAndUnknownPageBoundariesDoNotOverflow()
+    {
+        static IRoute LinkTo(GridPage page) => new StubRoute($"/p/{page.Number}");
+        var total = Html(Kit.Pager(new GridPage(1, 2), GridPaging.Total(int.MaxValue), LinkTo));
+        Assert.Contains("Page 1 of 1073741824", total);
+        var last = Html(Kit.Pager(new GridPage(int.MaxValue, 1), GridPaging.Unknown(true), LinkTo));
+        Assert.DoesNotContain("/p/-", last);
+    }
 }

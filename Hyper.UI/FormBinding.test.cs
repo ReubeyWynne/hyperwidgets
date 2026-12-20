@@ -172,4 +172,15 @@ public sealed class FormBindingTests
         Assert.True(validator.Called);
         Assert.Contains("Customer name is too short.", result.Errors.ForPath(OrderModelFields.Customer.Path));
     }
+
+    [Theory]
+    [InlineData("Lines[ ].Label")]
+    [InlineData("Lines[].Label")]
+    public void InvalidInferredKeysReturnACollectionError(string field)
+    {
+        KeyValuePair<string, string>[] input = [new("Customer", "Ada"), new(field, "Item")];
+        var result = FormBinder.Bind(Descriptor, input, Parse);
+        Assert.False(result.Succeeded);
+        Assert.NotEmpty(result.Errors.ForPath(OrderModelFields.Lines.Path));
+    }
 }

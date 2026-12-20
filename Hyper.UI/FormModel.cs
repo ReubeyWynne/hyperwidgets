@@ -554,10 +554,15 @@ public static class FormBinder
                             if (!name.StartsWith(marker, StringComparison.Ordinal))
                                 continue;
                             var close = name.IndexOf(']', marker.Length);
-                            if (close <= marker.Length)
+                            if (close < marker.Length)
                                 continue;
                             var encoded = name[marker.Length..close];
                             var decoded = FieldPath.DecodeKey(encoded);
+                            if (string.IsNullOrWhiteSpace(decoded))
+                            {
+                                errors.Add(new FormError([full], "Collection item key cannot be empty."));
+                                continue;
+                            }
                             if (seenKeys.Add(decoded))
                                 orderedEncoded.Add(encoded);
                         }

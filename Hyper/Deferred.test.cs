@@ -101,10 +101,26 @@ public sealed partial class DeferredTests
         Assert.Matches("""<\?start name="fast"><span id="fast"[^>]*>…</span><\?end>""", html);
     }
 
+    private sealed record ReleaseSlowSection(TaskCompletionSource<Widget> SlowSection) : Component
+    {
+        protected override Widget Build()
+        {
+            SlowSection.TrySetResult(Text("Slow content"));
+            return Text("Fast content");
+        }
+    }
+
     [Fact]
     public async Task SectionsArriveInTheOrderThatTheyFinish()
     {
-        var html = await Load(new TestPage(TwoSections));
+        var slow = new TaskCompletionSource<Widget>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var html = await Load(new TestPage(() => Column(children: [
+            Text("Shell"),
+            Deferred("slow", ct => slow.Task.WaitAsync(TimeSpan.FromSeconds(10), ct), Text("…")),
+            Deferred("fast", _ => Task.FromResult<Widget>(new ReleaseSlowSection(slow)), Text("…")),
+        ])));
+        Assert.Contains("Slow content", html);
+        Assert.Contains("Fast content", html);
         Assert.True(html.IndexOf("<template for=\"fast\">", StringComparison.Ordinal) < html.IndexOf("<template for=\"slow\">", StringComparison.Ordinal));
         Assert.True(html.IndexOf("<template for=", StringComparison.Ordinal) > html.IndexOf("Shell", StringComparison.Ordinal));
         Assert.DoesNotContain("hyperFill", html[html.IndexOf("</head>", StringComparison.Ordinal)..]);

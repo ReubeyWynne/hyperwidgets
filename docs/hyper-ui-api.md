@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 664 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 663 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -25,7 +25,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.FormError`](#hyper-ui-formerror) (11)
 - [`Hyper.UI.FormErrors`](#hyper-ui-formerrors) (13)
 - [`Hyper.UI.FormFieldReader`](#hyper-ui-formfieldreader) (11)
-- [`Hyper.UI.FormModelAttribute`](#hyper-ui-formmodelattribute) (2)
+- [`Hyper.UI.FormModelAttribute`](#hyper-ui-formmodelattribute) (1)
 - [`Hyper.UI.FormState`](#hyper-ui-formstate) (5)
 - [`Hyper.UI.GridColumn<T, TColumn>`](#hyper-ui-gridcolumn-2) (14)
 - [`Hyper.UI.GridFilter`](#hyper-ui-gridfilter) (12)
