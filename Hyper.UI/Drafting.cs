@@ -101,7 +101,7 @@ public static class HyperUIOptions
     public static HyperOptions UseToasts(this HyperOptions options) =>
         options.AddAssets(typeof(Kit), "Scripts.toasts.js");
 
-    /// <summary>Registers the browser script for <see cref="Kit.SearchChoice{TId}"/> comboboxes.</summary>
+    /// <summary>Registers the browser script for local and remote <c>Kit.SearchChoice</c> comboboxes.</summary>
     public static HyperOptions UseCombobox(this HyperOptions options) =>
         options.AddAssets(typeof(Kit), "Scripts.combobox.js");
 }

@@ -4,7 +4,9 @@ namespace Demo.Pages;
 /// The kit's adaptive widgets. Narrow the window to see the navigation become a drawer, the data list stack its columns
 /// and the sheet dock at the bottom. None of it needs the server to know the viewport.
 /// </summary>
-public sealed partial record KitPage : Page
+public sealed partial record KitPage(
+    IReadOnlyList<Choice<string>>? TeamSelected = null,
+    string? TeamMessage = null) : Page
 {
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
@@ -20,6 +22,9 @@ public sealed partial record KitPage : Page
     public static readonly Signal<string> SavedRange = new("savedRange");
     public static readonly Signal<string> SelectedReviewer = new("selectedReviewer");
     public static readonly Signal<string> SavedReviewer = new("savedReviewer");
+    public static readonly Signal<string> RemoteReviewer = new("remoteReviewer");
+    public static readonly Signal<string> SavedRemoteReviewer = new("savedRemoteReviewer");
+    public static readonly Signal<string[]> TeamReviewers = new("teamReviewers");
 
     public static KitPage Sample() => new();
 
@@ -200,17 +205,51 @@ public sealed partial record KitPage : Page
                 },
             ], "Project files")),
 
-            Panel("Searchable selection", Form(spacing: Space.Sm, onSubmit: Send(new SaveReviewer()), children: [
-                Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
-                    placeholder: "Search reviewers...", key: "kit-combobox"),
-                    controlId: "kit-combobox-input",
-                    hint: "Includes duplicate labels keyed by distinct IDs."),
-                Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                    SubmitButton("Save reviewer"),
-                    Text(() => "Saved reviewer: " + SavedReviewer.Value, style: TextStyle.Muted)
-                        .Show(() => SavedReviewer.Value != ""),
+            Panel("Searchable selection", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Form(spacing: Space.Sm, onSubmit: Send(new SaveReviewer()), children: [
+                    Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
+                        placeholder: "Search reviewers...", key: "kit-combobox"),
+                        controlId: "kit-combobox-input",
+                        hint: "Includes duplicate labels keyed by distinct IDs."),
+                    Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        SubmitButton("Save reviewer"),
+                        Text(() => "Saved reviewer: " + SavedReviewer.Value, style: TextStyle.Muted)
+                            .Show(() => SavedReviewer.Value != ""),
+                    ]),
+                ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true),
+                Form(spacing: Space.Sm, onSubmit: Send(new SaveRemoteReviewer()), children: [
+                    Field("Remote reviewer", SearchChoice(RemoteReviewer, null, "remoteReviewer",
+                        q => new LookupReviewers(q.Text, q.Limit, q.Cursor),
+                        placeholder: "Search remote reviewers...",
+                        limit: 4,
+                        debounceMs: 80,
+                        key: "kit-remote-combobox"),
+                        controlId: "kit-remote-combobox-input",
+                        hint: "Loads paged options over GET. Type 'retry' to trigger a one-time failure."),
+                    Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        SubmitButton("Save remote reviewer"),
+                        Text(() => "Saved remote reviewer: " + SavedRemoteReviewer.Value, style: TextStyle.Muted)
+                            .Show(() => SavedRemoteReviewer.Value != ""),
+                    ]),
+                ]).Signals("{remoteReviewer: '', savedRemoteReviewer: ''}", ifMissing: true),
+                PostForm(new SaveTeamReviewers(), [
+                    Field("Team reviewers", SearchChoiceMany(TeamReviewers, TeamSelected ?? [], "teamReviewers",
+                        q => new LookupReviewers(q.Text, q.Limit, q.Cursor, Target: "kit-multi-combobox"),
+                        max: 3,
+                        placeholder: "Add reviewers...",
+                        limit: 6,
+                        debounceMs: 60,
+                        key: "kit-multi-combobox"),
+                        controlId: "kit-multi-combobox-input",
+                        hint: "Select up to 3 reviewers across searches. Remove with Backspace or each chip button."),
+                    Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        SubmitButton("Save team"),
+                        TeamMessage is not null
+                            ? Text(TeamMessage, key: "kit-team-result", style: TextStyle.Muted).Attr("role", "status")
+                            : null,
+                    ]),
                 ]),
-            ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true)),
+            ])),
 
             Panel("Releases", new ReleasesRegion("kit")),
 
@@ -396,6 +435,21 @@ public sealed partial record KitPage : Page
         new("usr-09", "Priya Nair") { Description = "Security" },
     ];
 
+    private static readonly IReadOnlyList<Choice<string>> RemoteReviewerChoices =
+    [
+        new("usr-17", "Alex Smith") { Description = "Platform" },
+        new("usr-99", "Legacy Bot") { Description = "Archived", Disabled = true },
+        new("usr-42", "Alex Smith") { Description = "Design" },
+        new("usr-09", "Priya Nair") { Description = "Security" },
+        new("usr-21", "Samira Patel") { Description = "Payments" },
+        new("usr-28", "Ben Carter") { Description = "Search" },
+        new("usr-34", "Ava Chen") { Description = "Mobile" },
+        new("usr-55", "Devon Brooks") { Description = "Data" },
+        new("usr-retry", "Retry Reviewer") { Description = "Recovery" },
+    ];
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> RemoteChoiceAttempts = new(StringComparer.Ordinal);
+
     private static int nextToastId;
 
     /// <summary>Echoes the selected reviewer ID submitted from the local combobox.</summary>
@@ -406,11 +460,97 @@ public sealed partial record KitPage : Page
             Patch.Signals(SavedReviewer, signals.Get(SelectedReviewer) ?? "");
     }
 
+    /// <summary>Echoes the selected reviewer ID submitted from the remote combobox.</summary>
+    [Route("POST /kit/remote-reviewer")]
+    public sealed partial record SaveRemoteReviewer
+    {
+        public static Patch Handle(SaveRemoteReviewer route, Signals signals) =>
+            Patch.Signals(SavedRemoteReviewer, signals.Get(RemoteReviewer) ?? "");
+    }
+
+    /// <summary>Returns a paged list of reviewers for the remote combobox, failing once on "retry".</summary>
+    [Route("GET /kit/choices/reviewers")]
+    public sealed partial record LookupReviewers(string? Text = null, int Limit = 4, string? Cursor = null, string? Target = null)
+    {
+        public static IResult Handle(LookupReviewers route)
+        {
+            var rawText = route.Text ?? "";
+            var term = rawText.Trim();
+            if (string.Equals(term, "retry", StringComparison.OrdinalIgnoreCase))
+            {
+                var attempt = RemoteChoiceAttempts.AddOrUpdate("retry", 1, (_, count) => count + 1);
+                if (attempt == 1)
+                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var pageSize = Math.Clamp(route.Limit, 1, 50);
+            var offset = 0;
+            if (!string.IsNullOrEmpty(route.Cursor)
+                && (!int.TryParse(route.Cursor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out offset) || offset < 0))
+            {
+                offset = 0;
+            }
+
+            var matches = RemoteReviewerChoices
+                .Where(c => term.Length == 0
+                    || c.Label.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (c.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+
+            var items = matches.Skip(offset).Take(pageSize).ToList();
+            var nextCursor = offset + pageSize < matches.Count
+                ? (offset + pageSize).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : null;
+            var page = new ChoicePage<string>(items, nextCursor);
+            var targetKey = string.IsNullOrWhiteSpace(route.Target) ? "kit-remote-combobox" : route.Target;
+            return Patch.Widgets(SearchChoiceOptions(targetKey, page, queryText: rawText));
+        }
+    }
+
+    /// <summary>Validates submitted team reviewer IDs, enforcing maximum count server-side.</summary>
+    [Route("POST /kit/team-reviewers")]
+    public sealed partial record SaveTeamReviewers
+    {
+        public static async Task<KitPage> Handle(SaveTeamReviewers route, HttpRequest http)
+        {
+            var form = await http.ReadFormAsync();
+            var submitted = form["teamReviewers"]
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var known = RemoteReviewerChoices.ToDictionary(c => c.Id, StringComparer.Ordinal);
+            var resolved = new List<Choice<string>>();
+            foreach (var id in submitted)
+            {
+                if (known.TryGetValue(id, out var choice) && !choice.Disabled)
+                    resolved.Add(choice);
+            }
+
+            if (resolved.Count > 3)
+            {
+                return new KitPage(
+                    TeamSelected: resolved.Take(3).ToList(),
+                    TeamMessage: "Choose at most 3 reviewers.");
+            }
+
+            var summary = resolved.Count == 0
+                ? "Saved team: none"
+                : $"Saved team: {string.Join(", ", resolved.Select(c => c.Id))}";
+            return new KitPage(TeamSelected: resolved, TeamMessage: summary);
+        }
+    }
+
     /// <summary>The kit page with its sample releases.</summary>
     [Route("GET /kit")]
     public sealed partial record Show
     {
-        public static KitPage Handle(Show route) => Sample();
+        public static KitPage Handle(Show route)
+        {
+            RemoteChoiceAttempts.TryRemove("retry", out _);
+            return Sample();
+        }
     }
 
     /// <summary>Appends a sample toast notification to the page's toast region.</summary>
