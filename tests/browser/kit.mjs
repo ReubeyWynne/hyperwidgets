@@ -824,12 +824,13 @@ for (const locale of ['en-GB', 'en-US']) {
       cellDisplay: cell ? getComputedStyle(cell).display : '',
       headers: g?.querySelectorAll('.ui-dl-head [role="columnheader"]').length ?? 0,
       headClip: head ? getComputedStyle(head).clipPath : '',
+      plainHeadClip: (() => { const c = g?.querySelector('.ui-dl-head > .ui-dl-cell:not(:has([data-hw-part="data-grid-sort"]))'); return c ? getComputedStyle(c).clipPath : ''; })(),
     };
   });
   check('data grid reflows on a phone without horizontal overflow',
     !phoneGrid.overflow && !phoneGrid.gridOverflow && !phoneGrid.filtersOverflow
     && phoneGrid.filtersRight <= phoneGrid.width + 1 && phoneGrid.cellDisplay === 'grid'
-    && phoneGrid.headers === 6 && phoneGrid.headClip === 'inset(50%)',
+    && phoneGrid.headers === 6 && phoneGrid.headClip === 'none' && phoneGrid.plainHeadClip === 'inset(50%)',
     JSON.stringify(phoneGrid));
   const phoneBulk = await p.evaluate(() => {
     const g = document.getElementById('kit-bulk-grid');
