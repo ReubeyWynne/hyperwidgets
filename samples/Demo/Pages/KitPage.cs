@@ -553,7 +553,7 @@ public sealed partial record KitPage(
                     RenderGridMeta(state.Query),
                     RenderGridView(route, false));
             }
-            return new KitPage(route);
+            return new KitPage(Grid: route);
         }
     }
 
