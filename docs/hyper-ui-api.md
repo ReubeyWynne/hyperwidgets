@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 670 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 56 types and 671 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -40,7 +40,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (73)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (74)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -789,6 +789,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
     public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
+    public static Hyper.Widget Progress(string label, double? value = null, double max = 100, Hyper.Key? key = null)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)

@@ -454,6 +454,39 @@ const ignored = m => {
   }
   {
     await p.reload(); await p.waitForTimeout(400);
+    const det = await p.evaluate(() => {
+      const el = document.getElementById('kit-progress');
+      return {
+        tag: el?.tagName,
+        value: el?.getAttribute('value'),
+        max: el?.getAttribute('max'),
+        label: el?.getAttribute('aria-label'),
+        hook: el?.getAttribute('data-hw'),
+      };
+    });
+    check('progress renders native determinate <progress> with accessible label',
+      det.tag === 'PROGRESS' && det.value === '64' && det.max === '100' && det.label === 'Release upload' && det.hook === 'progress',
+      JSON.stringify(det));
+    const ind = await p.evaluate(() => {
+      const el = document.getElementById('kit-progress-indeterminate');
+      return {
+        tag: el?.tagName,
+        hasValue: el?.hasAttribute('value'),
+        matchesIndeterminate: el?.matches(':indeterminate') ?? false,
+        label: el?.getAttribute('aria-label'),
+      };
+    });
+    check('indeterminate progress omits value and matches :indeterminate',
+      ind.tag === 'PROGRESS' && !ind.hasValue && ind.matchesIndeterminate && ind.label === 'Syncing replicas',
+      JSON.stringify(ind));
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    const animReduced = await p.evaluate(() => getComputedStyle(document.getElementById('kit-progress-indeterminate')).animationName);
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    check('indeterminate progress disables animation under prefers-reduced-motion: reduce',
+      animReduced === 'none', animReduced);
+  }
+  {
+    await p.reload(); await p.waitForTimeout(400);
     const input = p.locator('#kit-remote-combobox-input');
     const list = p.locator('#kit-remote-combobox-list');
 
@@ -719,6 +752,22 @@ for (const locale of ['en-GB', 'en-US']) {
     JSON.stringify(phoneCombobox));
   await p.keyboard.press('Escape');
   await p.locator('#kit-combobox-list').waitFor({ state: 'hidden' });
+  const phoneProgress = await p.evaluate(() => {
+    const det = document.getElementById('kit-progress')?.getBoundingClientRect();
+    const ind = document.getElementById('kit-progress-indeterminate')?.getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      width: innerWidth,
+      detRight: det?.right ?? Infinity,
+      indRight: ind?.right ?? Infinity,
+      detLeft: det?.left ?? -1,
+      indLeft: ind?.left ?? -1,
+    };
+  });
+  check('progress controls fit on a phone without horizontal overflow',
+    !phoneProgress.overflow && phoneProgress.detLeft >= 0 && phoneProgress.detRight <= phoneProgress.width + 1
+    && phoneProgress.indLeft >= 0 && phoneProgress.indRight <= phoneProgress.width + 1,
+    JSON.stringify(phoneProgress));
   const phoneMulti = await p.evaluate(() => {
     const m = document.getElementById('kit-multi-combobox');
     const mr = m?.getBoundingClientRect();

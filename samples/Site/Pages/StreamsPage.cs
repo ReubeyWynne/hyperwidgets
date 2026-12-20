@@ -138,7 +138,7 @@ public sealed partial record StreamJobCard(StreamJob? Job, bool Expired = false)
         return Job.Status switch
         {
             StreamJobStatus.Running(var percent) => JobBox(
-                ProgressBar(percent),
+                ConstrainedBox(maxWidth: 260, child: Progress("Import progress", percent, key: "stream-job-progress")),
                 Tabular($"Importing… {percent}%", key: "stream-job-percent"),
                 Button("Cancel", onPressed: Send(new StreamsPage.CancelJob(Job.Id)), variant: ButtonVariant.Outline))
                 .Init(Send(new StreamsPage.JobProgress(Job.Id), closeWhenRemoved: true)),
@@ -157,12 +157,6 @@ public sealed partial record StreamJobCard(StreamJob? Job, bool Expired = false)
 
     private static Widget JobBox(params Widget[] children) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 12, children: children);
-
-    private static Widget ProgressBar(int percent) =>
-        Container(width: 260, height: 6, color: Colors.Border, child:
-            Row(children: [
-                Container(width: Math.Clamp(percent, 0, 100) * 2.6, height: 6, color: Colors.Accent),
-            ]));
 }
 
 [Region("/regions/todos-demo")]

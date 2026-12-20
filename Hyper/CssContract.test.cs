@@ -43,6 +43,7 @@ public sealed class CssContractTests
         Check(Kit.ChoiceSelect(new Signal<string>("pick"), [new Choice<string>("a", "Alpha")], "pick"), "choice-select");
         Check(Kit.SearchChoice(new Signal<string>("searchPick"), null, "searchPick", [new Choice<string>("a", "Alpha")]),
             "combobox", "input", "list", "option");
+        Check(Kit.Progress("Upload", 40), "progress");
         Check(Kit.SearchChoice(new Signal<string>("remotePick"), null, "remotePick", _ => new TestGridRoute("/choices")),
             "combobox", "input", "list");
         var optionsResult = PageRenderer.Render(
