@@ -336,7 +336,13 @@
   new MutationObserver((records) => {
     for (const r of records) {
       const form = r.target;
-      if (form.dataset.state === 'clean' && [...form.elements].some(changed)) form.dataset.state = 'dirty';
+      if (
+        form instanceof HTMLFormElement &&
+        form.hasAttribute('data-ui-form') &&
+        form.dataset.state === 'clean' &&
+        [...form.elements].some(changed)
+      )
+        form.dataset.state = 'dirty';
     }
   }).observe(document, { attributes: true, attributeFilter: ['data-state'], subtree: true });
   window.addEventListener('pageshow', (e) => {
