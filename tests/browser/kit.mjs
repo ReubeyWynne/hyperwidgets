@@ -811,7 +811,7 @@ for (const locale of ['en-GB', 'en-US']) {
   check('date range fits on a phone without horizontal overflow', !phoneRange.overflow && phoneRange.right <= phoneRange.width + 1, JSON.stringify(phoneRange));
   const phoneGrid = await p.evaluate(() => {
     const g = document.getElementById('kit-grid');
-    const cell = g?.querySelector('.ui-dl-cell');
+    const cell = g?.querySelector('tbody .ui-dl-cell');
     const head = g?.querySelector('.ui-dl-head');
     const filters = g?.querySelector('[data-hw-part="data-grid-filters"]');
     const fr = filters?.getBoundingClientRect();
