@@ -20,12 +20,14 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+      - run: dotnet restore HyperWidgets.slnx
       - run: dotnet tool restore
       - run: dotnet inlay inspect Hyper.Patch.Combine
+      - run: dotnet inlay doctor
       - run: dotnet inlay test
-      - run: dotnet inlay test --subject Hyper.Patch.Combine
-
-      - run: dotnet inlay test --subject DataGrid
+      - run: dotnet inlay test Hyper.Patch.Combine --project Hyper --no-build
+      - run: dotnet inlay test Kit.DataGrid --project Hyper.UI --no-build
+      - run: dotnet inlay test ThemeExport --project Site --no-build
       - name: Check Kit and forms on desktop and mobile
         run: |
           npm ci --prefix tests/browser --ignore-scripts

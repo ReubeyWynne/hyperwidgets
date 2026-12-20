@@ -6,9 +6,6 @@ using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
-/// <summary>A hand-written route, standing in for what the route generator writes.</summary>
-public sealed record TestRoute(string Method, string Url) : IRoute;
-
 /// <summary><see cref="Send(IRoute, bool)"/> inside and outside translated lambdas.</summary>
 public sealed partial class RouteClientTests
 {
