@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 57 types and 680 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 57 types and 684 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -19,7 +19,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.FieldPath`](#hyper-ui-fieldpath) (17)
 - [`Hyper.UI.FormAttempt`](#hyper-ui-formattempt) (15)
 - [`Hyper.UI.FormBindResult<TModel>`](#hyper-ui-formbindresult-1) (13)
-- [`Hyper.UI.FormBinder`](#hyper-ui-formbinder) (4)
+- [`Hyper.UI.FormBinder`](#hyper-ui-formbinder) (6)
 - [`Hyper.UI.FormConflict<TModel>`](#hyper-ui-formconflict-1) (11)
 - [`Hyper.UI.FormDescriptor<TModel>`](#hyper-ui-formdescriptor-1) (5)
 - [`Hyper.UI.FormError`](#hyper-ui-formerror) (11)
@@ -41,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (79)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (81)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -350,10 +350,12 @@ public sealed record Hyper.UI.FormBindResult<TModel> : System.IEquatable<Hyper.U
 
 ```csharp
 public static class Hyper.UI.FormBinder
+    public const string VersionFieldName = "__version"
     public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
     public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
     public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, out Hyper.UI.FormErrors errors)
     public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, out Hyper.UI.FormErrors errors)
+    public static string? ReadVersion(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form)
 ```
 
 <a id="hyper-ui-formconflict-1"></a>
@@ -783,11 +785,13 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)
     public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
+    public static Hyper.Widget FormConflictNotice<TModel>(Hyper.UI.FormConflict<TModel> conflict, System.Func<TModel, Hyper.Widget> current, string title = "Someone else saved this record first", string description = "Your entries are still in the form. Compare them with the saved values below, change what you need, then save again to replace them.", Hyper.Key? key = null)
     public static Hyper.Widget FormField(string label, Hyper.UI.FieldPath path, Hyper.UI.FormAttempt attempt, Hyper.UI.FormErrors errors, string? modelValue = null, string? hint = null, string? placeholder = null, string? inputMode = null, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget FormOrderMarker(Hyper.UI.FieldPath collectionPath, string itemKey)
     public static Hyper.Widget FormPresenceMarker(Hyper.UI.FieldPath path)
     public static Hyper.Widget FormSummary(Hyper.UI.FormErrors errors, System.Func<Hyper.UI.FieldPath, string>? labelFor = null, string title = "Fix the following errors", Hyper.Key? key = null)
     public static Hyper.Widget FormTextInput(Hyper.UI.FieldPath path, string? value = null, string? placeholder = null, string? inputMode = null, bool required = false, bool invalid = false, string? describedBy = null, Hyper.Key? key = null)
+    public static Hyper.Widget FormVersion(string version)
     public static Hyper.Widget GridDateRangeFilter(Hyper.UI.GridFilter filter, string label, string fromSuffix = "From", string toSuffix = "To", string? formId = null)
     public static Hyper.Widget GridEnumFilter(Hyper.UI.GridFilter filter, string label, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string allLabel = "All", string? formId = null)
     public static Hyper.Widget GridFilterForm<TColumn>(Hyper.Key formId, Hyper.UI.GridQuery<TColumn> query, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyDictionary<TColumn, Hyper.UI.GridFilter>? filters = null) where TColumn : struct, System.Enum
@@ -806,7 +810,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Pager<TColumn>(Hyper.UI.GridQuery<TColumn> query, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null) where TColumn : struct, System.Enum
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline)
-    public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
+    public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null, Hyper.UI.FormState state = Clean)
     public static Hyper.Widget Progress(string label, double? value = null, double max = 100, Hyper.Key? key = null)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null, bool invalid = false)

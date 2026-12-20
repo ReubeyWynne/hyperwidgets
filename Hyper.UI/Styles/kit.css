@@ -2258,6 +2258,35 @@ a.ui-crumb:focus-visible {
   border-radius: 2px;
 }
 
+[data-ui-form][data-state='pending'] {
+  cursor: progress;
+}
+[data-ui-form] .ui-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: progress;
+}
+.ui-form-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-warning);
+  border-inline-start-width: 3px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--hw-ink);
+  box-sizing: border-box;
+}
+.ui-form-conflict-title {
+  font-weight: 600;
+}
+.ui-form-conflict-current {
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--ui-border);
+}
+
 .ui-progress {
   appearance: none;
   display: block;

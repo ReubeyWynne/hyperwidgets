@@ -287,3 +287,66 @@
     }
   });
 })();
+
+// A post form reports its state in data-state (clean, dirty, pending or conflict) and ignores a second submission while one is in flight.
+(() => {
+  const formOf = (e) => e.target.closest?.('form[data-ui-form]');
+  const submitters = (form) =>
+    form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+  const settle = (form) => {
+    form.removeAttribute('aria-busy');
+    for (const b of submitters(form)) b.removeAttribute('aria-disabled');
+    form.dataset.state = 'dirty';
+  };
+  document.addEventListener(
+    'submit',
+    (e) => {
+      const form = formOf(e);
+      if (form?.dataset.state === 'pending') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+  document.addEventListener('submit', (e) => {
+    const form = formOf(e);
+    if (!form || e.defaultPrevented) return;
+    form.dataset.state = 'pending';
+    form.setAttribute('aria-busy', 'true');
+    for (const b of submitters(form)) b.setAttribute('aria-disabled', 'true');
+  });
+  const edited = (e) => {
+    const form = formOf(e);
+    if (form?.dataset.state === 'clean') form.dataset.state = 'dirty';
+  };
+  document.addEventListener('input', edited);
+  document.addEventListener('change', edited);
+  // A patch that renders the form again resets data-state to what the server sent. Typed text survives the patch, so the form stays dirty.
+  const changed = (el) =>
+    el instanceof HTMLTextAreaElement
+      ? el.value !== el.defaultValue
+      : el instanceof HTMLSelectElement
+        ? [...el.options].some((o) => o.selected !== o.defaultSelected)
+        : el instanceof HTMLInputElement &&
+          !['hidden', 'submit', 'button', 'reset', 'image'].includes(el.type) &&
+          (el.type === 'checkbox' || el.type === 'radio'
+            ? el.checked !== el.defaultChecked
+            : el.value !== el.defaultValue);
+  new MutationObserver((records) => {
+    for (const r of records) {
+      const form = r.target;
+      if (
+        form instanceof HTMLFormElement &&
+        form.hasAttribute('data-ui-form') &&
+        form.dataset.state === 'clean' &&
+        [...form.elements].some(changed)
+      )
+        form.dataset.state = 'dirty';
+    }
+  }).observe(document, { attributes: true, attributeFilter: ['data-state'], subtree: true });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    for (const form of document.querySelectorAll('form[data-ui-form][data-state="pending"]')) settle(form);
+  });
+})();

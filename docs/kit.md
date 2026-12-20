@@ -363,6 +363,8 @@ Supply `filters` (`IReadOnlyDictionary<TColumn, GridFilter>`) alongside `GridCol
 
 Supply `selection` (`GridSelection`) to add page-scoped row checkboxes keyed by `rowKey` and a bulk action bar inside your `Kit.PostForm`. The grid intersects selected keys with visible rows and keeps the select-all checkbox's indeterminate state and count updated. Always reauthorise submitted keys on the server. When combining filters with a POST bulk form, render `Kit.GridFilterForm` outside the POST form and pass its ID as `filterFormId`.
 
+Grid links are ordinary links, so a click fetches the page as a Datastar navigation and a modified click opens the typed route in a new tab. Make the route's handler answer a page load with the page and a Datastar request with `Patch.Widgets(...)` for the grid, added to `Patch.PushUrl(route)`. The click then sends only the grid, and the URL it pushes lets reload, the back and forward buttons and a shared link restore the same sort, filters and page. A patch without `Patch.PushUrl` updates the grid but leaves the address bar unchanged, which breaks all three. The demo's `/kit/grid/view` route shows the pattern.
+
 Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous, Next, page number and page size links without requiring a total count or client script. Numbered mode shows a compact ellipsis window for large totals, unknown-total mode omits any total count, and cursor mode forwards opaque tokens verbatim.
 ## Choices share stable IDs across native selects and local comboboxes.
 
@@ -413,6 +415,25 @@ var descriptor = new FormDescriptor<LineOrderDraft>()
 Collection paths use reversibly encoded item keys rather than numeric indexes (`FieldPath.EncodeKey` and `DecodeKey`), so adding, removing or reordering items preserves row identity and error association. Render plain `<form method="post">` forms with `Kit.PostForm`, text inputs that retain malformed values such as `12x` with `Kit.FormTextInput`, `Kit.FormOrderMarker` for collection order, and `Kit.FormPresenceMarker` so clearing a multiple selection submits an empty list. `FormBinder.Bind` reads the raw submission into a `FormAttempt`, runs your parser, and invokes `IFormValidator<TModel>` only when parsing succeeds.
 
 Use `Kit.FormField` to display a field's attempted text beside its errors linked through `aria-describedby` and `aria-invalid="true"`. Place `Kit.FormSummary` at the top of the form with plain `#field-id` anchors to every invalid control, including multiple anchors for cross-field errors. Return HTTP `422 Unprocessable Entity` from the page's `StatusCode` override when `Errors` is non-empty.
+
+### A form protects edits while it saves and when another save wins
+
+`Kit.PostForm` reports its `FormState` in `data-state`, and the script that the kit registers keeps it current. The form starts as `clean`, becomes `dirty` on the first edit, and is `pending` from the moment that a submission starts until the response replaces the document. While it is pending, the form sets `aria-busy="true"`, marks its submit buttons `aria-disabled="true"`, and ignores a second submission, so a double click sends one request. A patch that renders the form again keeps typed text, and the script returns the state to `dirty`. Style the states with `[data-ui-form][data-state='dirty']` and its siblings.
+
+A concurrent edit needs a version that the application owns. Render `Kit.FormVersion(version)` inside the form, and read it back with `FormBinder.ReadVersion(form)` in the save handler. When the posted version is not the current one, do not save. Render the page again with the attempt, `FormState.Conflict` on the form, the server's current version in `Kit.FormVersion`, and a `Kit.FormConflictNotice` that shows the server's values from a `FormConflict<TModel>`. The viewer compares the two, edits the attempt and saves again. That save carries the new version, so it replaces the other values on purpose. Return `422` for the conflict page, as for any failed save.
+
+```csharp
+if (!store.TrySave(FormBinder.ReadVersion(form), model, out var current))
+    return new OrderPage
+    {
+        Attempt = bind.Attempt,
+        Conflict = new FormConflict<Order>(current.Order, current.Version),
+        Version = current.Version,
+    };
+return Patch.Redirect("/orders");   // 303 for a post without Datastar, so a reload cannot save twice
+```
+
+The demo's `/forms` page shows the whole flow. Its "Save as another user" button makes the next save conflict.
 
 ## Style a component through its public CSS hooks
 

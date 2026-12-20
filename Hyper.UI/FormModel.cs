@@ -392,6 +392,22 @@ public sealed class FormFieldReader
 /// <summary>Reads raw submitted values into a <see cref="FormAttempt"/> and binds typed models with validation.</summary>
 public static class FormBinder
 {
+    /// <summary>The reserved form name that carries the version of the record that the form was rendered from.</summary>
+    public const string VersionFieldName = "__version";
+
+    /// <summary>
+    /// Reads the version token that <see cref="Kit.FormVersion"/> rendered, or <see langword="null"/> when the post has none.
+    /// The handler compares it with the record's current version to detect a concurrent edit.
+    /// </summary>
+    public static string? ReadVersion(IEnumerable<KeyValuePair<string, StringValues>> form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        foreach (var (name, values) in form)
+            if (name == VersionFieldName && values.Count > 0)
+                return values[0];
+        return null;
+    }
+
     /// <summary>Reads a form collection into a <see cref="FormAttempt"/> according to <paramref name="descriptor"/>.</summary>
     public static FormAttempt ReadAttempt<TModel>(
         FormDescriptor<TModel> descriptor,
@@ -585,14 +601,56 @@ public static class FormBinder
 
 public static partial class Kit
 {
-    /// <summary>Renders a plain <c>&lt;form method="post"&gt;</c> targeting <paramref name="action"/> that works with no JavaScript.</summary>
-    public static Widget PostForm(IRoute action, IReadOnlyList<Widget?> children, Space spacing = default, Key? key = null)
+    /// <summary>
+    /// Renders a plain <c>&lt;form method="post"&gt;</c> targeting <paramref name="action"/> that works with no JavaScript.
+    /// The form carries its <see cref="FormState"/> in <c>data-state</c>. Render <see cref="FormState.Conflict"/> after a
+    /// conflicting save. With script, the kit moves the attribute to <c>dirty</c> on the first edit and to <c>pending</c>
+    /// while a submission is in flight, and it ignores a second submission during that time.
+    /// </summary>
+    public static Widget PostForm(IRoute action, IReadOnlyList<Widget?> children, Space spacing = default, Key? key = null,
+        FormState state = FormState.Clean)
     {
         ArgumentNullException.ThrowIfNull(action);
         return Column(children, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
             spacing: spacing.IsZero ? Space.Md : spacing, tag: SemanticTag.Form, key: key)
             .Attr("method", "post")
-            .Attr("action", action.Url);
+            .Attr("action", action.Url)
+            .Attr("data-ui-form")
+            .Attr("data-state", state.ToString().ToLowerInvariant());
+    }
+
+    /// <summary>Renders the hidden version token that <see cref="FormBinder.ReadVersion"/> reads back on submission.</summary>
+    public static Widget FormVersion(string version)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        return new FormHiddenInputWidget(FormBinder.VersionFieldName, version);
+    }
+
+    /// <summary>
+    /// Renders an alert that tells the viewer that another save changed the record, with the server's current values
+    /// from <paramref name="current"/> so that they can compare them with the attempt that the form keeps.
+    /// Render the form with <see cref="FormState.Conflict"/> and the conflict's <see cref="FormConflict{TModel}.Version"/>,
+    /// so that saving again replaces the server's values on purpose.
+    /// </summary>
+    public static Widget FormConflictNotice<TModel>(
+        FormConflict<TModel> conflict,
+        Func<TModel, Widget> current,
+        string title = "Someone else saved this record first",
+        string description = "Your entries are still in the form. Compare them with the saved values below, change what you need, then save again to replace them.",
+        Key? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(conflict);
+        ArgumentNullException.ThrowIfNull(current);
+        return Column(
+            [
+                Text(title).Class("ui-form-conflict-title"),
+                Text(description),
+                Container(child: current(conflict.Current)).Class("ui-form-conflict-current"),
+            ],
+            crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: Space.Sm, key: key)
+            .Class("ui-form-conflict")
+            .Attr("data-hw", "form-conflict")
+            .Attr("role", "alert");
     }
 
     /// <summary>Renders a text input named by <paramref name="path"/> so malformed submissions survive round-trips.</summary>

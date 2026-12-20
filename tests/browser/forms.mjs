@@ -120,6 +120,83 @@ await p.keyboard.press('Enter');
 check('cross-field summary second anchor focuses second quantity input',
   await p.evaluate(() => document.activeElement?.getAttribute('name') === 'Lines[k2].Quantity'));
 
+// Edit state, protected input, double submit and concurrent edits on the keyed lines form
+const form = '#lines-form';
+const state = (page = p) => page.locator(form).getAttribute('data-state');
+await p.goto(base + '/forms');
+await p.waitForSelector(form);
+check('a form that nobody has edited is clean', (await state()) === 'clean');
+await p.fill(`${form} input[name="Customer"]`, 'Typed but unsaved');
+check('the first edit makes the form dirty', (await state()) === 'dirty');
+
+await p.evaluate(() => {
+  const b = document.createElement('button');
+  b.id = 'unrelated-patch';
+  b.setAttribute('data-on:click', "@get('/forms')");
+  document.body.appendChild(b);
+});
+await p.waitForTimeout(300);
+await p.locator('#unrelated-patch').evaluate(e => e.click());
+await p.waitForTimeout(800);
+check('an unrelated patch keeps the typed text and the dirty state',
+  (await p.inputValue(`${form} input[name="Customer"]`)) === 'Typed but unsaved' && (await state()) === 'dirty');
+
+// A save in flight: the form reports pending, and a second submission is ignored
+const saves = [];
+const onSave = r => { if (r.method() === 'POST' && r.url().endsWith('/forms/lines')) saves.push(r.postData()); };
+p.on('request', onSave);
+const inFlight = await p.evaluate(sel => {
+  const f = document.querySelector(sel);
+  const save = f.querySelector('button[value="save"]');
+  const seen = [];
+  f.addEventListener('submit', () => seen.push(f.dataset.state));
+  f.requestSubmit(save);
+  const afterFirst = { state: f.dataset.state, busy: f.getAttribute('aria-busy'), disabled: save.getAttribute('aria-disabled') };
+  f.requestSubmit(save);
+  return { afterFirst, seen };
+}, form);
+check('a submission in flight makes the form pending and busy',
+  inFlight.afterFirst.state === 'pending' && inFlight.afterFirst.busy === 'true' && inFlight.afterFirst.disabled === 'true', JSON.stringify(inFlight));
+check('a second submission during the first is ignored', inFlight.seen.length === 1, JSON.stringify(inFlight.seen));
+await p.locator('#lines-summary').waitFor();
+p.off('request', onSave);
+check('only one save request reaches the server', saves.length === 1, String(saves.length));
+check('a successful save redirects to a clean form that shows the result',
+  new URL(p.url()).pathname === '/forms' && (await state()) === 'clean'
+  && (await p.inputValue(`${form} input[name="Customer"]`)) === 'Typed but unsaved');
+
+// A failed save returns a clean form that keeps the attempt
+await p.fill(`${form} input[name="Lines[k2].Quantity"]`, '12x');
+await Promise.all([p.waitForResponse(r => r.url().endsWith('/forms/lines')), p.click(`${form} button[value="save"]`)]);
+await p.waitForSelector('#lines-summary-errors[role="alert"]');
+check('a failed save leaves no pending state and keeps the attempt',
+  (await state()) === 'clean' && (await p.inputValue(`${form} input[name="Lines[k2].Quantity"]`)) === '12x'
+  && (await p.locator(form).getAttribute('aria-busy')) === null);
+
+// A concurrent edit: another user saves first, so this form conflicts and keeps the attempt
+await p.goto(base + '/forms');
+await p.waitForSelector(form);
+const staleVersion = await p.inputValue(`${form} input[name="__version"]`);
+await p.evaluate(() => fetch('/forms/other-user', { method: 'POST' }));
+await p.fill(`${form} input[name="Customer"]`, 'Ada after the other save');
+const conflictResponse = await Promise.all([p.waitForResponse(r => r.url().endsWith('/forms/lines')), p.click(`${form} button[value="save"]`)]);
+await p.waitForSelector('#lines-conflict[role="alert"]');
+const conflict = await p.evaluate(sel => ({
+  state: document.querySelector(sel).dataset.state,
+  attempt: document.querySelector(`${sel} input[name="Customer"]`).value,
+  notice: document.querySelector('#lines-conflict').textContent,
+  version: document.querySelector(`${sel} input[name="__version"]`).value,
+}), form);
+check('a stale save returns 422 with the conflict state', conflictResponse[0].status() === 422 && conflict.state === 'conflict', JSON.stringify(conflict));
+check('the conflict shows the server values and keeps the attempt',
+  conflict.notice.includes('Grace Hopper') && conflict.attempt === 'Ada after the other save');
+check('the conflict carries the server version so that saving again succeeds on purpose',
+  conflict.version !== staleVersion);
+await p.click(`${form} button[value="save"]`);
+await p.locator('#lines-summary').waitFor();
+check('saving again after a conflict replaces the server values',
+  (await p.inputValue(`${form} input[name="Customer"]`)) === 'Ada after the other save' && (await p.locator('#lines-conflict').count()) === 0);
+
 const phone = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
 await phone.goto(base + '/forms');
 await phone.waitForSelector('#lines-form');

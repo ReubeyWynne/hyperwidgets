@@ -93,6 +93,19 @@ A Datastar navigation, such as a link click, always answers `200`. The browser's
 
 The path must start with one slash. An absolute URL, a path that starts with `//` or `/\`, and a path with a control character throw `ArgumentException`, so a redirect cannot leave the site through user input.
 
+## `Patch.PushUrl` records the state of a partial update in the address bar
+
+A patch that updates part of a page, such as a data grid after a sort click, leaves the address bar as it was, so reload, Back and a shared link lose the new state. Add `Patch.PushUrl(route)` to the patch to push a history entry for the URL that shows this state:
+
+```csharp
+public static IResult Handle(GridView route, HttpContext http) =>
+    http.Request.Headers["Datastar-Request"] == "true"
+        ? Patch.Widgets(Summary(route), Grid(route)) + Patch.PushUrl(route)
+        : new KitPage(Grid: route);   // a page load, reload or shared link renders the same state in full
+```
+
+The click sends only the grid, not the page. `PushUrl` adds no entry when the browser is already at the URL, as after Back or Forward, and it follows the rules of `Patch.Redirect` for the path: one leading slash, no `//`, `/\` or control characters. Returning a `Page` also pushes the URL, but it renders and sends the whole `app` element.
+
 ## A `Key` names an element and is checked when you write it
 
 A key becomes the element's DOM id, which patches and overlay commands use to find it. `Key` is a value object that accepts 1 to 128 ASCII letters, digits, hyphens and underscores, so a mistake such as `key: "todo 1"` throws where you wrote it. A string converts to a `Key` implicitly, which keeps `key: "todo-1"` and `override Key? Key => "todo-1"` as short as before.
