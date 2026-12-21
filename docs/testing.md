@@ -27,6 +27,9 @@ Use `test` for the complete suite. Running `dotnet test --solution HyperWidgets.
 | `*.test.cs` | xUnit exercises built assemblies with access to internals and the Hyper generators. |
 | `*.source.test.cs` | TUnit compiles the core source with its internal properties and examples. |
 | `*.contract.cs` | The compiler checks ordinary C# against Hyper from a separate assembly without friend access. |
+| `*.test.mjs` | Node runs the file as `node:test`. An `InlayTest` item in the owning project declares it with `Framework="node"` and the C# type that it verifies. |
+
+The browser scripts in `tests/browser` are `*.test.mjs` companions. Each one calls `suite()` from `tests/browser/support/suite.mjs`, which starts the sample app that the script needs on a free local port, runs the script with `BASE_URL` set, and reports every `PASS` and `FAIL` line as its own case. Build the solution in Release first, then run one suite with `dotnet inlay test KitPage` or `node --test kit.test.mjs` from `tests/browser`. Set `BASE_URL` to use an app that is already running. The scripts stay plain Node programs, so a workflow can still start an app and run `node kit.mjs`. A check that needs HTTP/2 skips itself when no development certificate exists. A suite with a `todo` option reports a known failure without failing the run.
 
 Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Hyper owns core and generator checks, including tests that use Benchmarks. Hyper.UI owns kit checks. Site owns its sample and documentation checks. Focusing on Site or Hyper.UI avoids building Benchmarks, Demo and Skirmish. Browser checks and benchmarks retain their own commands.
 
