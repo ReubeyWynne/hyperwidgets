@@ -149,7 +149,7 @@ public abstract record Region : Widget
                 WrapContent,
                 initial,
                 onError: error => WrapContent(OnError(error) ?? new SectionError(
-                    error is OperationCanceledException ? "This section took too long to load." : "This section failed to load.",
+                    ErrorCorrelation.SectionErrorMessage(error, http),
                     (true, fixedHeight))));
         }
 

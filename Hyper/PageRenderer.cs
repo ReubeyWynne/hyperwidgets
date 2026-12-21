@@ -153,11 +153,14 @@ internal static class PageRenderer
     /// </summary>
     internal static string LayoutErrorText(LayoutException e, HttpContext http)
     {
+        var correlationId = ErrorCorrelation.IdFor(http);
+        ErrorCorrelation.AttachHeader(http, correlationId);
         http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Layout")
-            .LogError(e, "A layout error at {WidgetPath}.", e.WidgetPath);
-        return HyperOptions.For(http).ShowLayoutErrorDetails
+            .LogError(e, "A layout error at {WidgetPath} (CorrelationId: {CorrelationId}).", e.WidgetPath, correlationId);
+        var message = HyperOptions.For(http).ShowLayoutErrorDetails
             ? $"Layout error: {e.Reason}\n\nat {e.WidgetPath}"
             : GenericLayoutError;
+        return ErrorCorrelation.FormatMessage(message, http, correlationId);
     }
 
     /// <summary>
@@ -279,6 +282,14 @@ internal static class PageRenderer
             {
                 // The browser left before every section had loaded.
             }
+            catch (Exception e)
+            {
+                var correlationId = ErrorCorrelation.IdFor(http);
+                ErrorCorrelation.AttachHeader(http, correlationId);
+                http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Page")
+                    .LogError(e, "A page render failed (CorrelationId: {CorrelationId}).", correlationId);
+                throw;
+            }
             return;
         }
 
@@ -293,6 +304,14 @@ internal static class PageRenderer
         {
             http.Response.StatusCode = StatusCodes.Status500InternalServerError;
             error = LayoutErrorHtml(e, http);
+        }
+        catch (Exception e) when (!(e is OperationCanceledException && http.RequestAborted.IsCancellationRequested))
+        {
+            var correlationId = ErrorCorrelation.IdFor(http);
+            ErrorCorrelation.AttachHeader(http, correlationId);
+            http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Page")
+                .LogError(e, "A page render failed (CorrelationId: {CorrelationId}).", correlationId);
+            throw;
         }
 
         try

@@ -54,6 +54,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Patch.source.test.cs` | Operation order, identity, associativity and event IDs during composition |
 | `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
+| `Hyper/ErrorCorrelation.cs` | Per-request error correlation IDs for logs, `X-Correlation-Id` headers and error screens |
+| `Hyper/ErrorCorrelation.test.cs` | Correlation ID matching across layout, deferred, region, patch and stream errors |
 | `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |
 | `Hyper/Key.cs` | `Key`, the validated name of an element that patches and overlay commands target |
 | `Hyper/Key.source.test.cs` | Key validation and suffix length limits |

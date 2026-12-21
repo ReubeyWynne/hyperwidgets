@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1176 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1177 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -53,7 +53,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (35)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (36)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -906,6 +906,7 @@ public sealed class Hyper.HyperOptions
     public int MaxTemplatesPerComponent { get; set; }
     public System.Collections.Generic.IReadOnlyList<string> Modules { get; }
     public System.TimeSpan SectionTimeout { get; set; }
+    public bool ShowErrorCorrelationId { get; set; }
     public bool ShowLayoutErrorDetails { get; set; }
     public bool StreamSections { get; set; }
     public string Stylesheet { get; }

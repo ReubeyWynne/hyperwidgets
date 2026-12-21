@@ -154,6 +154,17 @@ public sealed class HyperOptions
         set { Change(); field = value; }
     }
 
+    /// <summary>
+    /// Whether error screens and failed deferred sections include the request's correlation ID so viewers can quote it
+    /// against server logs. Defaults to <see langword="true"/> in every environment. The server still logs the ID and
+    /// writes <c>X-Correlation-Id</c> when the response has not started.
+    /// </summary>
+    public bool ShowErrorCorrelationId
+    {
+        get;
+        set { Change(); field = value; }
+    } = true;
+
     /// <summary>Sends pages before their deferred sections have loaded. A page can override it with <see cref="Page.StreamSections"/>.</summary>
     public bool StreamSections
     {

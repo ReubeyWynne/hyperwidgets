@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Hyper;
 
@@ -606,6 +608,14 @@ public sealed partial class Patch : IResult
         catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
         {
             // The browser left before every section had loaded.
+        }
+        catch (Exception e)
+        {
+            var correlationId = ErrorCorrelation.IdFor(http);
+            ErrorCorrelation.AttachHeader(http, correlationId);
+            http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Patch")
+                .LogError(e, "A patch failed to execute (CorrelationId: {CorrelationId}).", correlationId);
+            throw;
         }
     }
 

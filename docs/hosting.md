@@ -50,6 +50,7 @@ site.MapRoutes();                                   // the routes that have no g
 | `StreamSections`, `SectionTimeout` | Whether pages stream their `Deferred` sections, and how long a section may take (default `true`, `10s`). |
 | `CompiledTemplates`, `MaxTemplatesPerComponent`, `VerifyTemplates` | The switches for compiled templates. |
 | `ShowLayoutErrorDetails` | Shows layout error reasons and widget paths in the browser. `AddHyper` enables it in `Development` only. |
+| `ShowErrorCorrelationId` | Shows the request's correlation ID on error screens and failed deferred sections (default `true`). Logging and pre-start `X-Correlation-Id` headers stay on either way. |
 
 Every setting, including `AddJsonTypes`, belongs to one host. `HyperOptions.For(http)` reads the host's instance, falling back to the frozen `HyperOptions.Default` if `AddHyper` was omitted. Generated code serialises captured values without a request in its hands, so each request enters its host's JSON metadata when it starts. `AddHyper` registers a startup filter that does this for every request, and Hyper repeats it when it renders a page, executes a patch or binds signals, so a test that builds its own `HttpContext` works too. Code that runs outside any request uses the default settings, which hold only Hyper's own types.
 
