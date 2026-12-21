@@ -181,6 +181,17 @@ attribute({
         focus(id, next);
       },
     });
+    // Datastar runs this plugin again when the limits change. The layer keeps its inline transform across a
+    // morph, so the camera carries over, and the new limits clamp it.
+    const carried = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\)\s*scale\(([-\d.e]+)\)/.exec(
+      layer.style.transform,
+    );
+    if (carried) {
+      x = +carried[1];
+      y = +carried[2];
+      scale = clamp(+carried[3], min, max);
+      frame ||= requestAnimationFrame(paint);
+    }
     const observer = new ResizeObserver(() => {
       frame ||= requestAnimationFrame(paint);
     });
