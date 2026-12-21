@@ -40,6 +40,15 @@ public sealed partial class Patch
             {
                 // The browser went away. The work that the stream was watching carries on.
             }
+            catch (Exception e)
+            {
+                var correlationId = ErrorCorrelation.IdFor(http);
+                http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Stream")
+                    .LogError(e, "A patch stream failed (CorrelationId: {CorrelationId}).", correlationId);
+                var error = ErrorCorrelation.GenericErrorHtml(http, correlationId);
+                stats.AddPatches(error.Length);
+                await sse.PatchElements(error);
+            }
         }
     }
 

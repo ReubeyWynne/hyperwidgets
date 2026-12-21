@@ -84,9 +84,12 @@ internal static class Sections
             }
             catch (Exception e)
             {
-                Log(pending, e);
+                var http = pending.Context.Request.Http;
+                var correlationId = ErrorCorrelation.IdFor(http);
+                ErrorCorrelation.AttachHeader(http, correlationId);
+                Log(pending, e, correlationId);
                 content = pending.Widget.OnError?.Invoke(e)
-                    ?? new SectionError(e is OperationCanceledException ? "This section took too long to load." : "This section failed to load.", pending.Expands);
+                    ?? new SectionError(ErrorCorrelation.SectionErrorMessage(e, http, correlationId), pending.Expands);
             }
         }
 
@@ -127,10 +130,10 @@ internal static class Sections
         _ => "neither axis",
     };
 
-    private static void Log(PendingSection pending, Exception e)
+    private static void Log(PendingSection pending, Exception e, string correlationId)
     {
         var logger = pending.Context.Request.Http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred");
-        logger?.LogError(e, "The deferred section {Key} failed to load.", pending.Key);
+        logger?.LogError(e, "The deferred section {Key} failed to load (CorrelationId: {CorrelationId}).", pending.Key, correlationId);
     }
 
     /// <summary>

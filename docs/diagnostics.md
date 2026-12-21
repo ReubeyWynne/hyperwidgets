@@ -131,3 +131,14 @@ See [Regions](regions.md) for valid `[Region]`, `[Load]`, and `[Command]` exampl
 
 - **`HWRBUILD`:** Emitted by the prebuild route tool (`Hyper.Generators.dll`) if the manifest file written during MSBuild is unreadable or malformed. Running `dotnet clean && dotnet build` rebuilds the manifest cleanly.
 - **`CS8785`:** Roslyn reports `CS8785` only as a warning if a source generator throws an unhandled exception, which can leave an app compiling without generated routes or templates. Adding `<WarningsAsErrors>$(WarningsAsErrors);CS8785</WarningsAsErrors>` to your project turns generator failures into immediate build errors.
+
+## Runtime error correlation
+
+Hyper assigns one correlation ID to every failing request so viewers can quote a reference that matches the server log entry.
+
+- **ID source:** Hyper uses `Activity.Current.TraceId` when an active trace exists, otherwise `HttpContext.TraceIdentifier`, and otherwise a new 16-character lowercase hex ID cached for the request.
+- **Viewer message:** Error screens and default failed `Deferred` or `Region` sections append `Reference: <id>` in both production and development.
+- **Response header:** Hyper writes `X-Correlation-Id: <id>` whenever the response has not yet started.
+- **Structured logs:** Errors log the exception with `{CorrelationId}` under `Hyper.Layout`, `Hyper.Deferred`, `Hyper.Page`, `Hyper.Patch`, or `Hyper.Stream`.
+- **Stream failures:** An unhandled exception in a `Patch.Stream` feed logs under `Hyper.Stream` and sends the generic error screen instead of ending silently or leaking exception details.
+- **Opt out of display:** Set `options.ShowErrorCorrelationId = false` inside `AddHyper(...)` to omit `Reference: <id>` from rendered messages while keeping `{CorrelationId}` in server logs and `X-Correlation-Id` on pre-start responses.
