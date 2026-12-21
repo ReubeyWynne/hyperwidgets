@@ -94,6 +94,7 @@ cd tests/browser && npm run test:site                                # checks sa
 cd tests/browser && npx playwright-core install chromium firefox webkit && npm run test:semantics
 cd tests/browser && npm run test:portfolio                           # checks the hero fetchpriority, responsive crops, and document navigation
 cd tests/browser && npm run test:grid                                # checks the data grids on the demo's /kit at desktop and phone widths: sort access, focus after patches, cursor paging, sticky columns and bulk selection
+cd tests/browser && node --test viewer-identity.mjs               # patches the RailMap viewer on the Site's /hyperrail page; needs the Site running, or run dotnet inlay test --subject RailMap, which starts it
 cd tests/browser && npm run test:intersect && npm run test:lazy && npm run test:virtual   # OnIntersect, LazyColumn and VirtualColumn on the demo's /intersect-lab, /lazy and /virtual pages
 cd tests/browser && npm run test:contrast                            # checks rendered WCAG pixel contrast, overflow, and image decoding across desktop and phone widths
 cd tests/browser && SHOTS=/some/folder node theme.mjs                # the theme checks alone, with screenshots in four modes
