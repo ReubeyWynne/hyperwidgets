@@ -8,26 +8,60 @@
 // A case that fails on purpose is a `todo` that names the issue that will fix it. node:test reports it without
 // failing the run. A todo that starts to pass shows as a pass, so remove the marker when #191 lands.
 //
-//   cd samples/Site && ASPNETCORE_ENVIRONMENT=Development dotnet run
-//   cd tests/browser && node --test viewer-identity.mjs   # BASE_URL defaults to https://localhost:5085
-//
-// `dotnet inlay test RailMap` runs the same file through samples/Site/Pages/RailMap.test.cs, which starts the Site.
+// The file starts its own Site on a free local port, so each run begins with fresh state. Set BASE_URL to use a
+// Site that is already running. `dotnet inlay test RailMap` runs this file through the InlayTest item in
+// samples/Site/Site.csproj, and `node --test viewer-identity.mjs` runs it alone after `dotnet build samples/Site -c Release`.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const base = process.env.BASE_URL ?? 'https://localhost:5085';
+const root = fileURLToPath(new URL('../../', import.meta.url));
+let base = process.env.BASE_URL;
+let site;
 let browser;
 let page;
 const errors = [];
+const log = [];
+
+const freePort = () => new Promise((resolve, reject) => {
+  const probe = createServer().once('error', reject).listen(0, '127.0.0.1', () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
+
+// Serves plain HTTP, so no development certificate is needed. A browser opens one HTTP/1.1 connection for each stream.
+async function startSite() {
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  site = spawn('dotnet', ['run', '--project', 'samples/Site', '-c', 'Release', '--no-build', '--no-launch-profile'], {
+    cwd: root,
+    env: { ...process.env, ASPNETCORE_URLS: base, ASPNETCORE_ENVIRONMENT: 'Development' },
+  });
+  for (const stream of [site.stdout, site.stderr]) stream.on('data', chunk => log.push(String(chunk)));
+  let exited = false;
+  site.once('exit', () => { exited = true; });
+  for (const deadline = Date.now() + 90_000; Date.now() < deadline; await new Promise(r => setTimeout(r, 250))) {
+    if (exited) throw new Error('The Site exited early:\n' + log.join('').split('\n').slice(-30).join('\n'));
+    try {
+      if ((await fetch(base + '/hyperrail')).ok) return;
+    } catch {}
+  }
+  throw new Error('The Site did not answer within 90 seconds:\n' + log.join('').split('\n').slice(-30).join('\n'));
+}
 
 before(async () => {
+  if (!base) await startSite();
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 });
 
 after(async () => {
   await page?.close();
   await browser?.close();
+  site?.kill('SIGTERM');
   assert.deepEqual([...new Set(errors)], [], 'page errors');
 });
 
