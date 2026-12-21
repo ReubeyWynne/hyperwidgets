@@ -4,6 +4,7 @@
     <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
     <InlayTest Include="../../tests/browser/forms.test.mjs" Framework="node" Verifies="Demo.Pages.FormsPage" />
     <InlayTest Include="../../tests/browser/grid.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
+    <InlayTest Include="../../tests/browser/grid-history.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/import.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
     <InlayTest Include="../../tests/browser/intersect.test.mjs" Framework="node" Verifies="Demo.Pages.IntersectLabPage" />
     <InlayTest Include="../../tests/browser/kit.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
