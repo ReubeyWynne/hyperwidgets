@@ -25,12 +25,12 @@ public sealed partial class DeferredTests
             return Text(text);
         }, Text("…"));
 
-    private static async Task<string> Load(IResult page, bool details = false)
+    private static async Task<string> Load(IResult page, bool details = false, MemoryStream? body = null)
     {
         var http = new DefaultHttpContext();
         if (details)
             http.RequestServices = new ServiceCollection().AddHyper(o => o.ShowLayoutErrorDetails = true).BuildServiceProvider();
-        var body = new MemoryStream();
+        body ??= new MemoryStream();
         http.Response.Body = body;
         await page.ExecuteAsync(http);
         return Encoding.UTF8.GetString(body.ToArray());
@@ -101,12 +101,13 @@ public sealed partial class DeferredTests
         Assert.Matches("""<\?start name="fast"><span id="fast"[^>]*>…</span><\?end>""", html);
     }
 
-    private sealed record ReleaseSlowSection(TaskCompletionSource<Widget> SlowSection) : Component
+    private sealed class StreamingBody(TaskCompletionSource<Widget> slow) : MemoryStream
     {
-        protected override Widget Build()
+        public override Task FlushAsync(CancellationToken cancellationToken)
         {
-            SlowSection.TrySetResult(Text("Slow content"));
-            return Text("Fast content");
+            if (GetBuffer().AsSpan(0, (int)Length).IndexOf("<template for=\"fast\">"u8) >= 0)
+                slow.TrySetResult(Text("Slow content"));
+            return base.FlushAsync(cancellationToken);
         }
     }
 
@@ -117,8 +118,8 @@ public sealed partial class DeferredTests
         var html = await Load(new TestPage(() => Column(children: [
             Text("Shell"),
             Deferred("slow", ct => slow.Task.WaitAsync(TimeSpan.FromSeconds(10), ct), Text("…")),
-            Deferred("fast", _ => Task.FromResult<Widget>(new ReleaseSlowSection(slow)), Text("…")),
-        ])));
+            Deferred("fast", _ => Task.FromResult<Widget>(Text("Fast content")), Text("…")),
+        ])), body: new StreamingBody(slow));
         Assert.Contains("Slow content", html);
         Assert.Contains("Fast content", html);
         Assert.True(html.IndexOf("<template for=\"fast\">", StringComparison.Ordinal) < html.IndexOf("<template for=\"slow\">", StringComparison.Ordinal));

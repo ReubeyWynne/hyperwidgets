@@ -4,17 +4,21 @@ Test pages, components, patches and routes with fast xUnit tests that need no se
 
 ## Find and run the checks for a subject.
 
-Run these commands from the repository root with the .NET 11 SDK. Restore the pinned tool after checkout or a version change.
+Run from the repository root with .NET SDK 11.0.101 or a later patch. After checkout or an upgrade, restore both the tool and project packages so MSBuild loads the current Inlay targets.
 
 ```sh
 dotnet tool restore
-dotnet inlay inspect Patch
-dotnet inlay test --subject Hyper.Patch.Combine
+dotnet restore HyperWidgets.slnx
+dotnet inlay doctor
 dotnet inlay inspect Hyper.Patch.Combine
 dotnet inlay test
+dotnet inlay test Hyper.Patch.Combine --project Hyper --no-build
+dotnet inlay test Kit.DataGrid --project Hyper.UI --no-build
 ```
 
-Inspection lists declarations with their file and line. The first search term matches a companion filename or method name. Further terms match names in the declaration. This syntax search cannot prove coverage through helpers or distinguish overloads.
+Inspection resolves C# symbols and lists checks with their file and line. Use `[Verifies(typeof(Subject), nameof(Subject.Member))]` when a helper hides the reference.
+
+A focused run builds the selected runner and its dependencies. Use `--no-build` to reuse the compiler index from the full run. After an edit, refresh it with `dotnet inlay test` or run just the owner, for example `dotnet inlay test --project Hyper.UI`.
 
 Use `test` for the complete suite. Running `dotnet test --solution HyperWidgets.slnx` alone skips the generated runners. Use `generate` to open `obj/inlay/Verification.slnx` in an editor. Run it again after adding files. Use `verify` for the Inlay companion build with TRX diagnostics.
 
@@ -24,7 +28,7 @@ Use `test` for the complete suite. Running `dotnet test --solution HyperWidgets.
 | `*.source.test.cs` | TUnit compiles the core source with its internal properties and examples. |
 | `*.contract.cs` | The compiler checks ordinary C# against Hyper from a separate assembly without friend access. |
 
-Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Inlay uses one source project per configuration and one shared set of dependencies for xUnit. Browser checks and benchmarks retain their own commands.
+Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Hyper owns core and generator checks, including tests that use Benchmarks. Hyper.UI owns kit checks. Site owns its sample and documentation checks. Focusing on Site or Hyper.UI avoids building Benchmarks, Demo and Skirmish. Browser checks and benchmarks retain their own commands.
 
 ## Inspecting patches without an HTTP server
 

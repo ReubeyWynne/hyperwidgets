@@ -115,7 +115,6 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Motion.test.cs` | Motion |
 | `Hyper.UI/OverlayAndKit.test.cs` | Overlay And Kit |
 | `Hyper.UI/PathGeometry.test.cs` | Path Geometry |
-| `Hyper.UI/ThemeExport.test.cs` | Theme Export |
 | `Hyper.UI/Viewer.test.cs` | Viewer |
 | `Hyper.UI/VirtualColumn.test.cs` | Virtual Column |
 | `Hyper/BrowserAsset.test.cs` | Browser Asset |

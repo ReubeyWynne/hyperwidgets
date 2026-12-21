@@ -15,6 +15,13 @@
     <EmbeddedResource Include="Styles/*.css" LogicalName="Hyper.UI.Styles.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Scripts/*.js" LogicalName="Hyper.UI.Scripts.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Hyper.Tests" />
+    <InternalsVisibleTo Include="Hyper.UI.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.2" PrivateAssets="all" />
+    <TestReference Include="../Hyper.Generators/Hyper.Generators.csproj" OutputItemType="Analyzer" />
+    <TestSupport Include="../Hyper.Tests/*.cs" />
   </ItemGroup>
 
   <ItemGroup>
