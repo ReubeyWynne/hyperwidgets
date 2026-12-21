@@ -13,7 +13,8 @@ public static class Widgets
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         if (!double.IsFinite(minScale) || minScale <= 0 || minScale > 1) throw new ArgumentOutOfRangeException(nameof(minScale));
         if (!double.IsFinite(maxScale) || maxScale < 1) throw new ArgumentOutOfRangeException(nameof(maxScale));
-        return Container(Container(child).Class("hw-viewer-layer"), key: key)
+        // The plugin owns the layer's transform, so a morph that carries server HTML must not clear it.
+        return Container(Container(child).Class("hw-viewer-layer").Attr("data-preserve-attr", "style"), key: key)
             .Attr("role", "region").Attr("aria-label", label).Attr("tabindex", "0")
             .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}"));
     }

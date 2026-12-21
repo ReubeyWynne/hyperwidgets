@@ -5,8 +5,8 @@
 // so that a visible update exists, and dispatches Datastar's own `datastar-fetch` event. Nothing replaces the
 // morphing, so the results describe what the runtime does today.
 //
-// A case that fails on purpose is a `todo` that names the issue that will fix it. node:test reports it without
-// failing the run. A todo that starts to pass shows as a pass, so remove the marker when #191 lands.
+// A case that is known to fail can be a `todo` that names the issue that will fix it. node:test reports it without
+// failing the run.
 //
 // The file starts its own Site on a free local port, so each run begins with fresh state. Set BASE_URL to use a
 // Site that is already running. `dotnet inlay test RailMap` runs this file through the InlayTest item in
@@ -189,7 +189,7 @@ async function gestureMoves(before) {
 // Two keyed viewers, reordered by an outer patch of their container.
 const viewer = id =>
   `<div id="${id}" class="w hw-fw" style="height:200px;overflow:hidden" tabindex="0" data-hyper-viewer="1,4">` +
-  `<div class="w hw-fw hw-viewer-layer"><div style="width:100%;height:100%;background:#234"><button type="button">${id}</button></div></div></div>`;
+  `<div class="w hw-fw hw-viewer-layer" data-preserve-attr="style"><div style="width:100%;height:100%;background:#234"><button type="button">${id}</button></div></div></div>`;
 const pair = (...ids) => `<div id="vt-pair">${ids.map(viewer).join('')}</div>`;
 const record = () => page.evaluate(() => {
   window.__events = [];
@@ -208,10 +208,6 @@ const targets = [
   ['the enclosing region', '#rail-desk'],
 ];
 
-// A morph that carries server HTML clears the layer's inline transform, because the server does not render the
-// browser-owned camera. #191 decides the ownership contract that fixes this.
-const clears = { todo: '#191: a keyed morph clears the layer transform' };
-
 for (const [label, selector] of targets) {
   describe(`patching ${label}`, () => {
     const seen = {};
@@ -222,13 +218,12 @@ for (const [label, selector] of targets) {
       seen.after = await camera();
       seen.kept = await identity();
     });
-    const cleared = ['the keyed viewer', 'the enclosing region'].includes(label) ? clears : {};
     it('updates the scene', async () => {
       const labels = await page.evaluate(() =>
         [...document.querySelectorAll('[id^=rail-marker-]')].filter(el => el.getAttribute('aria-label').endsWith(' PROBE')).length);
       equal(labels, 1, 'markers that show the patched label');
     });
-    it('leaves the camera unchanged', cleared, () => equal(seen.after, seen.before, 'camera'));
+    it('leaves the camera unchanged', () => equal(seen.after, seen.before, 'camera'));
     it('keeps the host', () => equal(seen.kept.host, true, 'host kept'));
     it('keeps the layer', () => equal(seen.kept.layer, true, 'layer kept'));
     it('moves the visible layer on the next gesture', () => gestureMoves(seen.before));
@@ -247,12 +242,11 @@ describe('changing the scale limits', () => {
     await patch({ elements: await server('#rail-view', html => html.replace('data-hyper-viewer="1,4"', 'data-hyper-viewer="1,2"')) });
     seen.after = await camera();
   });
-  const resets = { todo: '#191: Datastar re-runs the plugin when its attribute changes, which resets the camera' };
-  it('keeps the camera within a lower maximum', resets, () => {
+  it('keeps the camera within a lower maximum', () => {
     equal(seen.before.scale, 4, 'scale before');
     near(seen.after.scale, 2, 'scale after', 0.001);
   });
-  it('does not reset the camera', resets, () => {
+  it('does not reset the camera', () => {
     assert.ok(!(seen.after.x === 0 && seen.after.y === 0 && seen.after.scale === 1), 'camera reset to the origin');
   });
   it('keeps the camera inside the bounds', async () => {
@@ -281,7 +275,7 @@ describe('reordering two keyed viewers', () => {
     const order = await page.evaluate(() => [...document.getElementById('vt-pair').children].map(el => [el.id, el.__mark]));
     equal(order, [['vt-b', 'vt-b'], ['vt-a', 'vt-a']], 'order and identity');
   });
-  it('keeps each camera', { todo: '#191: the reorder clears both layer transforms' }, async () => {
+  it('keeps each camera', async () => {
     equal([await read('vt-a'), await read('vt-b')], [seen.a0, seen.b0], 'transforms');
   });
   it('sends an action to one viewer only', async () => {

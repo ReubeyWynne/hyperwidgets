@@ -148,7 +148,7 @@ Widget Reset() => Button("Fit", onPressed: () => Viewer.Fit("network"));
 
 Drag, pinch or focus the viewer and use the wheel, arrow keys, plus, minus or Home. `Viewer.ZoomBy(id, factor)` zooms around the centre. `Viewer.Focus(id, targetId, scale)` centres a descendant within the available pan range. Scale limits must include 1.
 
-`Viewer.Started` and `Viewer.Ended` bracket a gesture. `Viewer.Changed` reports the visible rectangle in unscaled CSS pixels at most once per animation frame. Use `Viewer.Settled` for server work after 140 ms of inactivity. Resize also updates the rectangle. Patch children inside the viewer to preserve its position.
+`Viewer.Started` and `Viewer.Ended` bracket a gesture. `Viewer.Changed` reports the visible rectangle in unscaled CSS pixels at most once per animation frame. Use `Viewer.Settled` for server work after 140 ms of inactivity. Resize also updates the rectangle. The viewer keeps its position when a patch morphs it, its parent or its children, because the layer carries `data-preserve-attr="style"` and Datastar then leaves the layer's inline transform alone. Changing the scale limits restarts the plugin, which reads the transform back and clamps it to the new limits. To protect another attribute that browser code owns, add `.Attr("data-preserve-attr", "name")` to that widget. Hyper has no separate preserve modifier.
 
 Call `Viewer.Follow("network", "train-42", 3)` in a translated button handler to track a moving element at three times the normal scale. Tracking stays in the browser. Moving the view manually, clicking the diagram, fitting the view or removing the target ends tracking.
 
