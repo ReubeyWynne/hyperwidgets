@@ -105,7 +105,7 @@ cd samples/Skirmish && dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 tests/load/load.sh tabs16 jit --players 14 --tabs 16 --duration 30                   # a fresh Skirmish on cores 0-1 and the load on cores 2-3; use aot for the published build
 ```
 
-The browser tests expect freshly started sample apps, because the counters, todos and game rooms keep their state in memory. Each sample serves a local `wwwroot/datastar.js` if one exists (git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
+The browser tests expect freshly started sample apps, because the counters, todos and game rooms keep their state in memory. The `*.test.mjs` suites in `tests/browser` start a fresh app themselves, and `dotnet inlay test` runs them after a Release build; set `BASE_URL` to use a running app. Each sample serves a local `wwwroot/datastar.js` if one exists (git-ignored), and otherwise loads Datastar 1.0.2 from jsDelivr.
 
 ## Writing style
 

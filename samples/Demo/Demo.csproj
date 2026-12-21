@@ -1,6 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
+    <InlayTest Include="../../tests/browser/forms.test.mjs" Framework="node" Verifies="Demo.Pages.FormsPage" />
+    <InlayTest Include="../../tests/browser/grid.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
+    <InlayTest Include="../../tests/browser/import.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
+    <InlayTest Include="../../tests/browser/intersect.test.mjs" Framework="node" Verifies="Demo.Pages.IntersectLabPage" />
+    <InlayTest Include="../../tests/browser/kit.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
+    <InlayTest Include="../../tests/browser/layout-and-actions.test.mjs" Framework="node" Verifies="Demo.Pages.HomePage" />
+    <InlayTest Include="../../tests/browser/layout-lab.test.mjs" Framework="node" Verifies="Demo.Pages.LayoutLabPage" />
+    <InlayTest Include="../../tests/browser/lazy.test.mjs" Framework="node" Verifies="Demo.Pages.LazyPage" />
+    <InlayTest Include="../../tests/browser/regions.test.mjs" Framework="node" Verifies="Demo.Pages.ReleasesRegion" />
+    <InlayTest Include="../../tests/browser/theme.test.mjs" Framework="node" Verifies="Demo.Pages.HomePage" />
+    <InlayTest Include="../../tests/browser/virtual.test.mjs" Framework="node" Verifies="Demo.Pages.VirtualPage" />
+    <InlayTest Include="../../tests/browser/streams.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
+    <InlayTest Include="../../tests/browser/semantics.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <EmbeddedResource Include="Pages/Portfolio.css" LogicalName="Demo.Pages.Portfolio.css" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
