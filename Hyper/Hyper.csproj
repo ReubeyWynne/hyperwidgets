@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.2" PrivateAssets="all" />
-    <PackageReference Include="Inlay.Static" Version="0.3.0-preview.2" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Static" Version="0.3.0-preview.3" PrivateAssets="all" />
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
     <InternalsVisibleTo Include="Hyper.UI.Tests" />

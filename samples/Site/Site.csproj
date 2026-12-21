@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.2" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
     <TestSupport Include="../../Hyper.Tests/Repo.cs;../../Hyper.Tests/*Process.cs" />
   </ItemGroup>
 

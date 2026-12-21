@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.2" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
     <TestReference Include="../Hyper.Generators/Hyper.Generators.csproj" OutputItemType="Analyzer" />
     <TestSupport Include="../Hyper.Tests/*.cs" />
   </ItemGroup>
