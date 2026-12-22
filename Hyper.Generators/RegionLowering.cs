@@ -415,29 +415,39 @@ internal static class RegionLowering
         // __LoadRoute
         var loadUsedNames = load.Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
         var loadRouteVar = Unique("__route", loadUsedNames);
+        loadUsedNames.Add(loadRouteVar);
         var loadLocalVar = Unique("__region", loadUsedNames);
-        var loadHandlerParams = string.Join(", ", load.Parameters.Select(LoadEndpointParameter));
-        var loadCallArgs = string.Join(", ", load.Parameters.Select(p => Identifier(p.Name)));
+        loadUsedNames.Add(loadLocalVar);
+        var loadHttpParam = load.Parameters.FirstOrDefault(p => p.Type.ToDisplayString() == "Microsoft.AspNetCore.Http.HttpContext");
+        var loadHttpExpr = loadHttpParam is not null ? Identifier(loadHttpParam.Name) : Unique("__http", loadUsedNames);
+        if (loadHttpParam is null) loadUsedNames.Add(loadHttpExpr);
+        var loadCtVar = Unique("__ct", loadUsedNames);
+        var loadHandlerParamList = load.Parameters
+            .Where(p => p.Type.ToDisplayString() != "System.Threading.CancellationToken")
+            .Select(LoadEndpointParameter)
+            .ToList();
+        if (loadHttpParam is null)
+            loadHandlerParamList.Add($"global::Microsoft.AspNetCore.Http.HttpContext {loadHttpExpr}");
+        var loadHandlerParams = string.Join(", ", loadHandlerParamList);
+        var loadCallArgs = string.Join(", ", load.Parameters.Select(p =>
+            p.Type.ToDisplayString() == "System.Threading.CancellationToken" ? loadCtVar : Identifier(p.Name)));
         sb.AppendLine(RouteAttr("GET " + template));
         sb.AppendLine($"internal sealed partial record __LoadRoute({CtorDecl(orderedLoadRouteParams)}){(emitRouteStubs ? $" : {Framework}IRoute" : "")} {{");
         if (emitRouteStubs)
             foreach (var line in RouteGenerator.EmitRouteUrlMembers("GET", template, orderedLoadRouteParams))
                 sb.AppendLine(line);
         var loadAttrText = Attributes(loadEndpointAttributes);
-        if (loadReturn == LoadReturnKind.Sync)
+        sb.AppendLine($"{loadAttrText}public static {TaskName}<{Framework}Patch> Handle(__LoadRoute {loadRouteVar}{(loadHandlerParams.Length > 0 ? ", " + loadHandlerParams : "")}) {{");
+        sb.AppendLine($"var {loadLocalVar} = new {regionName}({RegionArgsFrom(loadRouteVar)});");
+        var invokeExpr = $"{loadLocalVar}.{Identifier(load.Name)}({loadCallArgs})";
+        var loadBody = loadReturn switch
         {
-            sb.AppendLine($"{loadAttrText}public static {Framework}Patch Handle(__LoadRoute {loadRouteVar}{(loadHandlerParams.Length > 0 ? ", " + loadHandlerParams : "")}) {{");
-            sb.AppendLine($"var {loadLocalVar} = new {regionName}({RegionArgsFrom(loadRouteVar)});");
-            sb.AppendLine($"return {loadLocalVar}.Replace({loadLocalVar}.{Identifier(load.Name)}({loadCallArgs}));");
-            sb.AppendLine("}");
-        }
-        else
-        {
-            sb.AppendLine($"{loadAttrText}public static async {TaskName}<{Framework}Patch> Handle(__LoadRoute {loadRouteVar}{(loadHandlerParams.Length > 0 ? ", " + loadHandlerParams : "")}) {{");
-            sb.AppendLine($"var {loadLocalVar} = new {regionName}({RegionArgsFrom(loadRouteVar)});");
-            sb.AppendLine($"return {loadLocalVar}.Replace(await {loadLocalVar}.{Identifier(load.Name)}({loadCallArgs}));");
-            sb.AppendLine("}");
-        }
+            LoadReturnKind.Sync => $"{TaskName}.FromResult<{Framework}Widget>({invokeExpr})",
+            LoadReturnKind.ValueTask => $"{invokeExpr}.AsTask()",
+            _ => invokeExpr,
+        };
+        sb.AppendLine($"return {loadLocalVar}.ReplaceLoadAsync({loadHttpExpr}, {loadCtVar} => {loadBody});");
+        sb.AppendLine("}");
         sb.AppendLine("}");
 
         // Commands

@@ -138,6 +138,7 @@ Hyper assigns one correlation ID to every failing request so viewers can quote a
 
 - **ID source:** Hyper uses `Activity.Current.TraceId` when an active trace exists, otherwise `HttpContext.TraceIdentifier`, and otherwise a new 16-character lowercase hex ID cached for the request.
 - **Viewer message:** Error screens and default failed `Deferred` or `Region` sections append `Reference: <id>` in both production and development.
+- **Retry control:** Failed `GET` `Deferred` sections and `Region` reads include a `Retry` button (`data-hyper-retry`) beside `Reference: <id>` so the viewer can repeat the same read. Failed writes never replay automatically.
 - **Response header:** Hyper writes `X-Correlation-Id: <id>` whenever the response has not yet started.
 - **Structured logs:** Errors log the exception with `{CorrelationId}` under `Hyper.Layout`, `Hyper.Deferred`, `Hyper.Page`, `Hyper.Patch`, or `Hyper.Stream`.
 - **Stream failures:** An unhandled exception in a `Patch.Stream` feed logs under `Hyper.Stream` and sends the generic error screen instead of ending silently or leaking exception details.

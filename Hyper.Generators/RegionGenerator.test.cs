@@ -904,4 +904,83 @@ public sealed class RegionGeneratorTests
         Assert.Equal("TestRegions.cs", dtHwp.Location.GetLineSpan().Path);
         Assert.Equal(expectedLine, dtHwp.Location.GetLineSpan().StartLinePosition.Line);
     }
+
+    [Fact]
+    public async Task LoweredLoadUsesReplaceLoadAsyncAndCommandDoesNot()
+    {
+        const string source = """
+            namespace Sample;
+
+            public sealed class FlakyState
+            {
+                public int Attempts;
+            }
+
+            [Region("/regions/flaky")]
+            public sealed partial record FlakyRegion : Region
+            {
+                protected override Widget Placeholder() => Text("...");
+
+                [Load]
+                public Task<Widget> Load(FlakyState state, CancellationToken ct)
+                {
+                    if (Interlocked.Increment(ref state.Attempts) == 1)
+                        throw new InvalidOperationException("transient read failure");
+                    return Task.FromResult(Text("loaded-after-retry"));
+                }
+
+                [Command("POST /save")]
+                public Patch Save() => throw new InvalidOperationException("command failed");
+            }
+            """;
+
+        var ct = TestContext.Current.CancellationToken;
+        var (loweringDiagnostics, routeResult, output, lowered) = RunPrebuild(source, emitEndpoints: true);
+        Assert.DoesNotContain(loweringDiagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.Empty(routeResult.Diagnostics);
+        Assert.Empty(Errors(output));
+        Assert.Contains(".ReplaceLoadAsync(", lowered);
+        var saveIdx = lowered.IndexOf("internal sealed partial record __SaveRoute", StringComparison.Ordinal);
+        Assert.True(saveIdx >= 0);
+        var loadIdx = lowered.IndexOf("internal sealed partial record __LoadRoute", StringComparison.Ordinal);
+        var saveBlock = loadIdx > saveIdx ? lowered[saveIdx..loadIdx] : lowered[saveIdx..];
+        Assert.DoesNotContain("ReplaceLoadAsync", saveBlock);
+
+        var assembly = EmitAssembly(output);
+        var flakyStateType = assembly.GetType("Sample.FlakyState", throwOnError: true)!;
+        var routesType = assembly.GetType("Hyper.Generated.GeneratedRoutes", throwOnError: true)!;
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddHyper();
+        builder.Services.AddSingleton(flakyStateType);
+        await using var app = builder.Build();
+        routesType.GetMethod("MapRoutes")!.Invoke(null, [(IEndpointRouteBuilder)app, null]);
+
+        await app.StartAsync(ct);
+        try
+        {
+            using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+
+            using var firstResp = await client.GetAsync("/regions/flaky", ct);
+            Assert.Equal(HttpStatusCode.OK, firstResp.StatusCode);
+            Assert.True(firstResp.Headers.TryGetValues("X-Correlation-Id", out var ids));
+            var corrId = Assert.Single(ids);
+            var firstBody = await firstResp.Content.ReadAsStringAsync(ct);
+            Assert.Contains("data-hyper-retry", firstBody);
+            Assert.Contains($"Reference: {corrId}", firstBody);
+            Assert.DoesNotContain("transient read failure", firstBody);
+
+            using var retryResp = await client.GetAsync("/regions/flaky", ct);
+            Assert.Equal(HttpStatusCode.OK, retryResp.StatusCode);
+            var retryBody = await retryResp.Content.ReadAsStringAsync(ct);
+            Assert.Contains("loaded-after-retry", retryBody);
+            Assert.DoesNotContain("data-hyper-retry", retryBody);
+        }
+        finally
+        {
+            await app.StopAsync(ct);
+        }
+    }
 }

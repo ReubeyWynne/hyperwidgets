@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using static Hyper.Widgets;
 
 namespace Hyper;
@@ -86,6 +87,42 @@ public abstract record Region : Widget
         return Patch.Widgets(WrapContent(content) with { Key = ContentKey });
     }
 
+    internal Expr RetryExpr() =>
+        new($"@hyperRegion({ClientJson.String(EffectiveKey)}, \"get\", {ClientJson.String(RefreshUrl)}, false)");
+
+    /// <summary>
+    /// Runs a region read with <see cref="HyperOptions.SectionTimeout"/> and turns failures into an in-place error patch
+    /// with a retry control and correlation ID. Generated <c>[Load]</c> endpoints call this helper.
+    /// </summary>
+    protected async Task<Patch> ReplaceLoadAsync(HttpContext http, Func<CancellationToken, Task<Widget>> load)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(load);
+        var ct = http.RequestAborted;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(HyperOptions.For(http).SectionTimeout);
+        try
+        {
+            var content = await load(timeout.Token).ConfigureAwait(false);
+            return Replace(content);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            var correlationId = ErrorCorrelation.IdFor(http);
+            ErrorCorrelation.AttachHeader(http, correlationId);
+            http.RequestServices?.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Deferred")
+                .LogError(e, "The deferred section {Key} failed to load (CorrelationId: {CorrelationId}).", ContentKey, correlationId);
+            return Replace(OnError(e) ?? new SectionError(
+                ErrorCorrelation.SectionErrorMessage(e, http, correlationId),
+                (true, Height is not null),
+                RetryExpr()));
+        }
+    }
+
     /// <summary>
     /// Refreshes this region. With <paramref name="history"/>, the page address takes the query string of the refresh URL
     /// once the refresh finishes, so the state that a link or a reload restores matches what the viewer sees.
@@ -150,7 +187,8 @@ public abstract record Region : Widget
                 initial,
                 onError: error => WrapContent(OnError(error) ?? new SectionError(
                     ErrorCorrelation.SectionErrorMessage(error, http),
-                    (true, fixedHeight))));
+                    (true, fixedHeight),
+                    RetryExpr())));
         }
 
         var fill = ctx.Layout.Fill((true, false));

@@ -122,8 +122,9 @@ Authorisation attributes (`[Authorize]`, custom `IAuthorizeData` attributes, `[A
 
 During SSR and streamed loading, Hyper checks the `[Load]` policies via `AuthorizeAsync` unless `[AllowAnonymous]` overrides them:
 
-- Unauthorised requests skip `[Load]` and render `OnUnauthorized()` (or a default access-denied message inside the region container).
-- Exceptions thrown during `[Load]` render `OnError(error)` (or a default error message) without failing the rest of the page.
+- Unauthorised requests skip `[Load]` and render `OnUnauthorized()` (or a default access-denied message inside the region container, with no retry button).
+- Exceptions and `HyperOptions.SectionTimeout` expirations during `[Load]` (both initial SSR and generated `GET` refresh endpoints via `ReplaceLoadAsync`) render `OnError(error)` or a default error alert carrying `Reference: <id>` and a `Retry` button (`data-hyper-retry`) that sends the same `GET` request.
+- If a `GET` refresh or lazy load fails at the network or HTTP layer before returning HTML, `hyper-regions.js` leaves the page URL unchanged and renders the same alert with a `Retry` button. Failed `[Command]` writes never show an automatic retry and never replay.
 
 ## Client concurrency rules
 

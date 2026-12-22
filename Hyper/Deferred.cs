@@ -47,15 +47,25 @@ internal sealed record PendingSection(Deferred Widget, RenderContext Context, (b
 }
 
 /// <summary>Shows why a deferred section has no content, in the place of the content.</summary>
-internal sealed record SectionError(string Message, (bool Width, bool Height) Fill) : Widget
+internal sealed record SectionError(string Message, (bool Width, bool Height) Fill, Expr? RetryAction = null) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Fill;
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var el = ctx.Element("div", Key, ctx.Layout.Fill(Fill)).Class("layout-error");
+        var el = ctx.Element("div", Key, ctx.Layout.Fill(Fill))
+            .Class("layout-error")
+            .Attr("role", "alert");
         el.Open();
+        ctx.Out.AppendUtf8("<span class=\"layout-error-message\">"u8);
         Html.AppendText(ctx.Out, Message);
+        ctx.Out.AppendUtf8("</span>"u8);
+        if (RetryAction is { } retry)
+        {
+            ctx.Out.AppendUtf8("<button type=\"button\" class=\"w ui-btn ui-outline layout-error-retry\" data-hyper-retry data-on:click=\""u8);
+            Html.AppendAttr(ctx.Out, retry.Code);
+            ctx.Out.AppendUtf8("\">Retry</button>"u8);
+        }
         el.Close();
     }
 }
@@ -88,8 +98,11 @@ internal static class Sections
                 var correlationId = ErrorCorrelation.IdFor(http);
                 ErrorCorrelation.AttachHeader(http, correlationId);
                 Log(pending, e, correlationId);
+                Expr? retry = HttpMethods.IsGet(http.Request.Method)
+                    ? new Expr($"@get({ClientJson.String(PageRenderer.PageUrl(http.Request))}, {{retry: 'never'}})")
+                    : null;
                 content = pending.Widget.OnError?.Invoke(e)
-                    ?? new SectionError(ErrorCorrelation.SectionErrorMessage(e, http, correlationId), pending.Expands);
+                    ?? new SectionError(ErrorCorrelation.SectionErrorMessage(e, http, correlationId), pending.Expands, retry);
             }
         }
 

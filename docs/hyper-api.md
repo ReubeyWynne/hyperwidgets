@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1177 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1178 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -92,7 +92,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
-- [`Hyper.Region`](#hyper-region) (29)
+- [`Hyper.Region`](#hyper-region) (30)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
@@ -1599,6 +1599,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected Hyper.Expr RefreshExpr(Hyper.IRoute route, bool history = false)
     protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
     protected Hyper.Patch Replace(Hyper.Widget content)
+    protected System.Threading.Tasks.Task<Hyper.Patch> ReplaceLoadAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load)
     public override string ToString()
     public static bool operator ==(Hyper.Region? left, Hyper.Region? right)
     public static bool operator !=(Hyper.Region? left, Hyper.Region? right)
