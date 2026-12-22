@@ -187,14 +187,22 @@ await page.goto(base + '/releases');
 await page.waitForSelector('#releases-all');
 await page.waitForSelector('#releases-recent');
 
-let failNextAllSort = true;
+let allSortCalls = 0;
+let retryStartedResolve = null;
+let releaseRetry = null;
+const retryStarted = new Promise(resolve => { retryStartedResolve = resolve; });
+const retryGate = new Promise(resolve => { releaseRetry = resolve; });
 const allSortMatcher = url => url.pathname === '/regions/releases/all' && url.searchParams.get('sort') === 'size';
 await page.route(allSortMatcher, async route => {
-  if (failNextAllSort) {
-    failNextAllSort = false;
+  allSortCalls++;
+  if (allSortCalls === 1) {
     expectedErrors++;
     await route.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
     return;
+  }
+  if (allSortCalls === 2) {
+    retryStartedResolve();
+    await retryGate;
   }
   await route.continue();
 });
@@ -212,13 +220,15 @@ const errorStillShown = await page.locator('#releases-all-content button[data-hy
 check('sibling sort updates rows and preserves failed region retry', recentSorted === 'recent-release-2-2-0' && errorStillShown, String(recentSorted));
 
 const allRetryReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/all', 'size') && r.request().method() === 'GET');
+await page.click('#releases-all-content button[data-hyper-retry]');
+await retryStarted;
+
 const recentResetReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', null) && r.request().method() === 'GET');
-await Promise.all([
-  page.click('#releases-all-content button[data-hyper-retry]'),
-  page.click('#releases-recent button:has-text("Version")'),
-]);
-check('retry sends GET /regions/releases/all?sort=size', (await allRetryReq).status() === 200);
+await page.click('#releases-recent button:has-text("Version")');
 check('concurrent sibling reset succeeds', (await recentResetReq).status() === 200);
+
+releaseRetry();
+check('retry sends GET /regions/releases/all?sort=size', (await allRetryReq).status() === 200);
 await page.waitForFunction(() => document.querySelector('#releases-all .ui-dl-row:not(.ui-dl-head)')?.id === 'release-2-2-0');
 await page.waitForFunction(() => document.querySelector('#releases-recent .ui-dl-row:not(.ui-dl-head)')?.id === 'recent-release-2-4-0');
 check('retried region recovers concurrently with sibling region', true);
