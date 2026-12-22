@@ -4,8 +4,14 @@ const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1200, height: 800 } });
 const errors = [];
+let expectedErrors = 0;
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error' && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(m.text() + ' @ ' + (m.location().url || '')); });
+page.on('console', m => {
+  if (m.type() !== 'error') return;
+  if ((m.location().url ?? '').endsWith('/favicon.ico')) return;
+  if (expectedErrors > 0 && m.text().includes('status of 500')) { expectedErrors--; return; }
+  errors.push(m.text() + ' @ ' + (m.location().url || ''));
+});
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
 
@@ -175,6 +181,68 @@ check('releases reset sort triggers GET /regions/releases/all', (await allResetR
 await page.waitForTimeout(200);
 const allResetFirst = await page.evaluate(() => document.querySelector('#releases-all .ui-dl-row:not(.ui-dl-head)')?.id);
 check('releases restored to version order', allResetFirst === 'release-2-4-0', String(allResetFirst));
+
+// 3. Failed GET refresh renders a retry alert, stays isolated while another region updates, and retries cleanly.
+await page.goto(base + '/releases');
+await page.waitForSelector('#releases-all');
+await page.waitForSelector('#releases-recent');
+
+let failNextAllSort = true;
+const allSortMatcher = url => url.pathname === '/regions/releases/all' && url.searchParams.get('sort') === 'size';
+await page.route(allSortMatcher, async route => {
+  if (failNextAllSort) {
+    failNextAllSort = false;
+    expectedErrors++;
+    await route.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+    return;
+  }
+  await route.continue();
+});
+
+await page.click('#releases-all button:has-text("Size")');
+await page.waitForSelector('#releases-all-content .layout-error[role="alert"] button[data-hyper-retry]');
+check('failed region GET shows alert and retry button', true);
+
+const recentSortReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', 'size') && r.request().method() === 'GET');
+await page.click('#releases-recent button:has-text("Size")');
+check('sibling region updates while another shows error', (await recentSortReq).status() === 200);
+await page.waitForTimeout(200);
+const recentSorted = await page.evaluate(() => document.querySelector('#releases-recent .ui-dl-row:not(.ui-dl-head)')?.id);
+const errorStillShown = await page.locator('#releases-all-content button[data-hyper-retry]').isVisible();
+check('sibling sort updates rows and preserves failed region retry', recentSorted === 'recent-release-2-2-0' && errorStillShown, String(recentSorted));
+
+const allRetryReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/all', 'size') && r.request().method() === 'GET');
+const recentResetReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', null) && r.request().method() === 'GET');
+await Promise.all([
+  page.click('#releases-all-content button[data-hyper-retry]'),
+  page.click('#releases-recent button:has-text("Version")'),
+]);
+check('retry sends GET /regions/releases/all?sort=size', (await allRetryReq).status() === 200);
+check('concurrent sibling reset succeeds', (await recentResetReq).status() === 200);
+await page.waitForFunction(() => document.querySelector('#releases-all .ui-dl-row:not(.ui-dl-head)')?.id === 'release-2-2-0');
+await page.waitForFunction(() => document.querySelector('#releases-recent .ui-dl-row:not(.ui-dl-head)')?.id === 'recent-release-2-4-0');
+check('retried region recovers concurrently with sibling region', true);
+await page.unroute(allSortMatcher);
+
+// 4. Failed POST write never renders a retry button and never replays.
+await page.goto(base + '/todos');
+await page.waitForSelector('#todo-list');
+let failedPosts = 0;
+await page.route(todosMatcher, async (route, request) => {
+  if (request.method() === 'POST') {
+    failedPosts++;
+    expectedErrors++;
+    await route.fulfill({ status: 500, contentType: 'text/plain', body: 'write failed' });
+    return;
+  }
+  await route.continue();
+});
+await page.fill('input[placeholder="What needs doing?"]', 'Should not replay');
+await page.click('#regions-todos button:has-text("Add")');
+await page.waitForTimeout(300);
+const writeRetryCount = await page.locator('#regions-todos [data-hyper-retry]').count();
+check('failed write never renders retry or replays', failedPosts === 1 && writeRetryCount === 0, `posts=${failedPosts} retries=${writeRetryCount}`);
+await page.unroute(todosMatcher);
 
 check('no console errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));

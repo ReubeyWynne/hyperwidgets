@@ -28,7 +28,7 @@ public sealed partial record ReleasesRegion(string Scope, string? Sort = null) :
                 new DataColumn<Release>("Summary", r => Text(r.Summary)) { Width = ColumnWidth.Flex() },
                 new DataColumn<Release>("Status", r => r.Status == Status.Warning ? StatusDot(r.Status, r.StatusText) : Text(r.StatusText)),
                 new DataColumn<Release>("Size", r => Tabular($"{r.SizeKb:N0} kB")) { AlignEnd = true },
-            ], rowKey: r => "release-" + r.Version.Replace('.', '-'), maxHeight: Scope == "all" ? 140 : null),
+            ], rowKey: r => (Scope is "all" or "kit" ? "release-" : $"{Scope}-release-") + r.Version.Replace('.', '-'), maxHeight: Scope == "all" ? 140 : null),
         ]);
     }
 }
@@ -42,6 +42,7 @@ public sealed partial record ReleasesPage : Page
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Releases"),
             Panel("All releases", new ReleasesRegion("all")),
+            Panel("Recent releases", new ReleasesRegion("recent")),
         ]);
 
     public static ReleasesPage Handle(ReleasesPage route) => route;

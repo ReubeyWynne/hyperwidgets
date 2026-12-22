@@ -61,6 +61,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Key.source.test.cs` | Key validation and suffix length limits |
 | `Hyper/Json.cs` | Hyper's source-generated JSON context and the resolver that `AddJsonTypes` extends |
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
+| `Hyper/SectionRetry.test.cs` | Retry controls, timeouts and write-safety checks for failed deferred sections and regions |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
 | `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |

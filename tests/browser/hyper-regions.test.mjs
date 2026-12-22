@@ -11,7 +11,9 @@ const datastarMockSource = `
   export const action = def => bridge.registerAction(def);
   export const attribute = def => bridge.registerAttribute(def);
   export const actions = new Proxy({}, { get: (_, name) => (...args) => bridge.callAction(name, ...args) });
+  export const effect = () => () => {};
   export const filtered = opts => bridge.filtered(opts);
+  export const root = {};
   export const startPeeking = () => bridge.startPeeking();
   export const stopPeeking = () => bridge.stopPeeking();
 `;
@@ -40,6 +42,8 @@ let peekDepth = 0;
 let currentSignals = {};
 let methodHandlers = new Map();
 let elementsById = new Map();
+let docListeners = new Map();
+let historyCalls = [];
 
 const bridge = {
   registerAction(def) {
@@ -68,9 +72,32 @@ const bridge = {
 };
 
 globalThis.__hyperRegionsDatastarMock = bridge;
+globalThis.location = { pathname: '/page', search: '', hash: '', href: 'http://local/page' };
+globalThis.history = {
+  state: null,
+  replaceState(_state, _title, next) {
+    historyCalls.push(next);
+  },
+};
 globalThis.document = {
   getElementById(id) {
     return elementsById.get(id) ?? null;
+  },
+  addEventListener(type, fn) {
+    const list = docListeners.get(type) ?? [];
+    list.push(fn);
+    docListeners.set(type, list);
+  },
+  removeEventListener(type, fn) {
+    const list = docListeners.get(type);
+    if (!list) return;
+    docListeners.set(type, list.filter(item => item !== fn));
+  },
+  dispatchEvent(event) {
+    for (const fn of [...(docListeners.get(event.type) ?? [])]) fn(event);
+  },
+  createElement(tag) {
+    return makeElement(null, { isRegion: false, tagName: tag });
   },
 };
 
@@ -82,17 +109,36 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, parent = null } = {}) {
+function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, parent = null, tagName = 'div' } = {}) {
   const map = new Map(Object.entries(attrs));
-  if (isRegion) map.set('data-hyper-region', '');
+  const listeners = new Map();
   const el = {
     id,
+    tagName: tagName.toUpperCase(),
+    className: '',
+    textContent: '',
+    type: '',
     isConnected,
     parent,
+    children: [],
     hasAttribute: name => map.has(name),
     getAttribute: name => map.get(name) ?? null,
     setAttribute: (name, value) => map.set(name, String(value)),
     removeAttribute: name => map.delete(name),
+    append(...nodes) {
+      for (const n of nodes) el.children.push(n);
+    },
+    replaceChildren(...nodes) {
+      el.children = [...nodes];
+    },
+    addEventListener(type, fn) {
+      const list = listeners.get(type) ?? [];
+      list.push(fn);
+      listeners.set(type, list);
+    },
+    click() {
+      for (const fn of [...(listeners.get('click') ?? [])]) fn({ target: el });
+    },
     closest(selector) {
       if (selector === '[data-hyper-region]') {
         for (let cur = el; cur; cur = cur.parent) {
@@ -103,6 +149,7 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
       return null;
     },
   };
+  if (isRegion) map.set('data-hyper-region', '');
   if (id) elementsById.set(id, el);
   return el;
 }
@@ -118,6 +165,8 @@ describe('hyper-regions.js', () => {
     currentSignals = { filter: 'all' };
     methodHandlers = new Map();
     elementsById = new Map();
+    docListeners = new Map();
+    historyCalls = [];
   });
 
   afterEach(() => {
@@ -321,5 +370,126 @@ describe('hyper-regions.js', () => {
     await hyperRegion().apply(ctx(), 'missing', 'post', '/x', true);
     await hyperRegion().apply(ctx(), 'plain', 'get', '/x', false);
     assert.equal(called, false);
+  });
+
+  it('renders a retry alert on rejected GET reads, skips history replace, and retries the same URL', async () => {
+    makeElement('reg-1');
+    const content = makeElement('reg-1-content', { isRegion: false, attrs: { 'aria-busy': 'true' } });
+    const calls = [];
+    let fail = true;
+
+    methodHandlers.set('get', (_ctx, url, opts) => {
+      calls.push({ url, retry: opts.retry });
+      if (fail) {
+        fail = false;
+        return Promise.reject(new Error('network down'));
+      }
+      return Promise.resolve();
+    });
+
+    await hyperRegion().apply(ctx(), 'reg-1', 'get', '/r/1?sort=size', false, true);
+    assert.deepEqual(calls, [{ url: '/r/1?sort=size', retry: 'never' }]);
+    assert.equal(content.hasAttribute('aria-busy'), false);
+    assert.deepEqual(historyCalls, []);
+
+    const alert = content.children[0];
+    assert.equal(alert.className, 'w layout-error');
+    assert.equal(alert.getAttribute('role'), 'alert');
+    const btn = alert.children[1];
+    assert.equal(btn.getAttribute('data-hyper-retry'), '');
+    assert.equal(btn.textContent, 'Retry');
+
+    btn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(calls, [
+      { url: '/r/1?sort=size', retry: 'never' },
+      { url: '/r/1?sort=size', retry: 'never' },
+    ]);
+    assert.deepEqual(historyCalls, ['/page?sort=size']);
+  });
+
+  it('renders a retry alert when datastar-fetch emits error on a GET read', async () => {
+    makeElement('reg-2');
+    const content = makeElement('reg-2-content', { isRegion: false });
+    const trigger = { id: 'btn-sort' };
+    let calls = 0;
+
+    methodHandlers.set('get', (callCtx) => {
+      calls++;
+      if (calls === 1) {
+        globalThis.document.dispatchEvent({ type: 'datastar-fetch', detail: { el: callCtx.el, type: 'error' } });
+      }
+      return Promise.resolve();
+    });
+
+    await hyperRegion().apply({ el: trigger, error: () => {}, cleanups: new Map() }, 'reg-2', 'get', '/r/2?page=2', false, true);
+    assert.equal(calls, 1);
+    assert.deepEqual(historyCalls, []);
+    const btn = content.children[0].children[1];
+    assert.equal(btn.getAttribute('data-hyper-retry'), '');
+
+    btn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(calls, 2);
+    assert.deepEqual(historyCalls, ['/page?page=2']);
+  });
+
+  it('does not render an error fallback when a GET read is aborted or unmounted', async () => {
+    const el = makeElement('reg-abort');
+    const content = makeElement('reg-abort-content', { isRegion: false });
+    const cleanup = hyperRegionAttr().apply({ el });
+    const gate = deferred();
+
+    methodHandlers.set('get', () => gate.promise);
+
+    const p = hyperRegion().apply(ctx(), 'reg-abort', 'get', '/r/abort', false);
+    cleanup();
+    gate.reject(new Error('aborted'));
+    await p;
+    assert.equal(content.children.length, 0);
+  });
+
+  it('never renders a retry button or replays a failed POST write', async () => {
+    makeElement('reg-w');
+    const content = makeElement('reg-w-content', { isRegion: false });
+    let posts = 0;
+
+    methodHandlers.set('post', () => {
+      posts++;
+      return Promise.reject(new Error('save failed'));
+    });
+
+    await assert.rejects(hyperRegion().apply(ctx(), 'reg-w', 'post', '/r/w/save', true), /save failed/);
+    assert.equal(posts, 1);
+    assert.equal(content.children.length, 0);
+  });
+
+  it('isolates retry state between concurrent regions', async () => {
+    makeElement('reg-a');
+    const contentA = makeElement('reg-a-content', { isRegion: false });
+    makeElement('reg-b');
+    const contentB = makeElement('reg-b-content', { isRegion: false });
+    const calls = [];
+
+    methodHandlers.set('get', (_ctx, url) => {
+      calls.push(url);
+      if (url === '/r/a' && calls.filter(u => u === '/r/a').length === 1) {
+        return Promise.reject(new Error('region a down'));
+      }
+      return Promise.resolve();
+    });
+
+    await hyperRegion().apply(ctx(), 'reg-a', 'get', '/r/a', false);
+    await hyperRegion().apply(ctx(), 'reg-b', 'get', '/r/b', false);
+    assert.equal(contentA.children.length, 1);
+    assert.equal(contentB.children.length, 0);
+
+    const retryA = contentA.children[0].children[1];
+    retryA.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.deepEqual(calls, ['/r/a', '/r/b', '/r/a']);
   });
 });
