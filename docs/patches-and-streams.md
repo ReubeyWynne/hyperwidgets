@@ -266,10 +266,12 @@ Datastar opens a stream again after a network error, but it treats a normal end 
 
 Open a stream that should last as long as its page with `Get(url, keepOpen: true)` or `Send(route, keepOpen: true)`. The browser then opens it again after every end, also after an error status such as 503. The first wait is a random time between 0.5 and 1.5 seconds, and failed attempts wait longer, up to 30 seconds. `keepOpen` includes `closeWhenRemoved`, and only a GET route can use it.
 
-The server ends such a stream for good in one of two ways:
+Only an answer with status 204 always ends such a stream for good. A patch that replaces the element that opened the stream isn't enough by itself: Datastar 1.0.2 still opens the stream again when the server ends it right after that patch. So send the last patch with an id, such as `Patch.Widgets(SignInLink()).WithId("over")`. The browser states that id when it asks again, and the endpoint can answer it with `Results.NoContent()`:
 
-- It sends a patch that replaces the element that opened the stream, for example with a link to sign in.
-- It answers the next request with status 204.
+```csharp
+public static IResult Handle(WatchMembers route, HttpContext http) =>
+    http.Request.Headers["Last-Event-ID"] == "over" ? Results.NoContent() : Patch.Stream(request => Follow(request, route));
+```
 
 End the stream when the host stops, or shutdown waits up to 30 seconds for it. `IHostApplicationLifetime.ApplicationStopping` gives the signal.
 
