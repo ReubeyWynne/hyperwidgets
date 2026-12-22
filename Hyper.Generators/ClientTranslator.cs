@@ -12,7 +12,8 @@ namespace Hyper.Generators;
 /// <param name="Format">A format string from an interpolation, such as <c>F2</c>.</param>
 /// <param name="RouteUrl">The value is an <c>IRoute</c>, and its <c>Url</c> goes in as a JSON string.</param>
 /// <param name="RouteVerb">The value is an <c>IRoute</c>, and its checked verb goes in as the action name.</param>
-internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format, bool RouteUrl = false, bool RouteVerb = false);
+/// <param name="KeptOpen">With <paramref name="RouteVerb"/>, the route opens a stream that the browser keeps open, so its verb must be GET.</param>
+internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format, bool RouteUrl = false, bool RouteVerb = false, bool KeptOpen = false);
 
 /// <summary>
 /// A lambda translated into a Datastar expression: static parts with a server value between each pair.
@@ -243,7 +244,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     }
 
     /// <summary>A part that doesn't touch the browser: a constant becomes a literal, anything else a hole.</summary>
-    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format, bool routeUrl = false, bool routeVerb = false)
+    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format, bool routeUrl = false, bool routeVerb = false, bool keptOpen = false)
     {
         var constant = model.GetConstantValue(e, ct);
         if (constant.HasValue && !signalRef && format is null) return Literal(constant.Value);
@@ -251,7 +252,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         if (type is ITypeSymbol { IsAnonymousType: true }) return Fail(e, "has an anonymous type, which can't be written as a server value.");
         if (TemplateGenerator.Types.IsWidget(type)) return Fail(e, "is a widget, which can't be used in a translated lambda.");
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Delegate }) return Fail(e, "is a delegate, which can't be used in a translated lambda.");
-        holes.Add(new ClientHole(e, signalRef, format, routeUrl, routeVerb));
+        holes.Add(new ClientHole(e, signalRef, format, routeUrl, routeVerb, keptOpen));
         return $"{HoleStart}{holes.Count - 1}{HoleEnd}";
     }
 
@@ -411,11 +412,10 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             // doesn't bind. The generated code in the final compilation does.
             var name = candidate.Name;
             var count = invocation.ArgumentList.Arguments.Count;
-            if (IsRouteSend(candidate) && count is 1 or 2)
+            if (IsRouteSend(candidate) && count >= 1 && count <= candidate.Parameters.Length)
             {
-                var type = model.GetTypeInfo(invocation.ArgumentList.Arguments[0].Expression, ct).Type;
-                if (IsRouteType(type))
-                    return RouteSend(invocation.ArgumentList.Arguments[0].Expression, count == 2 ? invocation.ArgumentList.Arguments[1].Expression : null);
+                var type = RequestTarget(invocation, candidate) is { } route ? model.GetTypeInfo(route, ct).Type : null;
+                if (IsRouteType(type)) return Request(invocation, candidate);
                 return Fail(invocation, $"calls {name} with {(type is null or { TypeKind: TypeKind.Error } ? "an argument whose type can't be found" : $"'{type.ToDisplayString()}'")}, which is not an IRoute or a record marked [Route].");
             }
             return Fail(invocation, $"calls {name} with arguments that don't match any overload.");
@@ -431,19 +431,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         string Receiver() => receiverCode ?? (receiver is null ? Fail(invocation, "needs an object to call the method on.") : Expression(receiver));
         string Args() => string.Join(", ", args.Select(a => Unwrap(Expression(a.Expression))));
 
-        if (IsRouteSend(method) && args.Count is 1 or 2)
-            return RouteSend(args[0].Expression, args.Count == 2 ? args[1].Expression : null);
-
-        if (IsHttpAction(method) && args.Count == 1)
-            return $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(args[0].Expression))})";
-
-        // Get(url, closeWhenRemoved: true) adds Datastar's cleanup option. The flag must be a constant.
-        if (IsHttpAction(method) && args.Count == 2)
-            return model.GetConstantValue(args[1].Expression, ct) is { HasValue: true, Value: bool close }
-                ? close
-                    ? $"@get({Unwrap(Expression(args[0].Expression))}, {{requestCancellation: 'cleanup'}})"
-                    : $"@get({Unwrap(Expression(args[0].Expression))})"
-                : Fail(args[1].Expression, "must be true or false, written as a constant.");
+        if (IsRouteSend(method) || IsHttpAction(method)) return Request(invocation, method);
 
         if (ActionPluginName(method) is { } action)
             return $"@{action}({string.Join(", ", args.Select(PluginArgument))})";
@@ -608,7 +596,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
 
     /// <summary>The C# that evaluates a hole: a JSON value, a formatted string or a signal reference.</summary>
     public static string HoleCode(ClientHole hole, string expression) =>
-        hole.RouteVerb ? $"global::Hyper.ClientCode.RouteVerb((global::Hyper.IRoute)({expression}))"
+        hole.RouteVerb ? $"global::Hyper.ClientCode.{(hole.KeptOpen ? "KeptOpenRouteVerb" : "RouteVerb")}((global::Hyper.IRoute)({expression}))"
         : hole.RouteUrl ? $"(object)((global::Hyper.IRoute)({expression})).Url"
         : hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
             ? $"global::Hyper.ClientCode.SignalPropertyRef({expression}, {CSharpString(special[17..])})"
@@ -650,12 +638,39 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         _ => null,
     };
 
+    private static string ArgumentName(ArgumentSyntax argument, int position, IMethodSymbol method) =>
+        argument.NameColon?.Name.Identifier.ValueText ?? method.Parameters[position].Name;
+
+    /// <summary>The URL or the route of a request, which is the argument for the first parameter.</summary>
+    private static ExpressionSyntax? RequestTarget(InvocationExpressionSyntax invocation, IMethodSymbol method) =>
+        invocation.ArgumentList.Arguments.Where((argument, i) => ArgumentName(argument, i, method) == method.Parameters[0].Name).FirstOrDefault()?.Expression;
+
+    /// <summary>A request with Datastar's options for <c>closeWhenRemoved</c> and <c>keepOpen</c>. Each flag must be a constant.</summary>
+    private string Request(InvocationExpressionSyntax invocation, IMethodSymbol method)
+    {
+        bool close = false, keep = false;
+        var args = invocation.ArgumentList.Arguments;
+        for (var i = 0; i < args.Count; i++)
+        {
+            var name = ArgumentName(args[i], i, method);
+            if (name is not ("closeWhenRemoved" or "keepOpen")) continue;
+            if (model.GetConstantValue(args[i].Expression, ct) is not { HasValue: true, Value: bool on })
+                return Fail(args[i].Expression, "must be true or false, written as a constant.");
+            if (name == "keepOpen") keep = on; else close = on;
+        }
+        // The same text as Widgets.KeepOpen and Widgets.CloseWhenRemoved.
+        var options = keep ? ", {requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}"
+            : close ? ", {requestCancellation: 'cleanup'}" : "";
+        var target = RequestTarget(invocation, method)!;
+        return IsRouteSend(method) ? RouteSend(target, options, keep) : $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(target))}{options})";
+    }
+
     private static bool IsHttpAction(IMethodSymbol method) =>
         IsType(method.ContainingType, "Hyper.Widgets") && method.Name is "Get" or "Post" or "Put" or "Patch" or "Delete"
         && method.Parameters.Length >= 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_String
-        && (method.Parameters.Length == 1 || method is { Name: "Get", Parameters: [_, { Type.SpecialType: SpecialType.System_Boolean }] });
+        && (method.Parameters.Length == 1 || method.Name == "Get" && method.Parameters.Skip(1).All(p => p.Type.SpecialType == SpecialType.System_Boolean));
 
-    /// <summary><c>Widgets.Send(route[, closeWhenRemoved])</c>: the request that a route describes.</summary>
+    /// <summary><c>Widgets.Send(route[, closeWhenRemoved][, keepOpen])</c>: the request that a route describes.</summary>
     private static bool IsRouteSend(IMethodSymbol method) =>
         IsType(method.ContainingType, "Hyper.Widgets") && method.Name == "Send"
         && method.Parameters.Length >= 1 && IsType(method.Parameters[0].Type, "Hyper.IRoute");
@@ -664,19 +679,12 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     /// A route request. The route is a server value, so the verb and the URL are both holes. The verb hole is checked
     /// against the five known verbs at run time, so a route can't put other text into the action name.
     /// </summary>
-    private string RouteSend(ExpressionSyntax route, ExpressionSyntax? closeWhenRemoved)
+    private string RouteSend(ExpressionSyntax route, string options, bool keptOpen)
     {
         if (IsClient(route)) return Fail(route, "is a route that depends on the browser. A route is a server value.");
-        bool close = false;
-        if (closeWhenRemoved is not null)
-        {
-            if (model.GetConstantValue(closeWhenRemoved, ct) is not { HasValue: true, Value: bool value })
-                return Fail(closeWhenRemoved, "must be true or false, written as a constant.");
-            close = value;
-        }
-        var verb = ServerValue(route, signalRef: false, format: null, routeVerb: true);
+        var verb = ServerValue(route, signalRef: false, format: null, routeVerb: true, keptOpen: keptOpen);
         var url = ServerValue(route, signalRef: false, format: null, routeUrl: true);
-        return close ? $"@{verb}({url}, {{requestCancellation: 'cleanup'}})" : $"@{verb}({url})";
+        return $"@{verb}({url}{options})";
     }
 
     public static string? ActionPluginName(IMethodSymbol method) =>

@@ -172,6 +172,7 @@ The widget helpers take the record instead of a string:
 | `InlineLink(route, label)` | A link inside text |
 | `Send(route)` | The request with the route's own verb, such as `@post("/todos/5/toggle")` |
 | `Send(route, closeWhenRemoved: true)` | The same request, and the browser closes a stream when the element that opened it leaves the page |
+| `Send(route, keepOpen: true)` | The same for a GET route, and the browser also opens the stream again whenever it ends |
 
 `Link` normally fetches eligible clicks as Datastar patches. Pass `navigation: LinkNavigation.Document`
 to let the browser load the destination document, including its `<head>`. This works with either

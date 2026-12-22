@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1178 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1179 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -13,7 +13,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
 - [`Hyper.ChoiceOption`](#hyper-choiceoption) (12)
-- [`Hyper.ClientCode`](#hyper-clientcode) (7)
+- [`Hyper.ClientCode`](#hyper-clientcode) (8)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
@@ -291,6 +291,7 @@ public sealed record Hyper.ChoiceOption : System.IEquatable<Hyper.ChoiceOption>
 ```csharp
 public static class Hyper.ClientCode
     public static Hyper.Expr Join(string[] parts, object?[] values)
+    public static object KeptOpenRouteVerb(Hyper.IRoute route)
     public static T Local<T>(System.Delegate lambda, System.Type owner, string name)
     public static System.Exception NotTranslated()
     public static object RouteVerb(Hyper.IRoute route)
@@ -2295,7 +2296,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, Hyper.Key? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, Hyper.Key? key = null)
     public static Hyper.Widget Footer(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
-    public static Hyper.Expr Get(string url, bool closeWhenRemoved = false)
+    public static Hyper.Expr Get(string url, bool closeWhenRemoved = false, bool keepOpen = false)
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
@@ -2329,7 +2330,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
     public static Hyper.Widget Scroll(Hyper.Widget child, Hyper.Axis direction = Vertical, Hyper.Key? key = null)
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
-    public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false)
+    public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false, bool keepOpen = false)
     public static Hyper.Widget SizedBox(Hyper.Length? width = null, Hyper.Length? height = null, Hyper.Widget? child = null, Hyper.Key? key = null)
     public static Hyper.Widget Skeleton(Hyper.Widget source, System.Func<Hyper.Widget, Hyper.Widget?>? fallback = null)
     public static Hyper.Widget Spacer(int flex = 1)
