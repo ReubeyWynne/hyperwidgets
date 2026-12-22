@@ -5,13 +5,14 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <InlaySourceTestFramework>tunit</InlaySourceTestFramework>
     <PackageId>HyperWidgets</PackageId>
     <Description>Flutter-style declarative widget trees in C#, rendered on the server to HTML, with Datastar for interaction. Depends on HyperWidgets.Generators, so one reference wires up templates, browser lambdas, routes and regions.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.3" PrivateAssets="all" />
-    <PackageReference Include="Inlay.Static" Version="0.3.0-preview.3" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.7" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Static" Version="0.3.0-preview.7" PrivateAssets="all" />
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
     <InternalsVisibleTo Include="Hyper.UI.Tests" />
