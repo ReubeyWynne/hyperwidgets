@@ -87,6 +87,18 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
+    public void ATranslatedStreamMatchesGetWithKeepOpen()
+    {
+        var id = 3;
+        var expected = Get("/imports/3/progress", keepOpen: true).Code;
+        Assert.Equal("@get(\"/imports/3/progress\", {requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000})", expected);
+        Assert.Equal(expected, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", keepOpen: true)), "data-init"));
+        Assert.Equal(expected, Attr(Text("x").Init(() => Get(keepOpen: true, url: $"/imports/{id}/progress")), "data-init"));
+        Assert.Equal(expected, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", true, true)), "data-init"));
+        Assert.Equal(Get("/imports/3/progress").Code, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", keepOpen: false)), "data-init"));
+    }
+
+    [Fact]
     public void LambdasInsideQueriesReadTheirOwnVariables()
     {
         var tags = new[] { "ASH", "TID" };

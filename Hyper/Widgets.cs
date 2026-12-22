@@ -450,9 +450,13 @@ public static class Widgets
     /// <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
     /// the stream when the element that opened it leaves the page, for example after a link click shows another page.
     /// Leave it off for a one-off request, because a response that removes its own element would otherwise stop early.
+    /// Pass <paramref name="keepOpen"/> for a stream that lasts as long as its element. Datastar otherwise treats a stream
+    /// that ends normally as finished. With this option the browser opens it again after every end, also after an error
+    /// status, until the element leaves the page or the server answers with status 204. It includes
+    /// <paramref name="closeWhenRemoved"/>.
     /// </summary>
-    public static Expr Get(string url, bool closeWhenRemoved = false) =>
-        new(closeWhenRemoved ? $"@get({ClientJson.String(url)}, {CloseWhenRemoved})" : $"@get({ClientJson.String(url)})");
+    public static Expr Get(string url, bool closeWhenRemoved = false, bool keepOpen = false) =>
+        new($"@get({ClientJson.String(url)}{StreamOptions(closeWhenRemoved, keepOpen)})");
     public static Expr Post(string url) => new($"@post({ClientJson.String(url)})");
     public static Expr Put(string url) => new($"@put({ClientJson.String(url)})");
     public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
@@ -460,17 +464,26 @@ public static class Widgets
     /// <summary>
     /// The request that a route describes, with the route's own verb, such as <c>@post("/todos/5/toggle")</c>. Use it as an
     /// action, or inside a translated lambda, where the route is a server value. Pass <paramref name="closeWhenRemoved"/>
-    /// as <see cref="Get(string, bool)"/> describes it. A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
+    /// and <paramref name="keepOpen"/> as <see cref="Get(string, bool, bool)"/> describes them. Only a GET route can use
+    /// <paramref name="keepOpen"/>, because another verb would repeat a write. A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
     /// </summary>
-    public static Expr Send(IRoute route, bool closeWhenRemoved = false)
+    public static Expr Send(IRoute route, bool closeWhenRemoved = false, bool keepOpen = false)
     {
-        var verb = ClientCode.VerbName(route);
-        var url = ClientJson.String(route.Url);
-        return new(closeWhenRemoved ? $"@{verb}({url}, {CloseWhenRemoved})" : $"@{verb}({url})");
+        var verb = keepOpen ? ClientCode.KeptOpenVerb(route) : ClientCode.VerbName(route);
+        return new($"@{verb}({ClientJson.String(route.Url)}{StreamOptions(closeWhenRemoved, keepOpen)})");
     }
 
     /// <summary>Datastar's options for <c>Get(url, closeWhenRemoved: true)</c>. The translator writes the same text.</summary>
     internal const string CloseWhenRemoved = "{requestCancellation: 'cleanup'}";
+
+    /// <summary>
+    /// Datastar's options for <c>Get(url, keepOpen: true)</c>. The first wait is random, so that the browsers that lost
+    /// one server don't all return at the same moment. The translator writes the same text.
+    /// </summary>
+    internal const string KeepOpen = "{requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}";
+
+    private static string StreamOptions(bool closeWhenRemoved, bool keepOpen) =>
+        keepOpen ? ", " + KeepOpen : closeWhenRemoved ? ", " + CloseWhenRemoved : "";
 
     /// <summary>
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the

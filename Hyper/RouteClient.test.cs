@@ -6,7 +6,7 @@ using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
-/// <summary><see cref="Send(IRoute, bool)"/> inside and outside translated lambdas.</summary>
+/// <summary><see cref="Send(IRoute, bool, bool)"/> inside and outside translated lambdas.</summary>
 public sealed partial class RouteClientTests
 {
     private static string Attr(Widget widget, string name) =>
@@ -27,6 +27,17 @@ public sealed partial class RouteClientTests
     {
         Assert.Equal(Get("/castle/live", closeWhenRemoved: true).Code, Send(new TestRoute("GET", "/castle/live"), closeWhenRemoved: true).Code);
         Assert.Equal("@post(\"/x\", {requestCancellation: 'cleanup'})", Send(new TestRoute("POST", "/x"), true).Code);
+    }
+
+    [Fact]
+    public void OnlyAGetRouteCanBeKeptOpen()
+    {
+        var live = new TestRoute("GET", "/castle/live");
+        var write = new TestRoute("POST", "/x");
+        Assert.Equal(Get("/castle/live", keepOpen: true).Code, Send(live, keepOpen: true).Code);
+        Assert.Equal(Get("/castle/live", keepOpen: true).Code, Attr(Text("x").Init(() => Send(live, keepOpen: true)), "data-init"));
+        Assert.Throws<InvalidOperationException>(() => Send(write, keepOpen: true));
+        Assert.Throws<InvalidOperationException>(() => Attr(Text("x").Init(() => Send(write, keepOpen: true)), "data-init"));
     }
 
     [Fact]
@@ -187,12 +198,14 @@ public sealed class RouteClientGeneratorTests
                     return Text("x").On(Events.Click, () => Send(route));
                 }
                 public static Widget Stream() => Text("x").Init(() => Send(new Live(), closeWhenRemoved: true));
+                public static Widget Page() => Text("x").Init(() => Send(new Live(), keepOpen: true));
                 public static Widget Mixed() => Text("x").On(Events.Click, () => { Send(new Toggle(1)); Post("/b"); });
             }
             """);
         Assert.Equal("@post(\"/todos/5/toggle\")", Attr(Build(assembly, "Board", "Direct"), "data-on:click"));
         Assert.Equal("@patch(\"/todos/7?name=a%20b\")", Attr(Build(assembly, "Board", "Captured", 7), "data-on:click"));
         Assert.Equal("@get(\"/todos/live\", {requestCancellation: 'cleanup'})", Attr(Build(assembly, "Board", "Stream"), "data-init"));
+        Assert.Equal(Get("/todos/live", keepOpen: true).Code, Attr(Build(assembly, "Board", "Page"), "data-init"));
         Assert.Equal("@post(\"/todos/1/toggle\"); @post(\"/b\")", Attr(Build(assembly, "Board", "Mixed"), "data-on:click"));
     }
 

@@ -25,7 +25,7 @@ public sealed class RouteAttribute(string pattern) : Attribute
 }
 
 /// <summary>
-/// A request that the server can map to an endpoint. Send it from the client with <see cref="Widgets.Send(IRoute, bool)"/>,
+/// A request that the server can map to an endpoint. Send it from the client with <see cref="Widgets.Send(IRoute, bool, bool)"/>,
 /// which works as an action and inside a translated lambda. The route generator implements it.
 /// </summary>
 public interface IRoute

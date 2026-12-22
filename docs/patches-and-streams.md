@@ -260,6 +260,21 @@ Open a long-lived stream with `Get(url, closeWhenRemoved: true)`. The browser th
 
 Leave the flag off for a one-off request. A button whose response replaces the panel around it would otherwise abort its own response after the first patch, and any `Deferred` sections that follow would be lost.
 
+## `keepOpen` opens a stream again after every end
+
+Datastar opens a stream again after a network error, but it treats a normal end as the end of the work. That suits a progress stream. A live page would stay stale after each deploy, because a server that shuts down ends its streams normally.
+
+Open a stream that should last as long as its page with `Get(url, keepOpen: true)` or `Send(route, keepOpen: true)`. The browser then opens it again after every end, also after an error status such as 503. The first wait is a random time between 0.5 and 1.5 seconds, and failed attempts wait longer, up to 30 seconds. `keepOpen` includes `closeWhenRemoved`, and only a GET route can use it.
+
+The server ends such a stream for good in one of two ways:
+
+- It sends a patch that replaces the element that opened the stream, for example with a link to sign in.
+- It answers the next request with status 204.
+
+End the stream when the host stops, or shutdown waits up to 30 seconds for it. `IHostApplicationLifetime.ApplicationStopping` gives the signal.
+
+## A hidden tab closes its streams
+
 Datastar also closes a GET stream while its tab is hidden, and opens it again when the tab shows. A stream that sends an id with each patch can then resume from `LastEventId`.
 
 Each open stream holds one HTTP request. Over HTTP/1.1, a browser opens at most six connections to a site, so a seventh tab with a stream can't load. Over HTTP/2, every tab shares one connection. [Hosting](hosting.md#usehttp2-serves-the-app-over-https-so-that-browsers-use-http2) shows how to serve the app over HTTP/2.

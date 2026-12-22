@@ -130,6 +130,12 @@ public static class ClientCode
     /// </summary>
     public static object RouteVerb(IRoute route) => new RawCode(VerbName(route));
 
+    /// <summary>The Datastar action name for a stream that the browser keeps open. Another verb than GET would repeat a write.</summary>
+    public static object KeptOpenRouteVerb(IRoute route) => new RawCode(KeptOpenVerb(route));
+
+    internal static string KeptOpenVerb(IRoute route) => VerbName(route) is "get" ? "get"
+        : throw new InvalidOperationException($"The route verb '{route.Method}' can't be kept open, because only a GET request is safe to repeat.");
+
     internal static string VerbName(IRoute route) => (route.Method ?? "").ToLowerInvariant() switch
     {
         "get" => "get",
