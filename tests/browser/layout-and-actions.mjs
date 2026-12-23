@@ -6,9 +6,19 @@ const base = process.env.BASE_URL ?? 'https://localhost:5080';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1000, height: 700 } });
 const errors = [];
-page.on('pageerror', e => errors.push(String(e)));
+let expectedPageErrors = 0;
+page.on('pageerror', e => {
+  if (expectedPageErrors > 0 && String(e).includes('FetchFailed')) { expectedPageErrors--; return; }
+  errors.push(String(e));
+});
 // Chrome requests /favicon.ico, which the demo doesn't serve, so that 404 isn't an error of the page.
-page.on('console', m => { if (m.type() === 'error' && !page.url().endsWith('/broken') && !(m.location().url ?? '').endsWith('/favicon.ico')) errors.push(m.text() + ' @ ' + (m.location().url || '')); });
+let expectedErrors = 0;
+page.on('console', m => {
+  if (m.type() !== 'error') return;
+  if (page.url().endsWith('/broken') || (m.location().url ?? '').endsWith('/favicon.ico')) return;
+  if (expectedErrors > 0 && m.text().includes('Failed to load resource')) { expectedErrors--; return; }
+  errors.push(m.text() + ' @ ' + (m.location().url || ''));
+});
 const results = [];
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`);
 const box = async sel => page.locator(sel).first().boundingBox();
@@ -44,6 +54,37 @@ await page.waitForTimeout(400);
 const count = await page.locator('#counter span.hw-t').nth(1).innerText();
 check('counter patched', count === '2', count);
 await page.screenshot({ path: '/tmp/pwtest/home.png' });
+
+// Write actions emit retry: 'never', retryMaxCount: 0 and must not resend after a network error.
+let abortedPosts = 0;
+const incMatcher = url => url.pathname === '/counter/inc';
+await page.route(incMatcher, async (route, request) => {
+  if (request.method() === 'POST') {
+    abortedPosts++;
+    expectedErrors++;
+    expectedPageErrors++;
+    await route.abort('failed');
+    return;
+  }
+  await route.continue();
+});
+await page.evaluate(() => {
+  window.__fetchEvents = { retrying: 0, retriesFailed: 0 };
+  window.__fetchListener = e => {
+    if (e.detail?.type === 'retrying') window.__fetchEvents.retrying++;
+    if (e.detail?.type === 'retries-failed') window.__fetchEvents.retriesFailed++;
+  };
+  document.addEventListener('datastar-fetch', window.__fetchListener);
+});
+await page.getByRole('button', { name: 'Increase count' }).click();
+await page.waitForTimeout(2200);
+const fetchEvents = await page.evaluate(() => {
+  document.removeEventListener('datastar-fetch', window.__fetchListener);
+  return window.__fetchEvents;
+});
+await page.unroute(incMatcher);
+check('aborted POST write is sent only once', abortedPosts === 1, `posts=${abortedPosts}`);
+check('aborted POST does not retry and emits retries-failed once', fetchEvents.retrying === 0 && fetchEvents.retriesFailed === 1, JSON.stringify(fetchEvents));
 
 // Navigation: link click morphs the page and pushes the URL.
 await page.click('#nav a[href="/todos"]');

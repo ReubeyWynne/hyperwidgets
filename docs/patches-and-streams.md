@@ -106,6 +106,10 @@ public static IResult Handle(GridView route, HttpContext http) =>
 
 The click sends only the grid, not the page. `PushUrl` adds no entry when the browser is already at the URL, as after Back or Forward, and it follows the rules of `Patch.Redirect` for the path: one leading slash, no `//`, `/\` or control characters. Returning a `Page` also pushes the URL, but it renders and sends the whole `app` element.
 
+## Write actions never retry after a network error
+
+`Post`, `Put`, `Delete` and `Send` for non-`GET` routes emit `{retry: 'never', retryMaxCount: 0}` (matching `hyper-regions.js`). Datastar checks `retry: 'never'` on HTTP error statuses and `retryMaxCount: 0` on network errors. A dropped response, CORS challenge or network error therefore sends a write once instead of replaying it later under Datastar's default `retry: 'auto'`.
+
 ## A `Key` names an element and is checked when you write it
 
 A key becomes the element's DOM id, which patches and overlay commands use to find it. `Key` is a value object that accepts 1 to 128 ASCII letters, digits, hyphens and underscores, so a mistake such as `key: "todo 1"` throws where you wrote it. A string converts to a `Key` implicitly, which keeps `key: "todo-1"` and `override Key? Key => "todo-1"` as short as before.

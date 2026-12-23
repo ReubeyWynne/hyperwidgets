@@ -57,7 +57,7 @@ public sealed class TemplateHoleTests
         var expected = await Render(new HelperExprPage(7, "Seven"), Hosts.NoTemplates);
         await Render(new HelperExprPage(1, "One"));
         Assert.Equal(expected, await Render(new HelperExprPage(7, "Seven")));
-        Assert.Contains("@post(&quot;/items/7&quot;)", expected);
+        Assert.Contains("@post(&quot;/items/7&quot;, {retry: 'never', retryMaxCount: 0})", expected);
         Assert.Equal(1, TemplateEngine.For(typeof(HelperExprPage)).Usable);
     }
 

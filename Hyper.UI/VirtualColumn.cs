@@ -38,7 +38,7 @@ public sealed record VirtualColumn<T>(Key Key, Func<T, Widget> Row, int RowHeigh
             .Attr("data-ui-virtual-overscan", Number(Overscan))
             .Attr("data-ui-virtual-total", Number(total))
             .Attr("data-ui-virtual-url", Load.Url)
-            .On("hw-range", Js("@get(evt.detail.url, {requestCancellation: evt.detail.abort, retry: 'never'}).then(evt.detail.done, evt.detail.done)"));
+            .On("hw-range", Js("@get(evt.detail.url, {requestCancellation: evt.detail.abort, retry: 'never', retryMaxCount: 0}).then(evt.detail.done, evt.detail.done)"));
     }
 
     /// <summary>Delivers at most 128 rows to the requesting window. The client supplies first, count and request.</summary>

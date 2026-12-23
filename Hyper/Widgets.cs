@@ -457,30 +457,42 @@ public static class Widgets
     /// </summary>
     public static Expr Get(string url, bool closeWhenRemoved = false, bool keepOpen = false) =>
         new($"@get({ClientJson.String(url)}{StreamOptions(closeWhenRemoved, keepOpen)})");
-    public static Expr Post(string url) => new($"@post({ClientJson.String(url)})");
-    public static Expr Put(string url) => new($"@put({ClientJson.String(url)})");
-    public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)})");
+    public static Expr Post(string url) => new($"@post({ClientJson.String(url)}, {NoRetry})");
+    public static Expr Put(string url) => new($"@put({ClientJson.String(url)}, {NoRetry})");
+    public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)}, {NoRetry})");
 
     /// <summary>
-    /// The request that a route describes, with the route's own verb, such as <c>@post("/todos/5/toggle")</c>. Use it as an
+    /// The request that a route describes, with the route's own verb, such as <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. Use it as an
     /// action, or inside a translated lambda, where the route is a server value. Pass <paramref name="closeWhenRemoved"/>
     /// and <paramref name="keepOpen"/> as <see cref="Get(string, bool, bool)"/> describes them. Only a GET route can use
-    /// <paramref name="keepOpen"/>, because another verb would repeat a write. A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
+    /// <paramref name="keepOpen"/>, because another verb would repeat a write. Non-GET writes disable automatic retries.
+    /// A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
     /// </summary>
     public static Expr Send(IRoute route, bool closeWhenRemoved = false, bool keepOpen = false)
     {
         var verb = keepOpen ? ClientCode.KeptOpenVerb(route) : ClientCode.VerbName(route);
-        return new($"@{verb}({ClientJson.String(route.Url)}{StreamOptions(closeWhenRemoved, keepOpen)})");
+        return new($"@{verb}({ClientJson.String(route.Url)}{RouteOptionsText(verb, closeWhenRemoved, keepOpen)})");
     }
 
     /// <summary>Datastar's options for <c>Get(url, closeWhenRemoved: true)</c>. The translator writes the same text.</summary>
     internal const string CloseWhenRemoved = "{requestCancellation: 'cleanup'}";
+
+    /// <summary>Datastar's options for requests that never retry on HTTP errors (<c>retry: 'never'</c>) or network errors (<c>retryMaxCount: 0</c>).</summary>
+    internal const string NoRetry = "{retry: 'never', retryMaxCount: 0}";
+
+    /// <summary>Datastar's options for write requests that also cancel when their element leaves the page.</summary>
+    internal const string CloseWhenRemovedNoRetry = "{requestCancellation: 'cleanup', retry: 'never', retryMaxCount: 0}";
 
     /// <summary>
     /// Datastar's options for <c>Get(url, keepOpen: true)</c>. The first wait is random, so that the browsers that lost
     /// one server don't all return at the same moment. The translator writes the same text.
     /// </summary>
     internal const string KeepOpen = "{requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}";
+
+    internal static string RouteOptionsText(string verb, bool closeWhenRemoved, bool keepOpen) =>
+        verb == "get"
+            ? StreamOptions(closeWhenRemoved, keepOpen)
+            : (closeWhenRemoved ? ", " + CloseWhenRemovedNoRetry : ", " + NoRetry);
 
     private static string StreamOptions(bool closeWhenRemoved, bool keepOpen) =>
         keepOpen ? ", " + KeepOpen : closeWhenRemoved ? ", " + CloseWhenRemoved : "";

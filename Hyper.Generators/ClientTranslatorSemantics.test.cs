@@ -32,7 +32,7 @@ public sealed partial class ClientTranslatorSemanticsTests
     {
         var html = await Render(new GeneratedSendPage());
 
-        Assert.Contains("data-on:click=\"@post(&quot;/fixture/7&quot;)\"", html);
+        Assert.Contains("data-on:click=\"@post(&quot;/fixture/7&quot;, {retry: 'never', retryMaxCount: 0})\"", html);
     }
 
     private static async Task<string> Render(Hyper.Page page)

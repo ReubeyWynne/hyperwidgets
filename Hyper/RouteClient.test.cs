@@ -14,11 +14,11 @@ public sealed partial class RouteClientTests
 
     [Theory]
     [InlineData("GET", "@get(\"/todos/5/toggle\")")]
-    [InlineData("POST", "@post(\"/todos/5/toggle\")")]
-    [InlineData("PUT", "@put(\"/todos/5/toggle\")")]
-    [InlineData("PATCH", "@patch(\"/todos/5/toggle\")")]
-    [InlineData("DELETE", "@delete(\"/todos/5/toggle\")")]
-    [InlineData("delete", "@delete(\"/todos/5/toggle\")")]
+    [InlineData("POST", "@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("PUT", "@put(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("PATCH", "@patch(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("DELETE", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("delete", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
     public void SendUsesTheVerbOfTheRoute(string method, string code) =>
         Assert.Equal(code, Send(new TestRoute(method, "/todos/5/toggle")).Code);
 
@@ -26,7 +26,7 @@ public sealed partial class RouteClientTests
     public void SendWritesTheCloseWhenRemovedOptionsForAnyVerb()
     {
         Assert.Equal(Get("/castle/live", closeWhenRemoved: true).Code, Send(new TestRoute("GET", "/castle/live"), closeWhenRemoved: true).Code);
-        Assert.Equal("@post(\"/x\", {requestCancellation: 'cleanup'})", Send(new TestRoute("POST", "/x"), true).Code);
+        Assert.Equal("@post(\"/x\", {requestCancellation: 'cleanup', retry: 'never', retryMaxCount: 0})", Send(new TestRoute("POST", "/x"), true).Code);
     }
 
     [Fact]
@@ -61,9 +61,9 @@ public sealed partial class RouteClientTests
     }
 
     [Theory]
-    [InlineData("PATCH", "@patch(\"/a/1\")")]
-    [InlineData("PUT", "@put(\"/a/1\")")]
-    [InlineData("DELETE", "@delete(\"/a/1\")")]
+    [InlineData("PATCH", "@patch(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("PUT", "@put(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("DELETE", "@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
     public void PatchPutAndDeleteRoutesTranslate(string method, string code)
     {
         var route = new TestRoute(method, "/a/1");
@@ -81,7 +81,7 @@ public sealed partial class RouteClientTests
         Assert.Equal(Get("/castle/live").Code, Attr(plain, "data-init"));
         var stream = new TestRoute("PATCH", "/s");
         var other = Text("x").Init(() => Send(stream, true));
-        Assert.Equal("@patch(\"/s\", {requestCancellation: 'cleanup'})", Attr(other, "data-init"));
+        Assert.Equal("@patch(\"/s\", {requestCancellation: 'cleanup', retry: 'never', retryMaxCount: 0})", Attr(other, "data-init"));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed partial class RouteClientTests
     {
         var route = new TestRoute("DELETE", "/a/1");
         var widget = Text("x").On(Events.Click, () => { Send(route); Get("/b"); Post("/c"); });
-        Assert.Equal("@delete(\"/a/1\"); @get(\"/b\"); @post(\"/c\")", Attr(widget, "data-on:click"));
+        Assert.Equal("@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0}); @get(\"/b\"); @post(\"/c\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed partial class RouteClientTests
     {
         var route = new TestRoute("DELETE", "/x?q=\"@post('/evil')");
         var widget = Text("x").On(Events.Click, () => Send(route));
-        Assert.Equal("@delete(\"/x?q=\\u0022\\u0040post(\\u0027/evil\\u0027)\")", Attr(widget, "data-on:click"));
+        Assert.Equal("@delete(\"/x?q=\\u0022\\u0040post(\\u0027/evil\\u0027)\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
     }
 
     [Theory]
@@ -202,11 +202,11 @@ public sealed class RouteClientGeneratorTests
                 public static Widget Mixed() => Text("x").On(Events.Click, () => { Send(new Toggle(1)); Post("/b"); });
             }
             """);
-        Assert.Equal("@post(\"/todos/5/toggle\")", Attr(Build(assembly, "Board", "Direct"), "data-on:click"));
-        Assert.Equal("@patch(\"/todos/7?name=a%20b\")", Attr(Build(assembly, "Board", "Captured", 7), "data-on:click"));
+        Assert.Equal("@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Direct"), "data-on:click"));
+        Assert.Equal("@patch(\"/todos/7?name=a%20b\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Captured", 7), "data-on:click"));
         Assert.Equal("@get(\"/todos/live\", {requestCancellation: 'cleanup'})", Attr(Build(assembly, "Board", "Stream"), "data-init"));
         Assert.Equal(Get("/todos/live", keepOpen: true).Code, Attr(Build(assembly, "Board", "Page"), "data-init"));
-        Assert.Equal("@post(\"/todos/1/toggle\"); @post(\"/b\")", Attr(Build(assembly, "Board", "Mixed"), "data-on:click"));
+        Assert.Equal("@post(\"/todos/1/toggle\", {retry: 'never', retryMaxCount: 0}); @post(\"/b\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Mixed"), "data-on:click"));
     }
 
     [Fact]
@@ -233,8 +233,8 @@ public sealed class RouteClientGeneratorTests
                 public static Widget Make() => new Card { Action = new Outer.Inner.Remove(9) }.Build();
             }
             """);
-        Assert.Equal("@delete(\"/items/3\")", Attr(Build(assembly, "Demo.App.Outer+Inner", "Nested"), "data-on:click"));
-        Assert.Equal("@delete(\"/items/9\")", Attr(Build(assembly, "Demo.App.Card", "Make"), "data-on:click"));
+        Assert.Equal("@delete(\"/items/3\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Demo.App.Outer+Inner", "Nested"), "data-on:click"));
+        Assert.Equal("@delete(\"/items/9\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Demo.App.Card", "Make"), "data-on:click"));
     }
 
     [Fact]

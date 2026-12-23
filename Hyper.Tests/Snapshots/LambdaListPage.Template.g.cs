@@ -11,7 +11,7 @@ partial record LambdaListPage : global::Hyper.ITemplated
         __v.Str(0, $"{Count} rows");
         __v.List(1, Enumerable.Range(0, Count).Select(i =>
                 Text(i % 3 == 0 ? $"<Zoë & \"Bo\" {i}>" : $"Row {i}", key: $"lambda-row-{i}")
-                    .On(Events.Click, new global::Hyper.Expr(global::Hyper.ClientCode.Join(["@post(", ")"], [(object)($"/rows/{i}/{(i % 3 == 0 ? "x@alert(" : "plain")}")]).Code))));
+                    .On(Events.Click, new global::Hyper.Expr(global::Hyper.ClientCode.Join(["@post(", ", {retry: 'never', retryMaxCount: 0})"], [(object)($"/rows/{i}/{(i % 3 == 0 ? "x@alert(" : "plain")}")]).Code))));
     }
 
     global::Hyper.Widget global::Hyper.ITemplated.BuildMarked(global::Hyper.TemplateMarkers __m) =>

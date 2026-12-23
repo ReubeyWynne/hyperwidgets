@@ -11,7 +11,7 @@ partial record LambdaRow : global::Hyper.ITemplated
         __v.Str(0, Label);
         __v.Str(1, global::Hyper.ClientCode.Join(["", " === ", ""], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number)]).Code);
         __v.Str(2, global::Hyper.ClientCode.Join(["", " = ", ""], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number)]).Code);
-        __v.Str(3, global::Hyper.ClientCode.Join(["@post(", ")"], [(object)($"/rows/{Label}")]).Code);
+        __v.Str(3, global::Hyper.ClientCode.Join(["@post(", ", {retry: 'never', retryMaxCount: 0})"], [(object)($"/rows/{Label}")]).Code);
         __v.Str(4, global::Hyper.ClientCode.Join(["((evt.key === \"Escape\") && (", " === ", ")) && (", " = -1)"], [global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked"), (object)(Number), global::Hyper.ClientCode.SignalPropertyRef(LambdaPage.Rows, "picked")]).Code);
     }
 

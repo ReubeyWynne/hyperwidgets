@@ -99,7 +99,7 @@ internal static class Sections
                 ErrorCorrelation.AttachHeader(http, correlationId);
                 Log(pending, e, correlationId);
                 Expr? retry = HttpMethods.IsGet(http.Request.Method)
-                    ? new Expr($"@get({ClientJson.String(PageRenderer.PageUrl(http.Request))}, {{retry: 'never'}})")
+                    ? new Expr($"@get({ClientJson.String(PageRenderer.PageUrl(http.Request))}, {Widgets.NoRetry})")
                     : null;
                 content = pending.Widget.OnError?.Invoke(e)
                     ?? new SectionError(ErrorCorrelation.SectionErrorMessage(e, http, correlationId), pending.Expands, retry);
