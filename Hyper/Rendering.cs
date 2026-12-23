@@ -176,12 +176,37 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     private readonly Dictionary<object, TemplateValues> values =
         Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
 
+    private Type? lastTemplateType;
+    private TypeTemplates? lastTemplates;
+
+    public TypeTemplates TemplatesFor(Type type)
+    {
+        if (ReferenceEquals(lastTemplateType, type)) return lastTemplates!;
+        var resolved = TemplateEngine.For(type);
+        lastTemplateType = type;
+        lastTemplates = resolved;
+        return resolved;
+    }
+
+    public bool TryGetValues(Component component, out TemplateValues result) =>
+        values.TryGetValue(component, out result!);
+
+    public TemplateValues RentValues() =>
+        (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
+
+    public void ReturnValues(TemplateValues result)
+    {
+        result.Reset();
+        var pool = spareValueObjects ??= new Stack<TemplateValues>();
+        if (pool.Count < 256) pool.Push(result);
+    }
+
     /// <summary>Evaluates a templated component's data once per render, because both expansion and rendering need it.</summary>
     public TemplateValues Values(Component component, ITemplated templated)
     {
         if (!values.TryGetValue(component, out var result))
         {
-            result = (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
+            result = RentValues();
             templated.Evaluate(result);
             values[component] = result;
         }

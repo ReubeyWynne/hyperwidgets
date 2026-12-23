@@ -34,6 +34,7 @@ public sealed class TemplateValues
     internal HoleKind[] Kinds = new HoleKind[8];
     internal int Count;
     private (bool Width, bool Height)[] holeExpands = new (bool, bool)[8];
+    private bool[] holeExpandsComputed = new bool[8];
     private bool expandsReady;
 
     /// <summary>Clears the values so that the next render on this thread can reuse the object.</summary>
@@ -41,6 +42,7 @@ public sealed class TemplateValues
     {
         Keys.Clear();
         Array.Clear(Holes, 0, Count);
+        Array.Clear(holeExpandsComputed, 0, Count);
         Count = 0;
         expandsReady = false;
     }
@@ -53,48 +55,62 @@ public sealed class TemplateValues
 
     public void Widget(int index, Widget? value) => Set(index, HoleKind.Widget, value);
 
-    public void List(int index, IEnumerable<Widget?>? value) =>
-        Set(index, HoleKind.List, value is null ? null : value as IReadOnlyList<Widget?> ?? value.ToArray());
+    public void List(int index, IEnumerable<Widget?>? value) => Set(index, HoleKind.List, value);
 
     private void Set(int index, HoleKind kind, object? value)
     {
         if (index >= Holes.Length)
         {
-            Array.Resize(ref Holes, Math.Max(index + 1, Holes.Length * 2));
-            Array.Resize(ref Kinds, Holes.Length);
+            var newLength = Math.Max(index + 1, Holes.Length * 2);
+            Array.Resize(ref Holes, newLength);
+            Array.Resize(ref Kinds, newLength);
+            Array.Resize(ref holeExpands, newLength);
+            Array.Resize(ref holeExpandsComputed, newLength);
         }
         Holes[index] = value;
         Kinds[index] = kind;
         Count = Math.Max(Count, index + 1);
     }
 
+    /// <summary>Whether one hole expands, computed on demand and cached for the current render.</summary>
+    internal (bool Width, bool Height) ExpandOfHole(int index, RenderContext ctx)
+    {
+        if (holeExpandsComputed[index]) return holeExpands[index];
+        var result = (false, false);
+        switch (Kinds[index])
+        {
+            case HoleKind.Widget when Holes[index] is Widget w:
+                result = w.ExpandsCached(ctx);
+                break;
+            case HoleKind.List when Holes[index] is IEnumerable<Widget?> seq:
+                var list = seq as IReadOnlyList<Widget?>;
+                if (list is null)
+                {
+                    list = seq.ToArray();
+                    Holes[index] = list;
+                }
+                bool width = false, height = false;
+                for (var j = 0; j < list.Count; j++)
+                {
+                    if (list[j] is not { } item) continue;
+                    var e = item.ExpandsCached(ctx);
+                    width |= e.Width;
+                    height |= e.Height;
+                }
+                result = (width, height);
+                break;
+        }
+        holeExpands[index] = result;
+        holeExpandsComputed[index] = true;
+        return result;
+    }
+
     /// <summary>Whether each child widget hole expands. A parent's CSS can depend on it, so it is part of the template key.</summary>
     internal (bool Width, bool Height)[] ExpandsOfHoles(RenderContext ctx)
     {
         if (expandsReady) return holeExpands;
-        if (holeExpands.Length < Count) holeExpands = new (bool, bool)[Holes.Length];
         for (var i = 0; i < Count; i++)
-        {
-            var result = (false, false);
-            switch (Kinds[i])
-            {
-                case HoleKind.Widget when Holes[i] is Widget w:
-                    result = w.ExpandsCached(ctx);
-                    break;
-                case HoleKind.List when Holes[i] is IReadOnlyList<Widget?> list:
-                    bool width = false, height = false;
-                    for (var j = 0; j < list.Count; j++)
-                    {
-                        if (list[j] is not { } item) continue;
-                        var e = item.ExpandsCached(ctx);
-                        width |= e.Width;
-                        height |= e.Height;
-                    }
-                    result = (width, height);
-                    break;
-            }
-            holeExpands[i] = result;
-        }
+            ExpandOfHole(i, ctx);
         expandsReady = true;
         return holeExpands;
     }
@@ -104,27 +120,33 @@ public sealed class TemplateValues
 public sealed class TemplateMarkers
 {
     private readonly TemplateValues values;
-    private readonly (bool Width, bool Height)[] expands;
+    private readonly RenderContext ctx;
+    private readonly bool[] expandsRead;
 
-    internal TemplateMarkers(TemplateValues values, (bool Width, bool Height)[] expands)
+    internal TemplateMarkers(TemplateValues values, RenderContext ctx, bool[] expandsRead)
     {
         this.values = values;
-        this.expands = expands;
+        this.ctx = ctx;
+        this.expandsRead = expandsRead;
     }
 
     public string? Str(int index) => values.Holes[index] is null ? null : Markers.ForString(index);
 
-    public Widget? Widget(int index) => values.Holes[index] is null ? null : new HoleWidget(index, expands[index]);
+    public Widget? Widget(int index) => values.Holes[index] is null ? null : new HoleWidget(index, values, ctx, expandsRead);
 
     // A list hole is recorded even when the list is empty, so that the same template serves any number of items.
     public IReadOnlyList<Widget?> List(int index) =>
-        values.Holes[index] is IReadOnlyList<Widget?> ? [new HoleWidget(index, expands[index])] : [];
+        values.Holes[index] is IEnumerable<Widget?> ? [new HoleWidget(index, values, ctx, expandsRead)] : [];
 }
 
 /// <summary>Stands in for a child widget while a template records. It writes a marker and remembers its context.</summary>
-internal sealed record HoleWidget(int Index, (bool Width, bool Height) ExpandsValue) : Widget
+internal sealed record HoleWidget(int Index, TemplateValues Values, RenderContext OwnerCtx, bool[] ExpandsRead) : Widget
 {
-    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => ExpandsValue;
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx)
+    {
+        ExpandsRead[Index] = true;
+        return Values.ExpandOfHole(Index, OwnerCtx);
+    }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -184,14 +206,18 @@ internal sealed class Mapping
 {
     public static readonly Mapping Identity = new(null);
 
-    private readonly string?[]? ascii;
+    private readonly byte[]?[]? asciiUtf8;
     private readonly SearchValues<char>? mapped;
 
     private Mapping(string?[]? ascii)
     {
-        this.ascii = ascii;
         if (ascii is not null)
+        {
+            asciiUtf8 = new byte[]?[128];
+            for (var i = 0; i < 128; i++)
+                if (ascii[i] is { } s) asciiUtf8[i] = Encoding.UTF8.GetBytes(s);
             mapped = SearchValues.Create(Enumerable.Range(0, 128).Where(i => ascii[i] is not null).Select(i => (char)i).ToArray());
+        }
     }
 
     /// <summary>Reads the transformed probe. Returns null if the transformation isn't character by character.</summary>
@@ -231,7 +257,7 @@ internal sealed class Mapping
                 o.Append(span);
                 return;
             }
-            o.Append(span[..i]).Append(ascii![span[i]]);
+            o.Append(span[..i]).AppendUtf8(asciiUtf8![span[i]]);
             span = span[(i + 1)..];
         }
     }
@@ -252,8 +278,9 @@ internal sealed class Template(Segment[] segments, HashSet<string> staticIds, in
     /// </summary>
     public void CheckIds(TemplateValues values)
     {
+        if (idHoles.Length == 0) return;
         foreach (var hole in idHoles)
-            if (values.Holes[hole] is string s) _ = new Key(s);
+            if (values.Holes[hole] is string s) Key.Validate(s);
     }
 
     /// <summary>Whether a partial render (Patch.PageElements) needs an element inside this template, which only a full render can capture.</summary>
@@ -272,15 +299,39 @@ internal sealed class TemplateKey
 {
     private readonly object?[] keys;
     private readonly byte[] holes;
+    private readonly int[] expandsHoles;
     private readonly LayoutContext layout;
     private readonly RootAttrs root;
     private readonly bool hasRootId;
 
-    public TemplateKey(TemplateValues values, (bool Width, bool Height)[] expands, LayoutContext layout, RootAttrs root, bool hasRootId)
+    public TemplateKey(TemplateValues values, RenderContext ctx, bool[] expandsRead, LayoutContext layout, RootAttrs root, bool hasRootId)
     {
         keys = values.Keys.ToArray();
         holes = new byte[values.Count];
-        for (var i = 0; i < holes.Length; i++) holes[i] = HoleShape(values, expands, i);
+        var readCount = 0;
+        for (var i = 0; i < holes.Length; i++)
+        {
+            var shape = values.Holes[i] is null ? Null : (byte)0;
+            if (i < expandsRead.Length && expandsRead[i])
+            {
+                readCount++;
+                var e = values.ExpandOfHole(i, ctx);
+                if (e.Width) shape |= ExpandsWidth;
+                if (e.Height) shape |= ExpandsHeight;
+            }
+            holes[i] = shape;
+        }
+        if (readCount == 0)
+        {
+            expandsHoles = [];
+        }
+        else
+        {
+            expandsHoles = new int[readCount];
+            var at = 0;
+            for (var i = 0; i < holes.Length; i++)
+                if (i < expandsRead.Length && expandsRead[i]) expandsHoles[at++] = i;
+        }
         this.layout = layout;
         this.root = root;
         this.hasRootId = hasRootId;
@@ -289,20 +340,24 @@ internal sealed class TemplateKey
     // One byte for each hole, so that every hole counts, up to the generator's limit of 255.
     private const byte Null = 1, ExpandsWidth = 2, ExpandsHeight = 4;
 
-    /// <summary>Whether the hole is null and which ways it expands. Both change the template's output and CSS.</summary>
-    private static byte HoleShape(TemplateValues values, (bool Width, bool Height)[] expands, int i) =>
-        (byte)((values.Holes[i] is null ? Null : 0) | (expands[i].Width ? ExpandsWidth : 0) | (expands[i].Height ? ExpandsHeight : 0));
-
     /// <summary>Compares against a component's current values without allocating anything.</summary>
-    public bool Matches(TemplateValues values, (bool Width, bool Height)[] expands, LayoutContext layout, RootAttrs root, bool hasRootId)
+    public bool Matches(TemplateValues values, RenderContext ctx, LayoutContext layout, RootAttrs root, bool hasRootId)
     {
         if (hasRootId != this.hasRootId || keys.Length != values.Keys.Count || holes.Length != values.Count) return false;
-        for (var i = 0; i < holes.Length; i++)
-            if (HoleShape(values, expands, i) != holes[i]) return false;
         for (var i = 0; i < keys.Length; i++)
             if (!Equals(keys[i], values.Keys[i])) return false;
+        for (var i = 0; i < holes.Length; i++)
+            if ((values.Holes[i] is null) != ((holes[i] & Null) != 0)) return false;
         if (!ReferenceEquals(layout, this.layout) && !layout.Equals(this.layout)) return false;
-        return SameRoot(root, this.root);
+        if (!SameRoot(root, this.root)) return false;
+        for (var i = 0; i < expandsHoles.Length; i++)
+        {
+            var idx = expandsHoles[i];
+            var e = values.ExpandOfHole(idx, ctx);
+            var actual = (byte)((e.Width ? ExpandsWidth : 0) | (e.Height ? ExpandsHeight : 0));
+            if (actual != (holes[idx] & (ExpandsWidth | ExpandsHeight))) return false;
+        }
+        return true;
     }
 
     private static bool SameRoot(RootAttrs a, RootAttrs b)
@@ -329,11 +384,11 @@ internal sealed class TypeTemplates
     private (TemplateKey Key, (bool, bool) Expands)[] expands = [];
     private readonly Lock gate = new();
 
-    public bool TryFind(TemplateValues values, (bool, bool)[] holeExpands, LayoutContext layout, RootAttrs root, bool hasRootId, out Template? template)
+    public bool TryFind(TemplateValues values, RenderContext ctx, LayoutContext layout, RootAttrs root, bool hasRootId, out Template? template)
     {
         foreach (var (key, t) in entries)
         {
-            if (key.Matches(values, holeExpands, layout, root, hasRootId))
+            if (key.Matches(values, ctx, layout, root, hasRootId))
             {
                 template = t;
                 return true;
@@ -348,11 +403,11 @@ internal sealed class TypeTemplates
         lock (gate) entries = [.. entries, (key, template)];
     }
 
-    public bool TryFindExpands(TemplateValues values, (bool, bool)[] holeExpands, out (bool, bool) result)
+    public bool TryFindExpands(TemplateValues values, RenderContext ctx, out (bool, bool) result)
     {
         foreach (var (key, e) in expands)
         {
-            if (key.Matches(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false))
+            if (key.Matches(values, ctx, LayoutContext.Viewport, RootAttrs.Empty, false))
             {
                 result = e;
                 return true;
@@ -388,15 +443,15 @@ internal static class TemplateEngine
     public static (bool Width, bool Height) Expands(Component component, ITemplated templated, RenderContext ctx)
     {
         var values = ctx.Shared.Values(component, templated);
-        var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.TemplateType);
-        if (cache.TryFindExpands(values, holeExpands, out var result)) return result;
+        var cache = ctx.Shared.TemplatesFor(component.TemplateType);
+        if (cache.TryFindExpands(values, ctx, out var result)) return result;
 
         // Expansion doesn't depend on the layout context, so this key uses a fixed one.
-        var marked = templated.BuildMarked(new TemplateMarkers(values, ((bool, bool)[])holeExpands.Clone()));
+        var expandsRead = new bool[values.Count];
+        var marked = templated.BuildMarked(new TemplateMarkers(values, ctx, expandsRead));
         result = marked.Expands(ctx);
         if (cache.ExpandsCount < ctx.Request.Options.MaxTemplatesPerComponent)
-            cache.AddExpands(new TemplateKey(values, holeExpands, LayoutContext.Viewport, RootAttrs.Empty, false), result);
+            cache.AddExpands(new TemplateKey(values, ctx, expandsRead, LayoutContext.Viewport, RootAttrs.Empty, false), result);
         return result;
     }
 
@@ -407,63 +462,77 @@ internal static class TemplateEngine
         if (component.Key is not null && ctx.Root.Id is not null && component.Key != ctx.Root.Id)
             return false; // The normal renderer reports the conflict.
 
-        var values = ctx.Shared.Values(component, templated);
-        var holeExpands = values.ExpandsOfHoles(ctx);
-        var cache = For(component.TemplateType);
-        if (!cache.TryFind(values, holeExpands, ctx.Layout, ctx.Root, rootId is not null, out var template))
+        var rented = !ctx.Shared.TryGetValues(component, out var values);
+        if (rented)
         {
-            // A component whose structure values keep changing would add templates without limit, and every lookup
-            // scans them. After the limit, new combinations render normally.
-            if (cache.Count >= ctx.Request.Options.MaxTemplatesPerComponent) return false;
-            var snapshot = ((bool, bool)[])holeExpands.Clone();
-            template = Record(templated, values, snapshot, ctx, rootId is not null);
-            cache.Add(new TemplateKey(values, snapshot, ctx.Layout, ctx.Root, rootId is not null), template);
+            values = ctx.Shared.RentValues();
+            templated.Evaluate(values);
         }
-        if (template is null) return false;
-        template.CheckIds(values);
-        if (ctx.Shared.Capture is { } capture && template.CapturesInside(capture, values)) return false;
-
-        // Verification renders the normal way before and after the template. Data can change in between
-        // (a live job's status, say), so a mismatch only counts when both normal renders agree.
-        var before = ctx.Request.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
-
-        var o = ctx.Out;
-        var start = o.Length;
-        foreach (var segment in template.Segments)
+        try
         {
-            switch (segment.Kind)
+            var cache = ctx.Shared.TemplatesFor(component.TemplateType);
+            if (!cache.TryFind(values, ctx, ctx.Layout, ctx.Root, rootId is not null, out var template))
             {
-                case SegmentKind.Literal:
-                    o.AppendUtf8(segment.Utf8);
-                    break;
-                case SegmentKind.String:
-                    var text = segment.Index == Markers.RootIdIndex ? rootId! : (string)values.Holes[segment.Index]!;
-                    segment.Map!.Append(o, text);
-                    break;
-                case SegmentKind.Widget:
-                    var hole = segment.Hole!;
-                    var childCtx = ctx with { Layout = hole.Layout, Root = hole.Root, Node = hole.Parent };
-                    if (values.Holes[hole.Index] is Widget widget)
-                        widget.Render(childCtx);
-                    else if (values.Holes[hole.Index] is IReadOnlyList<Widget?> list)
-                        foreach (var item in list) item?.Render(childCtx);
-                    break;
+                // A component whose structure values keep changing would add templates without limit, and every lookup
+                // scans them. After the limit, new combinations render normally.
+                if (cache.Count >= ctx.Request.Options.MaxTemplatesPerComponent) return false;
+                var expandsRead = new bool[values.Count];
+                template = Record(templated, values, expandsRead, ctx, rootId is not null);
+                cache.Add(new TemplateKey(values, ctx, expandsRead, ctx.Layout, ctx.Root, rootId is not null), template);
             }
+            if (template is null) return false;
+            template.CheckIds(values);
+            if (ctx.Shared.Capture is { } capture && template.CapturesInside(capture, values)) return false;
+
+            // Verification renders the normal way before and after the template. Data can change in between
+            // (a live job's status, say), so a mismatch only counts when both normal renders agree.
+            var before = ctx.Request.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
+
+            var o = ctx.Out;
+            var start = o.Length;
+            foreach (var segment in template.Segments)
+            {
+                switch (segment.Kind)
+                {
+                    case SegmentKind.Literal:
+                        o.AppendUtf8(segment.Utf8);
+                        break;
+                    case SegmentKind.String:
+                        var text = segment.Index == Markers.RootIdIndex ? rootId! : (string)values.Holes[segment.Index]!;
+                        segment.Map!.Append(o, text);
+                        break;
+                    case SegmentKind.Widget:
+                        var hole = segment.Hole!;
+                        var childCtx = ctx with { Layout = hole.Layout, Root = hole.Root, Node = hole.Parent };
+                        var holeValue = values.Holes[hole.Index];
+                        if (holeValue is Widget widget)
+                            widget.Render(childCtx);
+                        else if (holeValue is IReadOnlyList<Widget?> list)
+                            for (var i = 0; i < list.Count; i++) list[i]?.Render(childCtx);
+                        else if (holeValue is IEnumerable<Widget?> seq)
+                            foreach (var item in seq) item?.Render(childCtx);
+                        break;
+                }
+            }
+
+            if (rootId is not null && ctx.Shared.Capture?.Contains(rootId) == true)
+                ctx.Shared.AddCaptured(rootId, start);
+
+            if (before is not null)
+                Verify(component, ctx, before, o.ToString(start, o.Length - start));
+            return true;
         }
-
-        if (rootId is not null && ctx.Shared.Capture?.Contains(rootId) == true)
-            ctx.Shared.AddCaptured(rootId, start);
-
-        if (before is not null)
-            Verify(component, ctx, before, o.ToString(start, o.Length - start));
-        return true;
+        finally
+        {
+            if (rented) ctx.Shared.ReturnValues(values);
+        }
     }
 
-    private static Template? Record(ITemplated templated, TemplateValues values, (bool Width, bool Height)[] holeExpands, RenderContext ctx, bool hasRootId)
+    private static Template? Record(ITemplated templated, TemplateValues values, bool[] expandsRead, RenderContext ctx, bool hasRootId)
     {
         try
         {
-            var marked = templated.BuildMarked(new TemplateMarkers(values, holeExpands));
+            var marked = templated.BuildMarked(new TemplateMarkers(values, ctx, expandsRead));
             var shared = new RenderShared { Recording = new Recording() };
             var root = hasRootId ? ctx.Root with { Id = Markers.ForString(Markers.RootIdIndex) } : ctx.Root;
             string output;
