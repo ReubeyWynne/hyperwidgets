@@ -129,6 +129,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/CssLayer.test.cs` | Css Layer |
 | `Hyper/DatastarAsset.test.cs` | Datastar Asset |
 | `Hyper/Deferred.test.cs` | Deferred |
+| `Hyper/FailureIsolation.test.cs` | Failure Isolation |
 | `Hyper/GridLayout.test.cs` | Grid Layout |
 | `Hyper/HyperOptions.test.cs` | Hyper Options |
 | `Hyper/Intersect.test.cs` | Intersect |

@@ -285,6 +285,66 @@ await alice.waitForTimeout(500);
 const opened = await alice.evaluate(() => document.querySelector('.side').getBoundingClientRect().top);
 check('the sheet handle makes the sheet taller', opened < phone.sheet - 100, `${phone.sheet} -> ${opened}`);
 
+// Stream interruption: deliver a complete patch with id 42, cut a second patch mid-frame,
+// and assert Datastar keeps the current map, discards the partial patch, and reconnects with Last-Event-ID.
+await alice.addInitScript(() => {
+  const realFetch = window.fetch.bind(window);
+  let liveCalls = 0;
+  window.fetch = (input, init) => {
+    const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url ?? '';
+    const url = new URL(rawUrl, location.href);
+    if (!url.pathname.endsWith('/live')) return realFetch(input, init);
+    liveCalls++;
+    if (liveCalls === 1) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(
+            'event: datastar-patch-elements\n' +
+            'id: 42\n' +
+            'data: elements <span id="stream-reconnect-probe" class="w hw-t">seen</span>\n' +
+            'data: selector #app\n' +
+            'data: mode append\n\n',
+          ));
+          setTimeout(() => {
+            controller.enqueue(encoder.encode(
+              'event: datastar-patch-elements\n' +
+              'data: elements <span id="half-written" class="w hw-t">partial',
+            ));
+            controller.error(new TypeError('stream interrupted mid-patch'));
+          }, 50);
+        },
+      });
+      return Promise.resolve(new Response(stream, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      }));
+    }
+    if (liveCalls === 2) {
+      window.__reconnectLastEventId = new Headers(init?.headers).get('last-event-id');
+    }
+    return realFetch(input, init);
+  };
+});
+await alice.reload();
+await alice.waitForSelector('#map-towns .town:has-text("Alice Keep")', { state: 'attached', timeout: 5000 });
+await alice.waitForSelector('#stream-reconnect-probe', { state: 'attached', timeout: 5000 });
+const townCountBeforeReconnect = await alice.locator('#map-towns .town').count();
+await alice.waitForFunction(() => window.__reconnectLastEventId !== undefined, { timeout: 5000 });
+const reconnectState = await alice.evaluate(() => ({
+  lastEventId: window.__reconnectLastEventId,
+  halfWritten: document.querySelectorAll('#half-written').length,
+  probe: document.querySelectorAll('#stream-reconnect-probe').length,
+  towns: document.querySelectorAll('#map-towns .town').length,
+}));
+check('interrupted stream keeps map, discards partial patch, and reconnects with Last-Event-ID',
+  reconnectState.lastEventId === '42' &&
+  reconnectState.halfWritten === 0 &&
+  reconnectState.probe === 1 &&
+  townCountBeforeReconnect > 0 &&
+  reconnectState.towns >= townCountBeforeReconnect,
+  JSON.stringify({ townCountBeforeReconnect, ...reconnectState }));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));
 await browser.close();

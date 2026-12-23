@@ -249,9 +249,12 @@ await page.route(todosMatcher, async (route, request) => {
 });
 await page.fill('input[placeholder="What needs doing?"]', 'Should not replay');
 await page.click('#regions-todos button:has-text("Add")');
-await page.waitForTimeout(300);
+await page.waitForTimeout(1500);
 const writeRetryCount = await page.locator('#regions-todos [data-hyper-retry]').count();
-check('failed write never renders retry or replays', failedPosts === 1 && writeRetryCount === 0, `posts=${failedPosts} retries=${writeRetryCount}`);
+const preservedDraft = await page.inputValue('input[placeholder="What needs doing?"]');
+check('failed write never renders retry or replays and preserves input',
+  failedPosts === 1 && writeRetryCount === 0 && preservedDraft === 'Should not replay',
+  `posts=${failedPosts} retries=${writeRetryCount} input=${JSON.stringify(preservedDraft)}`);
 await page.unroute(todosMatcher);
 
 check('no console errors', errors.length === 0, errors.join(' | '));
