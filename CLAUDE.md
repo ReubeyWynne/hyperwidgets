@@ -4,7 +4,7 @@ A toy project: Flutter-style declarative widget trees in C#, rendered on the ser
 
 Read `README.md` first. It shows the main ideas in code and links to the `docs` folder, which explains the layout model, patches and streams, browser code, theming, the kit, compiled templates and hosting. Keep the README and `docs` in step when a change alters a public API or a rule.
 
-For UI and browser-platform work, read [AGENTS.md](AGENTS.md) along with the [linked UI guide](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb), [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance), and [google-gemini/demolab](https://github.com/google-gemini/demolab).
+For UI and browser-platform work, read [AGENTS.md](AGENTS.md) along with the [UI guide](docs/development/ui-smells.md), [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance), and [google-gemini/demolab](https://github.com/google-gemini/demolab).
 
 ## Projects
 
