@@ -95,10 +95,10 @@ public sealed partial record KitPage
     public sealed partial record RemoteGridView(string? Sort = null, string? Dir = null, string? Cursor = null, int Size = 5)
     {
         // A grid click patches only the grid and its summary, then pushes the route's URL. A page load renders the same query in full.
-        public static IResult Handle(RemoteGridView route, HttpContext http)
+        public static PatchOrDocument Handle(RemoteGridView route)
         {
-            if (http.Request.Headers["Datastar-Request"] != "true") return new KitPage(RemoteGrid: route);
-            return Patch.Widgets(RenderRemoteMeta(BuildQueryFor(route)), RenderRemoteGrid(route)) + Patch.PushUrl(route);
+            var changes = Patch.Widgets(RenderRemoteMeta(BuildQueryFor(route)), RenderRemoteGrid(route)) + Patch.PushUrl(route);
+            return changes.WithDocument(new KitPage(RemoteGrid: route));
         }
     }
 }

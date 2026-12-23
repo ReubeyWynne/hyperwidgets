@@ -93,15 +93,44 @@ A Datastar navigation, such as a link click, always answers `200`. The browser's
 
 The path must start with one slash. An absolute URL, a path that starts with `//` or `/\`, and a path with a control character throw `ArgumentException`, so a redirect cannot leave the site through user input.
 
+## `WithDocument` names the answer to a request without Datastar
+
+A patch changes a page that is already open. A page load, a shared link and a form post without script have no open page, so a browser would show the patch's events as text. `WithDocument` gives those requests a document, and Datastar requests still get the patch:
+
+```csharp
+// A search shows the same state as a full page.
+return Patch.Widgets(Results(route)).WithDocument(new SearchPage(route));
+
+// A saved form leads to the page that shows the result.
+return Patch.Widgets(Address(customer)).WithDocument(new ShowCustomer(customer.Id));
+```
+
+| The document | What a request without Datastar receives |
+|---|---|
+| A `Page` | The full page, with its own `StatusCode` |
+| A route | `303 See Other` to the route, so a reload can't send the form again |
+
+These rules apply:
+
+- **Only the answer that is sent renders.** The handler still runs once for both kinds of request, so data that it loads for the patch is also loaded for a request that gets the document.
+- **A page that answers a plain `POST`, `PUT`, `PATCH` or `DELETE` waits for its `Deferred` sections and streamed regions**, because the browser may run no script. A page that sets `StreamSections` to true still streams. A page that answers a plain `GET` streams as usual, because a first page load looks the same with and without script.
+- **The result is a `PatchOrDocument`, not a `Patch`.** You can't add it to a patch or send it in a stream. A test reads its `Patch` and `Document` properties.
+- **The response carries `Vary: Datastar-Request`**, so a cache keeps the two answers apart.
+
+`WithDocument` doesn't make a page work without script. A `RegionLoad.Lazy` region and a `Send` button still need it.
+
+In development, Hyper logs a warning under `Hyper.Patch` when a request without Datastar gets a patch that names no document.
+
 ## `Patch.PushUrl` records the state of a partial update in the address bar
 
 A patch that updates part of a page, such as a data grid after a sort click, leaves the address bar as it was, so reload, Back and a shared link lose the new state. Add `Patch.PushUrl(route)` to the patch to push a history entry for the URL that shows this state:
 
 ```csharp
-public static IResult Handle(GridView route, HttpContext http) =>
-    http.Request.Headers["Datastar-Request"] == "true"
-        ? Patch.Widgets(Summary(route), Grid(route)) + Patch.PushUrl(route)
-        : new KitPage(Grid: route);   // a page load, reload or shared link renders the same state in full
+public static PatchOrDocument Handle(GridView route)
+{
+    var changes = Patch.Widgets(Summary(route), Grid(route)) + Patch.PushUrl(route);
+    return changes.WithDocument(new KitPage(Grid: route));   // a page load, reload or shared link renders the same state in full
+}
 ```
 
 The click sends only the grid, not the page. `PushUrl` adds no entry when the browser is already at the URL, as after Back or Forward, and it follows the rules of `Patch.Redirect` for the path: one leading slash, no `//`, `/\` or control characters. Returning a `Page` also pushes the URL, but it renders and sends the whole `app` element.
@@ -123,10 +152,11 @@ Back, Forward and reload always re-request the URL from the server, so URL-encod
 
 ```csharp
 [Route("GET /orders")]
-public static IResult Handle(OrdersQuery query, HttpContext http) =>
-    http.Request.Headers["Datastar-Request"] == "true"
-        ? Patch.Widgets(OrdersSummary(query), OrdersGrid(query)) + Patch.PushUrl(query)
-        : new OrdersPage(query); // Back, Forward, reload and shared links render the same state.
+public static PatchOrDocument Handle(OrdersQuery query)
+{
+    var changes = Patch.Widgets(OrdersSummary(query), OrdersGrid(query)) + Patch.PushUrl(query);
+    return changes.WithDocument(new OrdersPage(query)); // Reload and shared links render the same state.
+}
 ```
 
 ## Write actions never retry after a network error
@@ -199,7 +229,7 @@ These rules decide how a section reaches the browser:
 2. A link click and a patch that renders a page send their elements with placeholders first, then each section as a patch of its own.
 3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
 4. A section that fails, or that takes longer than `HyperOptions.SectionTimeout`, shows an error in its place. The rest of the page is unaffected.
-5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied. A page that answers a plain `POST`, `PUT`, `PATCH` or `DELETE` also waits, unless it sets `StreamSections` to true.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
 
 ### A skeleton can reuse the layout of a deferred section

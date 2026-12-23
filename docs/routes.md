@@ -50,6 +50,7 @@ The record declares one static method called `Handle`. Its first parameter is th
 |---|---|
 | `Page` | A navigation, rendered inside the layouts of the group |
 | `Patch` | An SSE response of patches |
+| `PatchOrDocument` | A patch for a Datastar request, and a page or a redirect for any other; see [`WithDocument`](patches-and-streams.md#withdocument-names-the-answer-to-a-request-without-datastar) |
 | `IResult` | Any other result, such as `Results.NoContent()` |
 | `Task<T>` or `ValueTask<T>` of the types above | The same, awaited |
 | `IAsyncEnumerable<Patch>` | A live stream |

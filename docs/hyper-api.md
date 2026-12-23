@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1180 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1185 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -82,10 +82,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (28)
+- [`Hyper.Patch`](#hyper-patch) (30)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
+- [`Hyper.PatchOrDocument`](#hyper-patchordocument) (3)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
 - [`Hyper.PathGeometry`](#hyper-pathgeometry) (6)
 - [`Hyper.PictureSource`](#hyper-picturesource) (15)
@@ -1408,6 +1409,8 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)
     public static Hyper.Patch WholePage(Hyper.Page page)
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
+    public Hyper.PatchOrDocument WithDocument(Hyper.IRoute route)
+    public Hyper.PatchOrDocument WithDocument(Hyper.Page page)
     public Hyper.Patch WithId(string id)
     public Hyper.Patch WithViewTransition()
     public Hyper.Patch WithViewTransition(Hyper.Region region)
@@ -1470,6 +1473,17 @@ public enum Hyper.PatchOpKind
     Signals = 7
     WholePage = 2
     Widget = 0
+```
+
+<a id="hyper-patchordocument"></a>
+
+## Hyper.PatchOrDocument
+
+```csharp
+public sealed class Hyper.PatchOrDocument : Microsoft.AspNetCore.Http.IResult
+    public Microsoft.AspNetCore.Http.IResult Document { get; }
+    public Hyper.Patch Patch { get; }
+    public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext httpContext)
 ```
 
 <a id="hyper-patchstreamstats"></a>
