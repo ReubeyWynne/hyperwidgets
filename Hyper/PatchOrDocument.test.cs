@@ -24,21 +24,6 @@ public sealed class PatchOrDocumentTests
         }
     }
 
-    private sealed record Report : Page
-    {
-        public override string Title => "Report";
-        protected override Widget Scaffold() =>
-            Deferred("figures", async _ => { await Task.Yield(); return Text("Figures"); }, placeholder: Text("Loading"));
-    }
-
-    private sealed record StreamedReport : Page
-    {
-        public override string Title => "Report";
-        public override bool? StreamSections => true;
-        protected override Widget Scaffold() =>
-            Deferred("figures", async _ => { await Task.Yield(); return Text("Figures"); }, placeholder: Text("Loading"));
-    }
-
     private sealed record ShowOrders : IRoute
     {
         public string Method => "GET";
@@ -130,33 +115,6 @@ public sealed class PatchOrDocumentTests
     {
         var (http, _) = await Run(Row.WithDocument(new Orders()), datastar);
         Assert.Contains("Datastar-Request", http.Response.Headers.Vary.ToString());
-    }
-
-    [Theory]
-    [InlineData("POST")]
-    [InlineData("PUT")]
-    [InlineData("PATCH")]
-    [InlineData("DELETE")]
-    public async Task APageThatAnswersAPlainWriteArrivesComplete(string method)
-    {
-        var (_, body) = await Run(Row.WithDocument(new Report()), datastar: false, method);
-        Assert.Contains("Figures", body);
-        Assert.DoesNotContain("<template for=", body);
-        Assert.DoesNotContain("Loading", body);
-    }
-
-    [Fact]
-    public async Task APageThatAnswersAPlainGetStillStreams()
-    {
-        var (_, body) = await Run(Row.WithDocument(new Report()), datastar: false);
-        Assert.Contains("<template for=\"figures\">", body);
-    }
-
-    [Fact]
-    public async Task APageCanStillChooseToStreamAfterAWrite()
-    {
-        var (_, body) = await Run(new StreamedReport(), datastar: false, method: "POST");
-        Assert.Contains("<template for=\"figures\">", body);
     }
 
     [Fact]

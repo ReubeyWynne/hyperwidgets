@@ -20,9 +20,6 @@ internal static class PageRenderer
     public static bool IsDatastarRequest(HttpContext http) =>
         http.Request.Headers["Datastar-Request"] == "true";
 
-    private static bool IsWrite(HttpRequest request) =>
-        HttpMethods.IsPost(request.Method) || HttpMethods.IsPut(request.Method) || HttpMethods.IsPatch(request.Method) || HttpMethods.IsDelete(request.Method);
-
     /// <summary>
     /// The address of the page that a request shows: its path and query string, without the <c>datastar</c>
     /// parameter, which carries the signals of a Datastar GET request.
@@ -320,8 +317,7 @@ internal static class PageRenderer
 
         try
         {
-            // A plain form post may come from a browser without script, so its page arrives complete.
-            var stream = shared is { Pending.Count: > 0 } && (page.StreamSections ?? (!IsWrite(http.Request) && HyperOptions.For(http).StreamSections));
+            var stream = shared is { Pending.Count: > 0 } && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
             byte[]? assembled = null;
             if (shared is { Pending.Count: > 0 } && !stream)
             {

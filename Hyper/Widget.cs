@@ -117,10 +117,7 @@ public abstract record Page : IResult
     /// Whether a full page load sends the page before its <see cref="Widgets.Deferred"/> sections have loaded, and then
     /// each section as it finishes. When false, the response waits for every section and sends the finished page.
     /// </summary>
-    /// <remarks>
-    /// Null, the default, uses <see cref="HyperOptions.StreamSections"/>, except that a page which answers a plain
-    /// <c>POST</c>, <c>PUT</c>, <c>PATCH</c> or <c>DELETE</c> waits for its sections.
-    /// </remarks>
+    /// <remarks>Null, the default, uses <see cref="HyperOptions.StreamSections"/>.</remarks>
     public virtual bool? StreamSections => null;
 
     /// <summary>Builds the widget tree for the page body.</summary>

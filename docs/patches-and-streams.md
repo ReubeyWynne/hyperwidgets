@@ -113,11 +113,10 @@ return Patch.Widgets(Address(customer)).WithDocument(new ShowCustomer(customer.I
 These rules apply:
 
 - **Only the answer that is sent renders.** The handler still runs once for both kinds of request, so data that it loads for the patch is also loaded for a request that gets the document.
-- **A page that answers a plain `POST`, `PUT`, `PATCH` or `DELETE` waits for its `Deferred` sections and streamed regions**, because the browser may run no script. A page that sets `StreamSections` to true still streams. A page that answers a plain `GET` streams as usual, because a first page load looks the same with and without script.
 - **The result is a `PatchOrDocument`, not a `Patch`.** You can't add it to a patch or send it in a stream. A test reads its `Patch` and `Document` properties.
 - **The response carries `Vary: Datastar-Request`**, so a cache keeps the two answers apart.
 
-`WithDocument` doesn't make a page work without script. A `RegionLoad.Lazy` region and a `Send` button still need it.
+`WithDocument` doesn't make a whole page work without script; see [what needs script](#hyper-needs-script-for-full-behaviour).
 
 In development, Hyper logs a warning under `Hyper.Patch` when a request without Datastar gets a patch that names no document.
 
@@ -229,8 +228,21 @@ These rules decide how a section reaches the browser:
 2. A link click and a patch that renders a page send their elements with placeholders first, then each section as a patch of its own.
 3. The content renders with the layout context that the placeholder had, so its CSS is the same as in a page that waited. The placeholder and the content must therefore fill the same axes, or the section shows a layout error.
 4. A section that fails, or that takes longer than `HyperOptions.SectionTimeout`, shows an error in its place. The rest of the page is unaffected.
-5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied. A page that answers a plain `POST`, `PUT`, `PATCH` or `DELETE` also waits, unless it sets `StreamSections` to true.
+5. A page that sets `StreamSections` to false waits for every section and sends the finished page. The tests check that the result is byte-for-byte the same as a streamed page after the templates have been applied.
 6. A patch loads only the sections inside the elements that it sends. A section elsewhere loads only when a requested key isn't found outside it.
+
+### Hyper needs script for full behaviour
+
+Support for browsers with script turned off is welcome where it is cheap, but it isn't a goal. Don't slow down or complicate pages for it.
+
+| Part | Without script |
+|---|---|
+| `Link`, and forms that post natively, such as `Kit.PostForm` | Work. `WithDocument` gives these requests a page or a redirect |
+| `Deferred` sections and streamed regions | Load only in browsers with native `<template for>`. Other browsers keep the placeholder, because the fallback is in `hyper.js` |
+| `RegionLoad.Lazy` regions | Keep the placeholder, because the browser never requests the content |
+| `Send`, region commands and live streams | Do nothing |
+
+The server can't detect these browsers, because a first page load looks the same with and without script. A page that must show its sections without script can set `StreamSections` to false, which makes every visitor wait for them.
 
 ### A skeleton can reuse the layout of a deferred section
 
