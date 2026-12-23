@@ -36,6 +36,9 @@ public enum PatchOpKind
 
     /// <summary>JavaScript that runs in the browser.</summary>
     Script,
+
+    /// <summary>A <see cref="Hyper.Command"/> that the browser runs on a dialog or a popover.</summary>
+    Command,
 }
 
 /// <summary>
@@ -50,7 +53,7 @@ public enum PatchOpKind
 /// <item>Widget steps, in order: <see cref="Widgets"/>, <see cref="Append"/>, <see cref="Prepend"/>, <see cref="After"/> and
 /// <see cref="Remove"/>. Each widget renders alone, so nothing renders twice and nothing is compared.</item>
 /// <item>One event with all <c>Signals</c> steps, merged.</item>
-/// <item>One event for each <see cref="Script"/>.</item>
+/// <item>One event for each <see cref="Script"/> and <see cref="Run"/>, in order.</item>
 /// </list>
 /// A patched widget must render the same alone as inside the page. A patch that renders a page costs a full page render.
 /// </remarks>
@@ -233,6 +236,18 @@ public sealed partial class Patch : IResult
     {
         ArgumentNullException.ThrowIfNull(js);
         return new Patch(null, [new Step(PatchOpKind.Script, null, null, js)]);
+    }
+
+    /// <summary>
+    /// Runs a command on a dialog or a popover after the elements have changed, such as
+    /// <c>Patch.Run(Command.Close("add-worker"))</c> once a form in that dialog has been saved. It is the same command that
+    /// a button takes. A command that has nothing to do, such as closing a closed dialog or a missing one, does nothing.
+    /// </summary>
+    /// <param name="command">The command and the key of its target.</param>
+    public static Patch Run(Command command)
+    {
+        if (command.Target is null) throw new ArgumentException("The command has no target. Build it with a factory such as Command.Close.", nameof(command));
+        return new Patch(null, [new Step(PatchOpKind.Command, command.Target.Value, null, command)]);
     }
 
     /// <summary>
@@ -433,8 +448,12 @@ public sealed partial class Patch : IResult
     /// Answers a Datastar request with this patch and any other request with <c>303 See Other</c> to
     /// <paramref name="route"/>. Use it after a successful write, so that a reload can't send the form again.
     /// </summary>
+    /// <remarks>
+    /// The name differs from <see cref="WithDocument"/> because a page record can be a route as well. One sends the page as
+    /// it is, and the other makes the browser load it.
+    /// </remarks>
     /// <param name="route">The page that shows the result of the write.</param>
-    public PatchOrDocument WithDocument(IRoute route) => new(this, Redirect(route));
+    public PatchOrDocument WithDocumentAt(IRoute route) => new(this, Redirect(route));
 
     /// <summary>Builds the steps for <see cref="Widgets"/> and the three insert factories in one array.</summary>
     private static Patch Items(IEnumerable<Widget?> items, PatchOpKind mode, string? target)
@@ -535,9 +554,14 @@ public sealed partial class Patch : IResult
 
         foreach (var step in steps)
         {
-            if (step.Kind != PatchOpKind.Script) continue;
+            if (step.Kind is not (PatchOpKind.Script or PatchOpKind.Command)) continue;
             events++;
-            await sse.Script(step.Value is RedirectTarget redirect ? $"location.assign({ClientJson.String(redirect.Url)})" : (string)step.Value!);
+            await sse.Script(step.Value switch
+            {
+                RedirectTarget redirect => $"location.assign({ClientJson.String(redirect.Url)})",
+                Command command => command.Script(),
+                var js => (string)js!,
+            });
         }
         return (bytes, events);
     }
@@ -694,7 +718,7 @@ public sealed partial class Patch : IResult
     {
         if (http.RequestServices?.GetService<IHostEnvironment>()?.IsDevelopment() != true) return;
         http.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Patch")
-            .LogWarning("{Method} {Path} answered a request without Datastar with a patch, which a browser shows as text. Call WithDocument on the patch to name the page or the route that this request gets instead.",
+            .LogWarning("{Method} {Path} answered a request without Datastar with a patch, which a browser shows as text. Call WithDocument or WithDocumentAt on the patch to name the page that this request gets instead.",
                 http.Request.Method, http.Request.Path);
     }
 

@@ -30,6 +30,14 @@ public sealed class PatchOrDocumentTests
         public string Url => "/orders?page=2";
     }
 
+    private sealed record RoutedPage : Page, IRoute
+    {
+        public string Method => "GET";
+        public string Url => "/routed";
+        public override string Title => "Routed";
+        protected override Widget Scaffold() => Text("Routed page");
+    }
+
     private sealed record Counted(Action OnBuild) : Component
     {
         public override Key? Key => "counted";
@@ -76,16 +84,29 @@ public sealed class PatchOrDocumentTests
     [Fact]
     public async Task APlainPostIsLedToTheRoute()
     {
-        var (http, body) = await Run(Row.WithDocument(new ShowOrders()), datastar: false, method: "POST");
+        var (http, body) = await Run(Row.WithDocumentAt(new ShowOrders()), datastar: false, method: "POST");
         Assert.Equal(303, http.Response.StatusCode);
         Assert.Equal("/orders?page=2", http.Response.Headers.Location.ToString());
         Assert.Equal("", body);
     }
 
     [Fact]
+    public async Task APageThatIsAlsoARouteCanBeEither()
+    {
+        var page = new RoutedPage();
+        var (sent, body) = await Run(Row.WithDocument(page), datastar: false, method: "POST");
+        Assert.Equal(200, sent.Response.StatusCode);
+        Assert.Contains("Routed page", body);
+
+        var (led, _) = await Run(Row.WithDocumentAt(page), datastar: false, method: "POST");
+        Assert.Equal(303, led.Response.StatusCode);
+        Assert.Equal("/routed", led.Response.Headers.Location.ToString());
+    }
+
+    [Fact]
     public async Task ADatastarPostStaysOnThePage()
     {
-        var (http, body) = await Run(Row.WithDocument(new ShowOrders()), datastar: true, method: "POST");
+        var (http, body) = await Run(Row.WithDocumentAt(new ShowOrders()), datastar: true, method: "POST");
         Assert.Equal(200, http.Response.StatusCode);
         Assert.Contains("Patched row", body);
         Assert.DoesNotContain("location.assign", body);

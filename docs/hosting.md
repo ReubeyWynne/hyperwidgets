@@ -73,7 +73,7 @@ Hyper logs one message for each host when a stream runs over HTTP/1.1, so that a
 
 ## Refuse cross-site writes
 
-Datastar actions such as `Post`, `Put`, `Delete` and `Send`, and every `[Region]` command, send the browser's cookies. An app with cookie authentication is therefore open to cross-site request forgery unless something checks where a write came from. `app.UseHyperCsrf()` adds that check as middleware. Call it once, after the routing that `WebApplication` adds by default, so that it can see each endpoint's metadata.
+Datastar actions such as `Call`, `Submit`, `Post`, `Put` and `Delete`, and every `[Region]` command, send the browser's cookies. An app with cookie authentication is therefore open to cross-site request forgery unless something checks where a write came from. `app.UseHyperCsrf()` adds that check as middleware. Call it once, after the routing that `WebApplication` adds by default, so that it can see each endpoint's metadata.
 
 In `Origin` mode, the default, the middleware lets `GET`, `HEAD`, `OPTIONS` and `TRACE` through and checks every other method:
 
@@ -107,7 +107,7 @@ A request that a trusted origin sends passes only when it carries that origin in
 
 Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHyperAssets()`. `AddHyper` registers `IAntiforgery`, so a host that already configures `AddAntiforgery` keeps its cookie settings, and Hyper only sets `HeaderName` from `CsrfHeaderName`.
 
-1. `hyper.js` replaces `window.fetch` with a wrapper. The wrapper adds the header to every same-origin request that isn't `GET`, `HEAD` or `OPTIONS`, so `Post`, `Put`, `Delete`, `Send` and `[Region]` commands all carry it.
+1. `hyper.js` replaces `window.fetch` with a wrapper. The wrapper adds the header to every same-origin request that isn't `GET`, `HEAD` or `OPTIONS`, so `Call`, `Submit`, `Post`, `Put`, `Delete` and `[Region]` commands all carry it.
 2. The wrapper fetches the token from `CsrfTokenUrl` (mapped with `Cache-Control: no-store` by `MapHyperCsrf()`) on the first write and keeps it in memory. Another site can't read it because the browser's same-origin policy hides the response of a cross-site request.
 3. The middleware calls `IAntiforgery.ValidateRequestAsync` for every unsafe request and answers status 400 when the token or the cookie is missing or wrong.
 

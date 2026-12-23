@@ -25,12 +25,12 @@ public sealed class RouteAttribute(string pattern) : Attribute
 }
 
 /// <summary>
-/// A request that the server can map to an endpoint. Send it from the client with <see cref="Widgets.Send(IRoute, bool, bool)"/>,
-/// which works as an action and inside a translated lambda. The route generator implements it.
+/// A request that the server can map to an endpoint. Make it from the client with <see cref="Widgets.Call(IRoute)"/>,
+/// <see cref="Widgets.Submit(IRoute)"/> or <see cref="Widgets.Listen(IRoute, bool)"/>, which work as an action and inside a translated lambda. The route generator implements it.
 /// </summary>
 public interface IRoute
 {
-    /// <summary>The HTTP verb: <c>GET</c>, <c>POST</c>, <c>PUT</c>, <c>PATCH</c> or <c>DELETE</c>. Any other value makes <c>Send</c> throw.</summary>
+    /// <summary>The HTTP verb: <c>GET</c>, <c>POST</c>, <c>PUT</c>, <c>PATCH</c> or <c>DELETE</c>. Any other value makes <c>Call</c> throw.</summary>
     string Method { get; }
 
     /// <summary>The path and query string of the request, escaped.</summary>

@@ -77,7 +77,7 @@ public sealed partial record PlanRow(string RowKey, string Target, Alliance Targ
                             : null,
                     ]),
                 ]),
-                onPressed: Send(Open),
+                onPressed: Call(Open),
                 command: InBoard ? Command.Close(PlanBoard.DialogKey) : null)
             .Class("row-button plan-row");
     }
@@ -164,7 +164,7 @@ public sealed partial record PlanCard(PlanView Plan, TownView Own, string Token)
         var launch = Plan.LaunchAtMs ?? 0;
         var scheduled = Plan.State == PlanState.Scheduled;
         return Panel("War plan",
-            trailing: Button("Close", onPressed: Send(new ClearSelection(Token)), variant: ButtonVariant.Ghost),
+            trailing: Button("Close", onPressed: Call(new ClearSelection(Token)), variant: ButtonVariant.Ghost),
             child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Row(spacing: 8, children: [
                     new AllianceChip(Plan.TargetAlliance),
@@ -183,17 +183,17 @@ public sealed partial record PlanCard(PlanView Plan, TownView Own, string Token)
                 Plan.IsOpen ? Label(pledge is null ? "Pledge your army" : $"You pledged {pledge.Percent}%") : null,
                 Plan.IsOpen
                     ? Wrap(spacing: Space.Xs, runSpacing: Space.Xs, children: [
-                        Button("25%", onPressed: Plan.CanPledge(Own) ? Send(new PledgePlan(Token, id, 25)) : null, variant: ButtonVariant.Outline),
-                        Button("50%", onPressed: Plan.CanPledge(Own) ? Send(new PledgePlan(Token, id, 50)) : null, variant: ButtonVariant.Outline),
-                        Button("100%", onPressed: Plan.CanPledge(Own) ? Send(new PledgePlan(Token, id, 100)) : null, variant: ButtonVariant.Outline),
-                        Button("Withdraw", onPressed: Plan.CanWithdraw(Own) ? Send(new WithdrawPlan(Token, id)) : null, variant: ButtonVariant.Ghost),
+                        Button("25%", onPressed: Plan.CanPledge(Own) ? Call(new PledgePlan(Token, id, 25)) : null, variant: ButtonVariant.Outline),
+                        Button("50%", onPressed: Plan.CanPledge(Own) ? Call(new PledgePlan(Token, id, 50)) : null, variant: ButtonVariant.Outline),
+                        Button("100%", onPressed: Plan.CanPledge(Own) ? Call(new PledgePlan(Token, id, 100)) : null, variant: ButtonVariant.Outline),
+                        Button("Withdraw", onPressed: Plan.CanWithdraw(Own) ? Call(new WithdrawPlan(Token, id)) : null, variant: ButtonVariant.Ghost),
                     ])
                     : null,
                 isAuthor && Plan.IsOpen
                     ? Wrap(spacing: Space.Xs, runSpacing: Space.Xs, children: [
-                        Button("Launch in 30 s", onPressed: Plan.CanSchedule(Own) ? Send(new SchedulePlan(Token, id, 30)) : null, variant: ButtonVariant.Outline),
-                        Button("Launch now", onPressed: Plan.CanLaunch(Own) ? Send(new LaunchPlan(Token, id)) : null),
-                        Button("Cancel plan", onPressed: Plan.CanCancel(Own) ? Send(new CancelPlan(Token, id)) : null, variant: ButtonVariant.Danger),
+                        Button("Launch in 30 s", onPressed: Plan.CanSchedule(Own) ? Call(new SchedulePlan(Token, id, 30)) : null, variant: ButtonVariant.Outline),
+                        Button("Launch now", onPressed: Plan.CanLaunch(Own) ? Call(new LaunchPlan(Token, id)) : null),
+                        Button("Cancel plan", onPressed: Plan.CanCancel(Own) ? Call(new CancelPlan(Token, id)) : null, variant: ButtonVariant.Danger),
                     ])
                     : null,
             ]));

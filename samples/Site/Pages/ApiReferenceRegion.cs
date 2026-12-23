@@ -226,7 +226,8 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
                 .Class("site-anchor"),
         ])
             .Class("site-api-lazy")
-            .Attr("data-on-intersect__once", Send(new ReadDetails(Slug, type.AnchorId, showBoilerplate), closeWhenRemoved: true));
+            // Listen stops the read when the reader leaves the page before it ends.
+            .Attr("data-on-intersect__once", Listen(new ReadDetails(Slug, type.AnchorId, showBoilerplate)));
 
     private Widget RenderDetails(ApiTypeDoc type, bool showBoilerplate)
     {

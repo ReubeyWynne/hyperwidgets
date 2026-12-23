@@ -11,7 +11,7 @@ Each user interaction follows one of three paths through ASP.NET Core and Hyper:
 
 1. **Initial document load (`GET`)**: A `[Route]` endpoint returns a `Page`. Hyper wraps `Page.Scaffold()` in any enclosing route-group layouts registered with `WithLayout`, resolves layout constraints in a single pass, and streams the HTML shell immediately. Any `Deferred` slots or `[Region]` components stream concurrently as `<template for="...">` chunks that drop into place cleanly.
 2. **Client-side interactions (`ClientSignals`)**: UI controls decorated with `.On(...)`, `.Show(...)`, `.ClassWhen(...)`, or `.Style(...)` use lambdas compiled at build time into Datastar expressions (`data-on:*`, `data-show`, `data-signals:*`). Counting clicks, toggling drawers, panning maps, or validating inputs happen in memory on the browser without a network round trip.
-3. **Server mutations (`Patch` and `[Command]`)**: Interactive actions post to minimal API endpoints or region commands (`Send(...)`, `Actions.<Command>(...)`). The handler updates state and returns `Patch.Widgets(...)`, `Patch.PageElements(...)`, `Patch.WholePage(...)`, or `Patch.Stream(...)` over server-sent events (SSE). Datastar morphs matching keyed DOM elements in place.
+3. **Server mutations (`Patch` and `[Command]`)**: Interactive actions post to minimal API endpoints or region commands (`Call(...)`, `Actions.<Command>(...)`). The handler updates state and returns `Patch.Widgets(...)`, `Patch.PageElements(...)`, `Patch.WholePage(...)`, or `Patch.Stream(...)` over server-sent events (SSE). Datastar morphs matching keyed DOM elements in place.
 
 ## Four-pillar design
 

@@ -88,7 +88,7 @@ public sealed partial record ReportRow(string RowKey, string Title, bool Attacke
                 Expanded(Text(Title)),
                 Text(Losses, style: TextStyle.Muted).Class("tabular"),
             ]),
-            onPressed: Send(Open))
+            onPressed: Call(Open))
         .Class("row-button");
 
     public static ReportRow From(ReportView r, string token, string list) => new(
@@ -154,7 +154,7 @@ public static partial class TownActions
         return Js(() =>
         {
             Plugins.FocusOn(MapView.Cam, cx, cy);
-            Send(select);
+            Call(select);
         });
     }
 }

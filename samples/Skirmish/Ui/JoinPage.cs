@@ -16,7 +16,7 @@ public sealed partial record JoinPage : Page
             Card(Padding(EdgeInsets.All(16), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 18, children: [
                 SizedBox(width: 64, height: 64).Class("icon crest"),
                 Heading(HeadingLevel.H1, "Skirmish", style: TextStyle.Display).Class("display brand"),
-                Field("Town name", TextField(TownName, onSubmit: Send(new JoinGame()))),
+                Field("Town name", TextField(TownName, onSubmit: Call(new JoinGame()))),
                 Label("Your alliance"),
                 Row(spacing: 8, children: [
                     .. World.Alliances.Select(a =>
@@ -28,7 +28,7 @@ public sealed partial record JoinPage : Page
                             .ClassWhen("selected", () => AllianceTag.Value == a.Tag)
                             .AttrFrom("focusgroupstart", () => AllianceTag.Value == a.Tag)),
                 ]).Attr("focusgroup", "radiogroup wrap nomemory").Attr("role", "group").Attr("aria-label", "Your alliance"),
-                Button("Enter the kingdom", onPressed: Send(new JoinGame())),
+                Button("Enter the kingdom", onPressed: Call(new JoinGame())),
                 Row(mainAxisAlignment: MainAxisAlignment.End, children: [ThemeToggle()]),
             ]))).Class("title-card")).Class("title-wrap"))).Class("title-screen")
         .Signals("{name: '', alliance: 'ASH'}");

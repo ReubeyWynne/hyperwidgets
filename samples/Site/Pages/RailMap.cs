@@ -142,7 +142,7 @@ internal static partial class RailMap
         var code = point.Code;
         var caption = Text(() => Width.Value * Zoom.Value >= 605 ? name : code, Caption);
         return Map.Place(point.LabelX, point.LabelY,
-            RawButton(caption, Send(new HyperRailPage.Inspect(station, 0)))
+            RawButton(caption, Call(new HyperRailPage.Inspect(station, 0)))
                 .Attr("aria-label", name + " departures")
                 .Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 3, vertical: 4), Color = Surface })
                 .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) }),
@@ -242,7 +242,7 @@ internal static partial class RailMap
             .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) })
             .Show(() => Width.Value * Zoom.Value > 1030);
         var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1030), number], Alignment.Center),
-            Send(new HyperRailPage.Inspect(station, train.Service.Id)))
+            Call(new HyperRailPage.Inspect(station, train.Service.Id)))
             .Attr("aria-label", $"{train.Service.Code} to {Name(train.Service.Destination)}")
             .Decorate(new BoxDecoration { Padding = EdgeInsets.All(5) });
         return Map.Place(x, y, marker, key: MarkerId(train.Service.Id))

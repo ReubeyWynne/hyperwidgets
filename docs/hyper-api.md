@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1185 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1190 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -82,10 +82,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (17)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (30)
+- [`Hyper.Patch`](#hyper-patch) (31)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
-- [`Hyper.PatchOpKind`](#hyper-patchopkind) (10)
+- [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
 - [`Hyper.PatchOrDocument`](#hyper-patchordocument) (3)
 - [`Hyper.PatchStreamStats`](#hyper-patchstreamstats) (6)
 - [`Hyper.PathGeometry`](#hyper-pathgeometry) (6)
@@ -132,7 +132,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (63)
+- [`Hyper.Widgets`](#hyper-widgets) (66)
 
 <a id="hyper-alignment"></a>
 
@@ -292,13 +292,13 @@ public sealed record Hyper.ChoiceOption : System.IEquatable<Hyper.ChoiceOption>
 ```csharp
 public static class Hyper.ClientCode
     public static Hyper.Expr Join(string[] parts, object?[] values)
-    public static object KeptOpenRouteVerb(Hyper.IRoute route)
     public static T Local<T>(System.Delegate lambda, System.Type owner, string name)
     public static System.Exception NotTranslated()
-    public static object RouteOptions(Hyper.IRoute route, bool closeWhenRemoved = false)
+    public static object RouteOptions(Hyper.IRoute route, bool form = false)
     public static object RouteVerb(Hyper.IRoute route)
     public static object SignalPropertyRef(Hyper.ClientSignals signals, string property)
     public static object SignalRef<T>(Hyper.Signal<T> signal)
+    public static object StreamRouteVerb(Hyper.IRoute route)
     public static T This<T>(System.Delegate lambda) where T : class
 ```
 
@@ -1402,6 +1402,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Redirect(string url)
     public static Hyper.Patch Remove(params System.Collections.Generic.IEnumerable<Hyper.Key> keys)
     public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Hyper.PatchFragment>> RenderAsync(System.IServiceProvider services)
+    public static Hyper.Patch Run(Hyper.Command command)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
@@ -1409,8 +1410,8 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)
     public static Hyper.Patch WholePage(Hyper.Page page)
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
-    public Hyper.PatchOrDocument WithDocument(Hyper.IRoute route)
     public Hyper.PatchOrDocument WithDocument(Hyper.Page page)
+    public Hyper.PatchOrDocument WithDocumentAt(Hyper.IRoute route)
     public Hyper.Patch WithId(string id)
     public Hyper.Patch WithViewTransition()
     public Hyper.Patch WithViewTransition(Hyper.Region region)
@@ -1466,6 +1467,7 @@ public enum Hyper.PatchOpKind
     public PatchOpKind()
     After = 5
     Append = 3
+    Command = 9
     PageElement = 1
     Prepend = 4
     Remove = 6
@@ -2299,6 +2301,7 @@ public static class Hyper.WidgetModifiers
 public static class Hyper.Widgets
     public static Hyper.Widget Align(Hyper.Alignment alignment, Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), bool hairlines = false, Hyper.Key? key = null)
+    public static Hyper.Expr Call(Hyper.IRoute route)
     public static Hyper.Widget Center(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
@@ -2311,7 +2314,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, Hyper.Key? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, Hyper.Key? key = null)
     public static Hyper.Widget Footer(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
-    public static Hyper.Expr Get(string url, bool closeWhenRemoved = false, bool keepOpen = false)
+    public static Hyper.Expr Get(string url)
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
@@ -2323,6 +2326,8 @@ public static class Hyper.Widgets
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)
     public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
     public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
+    public static Hyper.Expr Listen(Hyper.IRoute route, bool reopen = false)
+    public static Hyper.Expr Listen(string url, bool reopen = false)
     public static Hyper.Widget Main(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Nav(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Padding(Hyper.EdgeInsets padding, Hyper.Widget child, Hyper.Key? key = null)
@@ -2345,7 +2350,6 @@ public static class Hyper.Widgets
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
     public static Hyper.Widget Scroll(Hyper.Widget child, Hyper.Axis direction = Vertical, Hyper.Key? key = null)
     public static Hyper.Widget Section(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
-    public static Hyper.Expr Send(Hyper.IRoute route, bool closeWhenRemoved = false, bool keepOpen = false)
     public static Hyper.Widget SizedBox(Hyper.Length? width = null, Hyper.Length? height = null, Hyper.Widget? child = null, Hyper.Key? key = null)
     public static Hyper.Widget Skeleton(Hyper.Widget source, System.Func<Hyper.Widget, Hyper.Widget?>? fallback = null)
     public static Hyper.Widget Spacer(int flex = 1)
@@ -2353,6 +2357,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Split(Hyper.Breakpoint breakpoint, Hyper.Widget primary, Hyper.Widget secondary, Hyper.Length secondaryWidth, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget Stack(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Alignment? alignment = null, Hyper.StackFit fit = Loose, Hyper.Key? key = null)
     public static Hyper.TextSpan Strong(string value, Hyper.TextStyle? style = null)
+    public static Hyper.Expr Submit(Hyper.IRoute route)
     public static Hyper.Widget Svg(double width, double height, System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> children, string? viewBox = null, Hyper.Key? key = null)
     public static Hyper.Widget Text(Hyper.Expr bind, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Text([ClientLambda] System.Func<string> bind, Hyper.TextStyle? style = null, Hyper.Key? key = null)

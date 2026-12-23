@@ -144,7 +144,7 @@ public sealed record LazyColumn<T>(Key Key, Func<T, Widget> Row, Func<string, IR
         var route = LoadMore(cursor);
         if (!string.Equals(route.Method, "GET", StringComparison.Ordinal))
             throw new ArgumentException("A lazy column needs a GET route.", nameof(LoadMore));
-        var request = Send(route);
+        var request = Call(route);
         var press = Js($"$_lazyFocus = \"{key}\"") + request;
         return Kit.Button(MoreLabel, press, ButtonVariant.Outline, key: key).OnIntersect(request);
     }

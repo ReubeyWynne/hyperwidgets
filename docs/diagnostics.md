@@ -45,7 +45,7 @@ To enable template compilation on a component, move loops or `switch` formatting
 
 ### `HW0002`: Lambda cannot translate to browser code
 
-`ClientGenerator` reports `HW0002` (Error) when a lambda passed to `.On(...)`, `.Show(...)`, `.ClassWhen(...)`, `.AttrFrom(...)`, `.Style(...)`, `.Init(...)`, `.Every(...)`, `Button(..., onPressed: () => ...)`, `Text(() => ...)`, or `Js(() => ...)` uses unsupported C# syntax, assigns to something other than a signal, or calls `Send(...)` on a type without a valid `[Route]` record.
+`ClientGenerator` reports `HW0002` (Error) when a lambda passed to `.On(...)`, `.Show(...)`, `.ClassWhen(...)`, `.AttrFrom(...)`, `.Style(...)`, `.Init(...)`, `.Every(...)`, `Button(..., onPressed: () => ...)`, `Text(() => ...)`, or `Js(() => ...)` uses unsupported C# syntax, assigns to something other than a signal, or calls `Call(...)` on a type without a valid `[Route]` record.
 
 ```csharp
 // Error HW0002: LINQ and local mutation cannot run in Datastar expressions

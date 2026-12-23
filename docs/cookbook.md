@@ -86,13 +86,13 @@ public sealed partial record ReleaseFormRegion : Region
 
 Pass any server error string back to `Field(..., error: ...)` to attach `aria-invalid="true"` and link the error element via `aria-describedby` in one round trip.
 
-## 4. Resumable live streams with `closeWhenRemoved`
+## 4. Resumable live streams with `Listen`
 
-Keep progress panels and multiplayer feeds bounded cleanly across link navigation by attaching `closeWhenRemoved: true` to `.Init(Get(...))` and yielding SSE IDs from `Patch.Stream`:
+Keep progress panels and multiplayer feeds bounded cleanly across link navigation by opening them with `.Init(Listen(...))` and yielding SSE IDs from `Patch.Stream`:
 
 ```csharp title="JobProgressPanel.cs"
 Container(key: $"job-{jobId}", child: JobStatusCard(job))
-    .Init(Get($"/jobs/{jobId}/stream", closeWhenRemoved: true))
+    .Init(Listen($"/jobs/{jobId}/stream"))
 ```
 
 ```csharp title="JobStreamEndpoints.cs"

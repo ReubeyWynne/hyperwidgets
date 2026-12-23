@@ -98,9 +98,9 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Send(new HomePage.Add(-1)), variant: ButtonVariant.Outline),
+            Button("−", onPressed: Call(new HomePage.Add(-1)), variant: ButtonVariant.Outline),
             Tabular($"{Count}", style: TextStyle.Title),
-            Button("+", onPressed: Send(new HomePage.Add(1))),
+            Button("+", onPressed: Call(new HomePage.Add(1))),
         ]));
 }
 ```
@@ -113,7 +113,7 @@ dotnet run
 
 ## How the pieces fit together
 
-1. **Server state and HATEOAS.** `CounterStore` holds the state in memory (or in a database). Clicking `+` calls `Send(new HomePage.Add(1))`, which sends `POST /counter/add/1` and receives a `Patch.Widgets(...)` SSE event that morphs only `#counter-card` in place.
+1. **Server state and HATEOAS.** `CounterStore` holds the state in memory (or in a database). Clicking `+` calls `Call(new HomePage.Add(1))`, which sends `POST /counter/add/1` and receives a `Patch.Widgets(...)` SSE event that morphs only `#counter-card` in place.
 2. **Layouts and `LayoutContext`.** Every parent passes horizontal and vertical axis bounds down the tree. Invalid trees, such as an unconstrained `TextField` inside a `Row` without `Expanded`, throw `LayoutException` immediately instead of failing silently in CSS.
 3. **Typed `[Route]` records and `[Region]` blocks.** Route records generate URL builders and Native AOT-ready ASP.NET Core endpoint bindings via `site.MapRoutes()`. Reusable interactive blocks such as sortable tables or validated forms live in `[Region]` records with their own `[Load]` and `[Command]` endpoints.
 4. **Compiled UTF-8 templates.** Marking a `Component` or `Page` as `partial` bakes static HTML fragments into UTF-8 byte spans at compile time while filling dynamic holes per request.
@@ -125,7 +125,7 @@ dotnet run
 |---|---|
 | [Layout](layout.md) | `LayoutContext`, CSS layers, responsive `Split`, `AutoGrid`, `Wrap`, and semantic primitives |
 | [Patches and streams](patches-and-streams.md) | `Patch.Widgets`, `Patch.PageElements`, keyed lists, `Deferred` SSR sections, and `Patch.Stream` |
-| [Routes](routes.md) | `[Route]` binding, query parameters, `WithLayout` groups, `External` routes, and `Send` |
+| [Routes](routes.md) | `[Route]` binding, query parameters, `WithLayout` groups, `External` routes, and `Call`, `Submit` and `Listen` |
 | [Regions](regions.md) | Reusable `[Region]` blocks, `[Load]`, `[Command]`, authorisation, and client concurrency |
 | [Browser code](client-code.md) | Translated C# lambdas, `ClientSignals`, `InstanceKey`, typed DOM events, and plugins |
 | [The kit](kit.md) | `Hyper.UI` buttons, forms, native invoker overlays, `AppShell`, `DataList`, and site helpers |

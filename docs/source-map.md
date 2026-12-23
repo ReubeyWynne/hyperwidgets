@@ -56,7 +56,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/ErrorCorrelation.cs` | Per-request error correlation IDs for logs, `X-Correlation-Id` headers and error screens |
 | `Hyper/ErrorCorrelation.test.cs` | Correlation ID matching across layout, deferred, region, patch and stream errors |
-| `Hyper/PatchOrDocument.cs` | The result of `Patch.WithDocument`: a patch for a Datastar request and a document for any other |
+| `Hyper/PatchOrDocument.cs` | The result of `Patch.WithDocument` and `WithDocumentAt`: a patch for a Datastar request and a document for any other |
 | `Hyper/PatchInspection.cs` | Public operation inspection (`Patch.Ops`, `PatchOp`) and internal rendering helpers for tests |
 | `Hyper/Key.cs` | `Key`, the validated name of an element that patches and overlay commands target |
 | `Hyper/Key.source.test.cs` | Key validation and suffix length limits |

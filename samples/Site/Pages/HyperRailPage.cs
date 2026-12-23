@@ -60,7 +60,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
 
     private static Widget SpeedButton(int value, int current) =>
         RawButton(Text(value == 0 ? "Pause" : $"{value}×", Figures with { Color = value == current ? Amber : Ink }),
-                Send(new SetSpeed(value)), key: $"rail-speed-{value}")
+                Call(new SetSpeed(value)), key: $"rail-speed-{value}")
             .Decorate(new BoxDecoration
             {
                 Padding = EdgeInsets.Symmetric(horizontal: 8, vertical: 8),
@@ -81,7 +81,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
 
     private static Widget Subscription(Station station, int id) =>
         Container(SizedBox(height: 0, key: $"rail-feed-{station}-{id}")
-            .Init(Send(new Live(station, id), closeWhenRemoved: true)), key: "rail-subscription");
+            .Init(Listen(new Live(station, id))), key: "rail-subscription");
 
     private static Widget Panel(Snapshot frame, Station station, Train? selected, IReadOnlyList<Consequence> forecast) =>
         Column(key: "rail-panel", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children:
@@ -99,7 +99,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
             .. (calls.Length == 0 ? new[] { Text("No trains due", Quiet) } : Array.Empty<Widget>()),
             .. frame.Trains.Where(t => t.HoldUntil > 0 && calls.All(c => c.Train != t))
                 .Select(t => Button($"{t.Service.Code} held at {Name(t.Call.Platform.Station)}",
-                    Send(new Inspect(station, t.Service.Id)), ButtonVariant.Outline, key: $"rail-held-{t.Service.Id}"))
+                    Call(new Inspect(station, t.Service.Id)), ButtonVariant.Outline, key: $"rail-held-{t.Service.Id}"))
         ];
     }
 
@@ -114,7 +114,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
                 Text($"{train.Service.Code} · Platform {call.Platform.Number}", Quiet)
             ])),
             Text(StatusOf(train), Quiet)
-        ]), Send(new Inspect(station, train.Service.Id)), key: $"rail-row-{train.Service.Id}").Decorate(Rule);
+        ]), Call(new Inspect(station, train.Service.Id)), key: $"rail-row-{train.Service.Id}").Decorate(Rule);
     }
 
     private static Widget[] Journey(Snapshot frame, Train train, Station station, IReadOnlyList<Consequence> forecast)
@@ -125,17 +125,17 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
         var blocker = frame.Trains.FirstOrDefault(t => t.Service.Id == train.BlockedBy);
         return [
             Row(children: [
-                Button("‹ " + Name(station), Send(new Inspect(station, 0)), ButtonVariant.Ghost, key: "rail-back"),
+                Button("‹ " + Name(station), Call(new Inspect(station, 0)), ButtonVariant.Ghost, key: "rail-back"),
                 Spacer(),
                 Button("Follow", () => Viewer.Follow(View, marker, 3), ButtonVariant.Outline, key: "rail-follow")
             ]),
             Heading(HeadingLevel.H2, $"{train.Service.Code} to {Name(train.Service.Destination)}", TextStyle.Title),
             Text(train.Moving ? $"{train.Speed * 2.237:0} mph · Approaching {next}" : $"At {next} · Platform {train.Call.Platform.Number}", Quiet),
             blocker is null ? Text(StatusOf(train), Figures) :
-                Button($"Waiting for {blocker.Service.Code}", Send(new Inspect(station, blocker.Service.Id)), ButtonVariant.Outline),
+                Button($"Waiting for {blocker.Service.Code}", Call(new Inspect(station, blocker.Service.Id)), ButtonVariant.Outline),
             .. DispatchControls(train, next, forecast),
             .. frame.Trains.Where(t => t.BlockedBy == id).Select(t =>
-                Button($"{t.Service.Code} waiting for this train", Send(new Inspect(station, t.Service.Id)), ButtonVariant.Outline)),
+                Button($"{t.Service.Code} waiting for this train", Call(new Inspect(station, t.Service.Id)), ButtonVariant.Outline)),
             Row(children: [Text("Scheduled arrival", Quiet), Spacer(), Text("Actual", Quiet)]),
             .. train.Service.Calls.Select((call, index) => StopRow(train, call, index))
         ];
@@ -149,7 +149,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
             Text(Time(call.Arrival), Quiet),
             Expanded(Text(Name(call.Platform.Station), here ? Figures with { NoWrap = false } : Quiet)),
             Text(actual, Figures)
-        ]), Send(new Inspect(call.Platform.Station, 0))).Decorate(Rule);
+        ]), Call(new Inspect(call.Platform.Station, 0))).Decorate(Rule);
     }
 
     private static IEnumerable<Widget> DispatchControls(Train train, string next, IReadOnlyList<Consequence> forecast)
@@ -159,11 +159,11 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
         {
             yield return Text(train.Moving ? $"Hold at {next} for 2 min" :
                 $"Held until {Time(train.HoldUntil)}", Quiet, key: "rail-hold-time");
-            yield return Button("Release", Send(new Dispatch(id, train.Next, false)), ButtonVariant.Accent, key: "rail-release");
+            yield return Button("Release", Call(new Dispatch(id, train.Next, false)), ButtonVariant.Accent, key: "rail-release");
         }
         else if (train.CanHold)
         {
-            yield return Button($"Hold at {next} for 2 min", Send(new Dispatch(id, train.Next, true)), ButtonVariant.Outline, key: "rail-hold");
+            yield return Button($"Hold at {next} for 2 min", Call(new Dispatch(id, train.Next, true)), ButtonVariant.Outline, key: "rail-hold");
             yield return Text("Holds affect everyone on this railway.", Quiet);
             var others = forecast.Where(f => f.Service.Id != id).ToArray();
             yield return Text(others.Length == 0 ? "No other delays forecast over 15 min." :

@@ -73,6 +73,6 @@ public sealed partial record GeneratedSendPage : Page
     protected override Widget Scaffold()
     {
         var context = 7;
-        return Widgets.RawButton(Widgets.Text("Send"), onPressed: Widgets.Js(() => Widgets.Send(new GeneratedSendRoute(context))));
+        return Widgets.RawButton(Widgets.Text("Send"), onPressed: Widgets.Js(() => Widgets.Call(new GeneratedSendRoute(context))));
     }
 }

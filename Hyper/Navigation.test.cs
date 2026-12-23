@@ -19,7 +19,7 @@ public sealed class NavigationTests
     [Fact]
     public void AStreamClosesWhenItsElementLeavesThePage()
     {
-        Assert.Equal("@get(\"/imports/3/progress\", {requestCancellation: 'cleanup'})", Get("/imports/3/progress", closeWhenRemoved: true).Code);
+        Assert.Equal("@get(\"/imports/3/progress\", {requestCancellation: 'cleanup'})", Listen("/imports/3/progress").Code);
     }
 
     [Fact]

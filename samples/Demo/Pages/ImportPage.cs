@@ -71,22 +71,22 @@ public sealed partial record ImportPanel(ImportJob? Job) : Component
     protected override Widget Build() => Job is null
         ? Panel(
             Text("No import has run yet."),
-            Button("Start import", onPressed: Send(new ImportPage.Start())))
+            Button("Start import", onPressed: Call(new ImportPage.Start())))
         : Job.Status switch
     {
         ImportStatus.Running(var percent) => Panel(
             ConstrainedBox(maxWidth: 300, child: Kit.Progress("Import progress", percent, key: "import-progress")),
             Text($"Importing… {percent}%", key: "import-percent"),
-            Button("Cancel", onPressed: Send(new ImportPage.Cancel(Job.Id)), variant: ButtonVariant.Outline))
-            .Init(Send(new ImportPage.Progress(Job.Id), closeWhenRemoved: true)),
+            Button("Cancel", onPressed: Call(new ImportPage.Cancel(Job.Id)), variant: ButtonVariant.Outline))
+            .Init(Listen(new ImportPage.Progress(Job.Id))),
 
         ImportStatus.Completed(var rows) => Panel(
             Text($"Imported {rows:N0} rows."),
-            Button("Import again", onPressed: Send(new ImportPage.Start()))),
+            Button("Import again", onPressed: Call(new ImportPage.Start()))),
 
         ImportStatus.Cancelled(var percent) => Panel(
             Text($"Cancelled at {percent}%."),
-            Button("Import again", onPressed: Send(new ImportPage.Start()))),
+            Button("Import again", onPressed: Call(new ImportPage.Start()))),
 
         _ => throw new InvalidOperationException($"Unknown status {Job.Status}"),
     };

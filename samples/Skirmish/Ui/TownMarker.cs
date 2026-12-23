@@ -98,7 +98,7 @@ public sealed partial record TownMarker(int Id, string Town, int X, int Y, Allia
                     Svg(SpriteWidth, SpriteHeight, Sprite, viewBox: SpriteViewBox).Class("sprite"),
                     Text(Town).Class("plate"),
                 ]),
-                onPressed: Send(Select))
+                onPressed: Call(Select))
             .Class(IsOwn ? "town own" : "town")
             .Class(IsBot ? "bot" : "player")
             .Var("--x", x)

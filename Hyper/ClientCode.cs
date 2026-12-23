@@ -130,15 +130,15 @@ public static class ClientCode
     /// </summary>
     public static object RouteVerb(IRoute route) => new RawCode(VerbName(route));
 
-    /// <summary>The Datastar action name for a stream that the browser keeps open. Another verb than GET would repeat a write.</summary>
-    public static object KeptOpenRouteVerb(IRoute route) => new RawCode(KeptOpenVerb(route));
+    /// <summary>The Datastar action name for a stream. Another verb than GET would repeat a write.</summary>
+    public static object StreamRouteVerb(IRoute route) => new RawCode(StreamVerb(route));
 
-    /// <summary>The Datastar options for a route request. Non-GET writes disable automatic retries.</summary>
-    public static object RouteOptions(IRoute route, bool closeWhenRemoved = false) =>
-        new RawCode(Widgets.RouteOptionsText(VerbName(route), closeWhenRemoved, keepOpen: false));
+    /// <summary>The Datastar options for one request to a route. Non-GET writes disable automatic retries.</summary>
+    public static object RouteOptions(IRoute route, bool form = false) =>
+        new RawCode(Widgets.RouteOptionsText(VerbName(route), form));
 
-    internal static string KeptOpenVerb(IRoute route) => VerbName(route) is "get" ? "get"
-        : throw new InvalidOperationException($"The route verb '{route.Method}' can't be kept open, because only a GET request is safe to repeat.");
+    internal static string StreamVerb(IRoute route) => VerbName(route) is "get" ? "get"
+        : throw new InvalidOperationException($"Listen can't open a route with the verb '{route.Method}', because only a GET request is safe to repeat.");
 
     internal static string VerbName(IRoute route) => (route.Method ?? "").ToLowerInvariant() switch
     {

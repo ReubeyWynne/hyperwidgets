@@ -79,7 +79,7 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 | Structure and prose | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Span`, `Strong`, `Em`, `Code`, `InlineLink`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
 | Interaction | `RawButton`, `RawForm`, `RawInput`, `RawValueInput`, `RawFileInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable`, `RawDialog`, `Deferred`, `Theme` |
-| Actions | `Get`, `Post`, `Put`, `Delete`, `Send`, `Js` |
+| Actions | `Call`, `Submit`, `Listen`, `Get`, `Post`, `Put`, `Delete`, `Js` |
 
 `Image` writes a native `<img>` with intrinsic width and height. Pass `SrcSet` and `Sizes` on `ImageSource` when the browser should choose a resolution. `Picture` adds ordered `PictureSource` entries for a different crop or format. Give each crop its own intrinsic dimensions if its aspect ratio differs from the fallback's. Use `alt: ""` for decorative images. `ImageLoading.Auto` leaves the browser default in place; use `Lazy` for off-screen media, and pass `FetchPriority.High` for the main above-the-fold image (never combined with `Lazy`). Use CSS to set the displayed size and crop.
 
