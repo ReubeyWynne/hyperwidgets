@@ -91,6 +91,7 @@
   const menuGroup = (t) => (t.matches('[popover]') ? t.querySelector(':scope > [focusgroup~="menu"]') : null);
   window.addEventListener('hyper:navigate', (e) => {
     if (e.detail?.type !== 'push') return;
+    if (e.detail?.scope === 'patch') return;
     const previous = new URL(e.detail.previousUrl, location.href);
     const next = new URL(e.detail.url, location.href);
     if (previous.pathname === next.pathname && previous.search === next.search) return;

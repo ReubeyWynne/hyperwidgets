@@ -258,12 +258,13 @@ internal static class PageRenderer
     }
 
     /// <summary>The script that records <paramref name="url"/> as the browser's address and adds a history entry when it differs.</summary>
-    internal static string PushUrlScript(string url)
+    internal static string PushUrlScript(string url, bool pageNavigation = false)
     {
         var json = ClientJson.String(url);
+        var scope = pageNavigation ? "page" : "patch";
         return $"window.hyperUrl = {json}; " +
             $"if (location.pathname + location.search !== {json}) {{ const previousUrl = location.href; history.pushState(null, '', {json}); " +
-            "window.hyperCurrentUrl = location.href; window.dispatchEvent(new CustomEvent('hyper:navigate', {detail: {type: 'push', previousUrl, url: window.hyperCurrentUrl}})); }";
+            $"window.hyperCurrentUrl = location.href; window.dispatchEvent(new CustomEvent('hyper:navigate', {{detail: {{type: 'push', scope: '{scope}', previousUrl, url: window.hyperCurrentUrl}}}})); }}";
     }
 
     public static async Task WritePageAsync(Page page, HttpContext http)
@@ -272,7 +273,7 @@ internal static class PageRenderer
         {
             // A link click: morph the new page into the old one, then update the title and the URL.
             // A Back or Forward fetch already shows its URL, so the comparison stops it from adding an entry.
-            var script = $"document.title = {ClientJson.String(page.Title)}; " + PushUrlScript(PageUrl(http.Request));
+            var script = $"document.title = {ClientJson.String(page.Title)}; " + PushUrlScript(PageUrl(http.Request), pageNavigation: true);
             try
             {
                 await SendAppAsync(page, http, null, page.StreamSections ?? HyperOptions.For(http).StreamSections,

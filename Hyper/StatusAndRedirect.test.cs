@@ -85,7 +85,24 @@ public sealed class StatusAndRedirectTests
         Assert.Contains("history.pushState(null, '', ", body);
         Assert.Contains("/orders?page=2", body);
         Assert.Contains("location.pathname + location.search !==", body);
+        Assert.Contains("scope: 'patch'", body);
         Assert.DoesNotContain("location.assign", body);
+    }
+
+    [Fact]
+    public async Task ADatastarPageNavigationMarksNavigateScopeAsPage()
+    {
+        var http = Hosts.Context(Hosts.Templates);
+        http.Request.Method = "GET";
+        http.Request.Path = "/plain";
+        http.Request.Headers["Datastar-Request"] = "true";
+        http.Response.Body = new MemoryStream();
+        await new PlainPage().ExecuteAsync(http);
+        http.Response.Body.Position = 0;
+        var body = await new StreamReader(http.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(200, http.Response.StatusCode);
+        Assert.Contains("scope: 'page'", body);
+        Assert.DoesNotContain("scope: 'patch'", body);
     }
 
     [Theory]
