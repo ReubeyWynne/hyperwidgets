@@ -133,6 +133,10 @@ public static class ClientCode
     /// <summary>The Datastar action name for a stream that the browser keeps open. Another verb than GET would repeat a write.</summary>
     public static object KeptOpenRouteVerb(IRoute route) => new RawCode(KeptOpenVerb(route));
 
+    /// <summary>The Datastar options for a route request. Non-GET writes disable automatic retries.</summary>
+    public static object RouteOptions(IRoute route, bool closeWhenRemoved = false) =>
+        new RawCode(Widgets.RouteOptionsText(VerbName(route), closeWhenRemoved, keepOpen: false));
+
     internal static string KeptOpenVerb(IRoute route) => VerbName(route) is "get" ? "get"
         : throw new InvalidOperationException($"The route verb '{route.Method}' can't be kept open, because only a GET request is safe to repeat.");
 

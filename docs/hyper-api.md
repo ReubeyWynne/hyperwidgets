@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1179 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 128 types and 1180 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -13,7 +13,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
 - [`Hyper.ChoiceOption`](#hyper-choiceoption) (12)
-- [`Hyper.ClientCode`](#hyper-clientcode) (8)
+- [`Hyper.ClientCode`](#hyper-clientcode) (9)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
@@ -294,6 +294,7 @@ public static class Hyper.ClientCode
     public static object KeptOpenRouteVerb(Hyper.IRoute route)
     public static T Local<T>(System.Delegate lambda, System.Type owner, string name)
     public static System.Exception NotTranslated()
+    public static object RouteOptions(Hyper.IRoute route, bool closeWhenRemoved = false)
     public static object RouteVerb(Hyper.IRoute route)
     public static object SignalPropertyRef(Hyper.ClientSignals signals, string property)
     public static object SignalRef<T>(Hyper.Signal<T> signal)

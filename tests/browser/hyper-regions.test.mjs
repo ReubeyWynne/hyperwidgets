@@ -250,6 +250,7 @@ describe('hyper-regions.js', () => {
     assert.equal(capturedWrite.url, '/r/1/add');
     assert.equal(capturedWrite.opts.requestCancellation, 'disabled');
     assert.equal(capturedWrite.opts.retry, 'never');
+    assert.equal(capturedWrite.opts.retryMaxCount, 0);
     assert.equal(capturedWrite.opts.payload.__peekDepth, 1);
     assert.equal(capturedWrite.opts.payload.title, 'Task 1');
 
@@ -379,7 +380,7 @@ describe('hyper-regions.js', () => {
     let fail = true;
 
     methodHandlers.set('get', (_ctx, url, opts) => {
-      calls.push({ url, retry: opts.retry });
+      calls.push({ url, retry: opts.retry, retryMaxCount: opts.retryMaxCount });
       if (fail) {
         fail = false;
         return Promise.reject(new Error('network down'));
@@ -388,7 +389,7 @@ describe('hyper-regions.js', () => {
     });
 
     await hyperRegion().apply(ctx(), 'reg-1', 'get', '/r/1?sort=size', false, true);
-    assert.deepEqual(calls, [{ url: '/r/1?sort=size', retry: 'never' }]);
+    assert.deepEqual(calls, [{ url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 }]);
     assert.equal(content.hasAttribute('aria-busy'), false);
     assert.deepEqual(historyCalls, []);
 
@@ -403,8 +404,8 @@ describe('hyper-regions.js', () => {
     await Promise.resolve();
     await Promise.resolve();
     assert.deepEqual(calls, [
-      { url: '/r/1?sort=size', retry: 'never' },
-      { url: '/r/1?sort=size', retry: 'never' },
+      { url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 },
+      { url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 },
     ]);
     assert.deepEqual(historyCalls, ['/page?sort=size']);
   });

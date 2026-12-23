@@ -24,6 +24,7 @@ action({
           payload,
           requestCancellation: 'disabled',
           retry: 'never',
+          retryMaxCount: 0,
         });
       };
       const pending = state.write ? state.write.then(run, run) : Promise.resolve().then(run);
@@ -51,7 +52,7 @@ action({
     };
     document.addEventListener?.('datastar-fetch', onFetch);
     try {
-      await actions[method](ctx, url, { requestCancellation: controller, retry: 'never' });
+      await actions[method](ctx, url, { requestCancellation: controller, retry: 'never', retryMaxCount: 0 });
     } catch {
       failed = true;
     } finally {

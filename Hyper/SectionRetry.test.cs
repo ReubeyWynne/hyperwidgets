@@ -121,7 +121,7 @@ public sealed class SectionRetryTests
             Assert.Contains("role=\"alert\"", html);
             Assert.Contains("This section failed to load.\nReference: def-get-1", html);
             Assert.Contains("data-hyper-retry", html);
-            Assert.Contains("@get(&quot;/orders?tab=open&quot;, {retry: 'never'})", html);
+            Assert.Contains("@get(&quot;/orders?tab=open&quot;, {retry: 'never', retryMaxCount: 0})", html);
             Assert.DoesNotContain("secret", html);
             Assert.Equal("def-get-1", Assert.Single(logs.Entries, e => e.Category == "Hyper.Deferred").CorrelationId);
         }

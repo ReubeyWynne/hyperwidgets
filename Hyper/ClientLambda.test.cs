@@ -75,7 +75,7 @@ public sealed partial class ClientLambdaTests
     {
         var count = 3;
         var widget = Text("x").On(Events.Click, () => Post($"/owners/{owner}/items/{count}"));
-        Assert.Equal("@post(\"/owners/Zo\\u00EB/items/3\")", Attr(widget, "data-on:click"));
+        Assert.Equal("@post(\"/owners/Zo\\u00EB/items/3\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed partial class ClientLambdaTests
         Assert.Equal("(evt.target.closest(\".town\") != null) ? ($_camera.clicks = Math.trunc($_camera.clicks / 2)) : ($_camera.clicks++)",
             Attr(widget, "data-on:click"));
         var data = Text("x").On(Events.Click, e => Post("/towns/" + e.Target.Closest(".town")?.Dataset["town"]));
-        Assert.Equal("@post(\"/towns/\" + evt.target.closest(\".town\")?.dataset[\"town\"])", Attr(data, "data-on:click"));
+        Assert.Equal("@post(\"/towns/\" + evt.target.closest(\".town\")?.dataset[\"town\"], {retry: 'never', retryMaxCount: 0})", Attr(data, "data-on:click"));
     }
 
     [Fact]

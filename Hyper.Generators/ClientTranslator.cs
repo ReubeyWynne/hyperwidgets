@@ -600,6 +600,8 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         : hole.RouteUrl ? $"(object)((global::Hyper.IRoute)({expression})).Url"
         : hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
             ? $"global::Hyper.ClientCode.SignalPropertyRef({expression}, {CSharpString(special[17..])})"
+        : hole.Format == "@route-options" ? $"global::Hyper.ClientCode.RouteOptions((global::Hyper.IRoute)({expression}))"
+        : hole.Format == "@route-options-close" ? $"global::Hyper.ClientCode.RouteOptions((global::Hyper.IRoute)({expression}), true)"
         : hole.Format == "@signal-group-name" ? $"(object)global::Hyper.ClientSignals.NameOf({expression})"
         : hole.SignalRef ? $"global::Hyper.ClientCode.SignalRef({expression})"
         : hole.Format is { } format ? $"(object)string.Format(global::System.Globalization.CultureInfo.InvariantCulture, {CSharpString("{0:" + format + "}")}, {expression})"
@@ -658,11 +660,14 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
                 return Fail(args[i].Expression, "must be true or false, written as a constant.");
             if (name == "keepOpen") keep = on; else close = on;
         }
-        // The same text as Widgets.KeepOpen and Widgets.CloseWhenRemoved.
+        // The same text as Widgets.KeepOpen, Widgets.CloseWhenRemoved and Widgets.NoRetry.
         var options = keep ? ", {requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}"
             : close ? ", {requestCancellation: 'cleanup'}" : "";
         var target = RequestTarget(invocation, method)!;
-        return IsRouteSend(method) ? RouteSend(target, options, keep) : $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(target))}{options})";
+        if (IsRouteSend(method))
+            return RouteSend(target, keep ? options : null, keep, close);
+        var verbOptions = method.Name == "Get" ? options : ", {retry: 'never', retryMaxCount: 0}";
+        return $"@{method.Name.ToLowerInvariant()}({Unwrap(Expression(target))}{verbOptions})";
     }
 
     private static bool IsHttpAction(IMethodSymbol method) =>
@@ -679,12 +684,13 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     /// A route request. The route is a server value, so the verb and the URL are both holes. The verb hole is checked
     /// against the five known verbs at run time, so a route can't put other text into the action name.
     /// </summary>
-    private string RouteSend(ExpressionSyntax route, string options, bool keptOpen)
+    private string RouteSend(ExpressionSyntax route, string? options, bool keptOpen, bool closeWhenRemoved)
     {
         if (IsClient(route)) return Fail(route, "is a route that depends on the browser. A route is a server value.");
         var verb = ServerValue(route, signalRef: false, format: null, routeVerb: true, keptOpen: keptOpen);
         var url = ServerValue(route, signalRef: false, format: null, routeUrl: true);
-        return $"@{verb}({url}{options})";
+        var opts = options ?? ServerValue(route, signalRef: false, format: closeWhenRemoved ? "@route-options-close" : "@route-options");
+        return $"@{verb}({url}{opts})";
     }
 
     public static string? ActionPluginName(IMethodSymbol method) =>
