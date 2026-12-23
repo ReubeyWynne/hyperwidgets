@@ -181,6 +181,6 @@ Register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")`
 
 ## Hyper emits a navigation event when the URL changes.
 
-Listen for `hyper:navigate` on `window`. Its detail includes `previousUrl`, `url` and `type`, which is `push` or `pop`. AppShell resets its scrolling body for a new page without a fragment. Patches at the current URL leave the scroll position intact.
+Listen for `hyper:navigate` on `window`. Its detail includes `previousUrl`, `url`, `type` (`'push'` or `'pop'`), and for pushes `scope` (`'page'` for a returned `Page`, `'patch'` for `Patch.PushUrl`). `AppShell` resets its scrolling body for a new page (`scope: 'page'`) without a fragment. Patches (`Patch.PushUrl` and plain patches) leave the scroll position intact. See [URL, scroll, focus and history](patches-and-streams.md#url-scroll-focus-and-history) for the full contract.
 
 Use `hyperTheme.set('light')`, `hyperTheme.set('dark')` or `hyperTheme.set('system')` to select a colour mode directly. The existing toggle uses the same method.

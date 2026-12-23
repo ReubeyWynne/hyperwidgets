@@ -175,14 +175,23 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
     before(async () => ({ context, page } = await open(viewport)));
     after(() => context.close());
 
-    // kit.js sets the shell's scrollTop to 0 on every pushed URL, which includes a sort or a page change in a grid.
-    it('a sort leaves the shell where it was', { todo: 'Specified by #226: a grid patch should not scroll to the top' }, async () => {
+    it('a sort leaves the shell where it was and emits scope patch', async () => {
       await page.locator(`#${grid.id}`).scrollIntoViewIfNeeded();
       const before = await shellScroll(page);
       assert.ok(before > 0);
+      await page.evaluate(() => {
+        window.__navEvents = [];
+        window.__navListener = e => window.__navEvents.push({ type: e.detail?.type, scope: e.detail?.scope });
+        window.addEventListener('hyper:navigate', window.__navListener);
+      });
       await sortLink(page, grid, 0).click();
       await settled(page, grid, 'sort=Build (Ascending)');
+      const navEvents = await page.evaluate(() => {
+        window.removeEventListener('hyper:navigate', window.__navListener);
+        return window.__navEvents;
+      });
       assert.equal(await shellScroll(page), before);
+      assert.deepEqual(navEvents, [{ type: 'push', scope: 'patch' }]);
     });
 
     it('Back does not move the shell once the user has scrolled', async () => {
@@ -194,6 +203,27 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
       await page.goBack();
       await settled(page, grid, 'cursor=start');
       assert.equal(await shellScroll(page), before);
+    });
+
+    it('a page link navigation emits scope page and resets shell scroll to 0', async () => {
+      await page.locator(`#${grid.id}`).scrollIntoViewIfNeeded();
+      assert.ok((await shellScroll(page)) > 0);
+      await page.evaluate(() => {
+        window.__navEvents = [];
+        window.__navListener = e => window.__navEvents.push({ type: e.detail?.type, scope: e.detail?.scope });
+        window.addEventListener('hyper:navigate', window.__navListener);
+      });
+      const menuBtn = page.locator('.ui-shell-menu');
+      if (await menuBtn.isVisible()) await menuBtn.click();
+      await page.click('#nav a[href="/todos"]');
+      await page.waitForURL(url => url.pathname === '/todos');
+      await page.waitForTimeout(200);
+      const navEvents = await page.evaluate(() => {
+        window.removeEventListener('hyper:navigate', window.__navListener);
+        return window.__navEvents;
+      });
+      assert.deepEqual(navEvents, [{ type: 'push', scope: 'page' }]);
+      assert.equal(await shellScroll(page), 0);
     });
   });
 }

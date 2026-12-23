@@ -106,6 +106,29 @@ public static IResult Handle(GridView route, HttpContext http) =>
 
 The click sends only the grid, not the page. `PushUrl` adds no entry when the browser is already at the URL, as after Back or Forward, and it follows the rules of `Patch.Redirect` for the path: one leading slash, no `//`, `/\` or control characters. Returning a `Page` also pushes the URL, but it renders and sends the whole `app` element.
 
+## URL, scroll, focus and history
+
+Every navigation update emits a `hyper:navigate` event on `window` with `{ type, scope, previousUrl, url }`. `type` is `push` when Hyper pushes a URL and `pop` on `popstate`. `scope` is `'page'` for a returned `Page` and `'patch'` for `Patch.PushUrl`.
+
+| Action | URL | Scroll position | Focus |
+|---|---|---|---|
+| Plain patch (`Patch.Widgets`, `Append`, etc.) | Unchanged. | Unchanged. | Preserved by DOM morphing if the focused element keeps its key. |
+| `Patch.PushUrl` | Pushes a history entry when path or query differs (`scope: 'patch'`). | Unchanged. `AppShell` ignores `scope: 'patch'`, so sorting or paging a grid keeps `.ui-shell-body.scrollTop` where it was. | Preserved by DOM morphing if the focused element keeps its key. |
+| `Patch.WholePage` | Unchanged (title unchanged too). | Unchanged. | Preserved by DOM morphing if the focused element keeps its key. |
+| Returned `Page` (link click) | Updates title and pushes a history entry when path or query differs (`scope: 'page'`). | `AppShell` resets `.ui-shell-body.scrollTop` to `0` when the URL changes without a fragment (`#hash`). | Preserved if the focused element keeps its key across the morph; otherwise released by the browser. |
+| Back / Forward (`popstate`) | Updated by the browser before `hyper:navigate` fires with `type: 'pop'`. Hyper fetches the URL as a Datastar patch without adding a history entry. | Left to the browser's `history.scrollRestoration`. Inside `AppShell`'s own scrolling container (`.ui-shell-body`), Hyper leaves the current scroll position alone because the document itself does not reload. | Preserved when the active element keeps its key across the morph. |
+| Reload | Unchanged. | Restored by the browser via `history.scrollRestoration` for the document scroll container. | Moves to `document.body` because the browser starts a new document. |
+
+Back, Forward and reload always re-request the URL from the server, so URL-encoded state (path, query parameters such as sort, filter and cursor) is restored by the server. Ephemeral client-only signals and unsaved form input that are not encoded in the URL or stored separately are not restored across a reload.
+
+```csharp
+[Route("GET /orders")]
+public static IResult Handle(OrdersQuery query, HttpContext http) =>
+    http.Request.Headers["Datastar-Request"] == "true"
+        ? Patch.Widgets(OrdersSummary(query), OrdersGrid(query)) + Patch.PushUrl(query)
+        : new OrdersPage(query); // Back, Forward, reload and shared links render the same state.
+```
+
 ## Write actions never retry after a network error
 
 `Post`, `Put`, `Delete` and `Send` for non-`GET` routes emit `{retry: 'never', retryMaxCount: 0}` (matching `hyper-regions.js`). Datastar checks `retry: 'never'` on HTTP error statuses and `retryMaxCount: 0` on network errors. A dropped response, CORS challenge or network error therefore sends a write once instead of replaying it later under Datastar's default `retry: 'auto'`.
