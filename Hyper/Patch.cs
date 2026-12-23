@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Hyper;
@@ -416,6 +417,25 @@ public sealed partial class Patch : IResult
         return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
+    /// <summary>
+    /// Answers a Datastar request with this patch and any other request with <paramref name="page"/> as a full document,
+    /// which keeps its <see cref="Page.StatusCode"/>. Use it when the page shows the same state as the patch, such as a
+    /// sorted table, or when a form post without script needs a page of its own, such as a refusal.
+    /// </summary>
+    /// <param name="page">The document. It renders only when the request needs it.</param>
+    public PatchOrDocument WithDocument(Page page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return new PatchOrDocument(this, page);
+    }
+
+    /// <summary>
+    /// Answers a Datastar request with this patch and any other request with <c>303 See Other</c> to
+    /// <paramref name="route"/>. Use it after a successful write, so that a reload can't send the form again.
+    /// </summary>
+    /// <param name="route">The page that shows the result of the write.</param>
+    public PatchOrDocument WithDocument(IRoute route) => new(this, Redirect(route));
+
     /// <summary>Builds the steps for <see cref="Widgets"/> and the three insert factories in one array.</summary>
     private static Patch Items(IEnumerable<Widget?> items, PatchOpKind mode, string? target)
     {
@@ -636,12 +656,16 @@ public sealed partial class Patch : IResult
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
         var sse = existing;
-        if (existing is null && !PageRenderer.IsDatastarRequest(http) && Array.Find(steps, s => s.Value is RedirectTarget) is { Value: RedirectTarget target })
+        if (existing is null && !PageRenderer.IsDatastarRequest(http))
         {
-            // A plain request, such as a form post without Datastar, follows a redirect response, not a script.
-            http.Response.StatusCode = StatusCodes.Status303SeeOther;
-            http.Response.Headers.Location = target.Url;
-            return;
+            if (Array.Find(steps, s => s.Value is RedirectTarget) is { Value: RedirectTarget target })
+            {
+                // A plain request, such as a form post without Datastar, follows a redirect response, not a script.
+                http.Response.StatusCode = StatusCodes.Status303SeeOther;
+                http.Response.Headers.Location = target.Url;
+                return;
+            }
+            WarnWithoutDocument(http);
         }
 
         if (steps.Length > 0)
@@ -663,6 +687,15 @@ public sealed partial class Patch : IResult
 
         sse ??= SseWriter.Start(http);
         if (id is not null) await sse.Id(id);
+    }
+
+    /// <summary>In development, warns that a request without Datastar receives events, which a browser shows as text.</summary>
+    private static void WarnWithoutDocument(HttpContext http)
+    {
+        if (http.RequestServices?.GetService<IHostEnvironment>()?.IsDevelopment() != true) return;
+        http.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Patch")
+            .LogWarning("{Method} {Path} answered a request without Datastar with a patch, which a browser shows as text. Call WithDocument on the patch to name the page or the route that this request gets instead.",
+                http.Request.Method, http.Request.Path);
     }
 
     /// <summary>
