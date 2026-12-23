@@ -491,15 +491,14 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               """;
         var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
         var regionAsset = RegionAsset;
-        var regionModule = prefix is not null
-            ? $"""
-              <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}"{sri}>
-              <script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>
-              """
-            : $"""
-              <script{NonceMarker} type="module" async src="{Html.Attr(url)}"{sri}></script>
-              <script{NonceMarker} type="module" async>{regionAsset.Text}</script>
-              """;
+        // Only the region module imports Datastar, so its actions exist before Datastar runs the first data-init.
+        var regionScript = prefix is not null
+            ? $"""<script{NonceMarker} type="module" async src="{Html.Attr(prefix)}/hyper-regions.js?v={regionAsset.Hash}"></script>"""
+            : $"""<script{NonceMarker} type="module" async>{regionAsset.Text}</script>""";
+        var regionModule = $"""
+            <link{NonceMarker} rel="modulepreload" href="{Html.Attr(url)}"{sri}>
+            {regionScript}
+            """;
         var viewerModule = !options.ViewerEnabled ? "" : prefix is null
             ? $"""<script{NonceMarker} type="module">{Viewer.Module.Asset.Text}</script>"""
             : $"""<script{NonceMarker} type="module" src="{Html.Attr(prefix)}/hyper-viewer.js?v={Viewer.Module.Asset.Hash}"></script>""";

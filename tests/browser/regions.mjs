@@ -257,6 +257,33 @@ check('failed write never renders retry or replays and preserves input',
   `posts=${failedPosts} retries=${writeRetryCount} input=${JSON.stringify(preservedDraft)}`);
 await page.unroute(todosMatcher);
 
+// A lazy region arrives as a placeholder, reads itself once, and offers Retry when that read fails.
+const lazyMatcher = url => url.pathname === '/regions/releases/lazy';
+let lazyReads = 0;
+let failLazy = false;
+await page.route(lazyMatcher, async route => {
+  lazyReads++;
+  if (!failLazy) return route.continue();
+  expectedErrors++;
+  await route.fulfill({ status: 500, contentType: 'text/plain', body: 'read failed' });
+});
+const lazyHtml = await (await page.request.get(base + '/releases', { ignoreHTTPSErrors: true })).text();
+const lazyRow = '#releases-lazy [id^="lazy-release-"]';
+check('lazy region is absent from the page response', !lazyHtml.includes('id="lazy-release-'));
+await page.goto(base + '/releases');
+await page.waitForSelector(lazyRow);
+await page.waitForTimeout(300);
+check('lazy region reads itself once', lazyReads === 1, `reads=${lazyReads}`);
+
+failLazy = true;
+await page.reload();
+await page.waitForSelector('#releases-lazy [data-hyper-retry]');
+failLazy = false;
+await page.click('#releases-lazy [data-hyper-retry]');
+await page.waitForSelector(lazyRow);
+check('failed lazy read recovers through Retry', lazyReads === 3, `reads=${lazyReads}`);
+await page.unroute(lazyMatcher);
+
 check('no console errors', errors.length === 0, errors.join(' | '));
 console.log(results.join('\n'));
 await browser.close();

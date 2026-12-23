@@ -64,7 +64,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Deferred.cs` | Deferred sections: loading, streaming and assembling them |
 | `Hyper/SectionRetry.test.cs` | Retry controls, timeouts and write-safety checks for failed deferred sections and regions |
 | `Hyper/Regions.cs` | `[Region]`, `[Load]`, `[Command]`, `RegionLoad` and the `Region` base widget |
-| `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion`, `data-hyper-region` and `data-hyper-load` |
+| `Hyper/Scripts/hyper-regions.js` | Embedded Datastar plugin for `@hyperRegion` and `data-hyper-region` |
 | `Hyper/Templates.cs` | The runtime half of compiled templates: recording, caching and writing |
 | `Hyper/Templates.source.test.cs` | Sparse template storage and reuse across renders |
 | `Hyper/Routes.cs` | `RouteAttribute` and `IRoute`, the contract that route records implement |
