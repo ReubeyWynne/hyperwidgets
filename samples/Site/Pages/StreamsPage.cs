@@ -47,7 +47,7 @@ public sealed partial record StreamsPage(SiteOrigin Origin) : Page
                     Link(new DocPage.Show("patches-and-streams"), Text("Read patches guide")).Class("site-anchor"),
                 ]),
                 AutoGrid(Length.Rem(14), spacing: Space.Lg, runSpacing: Space.Sm, hairlines: true, children: [
-                    NoteCell("Patch.Stream", "Streams IAsyncEnumerable<Patch> over HTTP/2 SSE until completed, cancelled or removed from the DOM (closeWhenRemoved: true)."),
+                    NoteCell("Patch.Stream", "Streams IAsyncEnumerable<Patch> over HTTP/2 SSE until completed, cancelled or removed from the DOM. Listen opens them."),
                     NoteCell("Deferred", "Sends initial shell immediately with placeholder markup and streams async content into place via declarative <template for>."),
                     NoteCell("Sparse keyed edits", "Patch.Append, Patch.Remove and Patch.Widgets morph only changed rows and counters instead of re-sending the entire list."),
                 ]),
@@ -128,28 +128,28 @@ public sealed partial record StreamJobCard(StreamJob? Job, bool Expired = false)
             return JobBox(
                 StatusDot(Status.Warning, "That run expired or was cleared"),
                 Text("Every stream ends with a current representation.", style: TextStyle.Muted),
-                Button("Start job", onPressed: Send(new StreamsPage.StartJob())));
+                Button("Start job", onPressed: Call(new StreamsPage.StartJob())));
 
         if (Job is null)
             return JobBox(
                 Text("Starts a short background import scoped to this run ID and streams updates over HTTP/2.", style: TextStyle.Muted),
-                Button("Start job", onPressed: Send(new StreamsPage.StartJob())));
+                Button("Start job", onPressed: Call(new StreamsPage.StartJob())));
 
         return Job.Status switch
         {
             StreamJobStatus.Running(var percent) => JobBox(
                 ConstrainedBox(maxWidth: 260, child: Progress("Import progress", percent, key: "stream-job-progress")),
                 Tabular($"Importing… {percent}%", key: "stream-job-percent"),
-                Button("Cancel", onPressed: Send(new StreamsPage.CancelJob(Job.Id)), variant: ButtonVariant.Outline))
-                .Init(Send(new StreamsPage.JobProgress(Job.Id), closeWhenRemoved: true)),
+                Button("Cancel", onPressed: Call(new StreamsPage.CancelJob(Job.Id)), variant: ButtonVariant.Outline))
+                .Init(Listen(new StreamsPage.JobProgress(Job.Id))),
 
             StreamJobStatus.Completed(var rows) => JobBox(
                 StatusDot(Status.Success, $"Imported {rows:N0} rows"),
-                Button("Run again", onPressed: Send(new StreamsPage.StartJob()))),
+                Button("Run again", onPressed: Call(new StreamsPage.StartJob()))),
 
             StreamJobStatus.Cancelled(var percent) => JobBox(
                 StatusDot(Status.Warning, $"Cancelled at {percent}%"),
-                Button("Run again", onPressed: Send(new StreamsPage.StartJob()))),
+                Button("Run again", onPressed: Call(new StreamsPage.StartJob()))),
 
             _ => throw new InvalidOperationException($"Unknown status {Job.Status}"),
         };

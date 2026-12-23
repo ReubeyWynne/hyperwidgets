@@ -79,23 +79,23 @@ public sealed partial class ClientLambdaTests
     }
 
     [Fact]
-    public void ATranslatedStreamMatchesGetWithCloseWhenRemoved()
+    public void ATranslatedStreamMatchesListen()
     {
         var id = 3;
-        var widget = Text("x").Init(() => Get($"/imports/{id}/progress", closeWhenRemoved: true));
-        Assert.Equal(Get("/imports/3/progress", closeWhenRemoved: true).Code, Attr(widget, "data-init"));
+        var widget = Text("x").Init(() => Listen($"/imports/{id}/progress"));
+        Assert.Equal(Listen("/imports/3/progress").Code, Attr(widget, "data-init"));
     }
 
     [Fact]
-    public void ATranslatedStreamMatchesGetWithKeepOpen()
+    public void ATranslatedStreamMatchesListenWithReopen()
     {
         var id = 3;
-        var expected = Get("/imports/3/progress", keepOpen: true).Code;
+        var expected = Listen("/imports/3/progress", reopen: true).Code;
         Assert.Equal("@get(\"/imports/3/progress\", {requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000})", expected);
-        Assert.Equal(expected, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", keepOpen: true)), "data-init"));
-        Assert.Equal(expected, Attr(Text("x").Init(() => Get(keepOpen: true, url: $"/imports/{id}/progress")), "data-init"));
-        Assert.Equal(expected, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", true, true)), "data-init"));
-        Assert.Equal(Get("/imports/3/progress").Code, Attr(Text("x").Init(() => Get($"/imports/{id}/progress", keepOpen: false)), "data-init"));
+        Assert.Equal(expected, Attr(Text("x").Init(() => Listen($"/imports/{id}/progress", reopen: true)), "data-init"));
+        Assert.Equal(expected, Attr(Text("x").Init(() => Listen(reopen: true, url: $"/imports/{id}/progress")), "data-init"));
+        Assert.Equal(expected, Attr(Text("x").Init(() => Listen($"/imports/{id}/progress", true)), "data-init"));
+        Assert.Equal(Listen("/imports/3/progress").Code, Attr(Text("x").Init(() => Listen($"/imports/{id}/progress", reopen: false)), "data-init"));
     }
 
     [Fact]

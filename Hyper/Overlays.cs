@@ -34,6 +34,25 @@ public readonly record struct Command
     public static Command TogglePopover(Key popoverKey) => new("toggle-popover", popoverKey);
     public static Command ShowPopover(Key popoverKey) => new("show-popover", popoverKey);
     public static Command HidePopover(Key popoverKey) => new("hide-popover", popoverKey);
+
+    /// <summary>
+    /// The command as a script, for <see cref="Patch.Run"/>. As with a button's command, one that has nothing to do is
+    /// ignored. The methods throw for some of those cases, so the script checks the state first.
+    /// </summary>
+    internal string Script()
+    {
+        var call = Name switch
+        {
+            "show-modal" => "if (!el.open) el.showModal()",
+            "close" => "el.close()",
+            "request-close" => "if (el.open) el.requestClose()",
+            "toggle-popover" => "el.togglePopover()",
+            "show-popover" => "if (!el.matches(':popover-open')) el.showPopover()",
+            "hide-popover" => "if (el.matches(':popover-open')) el.hidePopover()",
+            _ => throw new InvalidOperationException($"The command '{Name}' has no script."),
+        };
+        return $"((el) => {{ if (el) {{ {call} }} }})(document.getElementById({ClientJson.String(Target.Value)}))";
+    }
 }
 
 /// <summary>How a popover closes. Auto popovers close when the user clicks outside or presses Escape, and close each other.</summary>

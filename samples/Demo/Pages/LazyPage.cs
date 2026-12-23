@@ -35,7 +35,7 @@ public sealed partial record LazyPage(string Query = "") : Page
         ]).Signals("{_stars: 0}", ifMissing: true);
 
     private Widget Filter(string query, string label) =>
-        Button(label, () => Send(new FilterRoute(query)), ButtonVariant.Outline, key: $"filter-{query}");
+        Button(label, () => Call(new FilterRoute(query)), ButtonVariant.Outline, key: $"filter-{query}");
 
     /// <summary>The batch of a query at an offset. It reads only as far as the batch and one item more.</summary>
     private static LazyBatch<int> Batch(string query, int offset)

@@ -38,6 +38,7 @@ public sealed partial record FormsPage : Page
             ConstrainedBox(maxWidth: 480, child: new OrderFormRegion()),
             ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
             ConstrainedBox(maxWidth: 640, child: RenderOtherUserPanel()),
+            ConstrainedBox(maxWidth: 640, child: GuestBook.Panel()),
         ]);
 
     private static string DescribePath(FieldPath path)

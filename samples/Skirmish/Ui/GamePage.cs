@@ -46,7 +46,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
             Time.Now = Browser.Now;
             Time.Skew = S.NowMs - Browser.Now;
             // The stream starts from the revision that this page shows, so nothing that happens in between is lost.
-            Send(LiveRoute, closeWhenRemoved: true);
+            Listen(LiveRoute);
         })
         .Every(TimeSpan.FromMilliseconds(250), () => Time.Now = Browser.Now)
         .On(Events.KeyDown, e =>

@@ -136,13 +136,13 @@ public sealed partial record KitPage(
                 actions: [Button("Done", command: Command.Close("kit-compact"))]),
 
             Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("saved"))),
-                Button("Notify with action", variant: ButtonVariant.Outline, onPressed: Send(new SendToast("action"))),
-                Button("Notify alert", variant: ButtonVariant.Danger, onPressed: Send(new SendToast("alert"))),
+                Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Call(new SendToast("saved"))),
+                Button("Notify with action", variant: ButtonVariant.Outline, onPressed: Call(new SendToast("action"))),
+                Button("Notify alert", variant: ButtonVariant.Danger, onPressed: Call(new SendToast("alert"))),
             ])),
 
             ToastRegion("kit-toasts", maxVisible: 3),
-            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Send(new SaveDate()), children: [
+            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Call(new SaveDate()), children: [
                 Field("Release date", DateField(ReleaseDate, min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
                     required: true, key: "kit-date"), hint: "Accepts dates from 2024 to 2026, including leap days."),
                 Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -152,7 +152,7 @@ public sealed partial record KitPage(
                 ]),
             ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
 
-            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Send(new SaveRange()), children: [
+            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Call(new SaveRange()), children: [
                 DateRange("kit-range", "Release window", RangeStart, RangeEnd,
                     min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
                     allowOpenStart: true, allowOpenEnd: true,
@@ -210,7 +210,7 @@ public sealed partial record KitPage(
             ], "Project files")),
 
             Panel("Searchable selection", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-                Form(spacing: Space.Sm, onSubmit: Send(new SaveReviewer()), children: [
+                Form(spacing: Space.Sm, onSubmit: Call(new SaveReviewer()), children: [
                     Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
                         placeholder: "Search reviewers...", key: "kit-combobox"),
                         controlId: "kit-combobox-input",
@@ -221,7 +221,7 @@ public sealed partial record KitPage(
                             .Show(() => SavedReviewer.Value != ""),
                     ]),
                 ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true),
-                Form(spacing: Space.Sm, onSubmit: Send(new SaveRemoteReviewer()), children: [
+                Form(spacing: Space.Sm, onSubmit: Call(new SaveRemoteReviewer()), children: [
                     Field("Remote reviewer", SearchChoice(RemoteReviewer, null, "remoteReviewer",
                         q => new LookupReviewers(q.Text, q.Limit, q.Cursor),
                         placeholder: "Search remote reviewers...",
@@ -259,11 +259,11 @@ public sealed partial record KitPage(
 
             Panel("Data grid", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
-                    Button("Order ascending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("asc"))),
-                    Button("Order descending", variant: ButtonVariant.Outline, onPressed: Send(new GridState("desc"))),
-                    Button("Show empty", variant: ButtonVariant.Outline, onPressed: Send(new GridState("empty"))),
+                    Button("Order ascending", variant: ButtonVariant.Outline, onPressed: Call(new GridState("asc"))),
+                    Button("Order descending", variant: ButtonVariant.Outline, onPressed: Call(new GridState("desc"))),
+                    Button("Show empty", variant: ButtonVariant.Outline, onPressed: Call(new GridState("empty"))),
                     Button("Page 2 (filtered)", variant: ButtonVariant.Outline,
-                        onPressed: Send(new GridView(Sort: "Version", Dir: "desc", Page: 2, Size: 2, Filter: "e"))),
+                        onPressed: Call(new GridView(Sort: "Version", Dir: "desc", Page: 2, Size: 2, Filter: "e"))),
                 ]),
                 RenderGridMeta(BuildGridState(Grid ?? new GridView(Sort: "Version", Dir: "desc")).Query),
                 RenderGridView(Grid ?? new GridView(Sort: "Version", Dir: "desc"), false),

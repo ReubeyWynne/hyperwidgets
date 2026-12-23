@@ -256,7 +256,7 @@ public sealed partial record RouteBuilderRegion(string Slug = "layout", string? 
 
             var home = new HomePage.Show({{(Tab is null ? "null" : JsonSerializer.Serialize(Tab, SiteJson.Default.String))}});
             // home.Url -> {{homeRoute.Url}}
-            // Send(home) -> {{Send(homeRoute).Code}}
+            // Call(home) -> {{Call(homeRoute).Code}}
             """;
 
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [

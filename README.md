@@ -153,7 +153,7 @@ public sealed partial record Toggle(int Id)
 
 site.MapRoutes();
 
-Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));
+Button("Done", onPressed: () => Call(new TodosPage.Toggle(5)));
 Link(new TodosPage.Show(), Text("Todos"));
 ```
 
@@ -327,7 +327,7 @@ Browse the interactive docs at [hyperwidgets.fly.dev/docs](https://hyperwidgets.
 - [Architecture](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/architecture.md) explains the request lifecycle, CSS layers, source generators, and comparison with alternatives.
 - [Layout](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/layout.md) covers constraint propagation, design rules, CSS layers, and responsive widgets.
 - [Patches and streams](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/patches-and-streams.md) covers `Patch.PageElements`, `Patch.Widgets`, keyed lists, `Deferred` sections, and `Patch.Stream`.
-- [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers `[Route]` records, parameter binding, `MapRoutes()`, `Send`, and testing.
+- [Routes](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/routes.md) covers `[Route]` records, parameter binding, `MapRoutes()`, `Call`, `Submit`, `Listen`, and testing.
 - [Regions](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/regions.md) covers reusable `[Region]` blocks with `[Load]` and `[Command]` endpoints.
 - [Browser code](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/client-code.md) covers C# lambda compilation, `ClientSignals`, `InstanceKey`, and Datastar plugins.
 - [The kit](https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/kit.md) covers `Hyper.UI` widgets, forms, tables, and HTML invoker overlays.

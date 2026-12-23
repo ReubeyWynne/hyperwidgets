@@ -74,6 +74,15 @@ public sealed class PatchInspectionTests
     }
 
     [Fact]
+    public void ACommandTargetsItsDialog()
+    {
+        var patch = Patch.Run(Command.Close("add-order")) + Patch.Run(Command.ShowPopover("menu"));
+
+        Assert.Equal([new PatchOp(PatchOpKind.Command, "add-order"), new PatchOp(PatchOpKind.Command, "menu")], patch.Ops);
+        Assert.Throws<ArgumentException>(() => Patch.Run(default));
+    }
+
+    [Fact]
     public void AppendKeepsTheGivenOrderUnderTheListKey()
     {
         var patch = Patch.Append("list", Keyed("a"), Keyed("b"), Keyed("c"));

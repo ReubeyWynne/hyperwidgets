@@ -5,7 +5,7 @@ namespace Hyper;
 /// <summary>
 /// One answer for both kinds of request: a <see cref="Hyper.Patch"/> for a page that is open in the browser, and a
 /// document for a request without Datastar, such as a page load, a shared link or a form post without script. Build it
-/// with <see cref="Patch.WithDocument(Page)"/> or <see cref="Patch.WithDocument(IRoute)"/>.
+/// with <see cref="Patch.WithDocument"/> or <see cref="Patch.WithDocumentAt"/>.
 /// </summary>
 /// <remarks>
 /// It isn't a patch, so it can't be added to one or sent in a stream, where a document has no meaning. Only the answer

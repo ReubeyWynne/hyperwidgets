@@ -35,7 +35,7 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 
 `FileField` (`RawFileInput` in the core) binds a `Signal<UploadedFile[]>`. The browser reads each file and Datastar sends its name, media type and base64 contents with the signals, so a command reads `signals.Get(Attachment)` and calls `ReadBytes()`. Because the bytes travel inside the JSON body, this suits small files such as avatars and documents. Large uploads need an endpoint of their own.
 
-`Form` wraps fields in a native `<form>`, and `SubmitButton` submits it. The browser checks `required`, `min`, `max`, `step`, `pattern` and `maxlength` first and shows its own messages, so `onSubmit` (usually a `Post`) runs only for a valid form and the page never reloads. Enter inside a field submits the form as well. The server still checks every value, and it reports a problem the way it reports everything else: it patches a `Field` with its `error` text, or any other widget. The demo's `/forms` page shows a form with a number, a date, a text area and a file.
+`Form` wraps fields in a native `<form>`, and `SubmitButton` submits it. The browser checks `required`, `min`, `max`, `step`, `pattern` and `maxlength` first and shows its own messages, so `onSubmit` (usually a `Post`) runs only for a valid form and the page never reloads. Enter inside a field submits the form as well. The server still checks every value, and it reports a problem the way it reports everything else: it patches a `Field` with its `error` text, or any other widget. Pass `Submit(route)` as `onSubmit` to send only the form's own named fields, as a native submit does, instead of the page's signals. The demo's `/forms` page shows a form with a number, a date, a text area and a file.
 
 `Icon(IconName.Search)` draws one of about 50 built-in icons as inline SVG in the current text colour, so it follows the theme, light and dark mode, and a button's variant. The icons use a 24-unit grid and a 1.75 stroke that the `--ui-icon-stroke` custom property can change. `size` is in CSS pixels and defaults to 16. An icon without a `label` is hidden from assistive technology, so put its meaning in the text beside it. An icon with a `label` gets `role="img"`. `IconButton(icon, label, onPressed)` makes a square button that shows only the icon and takes its `aria-label` and `title` from `label`. `NavItem` takes an optional `icon`.
 
@@ -65,7 +65,7 @@ A long label ends in an ellipsis and keeps its full text in the `title`. The sep
 Button("Delete project", variant: ButtonVariant.Danger, command: Command.ShowModal("confirm-delete")),
 
 ConfirmDialog("confirm-delete", "Delete this project?", "The project and its releases are removed.",
-    Send(new Projects.Delete(id)), confirmLabel: "Delete project"),
+    Call(new Projects.Delete(id)), confirmLabel: "Delete project"),
 ```
 
 Cancel, `Escape` and a click on the backdrop close the dialog without a request, and the browser returns focus to the button that opened it. Focus starts on Cancel, so pressing Enter straight away never confirms. The dialog has `role="alertdialog"`, and its message is the accessible description. Pass `danger: false` for a confirmation that is not destructive. The server still checks the request that `onConfirm` sends.

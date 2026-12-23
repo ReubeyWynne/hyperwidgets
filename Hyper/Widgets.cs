@@ -445,57 +445,78 @@ public static class Widgets
     // Client actions. Each one becomes a Datastar expression in a data-on attribute.
 
     // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
+    // Call, Submit and Listen take a typed route. The verb helpers take a URL that has no route record.
+
     /// <summary>
-    /// Sends a GET request. Pass <paramref name="closeWhenRemoved"/> for a long-lived stream, such as a
-    /// <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The browser then closes
-    /// the stream when the element that opened it leaves the page, for example after a link click shows another page.
-    /// Leave it off for a one-off request, because a response that removes its own element would otherwise stop early.
-    /// Pass <paramref name="keepOpen"/> for a stream that lasts as long as its element. Datastar otherwise treats a stream
-    /// that ends normally as finished. With this option the browser opens it again after every end, also after an error
-    /// status, until the element leaves the page or the server answers with status 204. It includes
-    /// <paramref name="closeWhenRemoved"/>.
+    /// Makes one request to a route, with the route's own verb and the page's signals, such as
+    /// <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. Use it as an action, or inside a translated
+    /// lambda, where the route is a server value. The browser never repeats a write by itself. A route whose verb isn't
+    /// GET, POST, PUT, PATCH or DELETE throws.
     /// </summary>
-    public static Expr Get(string url, bool closeWhenRemoved = false, bool keepOpen = false) =>
-        new($"@get({ClientJson.String(url)}{StreamOptions(closeWhenRemoved, keepOpen)})");
+    public static Expr Call(IRoute route) => Request(route, form: false);
+
+    /// <summary>
+    /// Makes one request to a route with the named fields of the form around the element, as the browser's own submit
+    /// does, and without the page's signals. The browser checks the fields first and sends nothing while one is invalid. A
+    /// handler reads the fields from the request's form, or from its query string for a GET route.
+    /// </summary>
+    public static Expr Submit(IRoute route) => Request(route, form: true);
+
+    /// <summary>
+    /// Opens the stream of a GET route, such as a <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The
+    /// browser closes it when the element that opened it leaves the page, for example after a link click shows another
+    /// page. Use <see cref="Call"/> for a one-off request, because a response that replaces its own element would
+    /// otherwise stop early.
+    /// </summary>
+    /// <param name="route">The stream. Another verb than GET throws, because a write must not be repeated.</param>
+    /// <param name="reopen">
+    /// Opens the stream again after every end, also after an error status, until the element leaves the page or the server
+    /// answers with status 204. Datastar otherwise treats a stream that ends normally as finished, which suits a progress
+    /// stream. Use this for a stream that lasts as long as its page.
+    /// </param>
+    public static Expr Listen(IRoute route, bool reopen = false)
+    {
+        _ = ClientCode.StreamVerb(route);
+        return Listen(route.Url, reopen);
+    }
+
+    /// <summary>Opens the stream at a URL that has no route record. See <see cref="Listen(IRoute, bool)"/>.</summary>
+    public static Expr Listen(string url, bool reopen = false) =>
+        new($"@get({ClientJson.String(url)}, {(reopen ? Reopen : CloseWithElement)})");
+
+    // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
+    /// <summary>Makes one GET request to a URL that has no route record. Use <see cref="Listen(string, bool)"/> for a stream.</summary>
+    public static Expr Get(string url) => new($"@get({ClientJson.String(url)})");
     public static Expr Post(string url) => new($"@post({ClientJson.String(url)}, {NoRetry})");
     public static Expr Put(string url) => new($"@put({ClientJson.String(url)}, {NoRetry})");
     public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)}, {NoRetry})");
 
-    /// <summary>
-    /// The request that a route describes, with the route's own verb, such as <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. Use it as an
-    /// action, or inside a translated lambda, where the route is a server value. Pass <paramref name="closeWhenRemoved"/>
-    /// and <paramref name="keepOpen"/> as <see cref="Get(string, bool, bool)"/> describes them. Only a GET route can use
-    /// <paramref name="keepOpen"/>, because another verb would repeat a write. Non-GET writes disable automatic retries.
-    /// A route whose verb isn't GET, POST, PUT, PATCH or DELETE throws.
-    /// </summary>
-    public static Expr Send(IRoute route, bool closeWhenRemoved = false, bool keepOpen = false)
+    private static Expr Request(IRoute route, bool form)
     {
-        var verb = keepOpen ? ClientCode.KeptOpenVerb(route) : ClientCode.VerbName(route);
-        return new($"@{verb}({ClientJson.String(route.Url)}{RouteOptionsText(verb, closeWhenRemoved, keepOpen)})");
+        var verb = ClientCode.VerbName(route);
+        return new($"@{verb}({ClientJson.String(route.Url)}{RouteOptionsText(verb, form)})");
     }
 
-    /// <summary>Datastar's options for <c>Get(url, closeWhenRemoved: true)</c>. The translator writes the same text.</summary>
-    internal const string CloseWhenRemoved = "{requestCancellation: 'cleanup'}";
+    /// <summary>Datastar's options for a stream that closes with its element. The translator writes the same text.</summary>
+    internal const string CloseWithElement = "{requestCancellation: 'cleanup'}";
+
+    /// <summary>
+    /// Datastar's options for a stream that also opens again after every end. The first wait is random, so that the
+    /// browsers that lost one server don't all return at the same moment. The translator writes the same text.
+    /// </summary>
+    internal const string Reopen = "{requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}";
 
     /// <summary>Datastar's options for requests that never retry on HTTP errors (<c>retry: 'never'</c>) or network errors (<c>retryMaxCount: 0</c>).</summary>
     internal const string NoRetry = "{retry: 'never', retryMaxCount: 0}";
 
-    /// <summary>Datastar's options for write requests that also cancel when their element leaves the page.</summary>
-    internal const string CloseWhenRemovedNoRetry = "{requestCancellation: 'cleanup', retry: 'never', retryMaxCount: 0}";
-
-    /// <summary>
-    /// Datastar's options for <c>Get(url, keepOpen: true)</c>. The first wait is random, so that the browsers that lost
-    /// one server don't all return at the same moment. The translator writes the same text.
-    /// </summary>
-    internal const string KeepOpen = "{requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}";
-
-    internal static string RouteOptionsText(string verb, bool closeWhenRemoved, bool keepOpen) =>
-        verb == "get"
-            ? StreamOptions(closeWhenRemoved, keepOpen)
-            : (closeWhenRemoved ? ", " + CloseWhenRemovedNoRetry : ", " + NoRetry);
-
-    private static string StreamOptions(bool closeWhenRemoved, bool keepOpen) =>
-        keepOpen ? ", " + KeepOpen : closeWhenRemoved ? ", " + CloseWhenRemoved : "";
+    /// <summary>Datastar's options for one request to a route, with the comma before them, or nothing when it needs none.</summary>
+    internal static string RouteOptionsText(string verb, bool form) => (verb, form) switch
+    {
+        ("get", false) => "",
+        ("get", true) => ", {contentType: 'form'}",
+        (_, false) => ", " + NoRetry,
+        (_, true) => ", {contentType: 'form', retry: 'never', retryMaxCount: 0}",
+    };
 
     /// <summary>
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the

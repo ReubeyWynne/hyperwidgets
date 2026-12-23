@@ -10,7 +10,7 @@ namespace Hyper;
 /// <param name="Target">
 /// The key of the element that the step sends, or for an insert the key of the list or sibling element that it goes into
 /// or after. For <see cref="PatchOpKind.Signals"/> it is the signals group. For <see cref="PatchOpKind.WholePage"/> it is
-/// <c>app</c>. For <see cref="PatchOpKind.Script"/> it is null.
+/// <c>app</c>. For <see cref="PatchOpKind.Command"/> it is the key of the dialog or popover. For <see cref="PatchOpKind.Script"/> it is null.
 /// </param>
 public readonly record struct PatchOp(PatchOpKind Kind, string? Target);
 

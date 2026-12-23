@@ -42,8 +42,8 @@ public sealed partial record CounterCard(int Count) : Component
 
     protected override Widget Build() =>
         Card(Row(mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
-            Button("−", onPressed: Send(new HomePage.Decrement()), variant: ButtonVariant.Outline).Attr("aria-label", "Decrease count"),
+            Button("−", onPressed: Call(new HomePage.Decrement()), variant: ButtonVariant.Outline).Attr("aria-label", "Decrease count"),
             SizedBox(width: 56, child: Center(Mono($"{Count}", style: TextStyle.Title))),
-            Button("+", onPressed: Send(new HomePage.Increment())).Attr("aria-label", "Increase count"),
+            Button("+", onPressed: Call(new HomePage.Increment())).Attr("aria-label", "Increase count"),
         ]));
 }

@@ -67,5 +67,5 @@ public sealed partial record LabSentinel(int Index) : Component
 
     protected override Widget Build() =>
         Container(height: 40, child: Text($"Loading row {Index}"))
-            .OnIntersect(() => Send(new IntersectLabPage.Next(Index)));
+            .OnIntersect(() => Call(new IntersectLabPage.Next(Index)));
 }

@@ -95,20 +95,20 @@ The path must start with one slash. An absolute URL, a path that starts with `//
 
 ## `WithDocument` names the answer to a request without Datastar
 
-A patch changes a page that is already open. A page load, a shared link and a form post without script have no open page, so a browser would show the patch's events as text. `WithDocument` gives those requests a document, and Datastar requests still get the patch:
+A patch changes a page that is already open. A page load, a shared link and a form post without script have no open page, so a browser would show the patch's events as text. `WithDocument` gives those requests a page, `WithDocumentAt` leads them to a route, and Datastar requests still get the patch:
 
 ```csharp
 // A search shows the same state as a full page.
 return Patch.Widgets(Results(route)).WithDocument(new SearchPage(route));
 
 // A saved form leads to the page that shows the result.
-return Patch.Widgets(Address(customer)).WithDocument(new ShowCustomer(customer.Id));
+return Patch.Widgets(Address(customer)).WithDocumentAt(new ShowCustomer(customer.Id));
 ```
 
-| The document | What a request without Datastar receives |
+| The call | What a request without Datastar receives |
 |---|---|
-| A `Page` | The full page, with its own `StatusCode` |
-| A route | `303 See Other` to the route, so a reload can't send the form again |
+| `WithDocument(page)` | The full page, with its own `StatusCode` |
+| `WithDocumentAt(route)` | `303 See Other` to the route, so a reload can't send the form again |
 
 These rules apply:
 
@@ -160,7 +160,7 @@ public static PatchOrDocument Handle(OrdersQuery query)
 
 ## Write actions never retry after a network error
 
-`Post`, `Put`, `Delete` and `Send` for non-`GET` routes emit `{retry: 'never', retryMaxCount: 0}` (matching `hyper-regions.js`). Datastar checks `retry: 'never'` on HTTP error statuses and `retryMaxCount: 0` on network errors. A dropped response, CORS challenge or network error therefore sends a write once instead of replaying it later under Datastar's default `retry: 'auto'`.
+`Post`, `Put` and `Delete`, and `Call` for a route that isn't `GET`, emit `{retry: 'never', retryMaxCount: 0}` (matching `hyper-regions.js`). Datastar checks `retry: 'never'` on HTTP error statuses and `retryMaxCount: 0` on network errors. A dropped response, CORS challenge or network error therefore sends a write once instead of replaying it later under Datastar's default `retry: 'auto'`.
 
 ## A `Key` names an element and is checked when you write it
 
@@ -196,6 +196,14 @@ Patch.Script("document.title = 'Done'")
 
 `Patch.Signals(group, values)` merges values into a signals group, and `null` removes an entry. Two patches that name the same group merge their values when you add them, and a later group object replaces an earlier one. A page declares the group's first values with `.Signals(group, values)`, and widgets show them through signal lambdas. A count that ticks every second then sends a few bytes of JSON and no HTML.
 
+`Patch.Run(command)` runs a dialog or popover command, the same value that a button takes as `command`. A handler closes the dialog of a saved form with it:
+
+```csharp
+return Patch.Append("orders", new OrderRow(order)) + Patch.Run(Command.Close("add-order"));
+```
+
+A command that has nothing to do, such as closing a dialog that is already closed or missing, does nothing. `Patch.Ops` lists it as a `Command` with the key of its target.
+
 `Patch.Script(code)` runs code in the browser. Hyper appends an element whose `data-init` runs the code, so it works under the page's script nonce.
 
 ## A patch applies its steps in phases
@@ -205,7 +213,7 @@ Hyper applies a patch in four phases, whatever the order in which you added the 
 1. The keyed elements or the whole app from the page render.
 2. The widget steps, in the order that you added them.
 3. The signals.
-4. The scripts.
+4. The scripts and commands, in the order that you added them.
 
 A script therefore sees the elements and signals of its own patch.
 
@@ -240,7 +248,7 @@ Support for browsers with script turned off is welcome where it is cheap, but it
 | `Link`, and forms that post natively, such as `Kit.PostForm` | Work. `WithDocument` gives these requests a page or a redirect |
 | `Deferred` sections and streamed regions | Load only in browsers with native `<template for>`. Other browsers keep the placeholder, because the fallback is in `hyper.js` |
 | `RegionLoad.Lazy` regions | Keep the placeholder, because the browser never requests the content |
-| `Send`, region commands and live streams | Do nothing |
+| `Call`, `Submit`, region commands and live streams | Do nothing |
 
 The server can't detect these browsers, because a first page load looks the same with and without script. A page that must show its sections without script can set `StreamSections` to false, which makes every visitor wait for them.
 
@@ -267,7 +275,7 @@ The [ordered streaming benchmark](ordered-streaming.md) compares nested `Deferre
 
 ## `Patch.Stream` keeps one response open and sends patches as work progresses
 
-The simplest stream is an `IAsyncEnumerable<Patch>`. The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(Get(url, closeWhenRemoved: true))`. The stream re-renders the panel on each change and ends with the final state:
+The simplest stream is an `IAsyncEnumerable<Patch>`. The import demo starts a job in a singleton, and the running panel opens a progress stream with `.Init(Listen(url))`. The stream re-renders the panel on each change and ends with the final state:
 
 ```csharp
 site.MapGet("/imports/{id:int}/progress", (int id, ImportJobs jobs) => Patch.Stream(_ => Progress(id, jobs)));
@@ -323,17 +331,17 @@ static async IAsyncEnumerable<Patch> Live(StreamRequest req, string token, long?
 }
 ```
 
-## `closeWhenRemoved` closes a stream when its page goes
+## `Listen` closes a stream when its page goes
 
-Open a long-lived stream with `Get(url, closeWhenRemoved: true)`. The browser then closes the stream when the element that opened it leaves the page. A link click shows the next page as a patch, so without this rule the old page's stream would stay open until the server ended it. Each page therefore holds only the streams of the elements that it shows.
+Open a stream with `Listen(route)`, or with `Listen(url)` when it has no route record. The browser then closes the stream when the element that opened it leaves the page. A link click shows the next page as a patch, so without this rule the old page's stream would stay open until the server ended it. Each page therefore holds only the streams of the elements that it shows.
 
-Leave the flag off for a one-off request. A button whose response replaces the panel around it would otherwise abort its own response after the first patch, and any `Deferred` sections that follow would be lost.
+Use `Call` for a one-off request. A button whose response replaces the panel around it would otherwise abort its own response after the first patch, and any `Deferred` sections that follow would be lost.
 
-## `keepOpen` opens a stream again after every end
+## `reopen: true` opens a stream again after every end
 
 Datastar opens a stream again after a network error, but it treats a normal end as the end of the work. That suits a progress stream. A live page would stay stale after each deploy, because a server that shuts down ends its streams normally.
 
-Open a stream that should last as long as its page with `Get(url, keepOpen: true)` or `Send(route, keepOpen: true)`. The browser then opens it again after every end, also after an error status such as 503. The first wait is a random time between 0.5 and 1.5 seconds, and failed attempts wait longer, up to 30 seconds. `keepOpen` includes `closeWhenRemoved`, and only a GET route can use it.
+Open a stream that should last as long as its page with `Listen(route, reopen: true)`. The browser then opens it again after every end, also after an error status such as 503. The first wait is a random time between 0.5 and 1.5 seconds, and failed attempts wait longer, up to 30 seconds. `Listen` accepts only a GET route, because it may repeat the request.
 
 Only an answer with status 204 always ends such a stream for good. A patch that replaces the element that opened the stream isn't enough by itself: Datastar 1.0.2 still opens the stream again when the server ends it right after that patch. So send the last patch with an id, such as `Patch.Widgets(SignInLink()).WithId("over")`. The browser states that id when it asks again, and the endpoint can answer it with `Results.NoContent()`:
 

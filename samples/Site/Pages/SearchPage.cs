@@ -24,15 +24,15 @@ public sealed partial record SiteSearchDialog : Component
                         type: InputType.Search,
                         placeholder: "Search guides, API types, diagnostics (e.g. DataList, HWR107)...",
                         name: "modalSearchQuery",
-                        onSubmit: Send(new SearchPage.Query(Target: "modal")))
-                        .On("input__debounce.150ms", Send(new SearchPage.Query(Target: "modal")))
+                        onSubmit: Call(new SearchPage.Query(Target: "modal")))
+                        .On("input__debounce.150ms", Call(new SearchPage.Query(Target: "modal")))
                         .Attr("data-search-input", "")
                         .Attr("role", "combobox")
                         .Attr("aria-autocomplete", "list")
                         .Attr("aria-controls", "site-search-modal-options")
                         .Attr("aria-expanded", "true")
                         .Attr("autofocus", "")),
-                    Button("Search", onPressed: Send(new SearchPage.Query(Target: "modal"))),
+                    Button("Search", onPressed: Call(new SearchPage.Query(Target: "modal"))),
                 ]),
                 new SiteSearchScopes("All", "modal"),
                 new SiteSearchResults("", "All", 16, "modal"),
@@ -64,7 +64,7 @@ public sealed partial record SiteSearchScopes(string ActiveScope, string Target)
         Wrap(spacing: Space.Xs, runSpacing: Space.Xs, children: [
             .. SearchSignals.Scopes.Select(scope =>
                 Button(scope,
-                    onPressed: Send(new SearchPage.Query(scope, Target)),
+                    onPressed: Call(new SearchPage.Query(scope, Target)),
                     variant: string.Equals(ActiveScope, scope, StringComparison.OrdinalIgnoreCase)
                         ? ButtonVariant.Primary
                         : ButtonVariant.Outline)),
@@ -253,9 +253,9 @@ public sealed partial record SearchPage(SiteOrigin Origin, string? Q = null, str
                         type: InputType.Search,
                         placeholder: "Search guides, API types, diagnostics (e.g. DataList, HWR107)...",
                         name: "pageSearchQuery",
-                        onSubmit: Send(new Query(Target: "page")))
-                        .On("input__debounce.150ms", Send(new Query(Target: "page")))),
-                    Button("Search", onPressed: Send(new Query(Target: "page"))),
+                        onSubmit: Call(new Query(Target: "page")))
+                        .On("input__debounce.150ms", Call(new Query(Target: "page")))),
+                    Button("Search", onPressed: Call(new Query(Target: "page"))),
                 ]),
                 new SiteSearchScopes(activeScope, "page"),
                 new SiteSearchResults(initialQuery, activeScope, 40, "page"),

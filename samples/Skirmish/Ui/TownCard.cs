@@ -51,12 +51,12 @@ public sealed partial record AttackPanel(bool Allowed, int FreeSlots, string Tok
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             Row(spacing: 8, children: [
-                Button("Send 25%", onPressed: Allowed ? Send(new Attack(Token, TargetId, 25)) : null, variant: ButtonVariant.Outline),
-                Button("Send 50%", onPressed: Allowed ? Send(new Attack(Token, TargetId, 50)) : null, variant: ButtonVariant.Outline),
-                Button("Send all", onPressed: Allowed ? Send(new Attack(Token, TargetId, 100)) : null),
+                Button("Send 25%", onPressed: Allowed ? Call(new Attack(Token, TargetId, 25)) : null, variant: ButtonVariant.Outline),
+                Button("Send 50%", onPressed: Allowed ? Call(new Attack(Token, TargetId, 50)) : null, variant: ButtonVariant.Outline),
+                Button("Send all", onPressed: Allowed ? Call(new Attack(Token, TargetId, 100)) : null),
             ]),
             Row(spacing: 8, children: [
-                Button("Propose a joint attack", onPressed: CanPropose ? Send(new ProposePlan(Token, TargetId)) : null, variant: ButtonVariant.Accent),
+                Button("Propose a joint attack", onPressed: CanPropose ? Call(new ProposePlan(Token, TargetId)) : null, variant: ButtonVariant.Accent),
             ]),
             Text($"{FreeSlots} of {World.MarchSlots} marches available.", style: TextStyle.Muted),
             Forecast,

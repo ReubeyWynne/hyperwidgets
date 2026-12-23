@@ -11,7 +11,7 @@ public sealed partial record Toggle(int Id)          // nested in TodosPage in s
 
 site.MapRoutes();                                        // maps the routes that have no group
 
-Button("Done", onPressed: () => Send(new TodosPage.Toggle(5)));   // @post("/todos/5/toggle")
+Button("Done", onPressed: () => Call(new TodosPage.Toggle(5)));   // @post("/todos/5/toggle")
 ```
 
 ## `[Route("VERB /template")]` marks a record as a route
@@ -171,23 +171,24 @@ The widget helpers take the record instead of a string:
 |---|---|
 | `Link(route, child)` | A link whose `href` is `route.Url` |
 | `InlineLink(route, label)` | A link inside text |
-| `Send(route)` | The request with the route's own verb, such as `@post("/todos/5/toggle")` |
-| `Send(route, closeWhenRemoved: true)` | The same request, and the browser closes a stream when the element that opened it leaves the page |
-| `Send(route, keepOpen: true)` | The same for a GET route, and the browser also opens the stream again whenever it ends |
+| `Call(route)` | One request with the page's signals and the route's own verb, such as `@post("/todos/5/toggle")` |
+| `Submit(route)` | The same request with the named fields of the form around the element, and without the page's signals |
+| `Listen(route)` | The stream of a GET route, which the browser closes when the element that opened it leaves the page |
+| `Listen(route, reopen: true)` | The same stream, which the browser also opens again whenever it ends |
 
 `Link` normally fetches eligible clicks as Datastar patches. Pass `navigation: LinkNavigation.Document`
 to let the browser load the destination document, including its `<head>`. This works with either
 a route record or a URL string.
 
-`Send` is an `Expr`, so it works wherever an action goes. It also works inside a translated lambda for every verb, for a route record that you declare. The source needs no `: IRoute`, because the generator adds it. There the route is a server value, so its URL goes in as a JSON literal, and the verb picks `@get`, `@post`, `@put`, `@patch` or `@delete`. A `Send` call that the translator can't bind reports `HW0002`, so a page never ships with a lambda that was skipped without warning:
+`Call`, `Submit` and `Listen` return an `Expr`, so they work wherever an action goes. They also work inside a translated lambda, for a route record that you declare. The source needs no `: IRoute`, because the generator adds it. There the route is a server value, so its URL goes in as a JSON literal, and the verb picks `@get`, `@post`, `@put`, `@patch` or `@delete`. A call that the translator can't bind reports `HW0002`, so a page never ships with a lambda that was skipped without warning:
 
 ```csharp
-Button("Done", onPressed: () => Send(new TodosPage.Toggle(todo.Id)));
-Container(child: feed).Init(() => Send(new CastleLive(), closeWhenRemoved: true));
-Text("Rename").On(Events.Click, () => Send(new CastlePage.Rename(castle.Id)));
+Button("Done", onPressed: () => Call(new TodosPage.Toggle(todo.Id)));
+Container(child: feed).Init(() => Listen(new CastleLive()));
+Text("Rename").On(Events.Click, () => Call(new CastlePage.Rename(castle.Id)));
 ```
 
-`Get`, `Post`, `Put` and `Delete` take strings only. For a route, call `Send`. A route whose `Method` isn't one of the five verbs makes `Send` throw.
+`Get`, `Post`, `Put` and `Delete` make one request to a URL that has no route record, and `Listen` also accepts such a URL. A route whose `Method` isn't one of the five verbs makes `Call`, `Submit` and `Listen` throw. `Listen` also throws for a write, because the browser may repeat the request.
 
 ## These diagnostics report a bad route
 
@@ -251,7 +252,7 @@ public sealed partial record Toggle(int Id)
     public static Patch Handle(Toggle route, TodoStore store) => ...;   // the old lambda's body; route.Id replaces id
 }
 
-Button("Done", onPressed: () => Send(new TodosPage.Toggle(todo.Id)));
+Button("Done", onPressed: () => Call(new TodosPage.Toggle(todo.Id)));
 ```
 
 Replace `{id:int}` with `{Id}`, because the property's type is the constraint. Move each query-string parameter to a nullable or defaulted positional parameter. Then search for the old string URLs. No `Get`, `Post` or `Link` call should keep the text of a route's template.

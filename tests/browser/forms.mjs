@@ -215,6 +215,29 @@ const phoneOverflow = await phone.evaluate(() => document.documentElement.scroll
 check('forms page with error summary fits on a phone without horizontal overflow', !phoneOverflow);
 await phone.close();
 
+// A form in a dialog sends its own fields and no signals, and the answer closes the dialog.
+const guest = await b.newPage({ ignoreHTTPSErrors: true, viewport: { width: 900, height: 900 } });
+const guestErrors = [];
+const guestPosts = [];
+guest.on('pageerror', e => guestErrors.push(String(e)));
+guest.on('request', r => { if (r.method() === 'POST') guestPosts.push(r); });
+await guest.goto(base + '/forms');
+await guest.waitForTimeout(300);
+await guest.click('button:has-text("Sign the guest book")');
+const isOpen = () => guest.$eval('#guest-sign', d => d.open);
+check('the guest dialog opens', await isOpen());
+await guest.click('#guest-form button[type=submit]');
+await guest.waitForTimeout(200);
+check('an empty name is not sent', guestPosts.length === 0 && await isOpen());
+await guest.fill('#guest-form input[name=guest]', 'Grace & Co');
+await guest.click('#guest-form button[type=submit]');
+await guest.waitForSelector('#guest-list > :has-text("Grace & Co"), #guest-list > :text("Grace & Co")');
+check('the form sends only its own fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co', String(guestPosts[0]?.postData()));
+await guest.waitForFunction(() => !document.getElementById('guest-sign').open);
+check('the answer closes the dialog', !(await isOpen()));
+check('the guest book has no script errors', guestErrors.length === 0, guestErrors.join('; '));
+await guest.close();
+
 await b.close();
 console.log(out.join('\n'));
 if (out.some(l => l.startsWith('FAIL'))) process.exit(1);
