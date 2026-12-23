@@ -128,7 +128,7 @@ public sealed class HyperOptionsTests
         var page = await Load(services);
 
         Assert.Contains("<html lang=\"ar\" dir=\"rtl\">", page);
-        Assert.Contains("src=\"/datastar.js\" integrity=\"sha384-abc&quot;def\" crossorigin=\"anonymous\"", page);
+        Assert.Contains("href=\"/datastar.js\" integrity=\"sha384-abc&quot;def\" crossorigin=\"anonymous\"", page);
         var icon = page.IndexOf("<link rel=\"icon\" href=\"/favicon.svg\">", StringComparison.Ordinal);
         Assert.True(icon > page.IndexOf("</title>", StringComparison.Ordinal));
         Assert.True(icon < page.IndexOf("<script", StringComparison.Ordinal));

@@ -157,7 +157,6 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
 describe('hyper-regions.js', () => {
   const hyperRegion = () => registeredActions.get('hyperRegion');
   const hyperRegionAttr = () => registeredAttributes.get('hyper-region');
-  const hyperLoadAttr = () => registeredAttributes.get('hyper-load');
   const ctx = () => ({ el: {}, error: () => {}, cleanups: new Map() });
 
   beforeEach(() => {
@@ -173,10 +172,9 @@ describe('hyper-regions.js', () => {
     assert.equal(peekDepth, 0, 'startPeeking/stopPeeking must remain balanced');
   });
 
-  it('registers hyperRegion action and hyper-region / hyper-load attributes', () => {
+  it('registers the hyperRegion action and the hyper-region attribute', () => {
     assert.ok(hyperRegion());
     assert.ok(hyperRegionAttr());
-    assert.ok(hyperLoadAttr());
   });
 
   it('aborts an earlier in-flight read when a newer read starts on the same region', async () => {
@@ -335,31 +333,6 @@ describe('hyper-regions.js', () => {
     writeGate1.resolve();
     await Promise.all([p1, p2]);
     assert.deepEqual(executedUrls, ['/r/1/w1']);
-  });
-
-  it('triggers a GET read from hyper-load using the closest region host', async () => {
-    const host = makeElement('reg-lazy');
-    const child = makeElement(null, {
-      isRegion: false,
-      parent: host,
-      attrs: { 'data-hyper-load': '/r/lazy?sort=newest' },
-    });
-    const orphan = makeElement(null, {
-      isRegion: false,
-      attrs: { 'data-hyper-load': '/r/orphan' },
-    });
-
-    const loaded = [];
-    methodHandlers.set('get', (_ctx, url) => {
-      loaded.push(url);
-      return Promise.resolve();
-    });
-
-    hyperLoadAttr().apply({ el: orphan, error: () => {} });
-    hyperLoadAttr().apply({ el: child, error: () => {} });
-    await Promise.resolve();
-
-    assert.deepEqual(loaded, ['/r/lazy?sort=newest']);
   });
 
   it('ignores missing elements or elements without data-hyper-region', async () => {

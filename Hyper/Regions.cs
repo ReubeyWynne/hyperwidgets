@@ -87,7 +87,8 @@ public abstract record Region : Widget
         return Patch.Widgets(WrapContent(content) with { Key = ContentKey });
     }
 
-    internal Expr RetryExpr() =>
+    /// <summary>Reads the region again, for the first load of a lazy region and for the Retry button.</summary>
+    internal Expr ReadExpr() =>
         new($"@hyperRegion({ClientJson.String(EffectiveKey)}, \"get\", {ClientJson.String(RefreshUrl)}, false)");
 
     /// <summary>
@@ -119,7 +120,7 @@ public abstract record Region : Widget
             return Replace(OnError(e) ?? new SectionError(
                 ErrorCorrelation.SectionErrorMessage(e, http, correlationId),
                 (true, Height is not null),
-                RetryExpr()));
+                ReadExpr()));
         }
     }
 
@@ -170,7 +171,7 @@ public abstract record Region : Widget
         Widget body;
         if (LoadMode == RegionLoad.Lazy)
         {
-            body = (initial with { Key = ContentKey }).Attr("data-hyper-load", RefreshUrl);
+            body = (initial with { Key = ContentKey }).Init(ReadExpr());
         }
         else
         {
@@ -188,7 +189,7 @@ public abstract record Region : Widget
                 onError: error => WrapContent(OnError(error) ?? new SectionError(
                     ErrorCorrelation.SectionErrorMessage(error, http),
                     (true, fixedHeight),
-                    RetryExpr())));
+                    ReadExpr())));
         }
 
         var fill = ctx.Layout.Fill((true, false));

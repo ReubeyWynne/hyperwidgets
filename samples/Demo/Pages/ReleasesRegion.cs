@@ -43,6 +43,7 @@ public sealed partial record ReleasesPage : Page
             SectionTitle("Releases"),
             Panel("All releases", new ReleasesRegion("all")),
             Panel("Recent releases", new ReleasesRegion("recent")),
+            Panel("Releases loaded after the page", new ReleasesRegion("lazy") { LoadMode = RegionLoad.Lazy }),
         ]);
 
     public static ReleasesPage Handle(ReleasesPage route) => route;

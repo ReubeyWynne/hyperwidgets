@@ -117,24 +117,6 @@ attribute({
 });
 
 attribute({
-  name: 'hyper-load',
-  apply({ el, error }) {
-    const host = el.closest('[data-hyper-region]');
-    if (host) {
-      actions
-        .hyperRegion(
-          { el, error, cleanups: new Map() },
-          host.id,
-          'get',
-          el.getAttribute('data-hyper-load'),
-          false,
-        )
-        .catch(console.error);
-    }
-  },
-});
-
-attribute({
   name: 'hyper-persist',
   apply({ value }) {
     const { name, key } = JSON.parse(value);

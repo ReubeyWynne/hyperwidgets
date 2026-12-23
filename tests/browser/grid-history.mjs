@@ -96,6 +96,15 @@ async function open(viewport, path = '/kit') {
 /** Waits until the grid's summary line shows the given text, which means that the patch has landed. */
 const settled = (page, grid, text) => page.locator(`#${grid.meta}:has-text("${text}")`).waitFor();
 
+/**
+ * Waits for a click that patches the grid and then pushes its URL. The two arrive as separate events, so Back sent between
+ * them would leave the page that was open before.
+ */
+const pushed = async (page, grid, text, url) => {
+  await settled(page, grid, text);
+  await page.waitForURL(url);
+};
+
 for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 390, height: 844 }]) {
   describe(`remote grid history at ${viewport.name} width`, () => {
     const grid = grids.remote;
@@ -107,10 +116,10 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
     it('records the first page, a sort and the next page', async () => {
       states.push(await snapshot(page, grid));
       await sortLink(page, grid, 0).click();
-      await settled(page, grid, 'sort=Build (Ascending)');
+      await pushed(page, grid, 'sort=Build (Ascending)', /sort=Build/);
       states.push(await snapshot(page, grid));
       await page.locator(`#${grid.id}`).getByRole('link', { name: /next/i }).first().click();
-      await settled(page, grid, 'cursor=o:5');
+      await pushed(page, grid, 'cursor=o:5', /cursor=/);
       states.push(await snapshot(page, grid));
       assert.equal(states[1].url, '/kit/grid/remote?sort=Build&dir=asc&size=5');
     });
@@ -154,7 +163,7 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
       await page.goto(base + '/kit/grid/remote?sort=Build&dir=asc&size=5');
       await page.locator(`#${grid.id}`).getByRole('link', { name: /next/i }).first().focus();
       await page.keyboard.press('Enter');
-      await settled(page, grid, 'cursor=o:5');
+      await pushed(page, grid, 'cursor=o:5', /cursor=/);
       assert.equal((await snapshot(page, grid)).activeInGrid, true);
       await page.goBack();
       await settled(page, grid, 'cursor=start');
@@ -185,7 +194,7 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
         window.addEventListener('hyper:navigate', window.__navListener);
       });
       await sortLink(page, grid, 0).click();
-      await settled(page, grid, 'sort=Build (Ascending)');
+      await pushed(page, grid, 'sort=Build (Ascending)', /sort=Build/);
       const navEvents = await page.evaluate(() => {
         window.removeEventListener('hyper:navigate', window.__navListener);
         return window.__navEvents;
@@ -197,7 +206,7 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 900 }, { name: '
     it('Back does not move the shell once the user has scrolled', async () => {
       await page.locator(`#${grid.id}`).scrollIntoViewIfNeeded();
       await page.locator(`#${grid.id}`).getByRole('link', { name: /next/i }).first().click();
-      await settled(page, grid, 'cursor=o:5');
+      await pushed(page, grid, 'cursor=o:5', /cursor=/);
       await page.locator(`#${grid.id}`).scrollIntoViewIfNeeded();
       const before = await shellScroll(page);
       await page.goBack();
@@ -240,10 +249,10 @@ describe('local grid history with sort, filter and page', () => {
   it('records a sort and then a filtered second page', async () => {
     states.push(await snapshot(page, grid));
     await sortLink(page, grid, 1).click();
-    await settled(page, grid, 'sort=Summary (Ascending)');
+    await pushed(page, grid, 'sort=Summary (Ascending)', /sort=Summary/);
     states.push(await snapshot(page, grid));
     await page.getByRole('button', { name: 'Page 2 (filtered)' }).click();
-    await settled(page, grid, 'page=2, filter=e');
+    await pushed(page, grid, 'page=2, filter=e', /filter=e/);
     states.push(await snapshot(page, grid));
     assert.match(states[2].url, /^\/kit\/grid\/view\?.*filter=e/);
     assert.match(states[2].url, /page=2/);

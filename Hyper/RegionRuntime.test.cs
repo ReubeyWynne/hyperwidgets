@@ -149,7 +149,7 @@ public sealed partial class RegionRuntimeTests
     }
 
     [Fact]
-    public async Task LazyRegionEmitsDataHyperLoadAndSkipsLoadDuringSsr()
+    public async Task LazyRegionReadsItselfWhenItMountsAndSkipsLoadDuringSsr()
     {
         var tracker = new LazyLoadCounter();
         var services = new ServiceCollection()
@@ -165,7 +165,8 @@ public sealed partial class RegionRuntimeTests
         var hostEl = ExtractElement(html, "regions-lazy-recent");
         Assert.Contains("data-hyper-region=\"\"", hostEl);
         Assert.Contains("id=\"regions-lazy-recent-content\"", hostEl);
-        Assert.Contains("data-hyper-load=\"/regions/lazy/recent?sort=newest\"", hostEl);
+        Assert.Contains("data-init=\"@hyperRegion(", hostEl);
+        Assert.Contains("/regions/lazy/recent?sort=newest", hostEl);
         Assert.Contains("Lazy placeholder", html);
         Assert.DoesNotContain("Lazy content loaded", html);
     }
