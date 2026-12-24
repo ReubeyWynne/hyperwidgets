@@ -117,6 +117,8 @@ A popover sits next to its trigger through CSS anchor positioning inside `@suppo
 
 `Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `kit.js` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
 
+Pass `openOnHover: true` to `Popover` or `Menu` to open it while a mouse points at the trigger. It closes 250 ms after the mouse leaves both the trigger and the popover. A click on the trigger keeps it open. Pointing never moves the focus and never closes another popover that the user opened with a click. A tap and the keyboard work as they do without the option.
+
 `Tooltip(key, trigger, text)` shows a short description beside the trigger on hover and keyboard focus. It is a `popover="hint"`, so showing it leaves an open menu or popover open, and Escape closes it. The trigger gets `aria-describedby`. A few lines of kit script open it, because `interestfor` is not widely available yet. A touch screen does not show it, so give the trigger a clear label of its own. A disabled button gets no pointer events, so wrap it in an element if it needs a tooltip.
 
 ## The shell and the list adapt to their container
