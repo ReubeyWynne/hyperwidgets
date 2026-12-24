@@ -88,7 +88,7 @@ A command parameter that has the same name as a static `Signal<T>` member of the
 private static readonly Signal<string> Tag = new("releaseTag");
 
 [Command("POST /")]
-public Patch Submit(string tag, UploadedFile[]? manifest) => ...;
+public Patch Submit(string tag) => ...;
 ```
 
 The parameter's type must be the signal's `T`, or `Nullable<T>` when `T` is a value type. Anything else raises `HWP100`. A signal that the request left out gives `""` for a non-nullable `string`, an empty array for a non-nullable array, and `default` for other types, so declare the parameter nullable when the command needs to see that it was missing. Route placeholders take precedence over signal names, and a parameter with an attribute is never treated as a signal. A command can still take `Signals` itself, and the injected parameters share that instance.

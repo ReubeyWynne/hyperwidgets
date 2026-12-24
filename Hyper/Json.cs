@@ -120,8 +120,6 @@ internal sealed class JsonSettings
 [JsonSerializable(typeof(Guid))]
 [JsonSerializable(typeof(DateOnly))]
 [JsonSerializable(typeof(TimeOnly))]
-[JsonSerializable(typeof(UploadedFile))]
-[JsonSerializable(typeof(UploadedFile[]))]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(Dictionary<string, object?>))]
 internal sealed partial class HyperJsonContext : JsonSerializerContext;

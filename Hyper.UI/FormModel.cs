@@ -606,17 +606,22 @@ public static partial class Kit
     /// The form carries its <see cref="FormState"/> in <c>data-state</c>. Render <see cref="FormState.Conflict"/> after a
     /// conflicting save. In <see cref="CsrfMode.Token"/> mode the form carries the antiforgery token in a hidden field,
     /// so its post passes without script, and its page is sent with <c>Cache-Control: no-store</c>. With script, the kit moves the attribute to <c>dirty</c> on the first edit and to <c>pending</c>
-    /// while a submission is in flight, and it ignores a second submission during that time.
+    /// while a submission is in flight, and it ignores a second submission during that time. Pass <c>multipart: true</c> when
+    /// the form holds a <see cref="FileField"/>, so that it posts as <c>multipart/form-data</c> and the endpoint reads
+    /// the files from <c>form.Files</c>.
     /// </summary>
     public static Widget PostForm(IRoute action, IReadOnlyList<Widget?> children, Space spacing = default, Key? key = null,
-        FormState state = FormState.Clean)
+        FormState state = FormState.Clean, bool multipart = false)
     {
         ArgumentNullException.ThrowIfNull(action);
         // The token field lets a native post pass CsrfMode.Token. It renders nothing in the other modes.
-        return Column([.. children, CsrfToken()], crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+        var form = Column([.. children, CsrfToken()], crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
             spacing: spacing.IsZero ? Space.Md : spacing, tag: SemanticTag.Form, key: key)
             .Attr("method", "post")
-            .Attr("action", action.Url)
+            .Attr("action", action.Url);
+        // A form with a file field posts as multipart, which is the only encoding that carries files.
+        if (multipart) form = form.Attr("enctype", "multipart/form-data");
+        return form
             .Attr("data-ui-form")
             .Attr("data-state", state.ToString().ToLowerInvariant());
     }
