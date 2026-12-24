@@ -515,24 +515,32 @@ public static class Widgets
     // Call, Submit and Listen take a typed route. The verb helpers take a URL that has no route record.
 
     /// <summary>
-    /// Makes one request to a route, with the route's own verb and the page's signals, such as
-    /// <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. Use it as an action, or inside a translated
+    /// Makes one request to a route, with the route's own verb, such as
+    /// <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. A <c>GET</c> request sends no signals, and other
+    /// requests send every signal. Use <see cref="Call(IRoute, SignalFilter)"/> to choose. Use it as an action, or inside a translated
     /// lambda, where the route is a server value. The browser never repeats a write by itself. A route whose verb isn't
     /// GET, POST, PUT, PATCH or DELETE throws.
     /// </summary>
-    public static Expr Call(IRoute route) => Request(route, form: false);
+    public static Expr Call(IRoute route) => Request(route, form: false, signals: null);
+
+    /// <summary>Makes one request to a route with the signals that <paramref name="signals"/> names. See <see cref="Call(IRoute)"/>.</summary>
+    public static Expr Call(IRoute route, SignalFilter signals)
+    {
+        ArgumentNullException.ThrowIfNull(signals);
+        return Request(route, form: false, signals);
+    }
 
     /// <summary>
     /// Makes one request to a route with the named fields of the form around the element, as the browser's own submit
     /// does, and without the page's signals. The browser checks the fields first and sends nothing while one is invalid. A
     /// handler reads the fields from the request's form, or from its query string for a GET route.
     /// </summary>
-    public static Expr Submit(IRoute route) => Request(route, form: true);
+    public static Expr Submit(IRoute route) => Request(route, form: true, signals: null);
 
     /// <summary>
     /// Opens the stream of a GET route, such as a <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The
     /// browser closes it when the element that opened it leaves the page, for example after a link click shows another
-    /// page. Use <see cref="Call"/> for a one-off request, because a response that replaces its own element would
+    /// page. Use <see cref="Call(IRoute)"/> for a one-off request, because a response that replaces its own element would
     /// otherwise stop early.
     /// </summary>
     /// <param name="route">The stream. Another verb than GET throws, because a write must not be repeated.</param>
@@ -547,21 +555,42 @@ public static class Widgets
         return Listen(route.Url, reopen);
     }
 
+    /// <summary>Opens the stream of a GET route with the signals that <paramref name="signals"/> names. See <see cref="Listen(IRoute, bool)"/>.</summary>
+    public static Expr Listen(IRoute route, SignalFilter signals, bool reopen = false)
+    {
+        ArgumentNullException.ThrowIfNull(signals);
+        _ = ClientCode.StreamVerb(route);
+        return new($"@get({ClientJson.String(route.Url)}, {StreamOptions(reopen, signals)})");
+    }
+
     /// <summary>Opens the stream at a URL that has no route record. See <see cref="Listen(IRoute, bool)"/>.</summary>
     public static Expr Listen(string url, bool reopen = false) =>
         new($"@get({ClientJson.String(url)}, {(reopen ? Reopen : CloseWithElement)})");
 
     // The URL goes in as a JSON literal, so a quote, a line break, @, $ or a backtick in it stays inside the string.
     /// <summary>Makes one GET request to a URL that has no route record. Use <see cref="Listen(string, bool)"/> for a stream.</summary>
-    public static Expr Get(string url) => new($"@get({ClientJson.String(url)})");
-    public static Expr Post(string url) => new($"@post({ClientJson.String(url)}, {NoRetry})");
-    public static Expr Put(string url) => new($"@put({ClientJson.String(url)}, {NoRetry})");
-    public static Expr Delete(string url) => new($"@delete({ClientJson.String(url)}, {NoRetry})");
+    public static Expr Get(string url) => UrlRequest("get", url, null);
+    public static Expr Get(string url, SignalFilter signals) => UrlRequest("get", url, signals);
+    public static Expr Post(string url) => UrlRequest("post", url, null);
+    public static Expr Post(string url, SignalFilter signals) => UrlRequest("post", url, signals);
+    public static Expr Put(string url) => UrlRequest("put", url, null);
+    public static Expr Put(string url, SignalFilter signals) => UrlRequest("put", url, signals);
+    public static Expr Delete(string url) => UrlRequest("delete", url, null);
+    public static Expr Delete(string url, SignalFilter signals) => UrlRequest("delete", url, signals);
 
-    private static Expr Request(IRoute route, bool form)
+    private static Expr UrlRequest(string verb, string url, SignalFilter? signals) =>
+        new($"@{verb}({ClientJson.String(url)}{RouteOptionsText(verb, form: false, signals)})");
+
+    private static Expr Request(IRoute route, bool form, SignalFilter? signals)
     {
         var verb = ClientCode.VerbName(route);
-        return new($"@{verb}({ClientJson.String(route.Url)}{RouteOptionsText(verb, form)})");
+        return new($"@{verb}({ClientJson.String(route.Url)}{RouteOptionsText(verb, form, signals)})");
+    }
+
+    internal static string StreamOptions(bool reopen, SignalFilter signals)
+    {
+        var options = reopen ? Reopen : CloseWithElement;
+        return signals.Option is { } filter ? options[..^1] + ", " + filter + "}" : options;
     }
 
     /// <summary>Datastar's options for a stream that closes with its element. The translator writes the same text.</summary>
@@ -576,14 +605,15 @@ public static class Widgets
     /// <summary>Datastar's options for requests that never retry on HTTP errors (<c>retry: 'never'</c>) or network errors (<c>retryMaxCount: 0</c>).</summary>
     internal const string NoRetry = "{retry: 'never', retryMaxCount: 0}";
 
-    /// <summary>Datastar's options for one request to a route, with the comma before them, or nothing when it needs none.</summary>
-    internal static string RouteOptionsText(string verb, bool form) => (verb, form) switch
+    /// <summary>Datastar's options for one request, with the comma before them, or nothing when it needs none.</summary>
+    internal static string RouteOptionsText(string verb, bool form, SignalFilter? signals = null)
     {
-        ("get", false) => "",
-        ("get", true) => ", {contentType: 'form'}",
-        (_, false) => ", " + NoRetry,
-        (_, true) => ", {contentType: 'form', retry: 'never', retryMaxCount: 0}",
-    };
+        // A form request sends its fields and no signals. A GET puts its signals in the address, so it sends none unless asked.
+        if (form) return verb == "get" ? ", {contentType: 'form'}" : ", {contentType: 'form', retry: 'never', retryMaxCount: 0}";
+        var filter = (signals ?? (verb == "get" ? SignalFilter.None : SignalFilter.All)).Option;
+        if (verb == "get") return filter is null ? "" : ", {" + filter + "}";
+        return filter is null ? ", " + NoRetry : ", " + NoRetry[..^1] + ", " + filter + "}";
+    }
 
     /// <summary>
     /// A link click that fetches the page as a patch. A click with a modifier key or another button keeps the

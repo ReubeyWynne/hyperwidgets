@@ -17,7 +17,7 @@ public readonly record struct Expr(string Code)
 /// A typed name for a Datastar signal. The same object binds an input on the client
 /// and reads the value in an endpoint, so the two sides cannot disagree about the name.
 /// </summary>
-public sealed record Signal<T>(string Name)
+public sealed record Signal<T>(string Name) : INamedSignal
 {
     public Expr Ref => new("$" + Name);
 

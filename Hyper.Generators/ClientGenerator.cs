@@ -166,7 +166,7 @@ public sealed class ClientGenerator : IIncrementalGenerator
             foreach (var hole in result.Holes)
             {
                 var text = rewriter.Visit(hole.Expression)!.ToString();
-                values.Add(ClientTranslator.HoleCode(hole, text));
+                values.Add(ClientTranslator.HoleCode(hole, text, hole.Route is { } route ? rewriter.Visit(route)!.ToString() : null));
             }
             if (rewriter.Error is { } e) { error = e; return null; }
             if (rewriter.NeedsThis && containing.IsValueType) { error = "it reads members of a struct, which a lambda can't capture."; return null; }

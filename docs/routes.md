@@ -171,7 +171,8 @@ The widget helpers take the record instead of a string:
 |---|---|
 | `Link(route, child)` | A link whose `href` is `route.Url` |
 | `InlineLink(route, label)` | A link inside text |
-| `Call(route)` | One request with the page's signals and the route's own verb, such as `@post("/todos/5/toggle")` |
+| `Call(route)` | One request with the route's own verb, such as `@post("/todos/5/toggle")`. A write sends the page's signals, and a `GET` sends none |
+| `Call(route, filter)` | The same request with the signals that a `SignalFilter` names |
 | `Submit(route)` | The same request with the named fields of the form around the element, and without the page's signals |
 | `Listen(route)` | The stream of a GET route, which the browser closes when the element that opened it leaves the page |
 | `Listen(route, reopen: true)` | The same stream, which the browser also opens again whenever it ends |

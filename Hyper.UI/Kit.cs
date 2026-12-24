@@ -186,7 +186,7 @@ public static partial class Kit
     /// <summary>
     /// A text input with no signal. Its form sends the value by <paramref name="name"/>, through <c>Submit(route)</c> or a
     /// native post. Use it for a password, a one-time code or any text that must stay out of signals, because
-    /// <c>Call(route)</c> sends every signal on the page. A password input renders no <paramref name="value"/>.
+    /// a write through <c>Call(route)</c> sends every signal on the page. A password input renders no <paramref name="value"/>.
     /// </summary>
     public static Widget TextField(string name, InputType type = default, string? value = null, string? placeholder = null,
         string? autocomplete = null, bool invalid = false, Key? key = null, bool disabled = false, bool readOnly = false,

@@ -46,6 +46,20 @@ Column(children: [TextField(Query), Text(() => "Searching for " + Query.Value)])
     .Signals(Query, "", ifMissing: true);   // data-signals:query__ifmissing='""'
 ```
 
+## A request chooses the signals that it sends
+
+A `GET` request puts its signals in the address, so `Call` and `Get` send none unless you name them. `Post`, `Put`, `Delete` and a write through `Call` send every signal. `Listen` also sends every signal, so filter a stream that doesn't need them.
+
+```csharp title="SearchButton.cs"
+Call(new Search(), SignalFilter.Only(Query, Page))      // two signals
+Call(new Search(), SignalFilter.Only(panel))            // every signal in a ClientSignals group
+Call(new Save(), SignalFilter.None)                     // nothing
+```
+
+`SignalFilter.Only` takes `Signal<T>` values and `ClientSignals` groups, so a rename can't leave a stale name behind. The filter is a server value, so a translated lambda can use it too. Signals whose names start with `_` never leave the browser, and naming one throws. A filter limits what a request sends, but the value still sits in the page. A password therefore stays out of signals altogether.
+
+`Submit(route)` sends form fields and no signals. A region's `Actions` still send every signal.
+
 ## `InstanceKey` gives each repeated group its own name
 
 Set `InstanceKey` when the page renders several instances of one signal type. The key becomes a suffix of the group's name, so each instance gets its own group, such as `panel_left`:

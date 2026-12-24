@@ -11,7 +11,7 @@ public sealed class NavigationTests
     {
         var code = Get("/a'b\"c\n@post('/x') $count `t` </script>").Code;
 
-        Assert.Equal("@get(\"/a\\u0027b\\\"c\\n\\u0040post(\\u0027/x\\u0027) \\u0024count \\u0060t\\u0060 \\u003c/script\\u003e\")", code);
+        Assert.Equal("@get(\"/a\\u0027b\\\"c\\n\\u0040post(\\u0027/x\\u0027) \\u0024count \\u0060t\\u0060 \\u003c/script\\u003e\", {filterSignals: {include: /(?!)/}})", code);
         Assert.DoesNotContain("@post", code);
         Assert.DoesNotContain("$count", code);
     }

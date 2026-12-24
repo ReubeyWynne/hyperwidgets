@@ -6,14 +6,14 @@ using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
-/// <summary><see cref="Call"/>, <see cref="Submit"/> and <see cref="Listen(IRoute, bool)"/> inside and outside translated lambdas.</summary>
+/// <summary><c>Call</c>, <see cref="Submit"/> and <see cref="Listen(IRoute, bool)"/> inside and outside translated lambdas.</summary>
 public sealed partial class RouteClientTests
 {
     private static string Attr(Widget widget, string name) =>
         Assert.IsType<Nodes.Attributes>(widget).Attrs.Single(a => a.Name == name).Value!;
 
     [Theory]
-    [InlineData("GET", "@get(\"/todos/5/toggle\")")]
+    [InlineData("GET", "@get(\"/todos/5/toggle\", {filterSignals: {include: /(?!)/}})")]
     [InlineData("POST", "@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
     [InlineData("PUT", "@put(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
     [InlineData("PATCH", "@patch(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
@@ -96,7 +96,7 @@ public sealed partial class RouteClientTests
     {
         var route = new TestRoute("DELETE", "/a/1");
         var widget = Text("x").On(Events.Click, () => { Call(route); Get("/b"); Post("/c"); });
-        Assert.Equal("@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0}); @get(\"/b\"); @post(\"/c\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
+        Assert.Equal("@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0}); @get(\"/b\", {filterSignals: {include: /(?!)/}}); @post(\"/c\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
     }
 
     [Fact]

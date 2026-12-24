@@ -19,8 +19,10 @@ namespace Hyper;
 /// On the server, an instance holds initial values for <see cref="WidgetModifiers.Signals(Widget, ClientSignals, bool)"/>,
 /// or the values that a request sent. Inside a translated lambda, the instance only names the group.
 /// </remarks>
-public abstract class ClientSignals
+public abstract class ClientSignals : INamedSignal
 {
+    string INamedSignal.Name => NameOf(this);
+
     private static readonly ConcurrentDictionary<Type, string> Names = new();
     private string? instanceKey;
 
@@ -147,6 +149,18 @@ public static class ClientCode
     /// <summary>The Datastar options for one request to a route. Non-GET writes disable automatic retries.</summary>
     public static object RouteOptions(IRoute route, bool form = false) =>
         new RawCode(Widgets.RouteOptionsText(VerbName(route), form));
+
+    /// <summary>The options of a route request with a <see cref="SignalFilter"/>. Generated code calls it.</summary>
+    public static object RouteOptions(IRoute route, SignalFilter signals) =>
+        new RawCode(Widgets.RouteOptionsText(VerbName(route), false, signals));
+
+    /// <summary>The options of a URL request with a <see cref="SignalFilter"/>. Generated code calls it.</summary>
+    public static object UrlOptions(string verb, SignalFilter signals) =>
+        new RawCode(Widgets.RouteOptionsText(verb, false, signals));
+
+    /// <summary>The options of a stream with a <see cref="SignalFilter"/>. Generated code calls it.</summary>
+    public static object StreamOptions(bool reopen, SignalFilter signals) =>
+        new RawCode(", " + Widgets.StreamOptions(reopen, signals));
 
     internal static string StreamVerb(IRoute route) => VerbName(route) is "get" ? "get"
         : throw new InvalidOperationException($"Listen can't open a route with the verb '{route.Method}', because only a GET request is safe to repeat.");
