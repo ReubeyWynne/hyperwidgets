@@ -46,6 +46,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Nodes/Svg.cs` | `Svg`, `SvgNode` shape builders and `SvgNode.Freeze` |
 | `Hyper/Nodes/Table.cs` | `RawTable` native table primitive |
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
+| `Hyper/SignalFilter.cs` | `SignalFilter`, which chooses the signals that a request sends |
+| `Hyper/SignalFilter.test.cs` | The signals that `GET`, write and stream requests send |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
 | `Hyper/GridLayout.cs` | Grid tracks, column spans and spacing rules for container breakpoints |
 | `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |

@@ -459,9 +459,13 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             }
             if (result.Holes.Count == 0) return $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})";
 
-            foreach (var hole in result.Holes) CheckScope(hole.Expression);
+            foreach (var hole in result.Holes)
+            {
+                CheckScope(hole.Expression);
+                if (hole.Route is { } route) CheckScope(route);
+            }
             var parts = string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString));
-            var values = string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())));
+            var values = string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString(), h.Route?.ToString())));
             var index = holes++;
             if (index >= 255) Fail("the component has more than 255 holes.");
             Evaluations.Add(guards.Count == 0
@@ -533,7 +537,7 @@ public sealed class TemplateGenerator : IIncrementalGenerator
                 var code = result.Holes.Count == 0
                     ? $"new global::Hyper.Expr({ClientTranslator.CSharpString(result.Parts[0])})"
                     : $"new global::Hyper.Expr(global::Hyper.ClientCode.Join([{string.Join(", ", result.Parts.Select(ClientTranslator.CSharpString))}], " +
-                      $"[{string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString())))}]).Code)";
+                      $"[{string.Join(", ", result.Holes.Select(h => ClientTranslator.HoleCode(h, h.Expression.ToString(), h.Route?.ToString())))}]).Code)";
                 var span = IsJsLambda(argument) ? argument.Parent!.Parent!.Span : argument.Expression.Span;
                 text = text[..(span.Start - start)] + code + text[(span.End - start)..];
             }

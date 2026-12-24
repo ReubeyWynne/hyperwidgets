@@ -87,7 +87,7 @@ public sealed class LazyColumnTests
         Assert.Contains("id=\"feed\"", html);
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "id=\"row-").Count);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "id=\"feed-more-"));
-        Assert.Contains("data-on-intersect=\"@get(&quot;/more?cursor=3&quot;)\"", html.Replace("\"@get(\\u0022", "\"@get(&quot;"));
+        Assert.Contains("data-on-intersect=\"@get(&quot;/more?cursor=3&quot;, {filterSignals: {include: /(?!)/}})\"", html.Replace("\"@get(\\u0022", "\"@get(&quot;"));
     }
 
     [Fact]

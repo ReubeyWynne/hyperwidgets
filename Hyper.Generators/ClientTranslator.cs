@@ -13,7 +13,7 @@ namespace Hyper.Generators;
 /// <param name="RouteUrl">The value is an <c>IRoute</c>, and its <c>Url</c> goes in as a JSON string.</param>
 /// <param name="RouteVerb">The value is an <c>IRoute</c>, and its checked verb goes in as the action name.</param>
 /// <param name="Stream">With <paramref name="RouteVerb"/>, the route opens a stream, so its verb must be GET.</param>
-internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format, bool RouteUrl = false, bool RouteVerb = false, bool Stream = false);
+internal sealed record ClientHole(ExpressionSyntax Expression, bool SignalRef, string? Format, bool RouteUrl = false, bool RouteVerb = false, bool Stream = false, ExpressionSyntax? Route = null);
 
 /// <summary>
 /// A lambda translated into a Datastar expression: static parts with a server value between each pair.
@@ -244,7 +244,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     }
 
     /// <summary>A part that doesn't touch the browser: a constant becomes a literal, anything else a hole.</summary>
-    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format, bool routeUrl = false, bool routeVerb = false, bool stream = false)
+    private string ServerValue(ExpressionSyntax e, bool signalRef, string? format, bool routeUrl = false, bool routeVerb = false, bool stream = false, ExpressionSyntax? route = null)
     {
         var constant = model.GetConstantValue(e, ct);
         if (constant.HasValue && !signalRef && format is null) return Literal(constant.Value);
@@ -252,7 +252,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         if (type is ITypeSymbol { IsAnonymousType: true }) return Fail(e, "has an anonymous type, which can't be written as a server value.");
         if (TemplateGenerator.Types.IsWidget(type)) return Fail(e, "is a widget, which can't be used in a translated lambda.");
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Delegate }) return Fail(e, "is a delegate, which can't be used in a translated lambda.");
-        holes.Add(new ClientHole(e, signalRef, format, routeUrl, routeVerb, stream));
+        holes.Add(new ClientHole(e, signalRef, format, routeUrl, routeVerb, stream, route));
         return $"{HoleStart}{holes.Count - 1}{HoleEnd}";
     }
 
@@ -325,8 +325,9 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     /// The Call, Submit, Listen, Get, Post, Put or Delete method that an invocation names when it doesn't bind. Such a call is still a
     /// request: reporting it keeps a failed binding from passing as a server value.
     /// </summary>
-    private static IMethodSymbol? RequestCandidate(SymbolInfo info) =>
-        info.CandidateSymbols.OfType<IMethodSymbol>().Where(m => IsUrlRequest(m) || IsRouteRequest(m)).OrderByDescending(IsRouteRequest).FirstOrDefault();
+    private static IMethodSymbol? RequestCandidate(SymbolInfo info, int arguments = 0) =>
+        info.CandidateSymbols.OfType<IMethodSymbol>().Where(m => IsUrlRequest(m) || IsRouteRequest(m))
+            .OrderByDescending(IsRouteRequest).ThenBy(m => m.Parameters.Length >= arguments ? m.Parameters.Length : int.MaxValue).FirstOrDefault();
 
     /// <summary>Whether a type is an <c>IRoute</c>, or a record marked <c>[Route]</c> that the route generator hasn't completed yet.</summary>
     private static bool IsRouteType(ITypeSymbol? type) =>
@@ -406,7 +407,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     private string Invocation(InvocationExpressionSyntax invocation, string? receiverCode)
     {
         var info = model.GetSymbolInfo(invocation, ct);
-        if (info.Symbol is null && RequestCandidate(info) is { } candidate)
+        if (info.Symbol is null && RequestCandidate(info, invocation.ArgumentList.Arguments.Count) is { } candidate)
         {
             // The route generator runs beside this one, so a [Route] record has no IRoute in this compilation and Call(route)
             // doesn't bind. The generated code in the final compilation does.
@@ -595,11 +596,16 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     // C# output
 
     /// <summary>The C# that evaluates a hole: a JSON value, a formatted string or a signal reference.</summary>
-    public static string HoleCode(ClientHole hole, string expression) =>
+    public static string HoleCode(ClientHole hole, string expression, string? route = null) =>
         hole.RouteVerb ? $"global::Hyper.ClientCode.{(hole.Stream ? "StreamRouteVerb" : "RouteVerb")}((global::Hyper.IRoute)({expression}))"
         : hole.RouteUrl ? $"(object)((global::Hyper.IRoute)({expression})).Url"
         : hole.Format is { } special && special.StartsWith("@signal-property:", StringComparison.Ordinal)
             ? $"global::Hyper.ClientCode.SignalPropertyRef({expression}, {CSharpString(special[17..])})"
+        : hole.Format == "@route-options-filter" ? $"global::Hyper.ClientCode.RouteOptions((global::Hyper.IRoute)({route}), {expression})"
+        : hole.Format is { } url && url.StartsWith("@url-options:", StringComparison.Ordinal)
+            ? $"global::Hyper.ClientCode.UrlOptions({CSharpString(url.Substring(13))}, {expression})"
+        : hole.Format is "@stream-options" or "@stream-options-reopen"
+            ? $"global::Hyper.ClientCode.StreamOptions({(hole.Format == "@stream-options-reopen" ? "true" : "false")}, {expression})"
         : hole.Format == "@route-options" ? $"global::Hyper.ClientCode.RouteOptions((global::Hyper.IRoute)({expression}))"
         : hole.Format == "@route-options-form" ? $"global::Hyper.ClientCode.RouteOptions((global::Hyper.IRoute)({expression}), true)"
         : hole.Format == "@signal-group-name" ? $"(object)global::Hyper.ClientSignals.NameOf({expression})"
@@ -663,13 +669,16 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         var stream = reopen ? ", {requestCancellation: 'cleanup', retry: 'always', retryMaxCount: Infinity, retryInterval: 500 + Math.random() * 1000}"
             : ", {requestCancellation: 'cleanup'}";
         var target = RequestTarget(invocation, method)!;
-        if (IsRouteRequest(method)) return RouteRequest(target, method.Name, stream);
-        var (verb, options) = method.Name switch
-        {
-            "Listen" => ("get", stream),
-            "Get" => ("get", ""),
-            var name => (name.ToLowerInvariant(), ", {retry: 'never', retryMaxCount: 0}"),
-        };
+        var filter = args.Where((a, i) => i < method.Parameters.Length && IsType(method.Parameters.FirstOrDefault(p => p.Name == ArgumentName(a, i, method))?.Type, "Hyper.SignalFilter"))
+            .FirstOrDefault()?.Expression;
+        if (filter is not null && IsClient(filter)) return Fail(filter, "is a signal filter that depends on the browser. A filter is a server value.");
+        if (IsRouteRequest(method)) return RouteRequest(target, method.Name, stream, filter, reopen);
+        var verb = method.Name is "Listen" or "Get" ? "get" : method.Name.ToLowerInvariant();
+        var options = method.Name == "Listen" ? stream
+            : filter is not null ? ServerValue(filter, signalRef: false, format: "@url-options:" + verb)
+            // The same text as Widgets.RouteOptionsText gives without a filter.
+            : verb == "get" ? ", {filterSignals: {include: /(?!)/}}"
+            : ", {retry: 'never', retryMaxCount: 0}";
         return $"@{verb}({Unwrap(Expression(target))}{options})";
     }
 
@@ -687,13 +696,16 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
     /// A route request. The route is a server value, so the verb and the URL are both holes. The verb hole is checked
     /// against the five known verbs at run time, so a route can't put other text into the action name.
     /// </summary>
-    private string RouteRequest(ExpressionSyntax route, string method, string streamOptions)
+    private string RouteRequest(ExpressionSyntax route, string method, string streamOptions, ExpressionSyntax? filter, bool reopen)
     {
         if (IsClient(route)) return Fail(route, "is a route that depends on the browser. A route is a server value.");
         var stream = method == "Listen";
         var verb = ServerValue(route, signalRef: false, format: null, routeVerb: true, stream: stream);
         var url = ServerValue(route, signalRef: false, format: null, routeUrl: true);
-        var options = stream ? streamOptions
+        var options = filter is not null
+                ? stream ? ServerValue(filter, signalRef: false, format: reopen ? "@stream-options-reopen" : "@stream-options")
+                    : ServerValue(filter, signalRef: false, format: "@route-options-filter", route: route)
+            : stream ? streamOptions
             : ServerValue(route, signalRef: false, format: method == "Submit" ? "@route-options-form" : "@route-options");
         return $"@{verb}({url}{options})";
     }

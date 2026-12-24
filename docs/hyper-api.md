@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1190 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 131 types and 1203 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -13,7 +13,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
 - [`Hyper.ChoiceOption`](#hyper-choiceoption) (12)
-- [`Hyper.ClientCode`](#hyper-clientcode) (9)
+- [`Hyper.ClientCode`](#hyper-clientcode) (12)
 - [`Hyper.ClientLambdaAttribute`](#hyper-clientlambdaattribute) (1)
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
@@ -55,6 +55,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
 - [`Hyper.HyperOptions`](#hyper-hyperoptions) (36)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
+- [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
 - [`Hyper.ITemplated`](#hyper-itemplated) (2)
@@ -104,6 +105,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (27)
 - [`Hyper.Signal<T>`](#hyper-signal-1) (14)
+- [`Hyper.SignalFilter`](#hyper-signalfilter) (3)
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
 - [`Hyper.Signals`](#hyper-signals) (4)
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
@@ -132,7 +134,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (73)
+- [`Hyper.Widgets`](#hyper-widgets) (79)
 
 <a id="hyper-alignment"></a>
 
@@ -294,12 +296,15 @@ public static class Hyper.ClientCode
     public static Hyper.Expr Join(string[] parts, object?[] values)
     public static T Local<T>(System.Delegate lambda, System.Type owner, string name)
     public static System.Exception NotTranslated()
+    public static object RouteOptions(Hyper.IRoute route, Hyper.SignalFilter signals)
     public static object RouteOptions(Hyper.IRoute route, bool form = false)
     public static object RouteVerb(Hyper.IRoute route)
     public static object SignalPropertyRef(Hyper.ClientSignals signals, string property)
     public static object SignalRef<T>(Hyper.Signal<T> signal)
+    public static object StreamOptions(bool reopen, Hyper.SignalFilter signals)
     public static object StreamRouteVerb(Hyper.IRoute route)
     public static T This<T>(System.Delegate lambda) where T : class
+    public static object UrlOptions(string verb, Hyper.SignalFilter signals)
 ```
 
 <a id="hyper-clientlambdaattribute"></a>
@@ -326,7 +331,7 @@ public static class Hyper.ClientPlugins
 ## Hyper.ClientSignals
 
 ```csharp
-public abstract class Hyper.ClientSignals
+public abstract class Hyper.ClientSignals : Hyper.INamedSignal
     protected ClientSignals()
     public string? InstanceKey { get; init; }
     public string SignalName { get; }
@@ -939,6 +944,15 @@ public sealed class Hyper.HyperOptions
 ```csharp
 public static class Hyper.HyperServiceExtensions
     public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddHyper(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Hyper.HyperOptions>? configure = null)
+```
+
+<a id="hyper-inamedsignal"></a>
+
+## Hyper.INamedSignal
+
+```csharp
+public interface Hyper.INamedSignal
+    string Name { get; }
 ```
 
 <a id="hyper-iroute"></a>
@@ -1771,7 +1785,7 @@ public readonly record struct Hyper.SemanticTag : System.IEquatable<Hyper.Semant
 ## Hyper.Signal<T>
 
 ```csharp
-public sealed record Hyper.Signal<T> : System.IEquatable<Hyper.Signal<T>>
+public sealed record Hyper.Signal<T> : Hyper.INamedSignal, System.IEquatable<Hyper.Signal<T>>
     public Signal(string Name)
     public string Name { get; init; }
     public Hyper.Expr Ref { get; }
@@ -1786,6 +1800,17 @@ public sealed record Hyper.Signal<T> : System.IEquatable<Hyper.Signal<T>>
     public static bool operator ==(Hyper.Signal<T>? left, Hyper.Signal<T>? right)
     public static implicit operator Hyper.Expr(Hyper.Signal<T> signal)
     public static bool operator !=(Hyper.Signal<T>? left, Hyper.Signal<T>? right)
+```
+
+<a id="hyper-signalfilter"></a>
+
+## Hyper.SignalFilter
+
+```csharp
+public sealed class Hyper.SignalFilter
+    public static Hyper.SignalFilter All { get; }
+    public static Hyper.SignalFilter None { get; }
+    public static Hyper.SignalFilter Only(params Hyper.INamedSignal[] signals)
 ```
 
 <a id="hyper-signalnameattribute"></a>
@@ -2295,6 +2320,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Align(Hyper.Alignment alignment, Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget AutoGrid(Hyper.Length minChildWidth, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), bool hairlines = false, Hyper.Key? key = null)
     public static Hyper.Expr Call(Hyper.IRoute route)
+    public static Hyper.Expr Call(Hyper.IRoute route, Hyper.SignalFilter signals)
     public static Hyper.Widget Center(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
@@ -2304,11 +2330,13 @@ public static class Hyper.Widgets
     public static Hyper.Widget Deferred(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Widget Deferred<T>(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, System.Func<T, Hyper.Widget> build, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Expr Delete(string url)
+    public static Hyper.Expr Delete(string url, Hyper.SignalFilter signals)
     public static Hyper.TextSpan Em(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, Hyper.Key? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, Hyper.Key? key = null)
     public static Hyper.Widget Footer(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Expr Get(string url)
+    public static Hyper.Expr Get(string url, Hyper.SignalFilter signals)
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget HiddenInput(string name, string value, Hyper.Key? key = null)
@@ -2321,6 +2349,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)
     public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
     public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
+    public static Hyper.Expr Listen(Hyper.IRoute route, Hyper.SignalFilter signals, bool reopen = false)
     public static Hyper.Expr Listen(Hyper.IRoute route, bool reopen = false)
     public static Hyper.Expr Listen(string url, bool reopen = false)
     public static Hyper.Widget Main(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
@@ -2329,7 +2358,9 @@ public static class Hyper.Widgets
     public static Hyper.Widget Picture(Hyper.ImageSource fallback, string alt, System.Collections.Generic.IReadOnlyList<Hyper.PictureSource> sources, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
     public static Hyper.Widget Positioned(Hyper.Widget child, Hyper.Length? left = null, Hyper.Length? top = null, Hyper.Length? right = null, Hyper.Length? bottom = null, Hyper.Key? key = null)
     public static Hyper.Expr Post(string url)
+    public static Hyper.Expr Post(string url, Hyper.SignalFilter signals)
     public static Hyper.Expr Put(string url)
+    public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
     public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
