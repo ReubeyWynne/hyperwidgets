@@ -42,7 +42,7 @@ public static class DocSearch
 
         var trimmed = query.Trim();
         var terms = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var hits = new List<SearchHit>();
+        var candidates = new List<(IndexEntry Entry, int Score)>();
 
         foreach (var entry in list)
         {
@@ -81,7 +81,7 @@ public static class DocSearch
                 else if (memberName.Contains(trimmed, StringComparison.OrdinalIgnoreCase)) memberScore += 30;
                 foreach (var term in terms)
                     if (memberName.Contains(term, StringComparison.OrdinalIgnoreCase)) memberScore += 10;
-                hits.Add(new SearchHit(entry.Title, entry.Href, entry.Section, entry.Snippet, entry.Scope, memberScore));
+                candidates.Add((entry, memberScore));
                 continue;
             }
 
@@ -110,16 +110,21 @@ public static class DocSearch
                 }
             }
 
-            var snippet = BuildContextualSnippet(entry, terms, trimmed);
-            hits.Add(new SearchHit(entry.Title, entry.Href, entry.Section, snippet, entry.Scope, score));
+            candidates.Add((entry, score));
         }
 
         return
         [
-            .. hits
-                .OrderByDescending(h => h.Score)
-                .ThenBy(h => h.Title, StringComparer.OrdinalIgnoreCase)
-                .Take(limit),
+            .. candidates
+                .OrderByDescending(c => c.Score)
+                .ThenBy(c => c.Entry.Title, StringComparer.OrdinalIgnoreCase)
+                .Take(limit)
+                .Select(c =>
+                {
+                    var entry = c.Entry;
+                    var snippet = entry.MemberName is not null ? entry.Snippet : BuildContextualSnippet(entry, terms, trimmed);
+                    return new SearchHit(entry.Title, entry.Href, entry.Section, snippet, entry.Scope, c.Score);
+                }),
         ];
     }
 
