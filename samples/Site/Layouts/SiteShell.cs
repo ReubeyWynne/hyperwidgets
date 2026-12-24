@@ -69,6 +69,7 @@ public sealed partial record SiteNav : Component
             NavHeading("Playground"),
             new NavLink("Showcase", new ShowcasePage.Show(), IconName.Star),
             new NavLink("HyperRail", new HyperRailPage.Show(), IconName.Zap),
+            Link(new ClockworkPage.Show(), Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(IconName.Sun), Text("Clockwork House")]), navigation: LinkNavigation.Document).Class("ui-nav-item"),
             new NavLink("Kit gallery", new KitGalleryPage.Show(), IconName.Layout),
             new NavLink("Layout lab", new LayoutLabPage.Show(), IconName.Settings),
             new NavLink("Forms", new FormsPage.Show(), IconName.Edit),

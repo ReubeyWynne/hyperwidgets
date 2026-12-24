@@ -25,6 +25,12 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
                 Link(new HyperRailPage.Show(), Text("Open HyperRail")).Class("ui-btn ui-outline"),
             ]),
 
+            ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                Heading(HeadingLevel.H2, "No. 7 Clockwork House", style: TextStyle.Headline).Class("ui-heading"),
+                Text("Full-viewport Victorian clockpunk cutaway inspired by classic Flash worlds. Fire pneumatic mail capsules, spin the tape deck switchboard, wake the greenhouse cat, throw the main breaker and leave notes in the stars."),
+                Link(new ClockworkPage.Show(), Text("Open Clockwork House"), navigation: LinkNavigation.Document).Class("ui-btn ui-outline"),
+            ])),
+
             ShowcaseProject(
                 title: "Skirmish multiplayer war table",
                 summary: "Real-time isometric strategy game broadcasting per-viewer deltas via HTTP/2 Patch.Stream. Replaces the kit chrome in @layer hw.app using War Table surfaces and compiles cleanly under Native AOT.",

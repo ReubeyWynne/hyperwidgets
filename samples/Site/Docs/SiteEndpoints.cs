@@ -9,6 +9,7 @@ public static class SiteEndpoints
     [
         "/",
         "/showcase",
+        "/clockwork",
         "/kit",
         "/layout",
         "/forms",
@@ -61,6 +62,7 @@ public static class SiteEndpoints
         sb.AppendLine();
         sb.AppendLine($"- [Overview and workbench]({origin.Url("/")}): Live Region patches, overlays, scoped theming, and translated browser lambdas.");
         sb.AppendLine($"- [Showcase]({origin.Url("/showcase")}): Production samples including Skirmish multiplayer war game and Fieldwork Studio.");
+        sb.AppendLine($"- [No. 7 Clockwork House]({origin.Url("/clockwork")}): Standalone full-viewport SVG cutaway house with pneumatic mail tubes, tape deck switchboard, boiler whistle, cat, blackout switch and star notes.");
         sb.AppendLine($"- [Kit gallery]({origin.Url("/kit")}): Hyper.UI controls, DataList tables, and native invoker overlays.");
         sb.AppendLine($"- [Layout lab]({origin.Url("/layout")}): Constraint layout, Split, AutoGrid, and live LayoutException traces.");
         sb.AppendLine($"- [Forms]({origin.Url("/forms")}): Client constraints, Signal binding, file uploads, and accessible Field errors.");

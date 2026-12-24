@@ -13,6 +13,7 @@ builder.UseHttp2(httpsPort: 5085);
 var publicOrigin = new SiteOrigin(new Uri(
     builder.Configuration["Site:PublicOrigin"] ?? "https://localhost:5085", UriKind.Absolute));
 
+builder.Services.AddSingleton(new Clockwork.ClockworkWorld(TimeProvider.System));
 builder.Services.AddSingleton(new Site.Pages.RailNetwork(TimeProvider.System));
 builder.Services.AddSingleton<TeamStore>();
 builder.Services.AddSingleton<ReleaseArchive>();
@@ -77,5 +78,6 @@ app.MapThemeExport();
 app.UseWirePanes();
 var site = app.MapGroup("").WithLayout((body, _) => new SiteShell(body));
 site.MapRoutes();
+app.MapRoutes("clockwork");
 
 app.Run();

@@ -8,6 +8,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Clockwork/Clockwork.csproj" />
     <ProjectReference Include="../HyperRail/HyperRail.csproj" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
@@ -25,7 +26,7 @@
     <EmbeddedResource Include="Pages\Workbench\*.cs" LogicalName="Site.Source.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Layouts/*.css;Layouts/*.js" LogicalName="Site.Layouts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Docs/*.css;Docs/*.js" LogicalName="Site.Docs.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Pages/*.css" LogicalName="Site.Pages.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Pages/*.css;Pages/*.js" LogicalName="Site.Pages.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SiteUi.cs" LogicalName="Site.Source.SiteUi.cs" />
   </ItemGroup>
 
