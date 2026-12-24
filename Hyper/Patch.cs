@@ -787,10 +787,11 @@ public sealed partial class Patch : IResult
             var later = new List<PendingSection>();
             foreach (var key in keys)
             {
-                if (shared.CapturedRanges.TryGetValue(key, out var range))
+                if (shared.TryGetCapturedRange(key, out var range))
                 {
-                    fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.SvgCaptured.Contains(key)));
-                    later.AddRange(shared.Pending.Where(p => p.Start >= range.Start && p.End <= range.End));
+                    fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.IsSvgCaptured(key)));
+                    if (shared.HasPending)
+                        later.AddRange(shared.Pending.Where(p => p.Start >= range.Start && p.End <= range.End));
                 }
                 else
                 {

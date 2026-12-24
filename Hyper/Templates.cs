@@ -152,12 +152,12 @@ internal sealed record HoleWidget(int Index, TemplateValues Values, RenderContex
     {
         var recording = ctx.Shared.Recording
             ?? throw new InvalidOperationException("A template hole rendered outside a template recording.");
-        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, ctx.Node?.Parent));
+        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, ctx.Shared.SnapshotPathWidgets(excludeLast: 1)));
         ctx.Out.Append(Markers.WidgetStart).Append((char)(Markers.IndexBase + Index)).Append(Markers.WidgetEnd);
     }
 }
 
-internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, PathNode? Parent);
+internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, Widget[]? PathWidgets);
 
 /// <summary>What a recording render collects besides its output.</summary>
 internal sealed class Recording
@@ -503,19 +503,30 @@ internal static class TemplateEngine
                         break;
                     case SegmentKind.Widget:
                         var hole = segment.Hole!;
-                        var childCtx = ctx with { Layout = hole.Layout, Root = hole.Root, Node = hole.Parent };
-                        var holeValue = values.Holes[hole.Index];
-                        if (holeValue is Widget widget)
-                            widget.Render(childCtx);
-                        else if (holeValue is IReadOnlyList<Widget?> list)
-                            for (var i = 0; i < list.Count; i++) list[i]?.Render(childCtx);
-                        else if (holeValue is IEnumerable<Widget?> seq)
-                            foreach (var item in seq) item?.Render(childCtx);
+                        var childCtx = ReferenceEquals(hole.Layout, ctx.Layout) && ReferenceEquals(hole.Root, ctx.Root)
+                            ? ctx
+                            : ctx with { Layout = hole.Layout, Root = hole.Root };
+                        var pathWidgets = hole.PathWidgets;
+                        if (pathWidgets is not null) ctx.Shared.PushPath(pathWidgets);
+                        try
+                        {
+                            var holeValue = values.Holes[hole.Index];
+                            if (holeValue is Widget widget)
+                                widget.Render(childCtx);
+                            else if (holeValue is IReadOnlyList<Widget?> list)
+                                for (var i = 0; i < list.Count; i++) list[i]?.Render(childCtx);
+                            else if (holeValue is IEnumerable<Widget?> seq)
+                                foreach (var item in seq) item?.Render(childCtx);
+                        }
+                        finally
+                        {
+                            if (pathWidgets is not null) ctx.Shared.PopPath(pathWidgets.Length);
+                        }
                         break;
                 }
             }
 
-            if (rootId is not null && ctx.Shared.Capture?.Contains(rootId) == true)
+            if (rootId is not null && ctx.Shared.ShouldCapture(rootId))
                 ctx.Shared.AddCaptured(rootId, start);
 
             if (before is not null)

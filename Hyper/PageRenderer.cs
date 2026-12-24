@@ -127,7 +127,7 @@ internal static class PageRenderer
         var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http) };
         try
         {
-            var root = ctx.Element("div", "app", (false, false));
+            var root = ctx.FastElement("div", "app", (false, false));
             root.Open();
             tree.Render(ctx.Child(LayoutContext.Viewport));
             root.Close();
@@ -201,7 +201,7 @@ internal static class PageRenderer
 
         try
         {
-            var pending = shared is { Pending.Count: > 0 };
+            var pending = shared is { HasPending: true };
             byte[]? assembled = null;
             if (pending && !stream)
             {
@@ -317,12 +317,13 @@ internal static class PageRenderer
 
         try
         {
-            var stream = shared is { Pending.Count: > 0 } && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
+            var hasPending = shared is { HasPending: true };
+            var stream = hasPending && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
             byte[]? assembled = null;
-            if (shared is { Pending.Count: > 0 } && !stream)
+            if (hasPending && !stream)
             {
                 using var resolver = new Resolver(null, http.RequestAborted);
-                assembled = await Sections.Assemble(shared, 0, shared.Out.Length, resolver);
+                assembled = await Sections.Assemble(shared!, 0, shared!.Out.Length, resolver);
             }
 
             // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.

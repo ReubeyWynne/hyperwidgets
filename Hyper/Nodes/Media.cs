@@ -6,12 +6,16 @@ internal sealed record Image(ImageSource Source, string Alt) : Widget
     public ImageLoading Loading { get; init; }
     public FetchPriority FetchPriority { get; init; }
 
-    protected internal override void RenderCore(RenderContext ctx) =>
-        Write(ctx.Element("img", Key, ctx.Layout.Fill((false, false))), Source, Alt, Loading, FetchPriority);
-
-    internal static void Write(El el, ImageSource source, string alt, ImageLoading loading, FetchPriority fetchPriority)
+    protected internal override void RenderCore(RenderContext ctx)
     {
-        el.Attr("src", source.Src).Attr("alt", alt);
+        var el = ctx.FastElement("img", Key, ctx.Layout.Fill((false, false)));
+        Write(ref el, Source, Alt, Loading, FetchPriority);
+    }
+
+    internal static void Write(ref FastEl el, ImageSource source, string alt, ImageLoading loading, FetchPriority fetchPriority)
+    {
+        el.Attr("src", source.Src);
+        el.Attr("alt", alt);
         if (source.SrcSet is not null) el.Attr("srcset", source.SrcSet);
         if (source.Sizes is not null) el.Attr("sizes", source.Sizes);
         if (loading == ImageLoading.Eager) el.Attr("loading", "eager");
@@ -31,14 +35,14 @@ internal sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<P
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill((false, false));
-        var el = ctx.Element("picture", Key, fill);
+        var el = ctx.FastElement("picture", Key, fill);
         el.Open();
         var output = ctx.Out;
         // Sources select the image resource and must not get the widget class, which sets display: flex.
         for (var i = 0; i < Sources.Count; i++)
         {
             var source = Sources[i];
-            output.Append("<source");
+            output.AppendUtf8("<source"u8);
             AppendAttr(output, "srcset", source.SrcSet);
             if (source.Media is not null) AppendAttr(output, "media", source.Media);
             if (source.Type is not null) AppendAttr(output, "type", source.Type);
@@ -48,10 +52,11 @@ internal sealed record Picture(ImageSource Fallback, string Alt, IReadOnlyList<P
             output.Append('>');
         }
         var child = ctx.Child(ctx.Layout.SingleChild(fill));
-        Image.Write(child.Element("img", null, fill), Fallback, Alt, Loading, FetchPriority);
+        var img = child.FastElement("img", null, fill);
+        Image.Write(ref img, Fallback, Alt, Loading, FetchPriority);
         el.Close();
     }
 
     private static void AppendAttr(HtmlBuffer output, string name, string value) =>
-        Html.AppendAttr(output.Append(' ').Append(name).Append("=\""), value).Append('"');
+        Html.AppendAttr(output.Append(' ').Append(name).AppendUtf8("=\""u8), value).Append('"');
 }

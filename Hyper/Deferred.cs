@@ -30,7 +30,8 @@ internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widg
         var keyed = ctx.WithRootId(Key!.Value);
         var start = ctx.Out.Length;
         Placeholder.Render(keyed.WithRootAttrs([("aria-busy", "true")], []));
-        ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
+        var snapped = keyed with { Node = ctx.SnapshotPath() };
+        ctx.Shared.Pending.Add(new PendingSection(this, snapped, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
     }
 }
 
@@ -199,6 +200,7 @@ internal static class Sections
     /// </summary>
     public static async Task<byte[]> Assemble(RenderShared shared, int start, int end, Resolver resolver)
     {
+        if (!shared.HasPending) return shared.Out.ToArray(start, end - start);
         var inside = TopLevel(shared.Pending.Where(p => p.Start >= start && p.End <= end)).ToList();
         if (inside.Count == 0) return shared.Out.ToArray(start, end - start);
 
@@ -232,8 +234,9 @@ internal static class Sections
     /// </summary>
     public static async Task<Fragment?> Find(RenderShared shared, string key, Resolver resolver)
     {
-        if (shared.CapturedRanges.TryGetValue(key, out var range))
-            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.SvgCaptured.Contains(key));
+        if (shared.TryGetCapturedRange(key, out var range))
+            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.IsSvgCaptured(key));
+        if (!shared.HasPending) return null;
         foreach (var p in TopLevel(shared.Pending))
         {
             var content = await resolver.Get(p).ConfigureAwait(false);

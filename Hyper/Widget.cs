@@ -25,9 +25,12 @@ public abstract record Widget
 
     internal void Render(RenderContext ctx)
     {
-        if (ctx.Shared.Recording is not null && !CanBakeTemplate)
+        var shared = ctx.Shared;
+        if (shared.Recording is not null && !CanBakeTemplate)
             throw new TemplateNotSupportedException("A widget in the template requires live rendering.");
-        RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
+        shared.PushPath(this);
+        try { RenderCore(ctx); }
+        finally { shared.PopPath(); }
     }
 
     /// <summary>
