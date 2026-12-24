@@ -208,7 +208,7 @@ await page.route(allSortMatcher, async route => {
 });
 
 await page.click('#releases-all button:has-text("Size")');
-await page.waitForSelector('#releases-all-content .layout-error[role="alert"] button[data-hyper-retry]');
+await page.waitForSelector('#releases-all > [data-hyper-error] .layout-error[role="alert"] button');
 check('failed region GET shows alert and retry button', true);
 
 const recentSortReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', 'size') && r.request().method() === 'GET');
@@ -216,11 +216,11 @@ await page.click('#releases-recent button:has-text("Size")');
 check('sibling region updates while another shows error', (await recentSortReq).status() === 200);
 await page.waitForTimeout(200);
 const recentSorted = await page.evaluate(() => document.querySelector('#releases-recent .ui-dl-row:not(.ui-dl-head)')?.id);
-const errorStillShown = await page.locator('#releases-all-content button[data-hyper-retry]').isVisible();
+const errorStillShown = await page.locator('#releases-all > [data-hyper-error] button').isVisible();
 check('sibling sort updates rows and preserves failed region retry', recentSorted === 'recent-release-2-2-0' && errorStillShown, String(recentSorted));
 
 const allRetryReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/all', 'size') && r.request().method() === 'GET');
-await page.click('#releases-all-content button[data-hyper-retry]');
+await page.click('#releases-all > [data-hyper-error] button');
 await retryStarted;
 
 const recentResetReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', null) && r.request().method() === 'GET');
@@ -250,7 +250,7 @@ await page.route(todosMatcher, async (route, request) => {
 await page.fill('input[placeholder="What needs doing?"]', 'Should not replay');
 await page.click('#regions-todos button:has-text("Add")');
 await page.waitForTimeout(1500);
-const writeRetryCount = await page.locator('#regions-todos [data-hyper-retry]').count();
+const writeRetryCount = await page.locator('#regions-todos [data-hyper-retry]:visible').count();
 const preservedDraft = await page.inputValue('input[placeholder="What needs doing?"]');
 check('failed write never renders retry or replays and preserves input',
   failedPosts === 1 && writeRetryCount === 0 && preservedDraft === 'Should not replay',

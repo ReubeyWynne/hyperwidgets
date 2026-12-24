@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1198 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1200 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -94,7 +94,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (16)
-- [`Hyper.Region`](#hyper-region) (30)
+- [`Hyper.Region`](#hyper-region) (32)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
@@ -1623,6 +1623,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected internal override sealed (bool Width, bool Height) Expands(Hyper.RenderContext ctx)
     public override int GetHashCode()
     protected abstract System.Threading.Tasks.Task<Hyper.Widget> LoadInRequestAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Threading.CancellationToken ct)
+    protected virtual Hyper.Widget? OnClientError()
     protected virtual Hyper.Widget? OnError(System.Exception error)
     protected virtual Hyper.Widget? OnUnauthorized()
     protected abstract Hyper.Widget Placeholder()
@@ -1631,6 +1632,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected internal override sealed void RenderCore(Hyper.RenderContext ctx)
     protected Hyper.Patch Replace(Hyper.Widget content)
     protected System.Threading.Tasks.Task<Hyper.Patch> ReplaceLoadAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load)
+    protected Hyper.Expr RetryExpr()
     public override string ToString()
     public static bool operator ==(Hyper.Region? left, Hyper.Region? right)
     public static bool operator !=(Hyper.Region? left, Hyper.Region? right)

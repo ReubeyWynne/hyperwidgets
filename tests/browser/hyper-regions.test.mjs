@@ -131,6 +131,9 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
     replaceChildren(...nodes) {
       el.children = [...nodes];
     },
+    querySelector(selector) {
+      return selector.includes('[data-hyper-error]') ? el.errorAlert ?? null : null;
+    },
     addEventListener(type, fn) {
       const list = listeners.get(type) ?? [];
       list.push(fn);
@@ -149,7 +152,11 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
       return null;
     },
   };
-  if (isRegion) map.set('data-hyper-region', '');
+  if (isRegion) {
+    map.set('data-hyper-region', '');
+    // The server renders the alert hidden inside the region. The script only shows and hides it.
+    el.errorAlert = { hidden: true };
+  }
   if (id) elementsById.set(id, el);
   return el;
 }
@@ -346,9 +353,10 @@ describe('hyper-regions.js', () => {
     assert.equal(called, false);
   });
 
-  it('renders a retry alert on rejected GET reads, skips history replace, and retries the same URL', async () => {
-    makeElement('reg-1');
+  it('shows the server-rendered alert on a rejected GET read, keeps the content, and hides it when Retry repeats the request', async () => {
+    const region = makeElement('reg-1');
     const content = makeElement('reg-1-content', { isRegion: false, attrs: { 'aria-busy': 'true' } });
+    content.children = ['stale content'];
     const calls = [];
     let fail = true;
 
@@ -365,54 +373,34 @@ describe('hyper-regions.js', () => {
     assert.deepEqual(calls, [{ url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 }]);
     assert.equal(content.hasAttribute('aria-busy'), false);
     assert.deepEqual(historyCalls, []);
+    assert.equal(region.errorAlert.hidden, false);
+    assert.deepEqual(content.children, ['stale content']);
 
-    const alert = content.children[0];
-    assert.equal(alert.className, 'w layout-error');
-    assert.equal(alert.getAttribute('role'), 'alert');
-    const btn = alert.children[1];
-    assert.equal(btn.getAttribute('data-hyper-retry'), '');
-    assert.equal(btn.textContent, 'Retry');
-
-    btn.click();
-    await Promise.resolve();
-    await Promise.resolve();
-    assert.deepEqual(calls, [
-      { url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 },
-      { url: '/r/1?sort=size', retry: 'never', retryMaxCount: 0 },
-    ]);
+    // The alert's Retry button runs hyperRetry, which repeats the failed request with its query string.
+    await registeredActions.get('hyperRetry').apply(ctx(), 'reg-1');
+    assert.deepEqual(calls.map(c => c.url), ['/r/1?sort=size', '/r/1?sort=size']);
+    assert.equal(region.errorAlert.hidden, true);
     assert.deepEqual(historyCalls, ['/page?sort=size']);
   });
 
-  it('renders a retry alert when datastar-fetch emits error on a GET read', async () => {
-    makeElement('reg-2');
-    const content = makeElement('reg-2-content', { isRegion: false });
+  it('shows the alert when datastar-fetch emits error on a GET read', async () => {
+    const region = makeElement('reg-2');
+    makeElement('reg-2-content', { isRegion: false });
     const trigger = { id: 'btn-sort' };
-    let calls = 0;
 
     methodHandlers.set('get', (callCtx) => {
-      calls++;
-      if (calls === 1) {
-        globalThis.document.dispatchEvent({ type: 'datastar-fetch', detail: { el: callCtx.el, type: 'error' } });
-      }
+      globalThis.document.dispatchEvent({ type: 'datastar-fetch', detail: { el: callCtx.el, type: 'error' } });
       return Promise.resolve();
     });
 
     await hyperRegion().apply({ el: trigger, error: () => {}, cleanups: new Map() }, 'reg-2', 'get', '/r/2?page=2', false, true);
-    assert.equal(calls, 1);
     assert.deepEqual(historyCalls, []);
-    const btn = content.children[0].children[1];
-    assert.equal(btn.getAttribute('data-hyper-retry'), '');
-
-    btn.click();
-    await Promise.resolve();
-    await Promise.resolve();
-    assert.equal(calls, 2);
-    assert.deepEqual(historyCalls, ['/page?page=2']);
+    assert.equal(region.errorAlert.hidden, false);
   });
 
-  it('does not render an error fallback when a GET read is aborted or unmounted', async () => {
+  it('does not show the alert when a GET read is aborted or unmounted', async () => {
     const el = makeElement('reg-abort');
-    const content = makeElement('reg-abort-content', { isRegion: false });
+    makeElement('reg-abort-content', { isRegion: false });
     const cleanup = hyperRegionAttr().apply({ el });
     const gate = deferred();
 
@@ -422,12 +410,12 @@ describe('hyper-regions.js', () => {
     cleanup();
     gate.reject(new Error('aborted'));
     await p;
-    assert.equal(content.children.length, 0);
+    assert.equal(el.errorAlert.hidden, true);
   });
 
-  it('never renders a retry button or replays a failed POST write', async () => {
-    makeElement('reg-w');
-    const content = makeElement('reg-w-content', { isRegion: false });
+  it('never shows the alert or replays a failed POST write', async () => {
+    const region = makeElement('reg-w');
+    makeElement('reg-w-content', { isRegion: false });
     let posts = 0;
 
     methodHandlers.set('post', () => {
@@ -437,33 +425,20 @@ describe('hyper-regions.js', () => {
 
     await assert.rejects(hyperRegion().apply(ctx(), 'reg-w', 'post', '/r/w/save', true), /save failed/);
     assert.equal(posts, 1);
-    assert.equal(content.children.length, 0);
+    assert.equal(region.errorAlert.hidden, true);
   });
 
-  it('isolates retry state between concurrent regions', async () => {
-    makeElement('reg-a');
-    const contentA = makeElement('reg-a-content', { isRegion: false });
-    makeElement('reg-b');
-    const contentB = makeElement('reg-b-content', { isRegion: false });
-    const calls = [];
+  it('shows the alert of one region only', async () => {
+    const regionA = makeElement('reg-a');
+    makeElement('reg-a-content', { isRegion: false });
+    const regionB = makeElement('reg-b');
+    makeElement('reg-b-content', { isRegion: false });
 
-    methodHandlers.set('get', (_ctx, url) => {
-      calls.push(url);
-      if (url === '/r/a' && calls.filter(u => u === '/r/a').length === 1) {
-        return Promise.reject(new Error('region a down'));
-      }
-      return Promise.resolve();
-    });
+    methodHandlers.set('get', (_ctx, url) => (url === '/r/a' ? Promise.reject(new Error('region a down')) : Promise.resolve()));
 
     await hyperRegion().apply(ctx(), 'reg-a', 'get', '/r/a', false);
     await hyperRegion().apply(ctx(), 'reg-b', 'get', '/r/b', false);
-    assert.equal(contentA.children.length, 1);
-    assert.equal(contentB.children.length, 0);
-
-    const retryA = contentA.children[0].children[1];
-    retryA.click();
-    await Promise.resolve();
-    await Promise.resolve();
-    assert.deepEqual(calls, ['/r/a', '/r/b', '/r/a']);
+    assert.equal(regionA.errorAlert.hidden, false);
+    assert.equal(regionB.errorAlert.hidden, true);
   });
 });
