@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1197 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1198 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -133,7 +133,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (69)
+- [`Hyper.Widgets`](#hyper-widgets) (70)
 
 <a id="hyper-alignment"></a>
 
@@ -2320,6 +2320,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
     public static Hyper.Widget ConstrainedBox(Hyper.Widget? child = null, Hyper.Length? minWidth = null, Hyper.Length? maxWidth = null, Hyper.Length? minHeight = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget Container(Hyper.Widget? child = null, Hyper.Length? width = null, Hyper.Length? height = null, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Radius? radius = null, Hyper.BorderSide? border = null, Hyper.SemanticTag tag = default(Hyper.SemanticTag), Hyper.Key? key = null)
+    public static Hyper.Widget CsrfToken(Hyper.Key? key = null)
     public static Hyper.Widget Deferred(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<Hyper.Widget>> load, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Widget Deferred<T>(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, System.Func<T, Hyper.Widget> build, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Expr Delete(string url)

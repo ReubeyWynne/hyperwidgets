@@ -21,7 +21,7 @@ public enum CsrfMode
     /// <summary>
     /// Requires ASP.NET Core's antiforgery token on every unsafe request. The browser script that every page runs fetches
     /// the token from <see cref="HyperOptions.CsrfTokenUrl"/> once and sends it in <see cref="HyperOptions.CsrfHeaderName"/>.
-    /// Pages never embed the token, so cached pages and patches stay the same for every viewer.
+    /// A form that posts without script carries the token in a hidden field, which <see cref="Widgets.CsrfToken"/> writes. Other pages never embed it, so cached pages and patches stay the same for every viewer.
     /// </summary>
     Token,
 }
