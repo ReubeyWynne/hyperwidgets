@@ -74,25 +74,22 @@ action({
   },
 });
 
+// The server renders the alert inside the region, in a hidden element, so that the script builds no markup.
 function renderReadError(ctx, el, id, method, url, remember) {
   const target = document.getElementById(`${id}-content`) ?? el;
   target.removeAttribute?.('aria-busy');
-  const box = document.createElement('div');
-  box.className = 'w layout-error';
-  box.setAttribute('role', 'alert');
-  const message = document.createElement('span');
-  message.className = 'layout-error-message';
-  message.textContent = 'This section failed to load.';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'w ui-btn ui-outline layout-error-retry';
-  btn.setAttribute('data-hyper-retry', '');
-  btn.textContent = 'Retry';
-  btn.addEventListener('click', () => {
-    const retryCtx = { ...ctx, el: btn };
-    actions.hyperRegion(retryCtx, id, method, url, false, remember);
-  });
-  box.append(message, btn);
+  const source = el.querySelector?.(':scope > [data-hyper-error]');
+  const box = source?.firstElementChild?.cloneNode(true);
+  if (!box) return;
+  const btn = box.matches?.('[data-hyper-retry-slot]') ? box : box.querySelector?.('[data-hyper-retry-slot]');
+  if (btn) {
+    btn.removeAttribute('data-hyper-retry-slot');
+    btn.setAttribute('data-hyper-retry', '');
+    btn.addEventListener('click', () => {
+      const retryCtx = { ...ctx, el: btn };
+      actions.hyperRegion(retryCtx, id, method, url, false, remember);
+    });
+  }
   target.replaceChildren(box);
 }
 

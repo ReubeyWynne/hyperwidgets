@@ -307,6 +307,6 @@ public sealed class SectionRetryTests
         var html = AppHtml(TextOf(body));
 
         Assert.Contains("Sign in required", html);
-        Assert.DoesNotContain("data-hyper-retry", html);
+        Assert.DoesNotContain("data-hyper-retry data-on:click", html);
     }
 }

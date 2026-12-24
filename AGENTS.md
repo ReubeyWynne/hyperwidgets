@@ -15,7 +15,7 @@ Consult these external skill repositories when changing HTML, CSS, browser scrip
 
 ## Browser assets
 
-Keep stylesheets and browser scripts in `.css` and `.js` files. Embed them as resources when a package ships them. Keep asset registration and dynamic token generation in C#. Preserve the cascade layer and script registration order when moving assets.
+Keep stylesheets and browser scripts in `.css` and `.js` files. Embed them as resources when a package ships them. Keep asset registration and dynamic token generation in C#. Preserve the cascade layer and script registration order when moving assets. A browser script never builds markup or user-visible text. Have the server render it, in a hidden element if the script needs it later.
 
 ## UI composition
 

@@ -76,6 +76,13 @@ public abstract record Region : Widget
 
     protected virtual Widget? OnUnauthorized() => null;
 
+    /// <summary>
+    /// The alert that the browser shows in place of the content when a refresh fails before the server answers, so that no
+    /// server error exists to render. The region sends it inside a hidden element, and the script only copies it.
+    /// Give it a button with the <c>data-hyper-retry-slot</c> attribute to let the viewer try again. The default is a plain alert with a Retry button.
+    /// </summary>
+    protected virtual Widget? OnClientError() => null;
+
     protected abstract Task<Widget> LoadInRequestAsync(HttpContext http, CancellationToken ct);
 
     protected virtual Task<bool> AuthorizeInRequestAsync(HttpContext http) => Task.FromResult(true);
@@ -205,6 +212,11 @@ public abstract record Region : Widget
             FlexMainBounded = boundedHeight,
         };
         RenderChild(body, ctx.Child(childLayout));
+        ctx.Out.AppendUtf8("<div hidden data-hyper-error>"u8);
+        RenderChild(
+            OnClientError() ?? new SectionError("This section failed to load.", (true, fixedHeight), ScriptRetry: true),
+            ctx.Child(childLayout));
+        ctx.Out.AppendUtf8("</div>"u8);
         el.Close();
     }
 

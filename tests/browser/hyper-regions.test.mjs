@@ -109,6 +109,19 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+// The server renders this alert inside the region's template. The script only copies it.
+function alertBox() {
+  const box = makeElement(null, { isRegion: false });
+  box.className = 'w layout-error';
+  box.setAttribute('role', 'alert');
+  const btn = makeElement(null, { isRegion: false, tagName: 'button' });
+  btn.setAttribute('data-hyper-retry-slot', '');
+  btn.textContent = 'Retry';
+  box.children = [{ children: [] }, btn];
+  box.querySelector = () => btn;
+  return box;
+}
+
 function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, parent = null, tagName = 'div' } = {}) {
   const map = new Map(Object.entries(attrs));
   const listeners = new Map();
@@ -131,6 +144,13 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
     replaceChildren(...nodes) {
       el.children = [...nodes];
     },
+    querySelector(selector) {
+      return selector.includes('[data-hyper-error]') ? el.errorTemplate ?? null : null;
+    },
+    matches: () => false,
+    cloneNode() {
+      return alertBox();
+    },
     addEventListener(type, fn) {
       const list = listeners.get(type) ?? [];
       list.push(fn);
@@ -149,7 +169,10 @@ function makeElement(id, { isRegion = true, isConnected = true, attrs = {}, pare
       return null;
     },
   };
-  if (isRegion) map.set('data-hyper-region', '');
+  if (isRegion) {
+    map.set('data-hyper-region', '');
+    el.errorTemplate = { firstElementChild: el };
+  }
   if (id) elementsById.set(id, el);
   return el;
 }
