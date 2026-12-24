@@ -1,19 +1,16 @@
 using System.Text;
 using TextMateSharp.Grammars;
-using TextMateSharp.Internal.Grammars.Reader;
-using TextMateSharp.Internal.Themes.Reader;
-using TextMateSharp.Internal.Types;
 using TextMateSharp.Registry;
-using TextMateSharp.Themes;
 
 namespace Site.Docs;
 
-/// <summary>Splits C#, CSS and XML into coloured runs with the TextMate grammars in <c>Grammars</c>.</summary>
+/// <summary>Splits C#, CSS and XML into coloured runs with the TextMate grammars from <c>TextMateSharp.Grammars</c>.</summary>
 public static class Highlighter
 {
     // TextMateSharp compiles rules as it first meets them, so one thread tokenises at a time.
     private static readonly Lock Gate = new();
-    private static readonly Registry Grammars = new(new EmbeddedGrammars());
+    // The page's theme colours the classes, but the registry needs a theme to start with.
+    private static readonly Registry Grammars = new(new RegistryOptions(ThemeName.LightPlus));
 
     /// <param name="opening">A line that comes before <paramref name="code"/> and isn't returned. The C# grammar
     /// only recognises a property inside a type, so a lone member signature needs one.</param>
@@ -88,28 +85,5 @@ public static class Highlighter
         return null;
 
         static bool Is(string scope, string prefix) => scope.StartsWith(prefix, StringComparison.Ordinal);
-    }
-
-    private sealed class EmbeddedGrammars : IRegistryOptions
-    {
-        public IRawGrammar? GetGrammar(string scopeName)
-        {
-            var stream = typeof(Highlighter).Assembly.GetManifestResourceStream($"Site.Grammars.{scopeName}.json");
-            // A grammar can include others that the Site doesn't ship.
-            if (stream is null) return null;
-            using var reader = new StreamReader(stream);
-            return GrammarReader.ReadGrammarSync(reader);
-        }
-
-        // The page's theme colours the classes, but the registry needs a theme object.
-        public IRawTheme GetDefaultTheme()
-        {
-            using var reader = new StreamReader(new MemoryStream("""{"settings":[]}"""u8.ToArray()));
-            return ThemeReader.ReadThemeSync(reader);
-        }
-
-        public IRawTheme? GetTheme(string scopeName) => null;
-
-        public ICollection<string>? GetInjections(string scopeName) => null;
     }
 }
