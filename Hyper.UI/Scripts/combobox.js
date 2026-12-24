@@ -3,6 +3,7 @@
   const textToken = '__hw_choice_text__';
   const cursorToken = '__hw_choice_cursor__';
   const stateMap = new WeakMap();
+  const activeRoots = new Set();
 
   const inputFor = (root) => root.querySelector('[data-combobox-input]');
   const valueFor = (root) => root.querySelector('[data-combobox-value]');
@@ -57,6 +58,7 @@
       prev.abort();
     }
     if (clearLoading) clearLoadingUi(root);
+    if (!isOpen(root)) activeRoots.delete(root);
   };
 
   const extractHtml = (responseText, contentType) => {
@@ -200,6 +202,7 @@
     const input = inputFor(root);
     if (!list || !input) return [];
     list.hidden = false;
+    activeRoots.add(root);
     input.setAttribute('aria-expanded', 'true');
     if (isRemote(root)) return enabledVisible(root);
     return filter(root, filterTerm);
@@ -210,6 +213,7 @@
     const list = listFor(root);
     const input = inputFor(root);
     if (list) list.hidden = true;
+    activeRoots.delete(root);
     if (input) input.setAttribute('aria-expanded', 'false');
     setActive(root, null);
   };
@@ -363,6 +367,7 @@
 
     const controller = new AbortController();
     state.controller = controller;
+    activeRoots.add(root);
     const isCurrent = () =>
       stateMap.get(root) === state &&
       state.instance === inst &&
@@ -479,6 +484,7 @@
 
     invalidate(root, { clearLoading: false });
     list.hidden = false;
+    activeRoots.add(root);
     input.setAttribute('aria-expanded', 'true');
 
     const rawDebounce = Number.parseInt(root.dataset.comboboxDebounce ?? '150', 10);
@@ -498,14 +504,12 @@
     }, debounce);
   };
 
-  const observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      for (const node of mutation.removedNodes) {
-        if (!(node instanceof Element)) continue;
-        if (node.matches(rootSelector) && !node.isConnected) invalidate(node);
-        for (const nested of node.querySelectorAll(rootSelector)) {
-          if (!nested.isConnected) invalidate(nested);
-        }
+  const observer = new MutationObserver(() => {
+    if (activeRoots.size === 0) return;
+    for (const root of [...activeRoots]) {
+      if (!root.isConnected) {
+        invalidate(root);
+        activeRoots.delete(root);
       }
     }
   });
@@ -710,8 +714,9 @@
   };
 
   document.addEventListener('pointerdown', (event) => {
+    if (activeRoots.size === 0) return;
     const target = event.target instanceof Node ? event.target : null;
-    for (const root of document.querySelectorAll(rootSelector)) {
+    for (const root of [...activeRoots]) {
       if (target && root.contains(target)) continue;
       settle(root);
     }
