@@ -45,6 +45,10 @@ public sealed partial record KitPage(
                     new MenuItem("Archive", Js(() => LastAction.Value = "Archived")),
                     new MenuItem("Delete", Js(() => LastAction.Value = "Deleted")) { Danger = true },
                 ]),
+                Menu("kit-hover-menu", "Hover menu", [
+                    new MenuItem("Profile", Js(() => LastAction.Value = "Profile")),
+                    new MenuItem("Sign out", Js(() => LastAction.Value = "Signed out")),
+                ], openOnHover: true),
                 Tooltip("kit-tip", Button("Tooltip", variant: ButtonVariant.Outline, onPressed: Js(() => LastAction.Value = "Pressed")), "A hint popover. It leaves open menus alone."),
                 Button("Dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-dialog")),
                 Button("Sheet", variant: ButtonVariant.Accent, command: Command.ShowModal("kit-sheet")),
