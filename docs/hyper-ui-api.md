@@ -786,7 +786,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, Hyper.Key? key = null, string? controlId = null)
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)
-    public static Hyper.Widget FileField(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
+    public static Hyper.Widget FileField(string name, string? accept = null, bool multiple = false, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Form(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget FormConflictNotice<TModel>(Hyper.UI.FormConflict<TModel> conflict, System.Func<TModel, Hyper.Widget> current, string title = "Someone else saved this record first", string description = "Your entries are still in the form. Compare them with the saved values below, change what you need, then save again to replace them.", Hyper.Key? key = null)
     public static Hyper.Widget FormField(string label, Hyper.UI.FieldPath path, Hyper.UI.FormAttempt attempt, Hyper.UI.FormErrors errors, string? modelValue = null, string? hint = null, string? placeholder = null, string? inputMode = null, bool required = false, Hyper.Key? key = null)
@@ -813,7 +813,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Pager<TColumn>(Hyper.UI.GridQuery<TColumn> query, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null) where TColumn : struct, System.Enum
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)
     public static Hyper.Widget Popover(Hyper.Key key, Hyper.Widget trigger, Hyper.Widget content, Hyper.UI.ButtonVariant variant = Outline, bool openOnHover = false)
-    public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null, Hyper.UI.FormState state = Clean)
+    public static Hyper.Widget PostForm(Hyper.IRoute action, System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null, Hyper.UI.FormState state = Clean, bool multipart = false)
     public static Hyper.Widget Progress(string label, double? value = null, double max = 100, Hyper.Key? key = null)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null, bool invalid = false)

@@ -44,47 +44,40 @@ protected override Widget Scaffold() =>
 
 ## 3. Validated forms with file uploads
 
-Combine HTML5 constraint validation (`required`, `min`, `max`, `accept`) with typed `Signals` reading on the server. Datastar reads files selected in `FileField` as base64 JSON payloads matching `Signal<UploadedFile[]>`, so handlers inspect uploads without parsing multipart bodies:
+A file never goes into a signal. The browser sends it the way the web is designed for: a plain form that posts as `multipart/form-data`. Combine HTML5 constraint validation (`required`, `accept`) with a `PostForm` whose `multipart` option is on, and read the file from `form.Files` on the server. The page needs no script, and it works in every CSRF mode because `PostForm` carries the antiforgery token:
 
-```csharp title="ReleaseFormRegion.cs"
-[Region("/regions/release-form")]
-public sealed partial record ReleaseFormRegion : Region
+```csharp title="ReleaseUpload.cs"
+public static partial class ReleaseUpload
 {
-    private static readonly Signal<string> Tag = new("releaseTag");
-    private static readonly Signal<UploadedFile[]> Manifest = new("releaseManifest");
-
-    protected override Widget Placeholder() => Text("Loading form...", style: TextStyle.Muted);
-
-    [Load]
-    public Widget Load() => BuildForm();
-
-    [Command("POST /")]
-    public Patch Submit(string tag, UploadedFile[]? manifest)
-    {
-        if (tag.Trim() is not { Length: > 0 } version || version.Contains(' '))
-            return Replace(BuildForm(tagError: "Enter a semantic version tag without spaces."));
-
-        if (manifest?.FirstOrDefault() is not { } file)
-            return Replace(BuildForm(manifestError: "Choose a manifest file to upload."));
-
-        return Patch.Maybe(
-            file.ReadBytes,
-            bytes => Replace(BuildForm(confirmation: StatusDot(Status.Success, $"Uploaded {version} ({bytes.Length:N0} bytes)")))
-                + Patch.Signals(Manifest, []),
-            _ => Replace(BuildForm(manifestError: "The manifest could not be read.")));
-    }
-
-    private Widget BuildForm(string? tagError = null, string? manifestError = null, Widget? confirmation = null) =>
-        Card(Form(spacing: Space.Md, onSubmit: Actions.Submit(), children: [
-            Field("Release tag", TextField(Tag, required: true, name: "tag"), error: tagError),
-            Field("Manifest file", FileField(Manifest, accept: ".json,.txt", name: "manifest"), error: manifestError),
+    public static Widget Panel(string? tagError = null, string? manifestError = null) =>
+        Card(PostForm(new Publish(), multipart: true, children: [
+            Field("Release tag", TextField("tag", required: true), error: tagError),
+            Field("Manifest file", FileField("manifest", accept: ".json,.txt", required: true), error: manifestError),
             SubmitButton("Publish release"),
-            confirmation,
-        ]).Signals("{releaseTag: '', releaseManifest: []}", ifMissing: true));
+        ]));
+
+    [Route("POST /releases/manifest")]
+    public sealed partial record Publish
+    {
+        public static async Task<Page> Handle(Publish route, HttpRequest http)
+        {
+            var form = await http.ReadFormAsync(http.HttpContext.RequestAborted);
+            var tag = form["tag"].ToString().Trim();
+            if (tag.Length == 0 || tag.Contains(' '))
+                return new ReleasePage(tagError: "Enter a semantic version tag without spaces.");
+
+            if (form.Files.GetFile("manifest") is not { Length: > 0 } file)
+                return new ReleasePage(manifestError: "Choose a manifest file to upload.");
+
+            await using var stream = file.OpenReadStream();
+            // Save the stream where the app keeps files. The framework limits the size of a request body.
+            return new ReleasePage(confirmation: $"Uploaded {tag} ({file.Length:N0} bytes)");
+        }
+    }
 }
 ```
 
-Pass any server error string back to `Field(..., error: ...)` to attach `aria-invalid="true"` and link the error element via `aria-describedby` in one round trip.
+`ReleasePage` stands for your page that shows `ReleaseUpload.Panel` with the error and confirmation arguments. Pass any server error string back to `Field(..., error: ...)` to attach `aria-invalid="true"` and link the error element via `aria-describedby` in one round trip. The server reads the file as a stream, so a large upload never has to fit in one JSON body.
 
 ## 4. Resumable live streams with `Listen`
 

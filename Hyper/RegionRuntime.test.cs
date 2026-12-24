@@ -502,7 +502,7 @@ internal sealed partial record SignalParamsRegion : Region
 {
     private static readonly Signal<string> Tag = new("tag");
     private static readonly Signal<int> Count = new("count");
-    private static readonly Signal<UploadedFile[]> Manifest = new("manifest");
+    private static readonly Signal<string> Payload = new("payload");
 
     protected override Widget Placeholder() => Text("...");
 
@@ -510,17 +510,17 @@ internal sealed partial record SignalParamsRegion : Region
     public Widget Load() => Text("form");
 
     [Command("POST /")]
-    public Patch Submit(string tag, int count, UploadedFile[]? manifest) =>
-        Replace(Text($"{tag}|{count}|{(manifest is null ? "none" : manifest.Length.ToString())}"));
+    public Patch Submit(string tag, int count) =>
+        Replace(Text($"{tag}|{count}"));
 
     [Command("POST /shared")]
     public Patch Shared(Signals signals, string tag) =>
         Replace(Text($"{tag}|{signals.Get(Count)}"));
 
     [Command("POST /files")]
-    public Patch Files(UploadedFile[] manifest) =>
+    public Patch Files(string payload) =>
         Patch.Maybe(
-            () => manifest.Select(f => f.ReadBytes().Length).Sum(),
+            () => Convert.FromBase64String(payload).Length,
             bytes => Replace(Text($"read {bytes}")),
             error => Replace(Text("unreadable")));
 }
@@ -543,16 +543,16 @@ public sealed class SignalParamsTests
     [Fact]
     public async Task CommandParametersReceiveTheNamedSignals()
     {
-        var html = await Run("""{"tag":"v1","count":4,"manifest":[]}""",
+        var html = await Run("""{"tag":"v1","count":4}""",
             s => SignalParamsRegion.__SubmitRoute.Handle(new(), s));
-        Assert.Contains("v1|4|0", html);
+        Assert.Contains("v1|4", html);
     }
 
     [Fact]
     public async Task MissingSignalsGetEmptyDefaults()
     {
         var html = await Run("{}", s => SignalParamsRegion.__SubmitRoute.Handle(new(), s));
-        Assert.Contains("|0|none", html);
+        Assert.Contains("|0", html);
     }
 
     [Fact]
@@ -565,10 +565,10 @@ public sealed class SignalParamsTests
     [Fact]
     public async Task MaybeRoutesAFailureToTheFallback()
     {
-        var bad = await Run("""{"manifest":[{"name":"a","contents":"!!","mime":"text/plain"}]}""",
+        var bad = await Run("""{"payload":"!!"}""",
             s => SignalParamsRegion.__FilesRoute.Handle(new(), s));
         Assert.Contains("unreadable", bad);
-        var good = await Run("""{"manifest":[{"name":"a","contents":"aGVsbG8=","mime":"text/plain"}]}""",
+        var good = await Run("""{"payload":"aGVsbG8="}""",
             s => SignalParamsRegion.__FilesRoute.Handle(new(), s));
         Assert.Contains("read 5", good);
     }

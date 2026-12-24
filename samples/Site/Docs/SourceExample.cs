@@ -62,7 +62,6 @@ public static class SourceExamples
             var strategy = signals.Get(Strategy) ?? "rolling";
             var notes = (signals.Get(Notes) ?? "").Trim();
             var confirmed = signals.Get(Confirm);
-            var file = signals.Get(Manifest)?.FirstOrDefault();
 
             string? tagError = null;
             string? percentError = null;
@@ -82,13 +81,10 @@ public static class SourceExamples
             if (tagError is not null || percentError is not null || confirmError is not null)
                 return Replace(BuildForm(tagError, percentError, confirmError, null));
 
-            var fileSummary = file is null
-                ? "no manifest attached"
-                : $"manifest {file.Name} ({file.ReadBytes().Length:N0} bytes)";
             var noteSummary = notes.Length == 0 ? "" : $" Notes: {notes}.";
             var confirmation = Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
                 StatusDot(Status.Success, $"Validated release {tag}"),
-                Text($"Channel: {channel}, rollout: {percent}% ({strategy}), target date: {shipDate:d MMMM yyyy}, {fileSummary}.{noteSummary}",
+                Text($"Channel: {channel}, rollout: {percent}% ({strategy}), target date: {shipDate:d MMMM yyyy}.{noteSummary}",
                     style: TextStyle.Muted),
             ]));
 

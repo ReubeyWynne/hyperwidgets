@@ -441,7 +441,7 @@ public static class ApiReference
                 or "ImageLoading" or "ImageSource" or "InputType" or "LayoutBuilder" or "LayoutContext"
                 or "LayoutException" or "LinkNavigation" or "MainAxisAlignment" or "MainAxisSize"
                 or "Page" or "PageMetadata" or "ParentKind" or "PictureSource" or "SemanticTag"
-                or "StackFit" or "SvgNode" or "TextDecoration" or "TextSpan" or "UploadedFile"
+                or "StackFit" or "SvgNode" or "TextDecoration" or "TextSpan"
                 or "Widget" or "Widgets"
                 => ("Widgets and layout", "layout", "Layout"),
 

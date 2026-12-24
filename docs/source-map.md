@@ -26,7 +26,6 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
 | `Hyper/TextSpan.cs` | `TextSpan` inline prose base type and style writer for `RichText` |
 | `Hyper/PageMetadata.cs` | `PageMetadata` for document descriptions, canonical URLs and Open Graph images |
-| `Hyper/UploadedFile.cs` | `UploadedFile` record holding base64 file payloads read from `RawFileInput` |
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
 | `Hyper/Csrf.cs` | `UseHyperCsrf`, `MapHyperCsrf`, `CsrfMode` and `[SkipCsrf]` |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |

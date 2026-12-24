@@ -36,6 +36,7 @@ public sealed partial record FormsPage : Page
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Forms"),
             ConstrainedBox(maxWidth: 480, child: new OrderFormRegion()),
+            ConstrainedBox(maxWidth: 480, child: AttachmentUpload.Panel()),
             ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
             ConstrainedBox(maxWidth: 640, child: RenderOtherUserPanel()),
             ConstrainedBox(maxWidth: 640, child: GuestBook.Panel()),
@@ -334,7 +335,6 @@ public sealed partial record OrderFormRegion : Region
     private static readonly Signal<int> Quantity = new("orderQuantity");
     private static readonly Signal<DateOnly> Delivery = new("orderDelivery");
     private static readonly Signal<string> Notes = new("orderNotes");
-    private static readonly Signal<UploadedFile[]> Attachment = new("orderAttachment");
 
     private const string ResultKey = "order-result";
 
@@ -347,12 +347,11 @@ public sealed partial record OrderFormRegion : Region
             Field("Quantity", InputField(Quantity, required: true, min: "1", max: "20", step: "1", name: "quantity"), hint: "From 1 to 20."),
             Field("Delivery date", InputField(Delivery, required: true, name: "delivery")),
             Field("Notes", TextArea(Notes, rows: 3, maxLength: 200, name: "notes")),
-            Field("Attachment", FileField(Attachment, accept: "image/*,.pdf", name: "attachment"), hint: "An image or a PDF."),
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: Space.Sm, children: [
                 SubmitButton("Place order"),
                 Text("Nothing placed yet.", key: ResultKey, style: TextStyle.Muted),
             ]),
-        ]).Signals($"{{orderName: '', orderQuantity: 1, orderDelivery: '{DateOnly.FromDateTime(DateTime.Today.AddDays(7)):yyyy-MM-dd}', orderNotes: '', orderAttachment: []}}", ifMissing: true));
+        ]).Signals($"{{orderName: '', orderQuantity: 1, orderDelivery: '{DateOnly.FromDateTime(DateTime.Today.AddDays(7)):yyyy-MM-dd}', orderNotes: ''}}", ifMissing: true));
 
     [Command("POST /")]
     public Patch Place(Signals signals)
@@ -360,11 +359,9 @@ public sealed partial record OrderFormRegion : Region
         var name = signals.Get(Name)?.Trim();
         var quantity = signals.Get(Quantity);
         var delivery = signals.Get(Delivery);
-        var file = signals.Get(Attachment)?.FirstOrDefault();
         if (string.IsNullOrEmpty(name) || quantity is < 1 or > 20)
             return Patch.Widgets(Text("The order needs a name and a quantity from 1 to 20.", key: ResultKey, style: TextStyle.Muted));
 
-        var attachment = file is null ? "" : $", with {file.Name} ({file.ReadBytes().Length} bytes)";
-        return Patch.Widgets(Text($"Placed {quantity} for {name}, due {delivery:d MMMM yyyy}{attachment}.", key: ResultKey));
+        return Patch.Widgets(Text($"Placed {quantity} for {name}, due {delivery:d MMMM yyyy}.", key: ResultKey));
     }
 }

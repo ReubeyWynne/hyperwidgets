@@ -325,13 +325,14 @@ public static partial class Kit
     }
 
     /// <summary>
-    /// A file input. The signal holds the chosen files with their contents, which an endpoint reads as
-    /// <see cref="UploadedFile"/> values. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
+    /// A file input with no signal. Put it in a <see cref="PostForm"/> with <c>multipart: true</c>, and an endpoint reads the
+    /// chosen files from <c>form.Files</c> under <paramref name="name"/>. <paramref name="accept"/> takes the browser's list,
+    /// such as <c>"image/*,.pdf"</c>.
     /// </summary>
-    public static Widget FileField(Signal<UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null,
+    public static Widget FileField(string name, string? accept = null, bool multiple = false,
         bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
     {
-        var input = RawFileInput(bind, accept, multiple, name, disabled, required, key).Class("ui-field ui-file").Attr("data-hw", "field");
+        var input = RawFileInput(name, accept, multiple, disabled, required, key).Class("ui-field ui-file").Attr("data-hw", "field");
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 

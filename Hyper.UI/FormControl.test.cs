@@ -148,12 +148,12 @@ public sealed class FormControlTests
     }
 
     [Fact]
-    public async Task TypedSignalsAndFilesReadBackFromARequest()
+    public async Task TypedSignalsReadBackFromARequest()
     {
         var context = new DefaultHttpContext();
         context.Request.Method = "POST";
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
-            "{\"n\":3,\"d\":\"2026-12-19\",\"t\":\"13:45\",\"dt\":\"2026-12-19T13:45\",\"f\":[{\"name\":\"a.txt\",\"contents\":\"aGVsbG8=\",\"mime\":\"text/plain\"}]}"));
+            "{\"n\":3,\"d\":\"2026-12-19\",\"t\":\"13:45\",\"dt\":\"2026-12-19T13:45\"}"));
         context.Request.ContentLength = context.Request.Body.Length;
         var signals = (await Signals.BindAsync(context))!;
 
@@ -161,26 +161,38 @@ public sealed class FormControlTests
         Assert.Equal(new DateOnly(2026, 12, 19), signals.Get(new Signal<DateOnly>("d")));
         Assert.Equal(new TimeOnly(13, 45), signals.Get(new Signal<TimeOnly>("t")));
         Assert.Equal(new DateTime(2026, 12, 19, 13, 45, 0), signals.Get(new Signal<DateTime>("dt")));
-        var file = Assert.Single(signals.Get(new Signal<UploadedFile[]>("f"))!);
-        Assert.Equal("a.txt", file.Name);
-        Assert.Equal("text/plain", file.Mime);
-        Assert.Equal("hello", Encoding.UTF8.GetString(file.ReadBytes()));
     }
 
     [Fact]
-    public void AFileInputTakesTheBrowsersFileAttributes()
+    public void AFileInputWithNoSignalTakesTheBrowsersFileAttributes()
     {
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            RawFileInput(new Signal<UploadedFile[]>("files"), accept: "image/*,.pdf", multiple: true, name: "photos", required: true),
+            RawFileInput("photos", accept: "image/*,.pdf", multiple: true, required: true),
         ]));
 
         Assert.Contains("type=\"file\"", html);
-        Assert.Contains("data-bind:files", html);
+        Assert.DoesNotContain("data-bind", html);
         Assert.Contains("accept=\"image/*,.pdf\"", html);
         Assert.Contains("multiple", html);
         Assert.Contains("name=\"photos\"", html);
         Assert.Contains("required", html);
-        Assert.Throws<LayoutException>(() => Html(Row(children: [RawFileInput(new Signal<UploadedFile[]>("files"))])));
+        Assert.Throws<LayoutException>(() => Html(Row(children: [RawFileInput("files")])));
+        Assert.Throws<ArgumentException>(() => RawFileInput(" "));
+    }
+
+    [Fact]
+    public void AMultipartPostFormCarriesAFileFieldWithNoSignal()
+    {
+        var route = new TestRoute("POST", "/upload");
+        var plain = Html(Column(children: [Hyper.UI.Kit.PostForm(route, [Hyper.UI.Kit.TextField("a")])]));
+        var multipart = Html(Column(children: [Hyper.UI.Kit.PostForm(route, multipart: true, children: [Hyper.UI.Kit.FileField("doc", accept: ".pdf", invalid: true)])]));
+
+        Assert.DoesNotContain("enctype", plain);
+        Assert.Contains("enctype=\"multipart/form-data\"", multipart);
+        Assert.Contains("type=\"file\"", multipart);
+        Assert.Contains("name=\"doc\"", multipart);
+        Assert.Contains("aria-invalid=\"true\"", multipart);
+        Assert.DoesNotContain("data-bind", multipart);
     }
 
     [Fact]

@@ -42,7 +42,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         "SiteHeroLayout", "SiteLink", "SkipCsrfAttribute", "Space", "StackFit", "Status", "StreamRequest",
         "String", "SvgNode", "Task", "TemplateMarkers", "TemplateValues", "TextDecoration", "TextRole",
         "TextRoles", "TextSpan", "TextStyle", "TextStyles", "TextValue", "ThemeData", "ThemeMode", "TimeOnly",
-        "TimeSpan", "Token", "Tokens", "UploadedFile", "Uri", "ValueTask", "WheelEvent", "Widget",
+        "TimeSpan", "Token", "Tokens", "Uri", "ValueTask", "WheelEvent", "Widget",
         "WidgetModifiers", "Widgets"
     ];
 
