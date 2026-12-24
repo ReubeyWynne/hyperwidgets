@@ -126,7 +126,12 @@
     const popover = hoverPopover(root);
     clearTimeout(leaving.get(popover));
     const close = () => {
-      if (hovered.has(popover) && popover.matches(':popover-open') && !popover.contains(document.activeElement)) popover.hidePopover();
+      if (
+        hovered.has(popover) &&
+        popover.matches(':popover-open') &&
+        !popover.contains(document.activeElement)
+      )
+        popover.hidePopover();
     };
     leaving.set(popover, setTimeout(close, 250));
   });
@@ -134,7 +139,11 @@
     const root = hoverRoot(e.target);
     const popover = root && hoverPopover(root);
     if (!popover?.matches(':popover-open') || !hovered.has(popover)) return;
-    if (e.target.closest('[commandfor]')?.getAttribute('commandfor') !== popover.id || popover.contains(e.target)) return;
+    if (
+      e.target.closest('[commandfor]')?.getAttribute('commandfor') !== popover.id ||
+      popover.contains(e.target)
+    )
+      return;
     e.preventDefault();
     hovered.delete(popover);
     const group = menuGroup(popover);
@@ -192,7 +201,8 @@
       trigger?.setAttribute('aria-expanded', String(open));
       if (open) {
         if (!hasFocusGroup) applyMenuRoles(group);
-        if (!byHover && !group.contains(document.activeElement)) menuItems(group)[0]?.focus({ preventScroll: true });
+        if (!byHover && !group.contains(document.activeElement))
+          menuItems(group)[0]?.focus({ preventScroll: true });
       } else if (
         trigger &&
         !byHover &&
