@@ -44,9 +44,37 @@ public sealed record ReportView(int Id, long AtMs, int AttackerId, string Attack
 public sealed record Snapshot(long Revision, long NowMs, ImmutableArray<TownView> Towns, ImmutableArray<MarchView> Marches,
     ImmutableArray<ReportView> Reports, ImmutableArray<PlanView> Plans)
 {
-    public TownView? Town(int id) => Towns.FirstOrDefault(t => t.Id == id);
+    private readonly Dictionary<int, TownView> townById = IndexTowns(Towns);
+    private readonly Dictionary<int, PlanView> planById = IndexPlans(Plans);
 
-    public PlanView? Plan(int id) => Plans.FirstOrDefault(p => p.Id == id);
+    private static Dictionary<int, TownView> IndexTowns(ImmutableArray<TownView> towns)
+    {
+        var map = new Dictionary<int, TownView>(towns.Length);
+        foreach (var t in towns) map.TryAdd(t.Id, t);
+        return map;
+    }
+
+    private static Dictionary<int, PlanView> IndexPlans(ImmutableArray<PlanView> plans)
+    {
+        var map = new Dictionary<int, PlanView>(plans.Length);
+        foreach (var p in plans) map.TryAdd(p.Id, p);
+        return map;
+    }
+
+    public TownView? Town(int id) => townById.GetValueOrDefault(id);
+
+    public PlanView? Plan(int id) => planById.GetValueOrDefault(id);
+
+    public bool Equals(Snapshot? other) =>
+        other is not null
+        && Revision == other.Revision
+        && NowMs == other.NowMs
+        && Towns == other.Towns
+        && Marches == other.Marches
+        && Reports == other.Reports
+        && Plans == other.Plans;
+
+    public override int GetHashCode() => HashCode.Combine(Revision, NowMs, Towns, Marches, Reports, Plans);
 }
 
 /// <summary>What one browser tab has selected. It is the player's own view state, so it lives with the player.</summary>
@@ -284,14 +312,26 @@ public sealed partial class World
         }
     }
 
+    private static readonly TroopType[] AllTroopTypes = [TroopType.Infantry, TroopType.Cavalry, TroopType.Archer];
+
+    private Dictionary<Town, Army>? AwayByTown()
+    {
+        if (marches.Count == 0) return null;
+        var map = new Dictionary<Town, Army>(Math.Min(marches.Count, towns.Count));
+        foreach (var m in marches)
+            map[m.Owner] = map.GetValueOrDefault(m.Owner) + m.Troops;
+        return map;
+    }
+
     /// <summary>Restores each type by 3% of the garrison's size, so a beaten town recovers in about half a minute.</summary>
     private bool Train()
     {
+        var awayByTown = AwayByTown();
         var changed = false;
         foreach (var town in towns)
         {
-            var away = marches.Where(m => m.Owner == town).Aggregate(Army.None, (sum, m) => sum + m.Troops);
-            foreach (var type in Enum.GetValues<TroopType>())
+            var away = awayByTown is not null ? awayByTown.GetValueOrDefault(town) : Army.None;
+            foreach (var type in AllTroopTypes)
             {
                 var missing = town.Garrison[type] - town.Troops[type] - away[type];
                 if (missing <= 0) continue;
@@ -371,14 +411,23 @@ public sealed partial class World
     private Snapshot Build()
     {
         var online = players.Values.Where(p => p.Streams > 0).Select(p => p.TownId).ToHashSet();
-        var views = towns.Select(t => new TownView(t.Id, t.Name, t.X, t.Y, t.Alliance, t.IsBot,
-            t.Troops, marches.Where(m => m.Owner == t).Aggregate(Army.None, (sum, m) => sum + m.Troops),
-            t.Walls, t.Drill, t.Kills, t.Lost, t.Wins, t.Losses, online.Contains(t.Id))).ToImmutableArray();
-        var marchViews = marches.Select(m => new MarchView(m.Id, m.Owner.Id,
-            m.Phase == MarchPhase.Outbound ? m.Owner.Id : m.Target.Id,
-            m.Phase == MarchPhase.Outbound ? m.Target.Id : m.Owner.Id,
-            m.Owner.Alliance, m.Phase, m.DepartMs, m.ArriveMs, m.Troops.Total)).ToImmutableArray();
-        return new Snapshot((snapshot?.Revision ?? 0) + 1, NowMs, views, marchViews, [.. reports], PlanViews());
+        var awayByTown = AwayByTown();
+        var views = ImmutableArray.CreateBuilder<TownView>(towns.Count);
+        foreach (var t in towns)
+        {
+            var away = awayByTown is not null ? awayByTown.GetValueOrDefault(t) : Army.None;
+            views.Add(new TownView(t.Id, t.Name, t.X, t.Y, t.Alliance, t.IsBot,
+                t.Troops, away, t.Walls, t.Drill, t.Kills, t.Lost, t.Wins, t.Losses, online.Contains(t.Id)));
+        }
+        var marchViews = ImmutableArray.CreateBuilder<MarchView>(marches.Count);
+        foreach (var m in marches)
+        {
+            marchViews.Add(new MarchView(m.Id, m.Owner.Id,
+                m.Phase == MarchPhase.Outbound ? m.Owner.Id : m.Target.Id,
+                m.Phase == MarchPhase.Outbound ? m.Target.Id : m.Owner.Id,
+                m.Owner.Alliance, m.Phase, m.DepartMs, m.ArriveMs, m.Troops.Total));
+        }
+        return new Snapshot((snapshot?.Revision ?? 0) + 1, NowMs, views.MoveToImmutable(), marchViews.MoveToImmutable(), [.. reports], PlanViews());
     }
 }
 

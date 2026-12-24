@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +31,8 @@ internal sealed record Deferred(Func<CancellationToken, Task<Widget>> Load, Widg
         var keyed = ctx.WithRootId(Key!.Value);
         var start = ctx.Out.Length;
         Placeholder.Render(keyed.WithRootAttrs([("aria-busy", "true")], []));
-        ctx.Shared.Pending.Add(new PendingSection(this, keyed, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
+        var snapped = keyed with { Node = ctx.SnapshotPath() };
+        ctx.Shared.Pending.Add(new PendingSection(this, snapped, Placeholder.ExpandsCached(ctx), start, ctx.Out.Length));
     }
 }
 
@@ -164,25 +166,61 @@ internal static class Sections
     public static async IAsyncEnumerable<(PendingSection Section, RenderShared Content)> Stream(
         IEnumerable<PendingSection> sections, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
-        var running = new List<Task<(PendingSection, RenderShared)>>();
-        void Start(PendingSection p) => running.Add(Task.Run(async () => (p, await Resolve(p, null, ct).ConfigureAwait(false)), ct));
+        var channel = Channel.CreateUnbounded<(PendingSection Section, RenderShared Content)>(
+            new UnboundedChannelOptions { SingleReader = true });
+        var pending = 0;
+        var disposed = 0;
+
+        void CompleteOne()
+        {
+            if (Interlocked.Decrement(ref pending) == 0)
+                channel.Writer.TryComplete();
+        }
+
+        void Start(PendingSection p)
+        {
+            Interlocked.Increment(ref pending);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var content = await Resolve(p, null, ct).ConfigureAwait(false);
+                    if (Volatile.Read(ref disposed) != 0 || !channel.Writer.TryWrite((p, content)))
+                    {
+                        content.Out.Dispose();
+                        CompleteOne();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    channel.Writer.TryComplete(ex);
+                    CompleteOne();
+                }
+            });
+        }
+
         foreach (var p in TopLevel(sections)) Start(p);
+        if (Volatile.Read(ref pending) == 0)
+            channel.Writer.TryComplete();
+
         try
         {
-            while (running.Count > 0)
+            await foreach (var (section, content) in channel.Reader.ReadAllAsync(ct).ConfigureAwait(false))
             {
-                var done = await Task.WhenAny(running).ConfigureAwait(false);
-                running.Remove(done);
-                var (section, content) = await done.ConfigureAwait(false);
-                foreach (var nested in TopLevel(content.Pending)) Start(nested);
+                // Start nested sections before completing the parent so pending cannot drop to zero early
+                // and the parent is always yielded before its children.
+                if (content.HasPending)
+                    foreach (var nested in TopLevel(content.Pending)) Start(nested);
+                CompleteOne();
                 yield return (section, content);
             }
         }
         finally
         {
-            // The browser went away, or the caller stopped early. Release whatever finished meanwhile.
-            foreach (var task in running)
-                _ = task.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Item2.Out.Dispose(); }, TaskScheduler.Default);
+            Interlocked.Exchange(ref disposed, 1);
+            channel.Writer.TryComplete();
+            while (channel.Reader.TryRead(out var leftover))
+                leftover.Content.Out.Dispose();
         }
     }
 
@@ -207,6 +245,7 @@ internal static class Sections
     /// </summary>
     public static async Task<byte[]> Assemble(RenderShared shared, int start, int end, Resolver resolver)
     {
+        if (!shared.HasPending) return shared.Out.ToArray(start, end - start);
         var inside = TopLevel(shared.Pending.Where(p => p.Start >= start && p.End <= end)).ToList();
         if (inside.Count == 0) return shared.Out.ToArray(start, end - start);
 
@@ -240,8 +279,9 @@ internal static class Sections
     /// </summary>
     public static async Task<Fragment?> Find(RenderShared shared, string key, Resolver resolver)
     {
-        if (shared.CapturedRanges.TryGetValue(key, out var range))
-            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.SvgCaptured.Contains(key));
+        if (shared.TryGetCapturedRange(key, out var range))
+            return new Fragment(await Assemble(shared, range.Start, range.End, resolver).ConfigureAwait(false), shared.IsSvgCaptured(key));
+        if (!shared.HasPending) return null;
         foreach (var p in TopLevel(shared.Pending))
         {
             var content = await resolver.Get(p).ConfigureAwait(false);

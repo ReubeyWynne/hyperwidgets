@@ -99,6 +99,56 @@
     const body = document.querySelector('.ui-shell-body');
     if (body) body.scrollTop = 0;
   });
+  // The popovers that a mouse opened by pointing. They never move the focus, and a click on the trigger pins them.
+  const hovered = new WeakSet();
+  const leaving = new WeakMap();
+  const hoverRoot = (node) => (node instanceof Element ? node.closest('[data-ui-hover]') : null);
+  const hoverPopover = (root) => root.querySelector(':scope > [popover]');
+  document.addEventListener('pointerover', (e) => {
+    const root = e.pointerType === 'mouse' && hoverRoot(e.target);
+    if (!root) return;
+    const popover = hoverPopover(root);
+    clearTimeout(leaving.get(popover));
+    if (root.contains(e.relatedTarget) || popover.matches(':popover-open')) return;
+    // Opening an auto popover closes the others, so pointing must not close one that the user opened with a click.
+    for (const other of document.querySelectorAll(':popover-open')) {
+      if (other.popover === 'auto' && !hovered.has(other) && !other.contains(root)) return;
+    }
+    hovered.add(popover);
+    const focused = popover.querySelector('[autofocus]');
+    focused?.removeAttribute('autofocus');
+    popover.showPopover();
+    focused?.setAttribute('autofocus', '');
+  });
+  document.addEventListener('pointerout', (e) => {
+    const root = e.pointerType === 'mouse' && hoverRoot(e.target);
+    if (!root || root.contains(e.relatedTarget)) return;
+    const popover = hoverPopover(root);
+    clearTimeout(leaving.get(popover));
+    const close = () => {
+      if (
+        hovered.has(popover) &&
+        popover.matches(':popover-open') &&
+        !popover.contains(document.activeElement)
+      )
+        popover.hidePopover();
+    };
+    leaving.set(popover, setTimeout(close, 250));
+  });
+  document.addEventListener('click', (e) => {
+    const root = hoverRoot(e.target);
+    const popover = root && hoverPopover(root);
+    if (!popover?.matches(':popover-open') || !hovered.has(popover)) return;
+    if (
+      e.target.closest('[commandfor]')?.getAttribute('commandfor') !== popover.id ||
+      popover.contains(e.target)
+    )
+      return;
+    e.preventDefault();
+    hovered.delete(popover);
+    const group = menuGroup(popover);
+    if (group) menuItems(group)[0]?.focus({ preventScroll: true });
+  });
   document.addEventListener(
     'beforetoggle',
     (e) => {
@@ -123,7 +173,7 @@
       if (opening) {
         if (!hasFocusGroup) applyMenuRoles(group);
         requestAnimationFrame(() => {
-          if (t.matches(':popover-open') && !group.contains(document.activeElement)) {
+          if (t.matches(':popover-open') && !hovered.has(t) && !group.contains(document.activeElement)) {
             menuItems(group)[0]?.focus({ preventScroll: true });
           }
         });
@@ -139,6 +189,8 @@
       const t = e.target;
       if (!(t instanceof HTMLElement)) return;
       const open = t.matches(':popover-open');
+      const byHover = hovered.has(t);
+      if (!open) hovered.delete(t);
       if (t.classList.contains('ui-shell-nav')) {
         setDrawerModal(t, open);
         return;
@@ -149,9 +201,11 @@
       trigger?.setAttribute('aria-expanded', String(open));
       if (open) {
         if (!hasFocusGroup) applyMenuRoles(group);
-        if (!group.contains(document.activeElement)) menuItems(group)[0]?.focus({ preventScroll: true });
+        if (!byHover && !group.contains(document.activeElement))
+          menuItems(group)[0]?.focus({ preventScroll: true });
       } else if (
         trigger &&
+        !byHover &&
         (t.contains(document.activeElement) || document.activeElement === document.body)
       ) {
         trigger.focus({ preventScroll: true });

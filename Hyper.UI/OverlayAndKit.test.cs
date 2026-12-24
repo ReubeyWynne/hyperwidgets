@@ -328,6 +328,14 @@ public sealed class OverlayAndKitTests
         Assert.Contains("data-preserve-attr=\"open\"", Html(RawDialog("confirm", Text("Sure?"))));
 
     [Fact]
+    public void AnOverlayOpensOnHoverOnlyWhenAsked()
+    {
+        Assert.DoesNotContain("data-ui-hover", Html(Kit.Menu("more", "More", [new MenuItem("Rename", null)])));
+        Assert.Contains("data-ui-hover", Html(Kit.Menu("more", "More", [new MenuItem("Rename", null)], openOnHover: true)));
+        Assert.Contains("data-ui-hover", Html(Kit.Popover("info", Text("Info"), Text("Body"), openOnHover: true)));
+    }
+
+    [Fact]
     public void ASheetOpensAtTheSideOnlyWhenAsked()
     {
         Assert.DoesNotContain("ui-sheet-end", Html(Kit.Sheet("filters", "Filters", Text("Body"))));

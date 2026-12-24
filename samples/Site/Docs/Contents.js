@@ -1,5 +1,6 @@
 (() => {
   let syncFrame = 0;
+  let lastActive = null;
   const syncToc = () => {
     syncFrame = 0;
     const links = [...document.querySelectorAll('.site-toc a[href^="#"]')];
@@ -11,6 +12,8 @@
       if (heading.getBoundingClientRect().top <= bodyTop + 96) active = heading.id;
       else break;
     }
+    if (active === lastActive) return;
+    lastActive = active;
     for (const link of links) {
       if (link.getAttribute('href') === '#' + active) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
@@ -46,6 +49,7 @@
 
   document.addEventListener('scroll', scheduleSync, { capture: true, passive: true });
   window.addEventListener('hyper:navigate', () => {
+    lastActive = null;
     scheduleSync();
     resolveMemberHash();
   });

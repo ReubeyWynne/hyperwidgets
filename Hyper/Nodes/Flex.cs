@@ -36,7 +36,7 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
             throw ctx.Error($"{DiagnosticName} stretches its children across an unbounded {(Vertical ? "width" : "height")}.");
 
         var fill = layout.Fill(Expands(ctx));
-        var el = ctx.Element(Tag.Tag, Key, fill);
+        var el = ctx.FastElement(Tag.Tag, Key, fill);
         if (!Vertical) el.Class("hw-row");
         if (Hairlines) el.Class("hw-hairlines");
         if (Css.AlignClass(CrossAxisAlignment) is { } align) el.Class(align);
@@ -45,18 +45,17 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
         el.Open();
 
         // Children get an unbounded main axis, as in Flutter. Only Expanded or Flexible gives a child a bounded size.
-        var childLayout = new LayoutContext
-        {
-            Parent = Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
-            FlexAxis = Direction,
-            FlexMainBounded = mainBounded,
-            BoundedWidth = Vertical && crossBounded,
-            BoundedHeight = !Vertical && crossBounded,
-            TightWidth = Vertical && stretch,
-            TightHeight = !Vertical && stretch,
-        };
+        var childLayout = LayoutContext.Intern(
+            Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
+            Vertical && crossBounded,
+            !Vertical && crossBounded,
+            Vertical && stretch,
+            !Vertical && stretch,
+            flexAxis: Direction,
+            flexMainBounded: mainBounded);
+        var childCtx = ctx.Child(childLayout);
         foreach (var child in Children)
-            child?.Render(ctx.Child(childLayout));
+            child?.Render(childCtx);
 
         el.Close();
     }

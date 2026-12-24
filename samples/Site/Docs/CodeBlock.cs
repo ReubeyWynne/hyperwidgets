@@ -1,9 +1,13 @@
+using System.Collections.Concurrent;
 using System.Text;
 
 namespace Site.Docs;
 
 public sealed record CodeBlock(string Code, string? Language = null, bool ShowCopy = true, string? Title = null) : Widget
 {
+    private const int MaxCachedBlocks = 2048;
+    private static readonly ConcurrentDictionary<(string Code, string Lang), Widget[]> TokenCache = new();
+
     private static readonly HashSet<string> Keywords =
     [
         "abstract", "and", "as", "async", "await", "base", "bool", "break", "by", "case", "catch", "char",
@@ -70,24 +74,23 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
 
     internal static void RenderTokens(string normalized, string? lang, RenderContext codeCtx)
     {
-        switch (NormalizeLanguage(lang))
+        var normLang = NormalizeLanguage(lang);
+        var key = (normalized, normLang);
+        if (!TokenCache.TryGetValue(key, out var widgets))
         {
-            case "csharp":
-                RenderCSharp(normalized, codeCtx);
-                break;
-            case "sh":
-                RenderShell(normalized, codeCtx);
-                break;
-            case "css":
-                RenderCss(normalized, codeCtx);
-                break;
-            case "xml":
-                RenderXml(normalized, codeCtx);
-                break;
-            default:
-                RenderChild(Text(normalized), codeCtx);
-                break;
+            widgets = normLang switch
+            {
+                "csharp" => LexCSharp(normalized),
+                "sh" => LexShell(normalized),
+                "css" => LexCss(normalized),
+                "xml" => LexXml(normalized),
+                _ => [Text(normalized)],
+            };
+            if (TokenCache.Count < MaxCachedBlocks)
+                TokenCache.TryAdd(key, widgets);
         }
+        for (var i = 0; i < widgets.Length; i++)
+            RenderChild(widgets[i], codeCtx);
     }
 
     public sealed record InlineHighlightedCode(string Code, string? Language) : Widget
@@ -123,8 +126,9 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         _ => lang,
     };
 
-    private static void RenderCSharp(string src, RenderContext ctx)
+    private static Widget[] LexCSharp(string src)
     {
+        var widgets = new List<Widget>();
         var plain = new StringBuilder();
         var i = 0;
         var len = src.Length;
@@ -134,7 +138,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         void FlushPlain()
         {
             if (plain.Length == 0) return;
-            RenderChild(Text(plain.ToString()), ctx);
+            widgets.Add(Text(plain.ToString()));
             plain.Clear();
         }
 
@@ -146,7 +150,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
                 return;
             }
             FlushPlain();
-            RenderChild(Text(token).Class(cssClass), ctx);
+            widgets.Add(Text(token).Class(cssClass));
         }
 
         while (i < len)
@@ -270,10 +274,12 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         }
 
         FlushPlain();
+        return [.. widgets];
     }
 
-    private static void RenderShell(string src, RenderContext ctx)
+    private static Widget[] LexShell(string src)
     {
+        var widgets = new List<Widget>();
         var plain = new StringBuilder();
         var i = 0;
         var len = src.Length;
@@ -282,7 +288,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         void FlushPlain()
         {
             if (plain.Length == 0) return;
-            RenderChild(Text(plain.ToString()), ctx);
+            widgets.Add(Text(plain.ToString()));
             plain.Clear();
         }
 
@@ -294,7 +300,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
                 return;
             }
             FlushPlain();
-            RenderChild(Text(token).Class(cssClass), ctx);
+            widgets.Add(Text(token).Class(cssClass));
         }
 
         while (i < len)
@@ -387,12 +393,14 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         }
 
         FlushPlain();
+        return [.. widgets];
 
         static bool IsEnvIdent(string s) => s.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_');
     }
 
-    private static void RenderCss(string src, RenderContext ctx)
+    private static Widget[] LexCss(string src)
     {
+        var widgets = new List<Widget>();
         var plain = new StringBuilder();
         var i = 0;
         var len = src.Length;
@@ -400,7 +408,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         void FlushPlain()
         {
             if (plain.Length == 0) return;
-            RenderChild(Text(plain.ToString()), ctx);
+            widgets.Add(Text(plain.ToString()));
             plain.Clear();
         }
 
@@ -408,7 +416,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         {
             if (cssClass is null) { plain.Append(token); return; }
             FlushPlain();
-            RenderChild(Text(token).Class(cssClass), ctx);
+            widgets.Add(Text(token).Class(cssClass));
         }
 
         while (i < len)
@@ -471,10 +479,12 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         }
 
         FlushPlain();
+        return [.. widgets];
     }
 
-    private static void RenderXml(string src, RenderContext ctx)
+    private static Widget[] LexXml(string src)
     {
+        var widgets = new List<Widget>();
         var plain = new StringBuilder();
         var i = 0;
         var len = src.Length;
@@ -483,7 +493,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         void FlushPlain()
         {
             if (plain.Length == 0) return;
-            RenderChild(Text(plain.ToString()), ctx);
+            widgets.Add(Text(plain.ToString()));
             plain.Clear();
         }
 
@@ -491,7 +501,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         {
             if (cssClass is null) { plain.Append(token); return; }
             FlushPlain();
-            RenderChild(Text(token).Class(cssClass), ctx);
+            widgets.Add(Text(token).Class(cssClass));
         }
 
         while (i < len)
@@ -545,6 +555,7 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         }
 
         FlushPlain();
+        return [.. widgets];
     }
 
     private static bool IsLikelyType(string word, string? prevWord, string src, int nextIndex)

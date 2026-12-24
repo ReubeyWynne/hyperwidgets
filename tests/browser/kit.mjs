@@ -73,6 +73,40 @@ const ignored = m => {
   await p.keyboard.press('Escape');
   check('menu Escape closes and clears aria-expanded', !(await menu.evaluate(el => el.matches(':popover-open'))) && (await menuTrigger.getAttribute('aria-expanded')) === 'false');
   await menu.waitFor({ state: 'hidden', timeout: 2000 });
+  {
+    const hover = p.locator('#kit-hover-menu');
+    const trigger = p.locator('#kit-hover-menu-trigger');
+    const away = () => p.mouse.move(640, 5);
+    const focusId = () => p.evaluate(() => document.activeElement?.id);
+    await menuTrigger.focus();
+    await trigger.hover();
+    await hover.waitFor({ state: 'visible' });
+    await p.waitForTimeout(100);
+    check('pointing at a hover menu opens it without moving the focus', (await focusId()) === 'kit-menu-trigger', await focusId());
+    await hover.locator('button').last().hover();
+    await p.waitForTimeout(400);
+    check('a hover menu stays open while the mouse is over its items', await hover.isVisible());
+    await away();
+    await hover.waitFor({ state: 'hidden', timeout: 2000 });
+    await p.waitForTimeout(100);
+    check('a hover menu closes after the mouse leaves, and the focus stays', (await focusId()) === 'kit-menu-trigger', await focusId());
+    await trigger.hover();
+    await hover.waitFor({ state: 'visible' });
+    await trigger.click();
+    await away();
+    await p.waitForTimeout(400);
+    check('a click keeps a hover menu open and focuses its first item',
+      (await hover.isVisible()) && (await p.evaluate(() => document.activeElement?.textContent?.trim())) === 'Profile');
+    await trigger.click();
+    await hover.waitFor({ state: 'hidden', timeout: 2000 });
+    await away();
+    await menuTrigger.click();
+    await trigger.hover();
+    await p.waitForTimeout(150);
+    check('pointing does not close a menu that was opened with a click', (await menu.isVisible()) && !(await hover.isVisible()));
+    await p.keyboard.press('Escape');
+    await away();
+  }
   await p.click('button[command=show-modal][commandfor=kit-dialog]');
   await p.waitForTimeout(200);
   const dlg = await p.locator('#kit-dialog').boundingBox();
@@ -946,6 +980,12 @@ for (const locale of ['en-GB', 'en-US']) {
   check('pagers wrap cleanly on a phone with touch-sized links',
     phonePagers.every(pg => pg.present && !pg.overflow && !pg.pageOverflow && pg.minHit >= 44),
     JSON.stringify(phonePagers));
+  await p.tap('#kit-hover-menu-trigger');
+  await p.waitForTimeout(400);
+  const tapped = await p.locator('#kit-hover-menu').isVisible();
+  await p.tap('#kit-hover-menu-trigger');
+  await p.waitForTimeout(200);
+  check('a tap opens and closes a hover menu', tapped && !(await p.locator('#kit-hover-menu').isVisible()));
   await p.click('#kit-combobox [data-combobox-toggle]');
   await p.locator('#kit-combobox-list').waitFor({ state: 'visible' });
   const phoneCombobox = await p.evaluate(() => {

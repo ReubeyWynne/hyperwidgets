@@ -604,15 +604,18 @@ public static partial class Kit
 
     /// <summary>
     /// A button that toggles a popover anchored below it. The browser positions the popover with CSS anchor
-    /// positioning and closes it on a click outside or on Escape.
+    /// positioning and closes it on a click outside or on Escape. <paramref name="openOnHover"/> also opens it while a mouse
+    /// points at it, and a click then keeps it open. A tap and the keyboard work the same either way.
     /// </summary>
-    public static Widget Popover(Key key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline) =>
-        Column(mainAxisSize: MainAxisSize.Min, children: [
+    public static Widget Popover(Key key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline, bool openOnHover = false) =>
+        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, children: [
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
             Container(key: key, child: content).Popover()
                 .Class("ui-popover").Attr("data-hw", "popover").Var("--ui-anchor", AnchorName(key)),
-        ]);
+        ]));
+
+    private static Widget OpenOnHover(bool enabled, Widget overlay) => enabled ? overlay.Attr("data-ui-hover", "") : overlay;
 
     /// <summary>
     /// A short description that appears beside <paramref name="trigger"/> on hover and keyboard focus. It is a
@@ -627,9 +630,12 @@ public static partial class Kit
                 .Class("ui-tip").Attr("data-hw", "tooltip").Attr("role", "tooltip").Var("--ui-anchor", AnchorName(key)),
         ]);
 
-    /// <summary>A popover of actions and links. Each item closes the menu, and arrow keys move between items.</summary>
-    public static Widget Menu(Key key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline) =>
-        Column(mainAxisSize: MainAxisSize.Min, children: [
+    /// <summary>
+    /// A popover of actions and links. Each item closes the menu, and arrow keys move between items.
+    /// <paramref name="openOnHover"/> also opens it while a mouse points at it, as for <see cref="Popover"/>.
+    /// </summary>
+    public static Widget Menu(Key key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline, bool openOnHover = false) =>
+        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, children: [
             Button(label, variant: variant, command: Command.TogglePopover(key), key: key + "-trigger")
                 .Attr("aria-haspopup", "menu")
                 .Attr("aria-expanded", "false")
@@ -652,7 +658,7 @@ public static partial class Kit
                 .Class("ui-popover")
                 .Attr("data-hw", "menu")
                 .Var("--ui-anchor", AnchorName(key)),
-        ]);
+        ]));
 
     /// <summary>
     /// A modal dialog with a title, a body and optional actions. Open it with <c>Button(..., command: Command.ShowModal(key))</c>.
