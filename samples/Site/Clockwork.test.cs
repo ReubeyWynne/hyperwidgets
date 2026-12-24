@@ -164,6 +164,7 @@ public sealed class ClockworkTests
         Assert.Contains("id=\"cw-room-radio\"", html);
         Assert.Contains("id=\"cw-room-greenhouse\"", html);
         Assert.Contains("id=\"cw-room-basement\"", html);
+        Assert.Contains("id=\"cw-mobile-desk\"", html);
         Assert.Contains("id=\"cw-audio-cue\"", html);
         Assert.Contains("data-cw-cue=", html);
         Assert.DoesNotContain("id=\"site-nav\"", html);
@@ -206,5 +207,6 @@ public sealed class ClockworkTests
         Assert.Contains("cw-room-greenhouse", sse);
         Assert.Contains("cw-room-basement", sse);
         Assert.Contains("cw-deck-steps", sse);
+        Assert.Contains("cw-mobile-desk", sse);
     }
 }
