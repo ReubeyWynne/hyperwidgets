@@ -25,6 +25,26 @@ public sealed class FormControlTests
     }
 
     [Fact]
+    public void KitTextFieldAndTextAreaWithoutASignalRenderNoBindingAndKeepTheirValue()
+    {
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Hyper.UI.Kit.TextField("user", value: "ada", autocomplete: "username", required: true),
+            Hyper.UI.Kit.TextField("code", type: InputType.Password, autocomplete: "one-time-code", invalid: true),
+            Hyper.UI.Kit.TextArea("note", value: "\nfirst <b>", rows: 2),
+        ]));
+
+        Assert.DoesNotContain("data-bind", html);
+        Assert.Contains("name=\"user\"", html);
+        Assert.Contains("value=\"ada\"", html);
+        Assert.Contains("type=\"password\"", html);
+        Assert.Contains("aria-invalid=\"true\"", html);
+        Assert.Contains("name=\"note\"", html);
+        Assert.Contains(">\n\nfirst &lt;b&gt;</textarea>", html);
+        Assert.Throws<LayoutException>(() => Html(Column(children: [Hyper.UI.Kit.TextField("pw", type: InputType.Password, value: "secret")])));
+        Assert.Throws<ArgumentException>(() => Hyper.UI.Kit.TextArea(""));
+    }
+
+    [Fact]
     public void ATextAreaBindsItsSignalAndKeepsItsState()
     {
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

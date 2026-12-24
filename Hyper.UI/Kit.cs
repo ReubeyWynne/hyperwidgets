@@ -184,6 +184,20 @@ public static partial class Kit
     }
 
     /// <summary>
+    /// A text input with no signal. Its form sends the value by <paramref name="name"/>, through <c>Submit(route)</c> or a
+    /// native post. Use it for a password, a one-time code or any text that must stay out of signals, because
+    /// <c>Call(route)</c> sends every signal on the page. A password input renders no <paramref name="value"/>.
+    /// </summary>
+    public static Widget TextField(string name, InputType type = default, string? value = null, string? placeholder = null,
+        string? autocomplete = null, bool invalid = false, Key? key = null, bool disabled = false, bool readOnly = false,
+        bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
+    {
+        var input = RawInput(name, type, value, placeholder, autocomplete, key, disabled, readOnly, required, min, max, step, pattern)
+            .Class("ui-field").Attr("data-hw", "field");
+        return invalid ? input.Attr("aria-invalid", "true") : input;
+    }
+
+    /// <summary>
     /// A number, date or time input. The signal's type picks the input: <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>
     /// and <c>decimal</c> give a number, <c>DateOnly</c> a date, <c>TimeOnly</c> a time and <c>DateTime</c> a date with a time.
     /// See <see cref="Widgets.RawValueInput{T}"/> for the rules about initial values.
@@ -334,6 +348,14 @@ public static partial class Kit
         int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
     {
         var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area").Attr("data-hw", "field");
+        return invalid ? area.Attr("aria-invalid", "true") : area;
+    }
+
+    /// <summary>A multi-line text input with no signal. Its form sends the text by <paramref name="name"/>.</summary>
+    public static Widget TextArea(string name, string? value = null, int rows = 3, string? placeholder = null,
+        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
+    {
+        var area = RawTextArea(name, value, rows, placeholder, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area").Attr("data-hw", "field");
         return invalid ? area.Attr("aria-invalid", "true") : area;
     }
 
