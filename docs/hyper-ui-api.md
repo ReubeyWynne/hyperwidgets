@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 690 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 694 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -41,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (83)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (87)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -771,6 +771,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
+    public static Hyper.Widget Checkbox(string name, string label, bool isChecked = false, string value = "true", Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget ChoiceSelect<TId>(Hyper.Signal<TId> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget ChoiceSelectMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, int? max = null, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget CodeBlock(Hyper.Widget code, string copyText, string? language = null, bool showCopy = true, string? title = null, Hyper.Key? key = null)
@@ -816,6 +817,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Progress(string label, double? value = null, double max = 100, Hyper.Key? key = null)
     public static Hyper.Widget Prose(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget RadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null, bool invalid = false)
+    public static Hyper.Widget RadioGroup(string name, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? selected = null, string? label = null, bool disabled = false, Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget RouteTabs(System.Collections.Generic.IReadOnlyList<Hyper.UI.RouteTab> tabs, string label, Hyper.Key? key = null)
     public static Hyper.Widget Rule()
     public static Hyper.Widget SearchChoice<TId>(Hyper.Signal<TId> bind, Hyper.UI.Choice<TId>? selected, string name, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string? label = null, string? placeholder = null, string emptyText = "No matching options.", bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
@@ -824,6 +826,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget SearchChoiceMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> selected, string name, System.Func<Hyper.UI.ChoiceQuery, Hyper.IRoute> lookup, int? max = null, string? label = null, string? placeholder = null, string emptyText = "No matching options.", int limit = 20, int debounceMs = 150, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget SearchChoiceOptions<TId>(Hyper.Key key, Hyper.UI.ChoicePage<TId> page, string? queryText = null, string? selectedId = null, string emptyText = "No matching options.") where TId : notnull
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
+    public static Hyper.Widget Select(string name, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? selected = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null, Hyper.UI.SheetPlacement placement = Center)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, Hyper.Key? key = null)
@@ -833,6 +836,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, Hyper.Key? key = null)
     public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null)
     public static Hyper.Widget Switch(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
+    public static Hyper.Widget Switch(string name, string label, bool isChecked = false, string value = "true", Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget Tabs(Hyper.Key key, Hyper.Signal<string> selected, System.Collections.Generic.IReadOnlyList<Hyper.UI.TabPanel> tabs, string label)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)

@@ -71,6 +71,34 @@ public sealed class ScriptFreeTests
         Assert.DoesNotContain("data-bind", html);
     }
 
+    [Fact]
+    public async Task ChoicesWithoutASignalRenderOnAPageWithoutScriptAndBoundChoicesDoNot()
+    {
+        var plain = await Load(new ChoicePage(false));
+        Assert.Equal(200, plain.Status);
+        Assert.DoesNotContain("data-bind", plain.Html);
+        Assert.DoesNotContain("data-on", plain.Html);
+
+        Assert.Equal(500, (await Load(new ChoicePage(true, Radio: true))).Status);
+        Assert.Equal(500, (await Load(new ChoicePage(true, Radio: false))).Status);
+    }
+
+    private sealed record ChoicePage(bool Bound, bool Radio = false) : Page
+    {
+        private static readonly ChoiceOption[] Options = [new("a", "A"), new("b", "B")];
+        public override string Title => "Choices";
+        public override PageScripts Scripts => PageScripts.None;
+        protected override Widget Scaffold() => Column(children: [
+            Bound
+                ? Radio ? Hyper.UI.Kit.RadioGroup(new Signal<string>("tier"), Options, "tier") : Hyper.UI.Kit.Checkbox(new Signal<bool>("agree"), "Agree")
+                : Column(children: [
+                    Hyper.UI.Kit.Select("plan", Options, selected: "b"),
+                    Hyper.UI.Kit.RadioGroup("tier", Options),
+                    Hyper.UI.Kit.Checkbox("agree", "Agree"),
+                ]),
+        ]);
+    }
+
     [Theory]
     [InlineData("data-bind:user", true)]
     [InlineData("data-on:click", true)]

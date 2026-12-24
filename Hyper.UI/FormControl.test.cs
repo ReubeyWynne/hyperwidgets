@@ -45,6 +45,28 @@ public sealed class FormControlTests
     }
 
     [Fact]
+    public void KitChoicesWithoutASignalRenderNoBindingAndKeepTheirState()
+    {
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            Hyper.UI.Kit.Select("plan", Plans, selected: "pro"),
+            Hyper.UI.Kit.RadioGroup("tier", Plans, selected: "free", label: "Tier"),
+            Hyper.UI.Kit.Checkbox("agree", "Accept", isChecked: true),
+            Hyper.UI.Kit.Switch("news", "News", value: "yes"),
+        ]));
+
+        Assert.DoesNotContain("data-bind", html);
+        Assert.Contains("name=\"plan\"", html);
+        Assert.Contains("<option value=\"pro\" selected>", html);
+        Assert.Contains("<option value=\"free\">", html);
+        Assert.Contains("<input type=\"radio\" name=\"tier\" value=\"free\" checked>", html);
+        Assert.Contains("<input type=\"radio\" name=\"tier\" value=\"pro\">", html);
+        Assert.Contains("<input type=\"checkbox\" name=\"agree\" value=\"true\" checked>", html);
+        Assert.Contains("<input type=\"checkbox\" name=\"news\" value=\"yes\">", html);
+        Assert.Throws<ArgumentException>(() => Hyper.UI.Kit.Select("", Plans));
+        Assert.Throws<ArgumentException>(() => Hyper.UI.Kit.Checkbox(" ", "x"));
+    }
+
+    [Fact]
     public void ATextAreaBindsItsSignalAndKeepsItsState()
     {
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
