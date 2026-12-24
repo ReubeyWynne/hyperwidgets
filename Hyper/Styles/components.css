@@ -1,6 +1,17 @@
 button.w {
   cursor: pointer;
 }
+/* A native button centres its content, and the reset's flex column would not. One class of specificity equals the reset,
+   so that a kit's or an app's own class still decides otherwise. */
+:where(button).w {
+  align-items: center;
+  justify-content: center;
+}
+/* The parts of a date or time input sit in a row in the middle of the input. */
+:where(input).w {
+  flex-direction: row;
+  align-items: center;
+}
 button.w:focus-visible,
 a.w:focus-visible {
   outline: 2px solid var(--hw-focus);

@@ -63,7 +63,7 @@ A keyword token, such as `PanelStyle`, reaches its rules through a container sty
 
 ## The browser follows the system mode until the user picks one
 
-The kit's `ThemeToggle` cycles between system, light and dark in the browser alone. It sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first.
+The kit's `ThemeToggle` cycles between system, light and dark in the browser alone. It sets `data-theme` on the `<html>` element and stores the choice in the `hw-theme` cookie. Patches never replace the `<html>` element, so the mode survives link navigation. On the next full page load, the shell reads the cookie and writes the attribute into the first response, so the page never shows the wrong mode first. `ThemeToggle(iconOnly: true)` is a square button that shows a screen, a sun or a moon, and keeps the label for assistive technology.
 
 A request handler that needs the user’s theme can pass the mode as an explicit input. Renderers can read the request mode through `RenderContext.Build.ThemeMode`. Don't branch on the mode for anything that a patch sends, because the patch would then disagree with the page around it.
 

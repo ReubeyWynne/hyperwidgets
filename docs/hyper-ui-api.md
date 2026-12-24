@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 57 types and 684 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 688 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -40,7 +40,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
-- [`Hyper.UI.IconName`](#hyper-ui-iconname) (52)
+- [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (81)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
@@ -49,6 +49,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.MotionStyles`](#hyper-ui-motionstyles) (10)
 - [`Hyper.UI.PaletteCommand`](#hyper-ui-palettecommand) (22)
 - [`Hyper.UI.RouteTab`](#hyper-ui-routetab) (13)
+- [`Hyper.UI.SheetPlacement`](#hyper-ui-sheetplacement) (3)
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.SortDirection`](#hyper-ui-sortdirection) (4)
@@ -737,22 +738,23 @@ public enum Hyper.UI.IconName
     Mail = 32
     Menu = 33
     Minus = 34
-    Moon = 35
-    More = 36
-    Pause = 37
-    Play = 38
-    Plus = 39
-    Refresh = 40
-    Search = 41
-    Settings = 42
-    Star = 43
-    Sun = 44
-    Terminal = 45
-    Trash = 46
-    Upload = 47
-    User = 48
-    Warning = 49
-    Zap = 50
+    Monitor = 35
+    Moon = 36
+    More = 37
+    Pause = 38
+    Play = 39
+    Plus = 40
+    Refresh = 41
+    Search = 42
+    Settings = 43
+    Star = 44
+    Sun = 45
+    Terminal = 46
+    Trash = 47
+    Upload = 48
+    User = 49
+    Warning = 50
+    Zap = 51
 ```
 
 <a id="hyper-ui-kit"></a>
@@ -822,7 +824,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget SearchChoiceMany<TId>(Hyper.Signal<TId[]> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> selected, string name, System.Func<Hyper.UI.ChoiceQuery, Hyper.IRoute> lookup, int? max = null, string? label = null, string? placeholder = null, string emptyText = "No matching options.", int limit = 20, int debounceMs = 150, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
     public static Hyper.Widget SearchChoiceOptions<TId>(Hyper.Key key, Hyper.UI.ChoicePage<TId> page, string? queryText = null, string? selectedId = null, string emptyText = "No matching options.") where TId : notnull
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
-    public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null, Hyper.UI.SheetPlacement placement = Center)
     public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, Hyper.Key? key = null)
     public static Hyper.Widget SiteHeader(Hyper.Widget brand, System.Collections.Generic.IReadOnlyList<Hyper.UI.SiteLink> links, Hyper.Key? key = null)
@@ -835,7 +837,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
-    public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, Hyper.Key? key = null)
+    public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, Hyper.Key? key = null, bool iconOnly = false)
     public static Hyper.Widget Toast(Hyper.Key key, string message, Hyper.UI.Status status = Neutral, string? title = null, string? actionLabel = null, Hyper.Expr? onAction = null, int durationMs = 5000, bool dismissible = true)
     public static Hyper.Widget ToastRegion(Hyper.Key key, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? toasts = null, string label = "Notifications", int maxVisible = 5)
     public static Hyper.Widget Tooltip(Hyper.Key key, Hyper.Widget trigger, string text)
@@ -989,6 +991,17 @@ public sealed record Hyper.UI.RouteTab : System.IEquatable<Hyper.UI.RouteTab>
     public override string ToString()
     public static bool operator ==(Hyper.UI.RouteTab? left, Hyper.UI.RouteTab? right)
     public static bool operator !=(Hyper.UI.RouteTab? left, Hyper.UI.RouteTab? right)
+```
+
+<a id="hyper-ui-sheetplacement"></a>
+
+## Hyper.UI.SheetPlacement
+
+```csharp
+public enum Hyper.UI.SheetPlacement
+    public SheetPlacement()
+    Center = 0
+    End = 1
 ```
 
 <a id="hyper-ui-siteherolayout"></a>

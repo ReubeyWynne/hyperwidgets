@@ -5,7 +5,7 @@ public enum IconName
 {
     ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bell, Book, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight,
     ChevronUp, Clock, Close, Code, Copy, Download, Edit, Error, ExternalLink, Eye, File, Filter, Folder, Gauge, Heart,
-    Help, Home, Info, Layout, Link, Lock, Mail, Menu, Minus, Moon, More, Pause, Play, Plus, Refresh, Search, Settings,
+    Help, Home, Info, Layout, Link, Lock, Mail, Menu, Minus, Monitor, Moon, More, Pause, Play, Plus, Refresh, Search, Settings,
     Star, Sun, Terminal, Trash, Upload, User, Warning, Zap,
 }
 
@@ -66,6 +66,7 @@ internal static class IconShapes
             [IconName.Mail] = [R(3, 5, 18, 14, 2), P("m3.5 7 8.5 6 8.5-6")],
             [IconName.Menu] = [P("M4 6h16M4 12h16M4 18h16")],
             [IconName.Minus] = [P("M5 12h14")],
+            [IconName.Monitor] = [R(3, 4, 18, 12, 2), P("M9 20h6M12 16v4")],
             [IconName.Moon] = [P("M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z")],
             [IconName.More] = [Dot(5, 12), Dot(12, 12), Dot(19, 12)],
             [IconName.Pause] = [P("M8 5v14M16 5v14")],

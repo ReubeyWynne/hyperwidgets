@@ -6,6 +6,16 @@ namespace Hyper.UI;
 /// <summary>How much a button stands out, from Primary (the main action) to Ghost (the least).</summary>
 public enum ButtonVariant { Primary, Accent, Outline, Ghost, Danger }
 
+/// <summary>Where <see cref="Kit.Sheet"/> opens on a wide viewport. On a phone, every sheet comes up from the bottom.</summary>
+public enum SheetPlacement
+{
+    /// <summary>In the middle of the window.</summary>
+    Center,
+
+    /// <summary>At the inline end of the window, over its full height.</summary>
+    End,
+}
+
 /// <summary>The meaning of a status dot or a hint.</summary>
 public enum Status { Neutral, Success, Warning, Danger }
 
@@ -102,19 +112,30 @@ public static partial class Kit
     /// <summary>
     /// A button that cycles the page between the system mode, light and dark. It works in the browser alone:
     /// it changes an attribute on the html element and stores the choice in a cookie for the next page load.
-    /// The label comes from CSS, so the HTML is the same for every user and every mode.
+    /// The label comes from CSS, so the HTML is the same for every user and every mode. With <paramref name="iconOnly"/> it
+    /// is a square button that shows a screen, a sun or a moon, and the label is only for assistive technology.
     /// </summary>
-    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Ghost, Key? key = null) =>
-        Button(
+    public static Widget ThemeToggle(ButtonVariant variant = ButtonVariant.Ghost, Key? key = null, bool iconOnly = false)
+    {
+        var button = Button(
             Row(mainAxisSize: MainAxisSize.Min, children: [
-                Text("Theme: System").Class("hw-mode hw-mode-system"),
-                Text("Theme: Light").Class("hw-mode hw-mode-light"),
-                Text("Theme: Dark").Class("hw-mode hw-mode-dark"),
+                ThemeMode("system", "Theme: System", iconOnly ? IconName.Monitor : null),
+                ThemeMode("light", "Theme: Light", iconOnly ? IconName.Sun : null),
+                ThemeMode("dark", "Theme: Dark", iconOnly ? IconName.Moon : null),
             ]),
             onPressed: Js("hyperTheme.cycle()"),
             variant: variant,
             key: key)
         .Attr("title", "Switch between the system, light and dark themes");
+        return iconOnly ? button.Class("ui-icon-btn") : button;
+    }
+
+    private static Widget ThemeMode(string mode, string label, IconName? icon)
+    {
+        var shown = "hw-mode hw-mode-" + mode;
+        return icon is not { } name ? Text(label).Class(shown)
+            : Row(mainAxisSize: MainAxisSize.Min, children: [Icon(name), Text(label).Class("ui-visually-hidden")]).Class(shown);
+    }
 
     // Icons
 
@@ -668,9 +689,10 @@ public static partial class Kit
     /// <summary>
     /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
     /// scroll container with snap points, so a swipe moves it with the compositor's momentum and a swipe down
-    /// closes it. Open it with <c>Command.ShowModal(key)</c>.
+    /// closes it. Open it with <c>Command.ShowModal(key)</c>. <paramref name="placement"/> moves it to the side of a wide
+    /// viewport, which suits a form that belongs to the page behind it.
     /// </summary>
-    public static Widget Sheet(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
+    public static Widget Sheet(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null, SheetPlacement placement = SheetPlacement.Center) =>
         RawDialog(key,
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 // The scroller lays its children out bottom to top, so it starts scrolled to the panel.
@@ -684,7 +706,7 @@ public static partial class Kit
             ]).Class("ui-sheet-scroller"))
         .Attr("aria-labelledby", key + "-title")
         .Attr("data-hw", "sheet")
-        .Class("ui-sheet");
+        .Class(placement == SheetPlacement.End ? "ui-sheet ui-sheet-end" : "ui-sheet");
 
     private static Widget OverlayHead(Key key, string title, string component) =>
         Row(children: [
