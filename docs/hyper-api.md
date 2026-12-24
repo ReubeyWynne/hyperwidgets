@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1192 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1193 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -132,7 +132,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (68)
+- [`Hyper.Widgets`](#hyper-widgets) (69)
 
 <a id="hyper-alignment"></a>
 
@@ -2347,6 +2347,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawTable(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Hyper.Widget?>> rows, System.Collections.Generic.IReadOnlyList<string?>? rowKeys = null, string? caption = null, Hyper.Key? key = null)
     public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
+    public static Hyper.Widget RawTextArea(string name, string? value = null, int rows = 3, string? placeholder = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawValueInput<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, Hyper.InputType type = default(Hyper.InputType))
     public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)

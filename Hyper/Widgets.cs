@@ -358,6 +358,25 @@ public static class Widgets
 
     /// <summary>An unstyled multi-line text input bound to a signal. It takes all of the available width.</summary>
     public static Widget RawTextArea(
+        string name,
+        string? value = null,
+        int rows = 3,
+        string? placeholder = null,
+        int? maxLength = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return new Nodes.RawTextArea(null)
+        {
+            Value = value, Rows = rows, Placeholder = placeholder, FieldName = name, MaxLength = maxLength,
+            Disabled = disabled, ReadOnly = readOnly, Required = required, Key = key,
+        };
+    }
+
+    public static Widget RawTextArea(
         Signal<string> bind,
         int rows = 3,
         string? placeholder = null,

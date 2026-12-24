@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 688 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 690 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -41,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (81)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (83)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -836,7 +836,9 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Tabs(Hyper.Key key, Hyper.Signal<string> selected, System.Collections.Generic.IReadOnlyList<Hyper.UI.TabPanel> tabs, string label)
     public static Hyper.Widget Tabular(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget TextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
+    public static Hyper.Widget TextArea(string name, string? value = null, int rows = 3, string? placeholder = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget TextField(Hyper.Signal<string> bind, string? placeholder = null, Hyper.Expr? onSubmit = null, Hyper.InputType type = default(Hyper.InputType), string? name = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
+    public static Hyper.Widget TextField(string name, Hyper.InputType type = default(Hyper.InputType), string? value = null, string? placeholder = null, string? autocomplete = null, bool invalid = false, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
     public static Hyper.Widget ThemeToggle(Hyper.UI.ButtonVariant variant = Ghost, Hyper.Key? key = null, bool iconOnly = false)
     public static Hyper.Widget Toast(Hyper.Key key, string message, Hyper.UI.Status status = Neutral, string? title = null, string? actionLabel = null, Hyper.Expr? onAction = null, int durationMs = 5000, bool dismissible = true)
     public static Hyper.Widget ToastRegion(Hyper.Key key, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? toasts = null, string label = "Notifications", int maxVisible = 5)

@@ -131,8 +131,10 @@ internal sealed record RawFileInput(Signal<UploadedFile[]> Bind) : Widget
 }
 
 /// <summary>An unstyled native multi-line text input bound to a Datastar signal. It fills the available width.</summary>
-internal sealed record RawTextArea(Signal<string> Bind) : Widget
+internal sealed record RawTextArea(Signal<string>? Bind) : Widget
 {
+    /// <summary>The initial text of a text area without a signal. A bound text area takes its text from the signal.</summary>
+    public string? Value { get; init; }
     public int Rows { get; init; } = 3;
     public string? Placeholder { get; init; }
     public string? FieldName { get; init; }
@@ -148,9 +150,14 @@ internal sealed record RawTextArea(Signal<string> Bind) : Widget
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("RawTextArea has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
 
+        if (Bind is null && string.IsNullOrEmpty(FieldName))
+            throw ctx.Error("A RawTextArea without a signal needs a name, because the browser leaves an unnamed field out of the form.");
+        if (Bind is not null && Value is not null)
+            throw ctx.Error("A RawTextArea with a signal takes its text from the signal. Remove value.");
+
         var el = ctx.Element("textarea", Key, ctx.Layout.Fill(Expands(ctx)))
-            .Attr("rows", Rows.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            .Attr($"data-bind:{Bind.AttrSuffix}");
+            .Attr("rows", Rows.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (Bind is not null) el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
         if (FieldName is not null) el.Attr("name", FieldName);
         if (MaxLength is { } max) el.Attr("maxlength", max.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -158,6 +165,8 @@ internal sealed record RawTextArea(Signal<string> Bind) : Widget
         if (ReadOnly) el.Attr("readonly");
         if (Required) el.Attr("required");
         el.Open();
+        // The HTML parser drops one newline that follows the opening tag, so a leading newline needs a second one.
+        if (!string.IsNullOrEmpty(Value)) ctx.Out.Append(Value[0] is '\n' or '\r' ? "\n" : "").Append(Html.Text(Value));
         el.Close();
     }
 }
