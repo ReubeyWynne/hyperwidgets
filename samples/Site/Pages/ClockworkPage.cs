@@ -13,9 +13,15 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         Container(
             Stack([
                 Container(ViewerStage(State, VisitorId)).Class("cw-viewer-frame"),
+                RawButton(
+                    Text("Focus house"),
+                    Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 2.85); MobileTab.Value = "radio"; }),
+                    key: "cw-mob-entry")
+                    .Class("cw-sr-only")
+                    .Attr("tabindex", "-1")
+                    .AriaHidden(),
                 TopOverlay(),
                 BottomRail(State, VisitorId),
-                MobileDesk(State, VisitorId),
                 GuideDialog(),
                 AudioCueNode(State.LastCue),
                 SizedBox(height: 0, key: "cw-subscription")
@@ -36,24 +42,23 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             Link(
                 new ShowcasePage.Show(),
                 Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                    BackChevronIcon(),
                     Text("‹ hyperwidgets").Class("cw-desk-only-text"),
-                    Text("‹ Docs").Class("cw-mob-only-text"),
                 ]),
                 navigation: LinkNavigation.Document)
                 .Class("cw-tag-btn cw-back-link")
                 .Attr("aria-label", "Back to hyperwidgets Showcase"),
-            Text("No. 7 Clockwork").Class("cw-mobile-title"),
-            Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+            Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
                 RawButton(
-                    Text(() => Muted.Value ? "Muted" : "Sound"),
+                    SoundHornIcon(),
                     Js(() => Muted.Value = !Muted.Value))
-                    .Class("cw-tag-btn cw-mobile-sound")
+                    .Class("cw-tag-btn cw-icon-btn cw-mobile-sound")
                     .AttrFrom("aria-pressed", () => Muted.Value ? "false" : "true")
                     .Attr("aria-label", "Toggle synthesised Web Audio sound"),
                 RawButton(
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        KeyGlyphIcon(),
                         Text("House key").Class("cw-desk-only-text"),
-                        Text("Key").Class("cw-mob-only-text"),
                     ]),
                     command: Command.ShowModal("cw-guide"))
                     .Class("cw-tag-btn cw-key-btn")
@@ -61,6 +66,43 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     .Attr("aria-label", "Open House key guide"),
             ]).Class("cw-top-right"),
         ]).Class("cw-top-overlay");
+
+    private static Widget BackChevronIcon() =>
+        Svg(16, 16, [
+            SvgNode.Path("M10.5 3.5 L6 8 L10.5 12.5",
+                ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.9"),
+                ("stroke-linecap", "round"), ("stroke-linejoin", "round")),
+        ], viewBox: "0 0 16 16").Class("cw-mob-icon").AriaHidden();
+
+    private static Widget SoundHornIcon() =>
+        Svg(18, 18, [
+            SvgNode.Path("M3.5 7 L6.5 7 L10.5 3.8 L10.5 14.2 L6.5 11 L3.5 11 Z",
+                ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.5"),
+                ("stroke-linejoin", "round")),
+            SvgNode.Group([
+                SvgNode.Path("M13 6.5 Q15.2 9 13 11.5",
+                    ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.5"),
+                    ("stroke-linecap", "round")),
+                SvgNode.Path("M14.8 4.6 Q17.9 9 14.8 13.4",
+                    ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.3"),
+                    ("stroke-linecap", "round")),
+            ], ("class", "cw-sound-wave")),
+            SvgNode.Line(12.5, 6.2, 16.5, 11.8,
+                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("stroke-linecap", "round")),
+            SvgNode.Line(16.5, 6.2, 12.5, 11.8,
+                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("stroke-linecap", "round")),
+        ], viewBox: "0 0 18 18").Class("cw-mob-icon").AriaHidden();
+
+    private static Widget KeyGlyphIcon() =>
+        Svg(18, 18, [
+            SvgNode.Circle(6.2, 9, 3.4, ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.6")),
+            SvgNode.Circle(6.2, 9, 1.0, ("fill", "currentColor")),
+            SvgNode.Line(9.6, 9, 16, 9, ("stroke", "currentColor"), ("stroke-width", "1.6"), ("stroke-linecap", "round")),
+            SvgNode.Line(13.2, 9, 13.2, 12.1, ("stroke", "currentColor"), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
+            SvgNode.Line(15.4, 9, 15.4, 11.3, ("stroke", "currentColor"), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
+        ], viewBox: "0 0 18 18").Class("cw-mob-icon").AriaHidden();
 
     private static Widget BottomRail(HouseSnapshot state, string visitorId) =>
         Container(
@@ -70,10 +112,17 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                         RailTabButton("House", "house", Js(() => { Viewer.Fit(ViewId); MobileTab.Value = "house"; })),
                         RailTabButton("Attic", "attic", Js(() => { Viewer.Focus(ViewId, "cw-room-attic", 1.85); MobileTab.Value = "attic"; })),
                         RailTabButton("Radio", "radio", Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 2.25); MobileTab.Value = "radio"; })),
-                        RailTabButton("Greenhouse", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 2.25); MobileTab.Value = "greenhouse"; }), mobileLabel: "Garden"),
-                        RailTabButton("Basement", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 1.85); MobileTab.Value = "basement"; }), mobileLabel: "Cellar"),
-                    ]).Class("cw-rail-tabs"),
-                    Container(RideButton(state, visitorId)).Class("cw-desktop-only"),
+                        RailTabButton("Greenhouse", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 2.25); MobileTab.Value = "greenhouse"; })),
+                        RailTabButton("Basement", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 1.85); MobileTab.Value = "basement"; })),
+                    ]).Class("cw-rail-tabs cw-rail-tabs-desktop"),
+                    Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                        RailTabButton("House", "house", Js(() => { Viewer.Focus(ViewId, "cw-house-center", 1.42); MobileTab.Value = "house"; })),
+                        RailTabButton("Attic", "attic", Js(() => { Viewer.Focus(ViewId, "cw-room-attic", 2.4); MobileTab.Value = "attic"; })),
+                        RailTabButton("Radio", "radio", Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 3.15); MobileTab.Value = "radio"; })),
+                        RailTabButton("Garden", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 3.15); MobileTab.Value = "greenhouse"; })),
+                        RailTabButton("Cellar", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 2.75); MobileTab.Value = "basement"; })),
+                    ]).Class("cw-rail-tabs cw-rail-tabs-mobile"),
+                    Container(RideButton(state, visitorId)).Class("cw-ride-wrap"),
                     RawButton(
                         Text(() => Muted.Value ? "Sound off" : "Sound on"),
                         Js(() => Muted.Value = !Muted.Value))
@@ -88,20 +137,11 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             ]),
             key: "cw-rail").Class("cw-rail");
 
-    private static Widget RailTabButton(string label, string tab, Expr action, string? mobileLabel = null)
-    {
-        Widget content = mobileLabel is null
-            ? Text(label)
-            : Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                Text(label).Class("cw-desk-only-text"),
-                Text(mobileLabel).Class("cw-mob-only-text"),
-            ]);
-        var btn = RawButton(content, action)
+    private static Widget RailTabButton(string label, string tab, Expr action) =>
+        RawButton(Text(label), action)
             .Class("cw-rail-btn cw-rail-tab")
             .ClassWhen("cw-rail-active", () => MobileTab.Value == tab)
             .Attr("data-cw-sfx", "focus");
-        return mobileLabel is null ? btn : btn.Attr("aria-label", label);
-    }
 
     private static Widget GuideDialog() =>
         Dialog("cw-guide", "No. 7 Clockwork House",
@@ -144,7 +184,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.ToggleBreaker(visitor);
             return Patch.Signals("_cwState", StateSignals(next))
-                + Patch.Widgets(BasementRoom(next, visitor), RadioRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+                + Patch.Widgets(BasementRoom(next, visitor), RadioRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -162,7 +202,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 RoomId.Greenhouse => GreenhouseRoom(next, visitor),
                 _ => BasementRoom(next, visitor),
             };
-            return Patch.Widgets(room, MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(room, AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -173,7 +213,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.ToggleDome(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(AtticRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -184,7 +224,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.SlewTelescope(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(AtticRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -195,7 +235,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var (next, _) = world.SendCapsule(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), RideButton(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(AtticRoom(next, visitor), RideButton(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -206,7 +246,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.ToggleDeck(visitor);
-            return Patch.Widgets(RadioRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(RadioRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -217,7 +257,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.ToggleStep(route.Voice, route.Step, visitor);
-            return Patch.Widgets(DeckSteps(next, visitor), DeckVu(next), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(DeckSteps(next, visitor), DeckVu(next), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -228,7 +268,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.ToggleRain(visitor);
-            return Patch.Widgets(GreenhouseRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(GreenhouseRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -239,7 +279,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.PetCat(visitor);
-            return Patch.Widgets(GreenhouseRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(GreenhouseRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -250,7 +290,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.Visitor);
             var next = world.CrankBoiler(visitor);
-            return Patch.Widgets(BasementRoom(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            return Patch.Widgets(BasementRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -264,7 +304,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             var next = world.SetStarNote(route.Index, draft, visitor);
             return Patch.Signals(StarDraft, "")
                 + Patch.Run(Command.HidePopover($"cw-star-pop-{route.Index}"))
-                + Patch.Widgets(StarsLayer(next, visitor), MobileDesk(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+                + Patch.Widgets(StarsLayer(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
         }
     }
 
@@ -346,9 +386,6 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     || (previous.Capsules.Length > 0 && next.Capsules.Length > 0 && previous.Capsules[0].Id != next.Capsules[0].Id);
                 if (rideChanged)
                     updates.Add(RideButton(next, visitor));
-
-                if (atticChanged || radioRoomChanged || deckChanged || greenChanged || baseChanged || basketChanged || starsChanged || rideChanged)
-                    updates.Add(MobileDesk(next, visitor));
 
                 if (previous is null || previous.LastCue.Seq != next.LastCue.Seq)
                 {

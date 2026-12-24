@@ -147,4 +147,50 @@
     attributes: true,
     attributeFilter: ['data-cw-cue'],
   });
+
+  // Glide the camera smoothly when jumping rooms via the rail/dock; cancel immediately on manual touch.
+  let glideTimer = 0;
+  const stopGlide = () => {
+    clearTimeout(glideTimer);
+    document.getElementById('cw-view')?.classList.remove('cw-glide');
+  };
+  const startGlide = () => {
+    const view = document.getElementById('cw-view');
+    if (!view) return;
+    clearTimeout(glideTimer);
+    view.classList.add('cw-glide');
+    glideTimer = setTimeout(stopGlide, 420);
+  };
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('#cw-view')) stopGlide();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('.cw-rail-tab')) startGlide();
+  });
+
+  // On portrait phones, silently open directly inside the glowing cutaway instead of a distant postage stamp.
+  const frameMobileHouse = () => {
+    if (!window.matchMedia('(max-width: 760px)').matches) return;
+    let attempts = 0;
+    const tryFrame = () => {
+      const entry = document.getElementById('cw-mob-entry');
+      const view = document.getElementById('cw-view');
+      const layer = view?.firstElementChild;
+      if (!entry || !layer) return;
+      entry.click();
+      attempts += 1;
+      const t = layer.style.transform || '';
+      const zoomed = t.includes('scale(') && !/scale\(1(?:\.0+)?\)/.test(t);
+      if (!zoomed && attempts < 12) setTimeout(tryFrame, 80);
+    };
+    setTimeout(tryFrame, 80);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', frameMobileHouse, { once: true });
+  } else {
+    frameMobileHouse();
+  }
 })();

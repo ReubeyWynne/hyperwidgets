@@ -44,6 +44,8 @@ internal static partial class ClockworkScene
     public static Widget ViewerStage(HouseSnapshot state, string visitorId) =>
         InteractiveViewer(ViewId, "No. 7 Clockwork House cutaway. Pan, zoom, or click contraptions.",
             World.Scene([Backdrop], [
+                World.Place(720, 460, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-house-center")
+                    .Class("cw-anchor").AriaHidden(),
                 StarsLayer(state, visitorId),
                 AtticRoom(state, visitorId),
                 RadioRoom(state, visitorId),
@@ -52,7 +54,7 @@ internal static partial class ClockworkScene
                 CapsulesLayer(state),
                 FirefliesLayer(state),
             ], key: "cw-world").Class("cw-world"),
-            minScale: 1, maxScale: 4)
+            minScale: 1, maxScale: 5)
             .Class("cw-viewer")
             .On(Viewer.Changed, e => Zoom.Value = e.Scale);
 
@@ -66,15 +68,32 @@ internal static partial class ClockworkScene
 
     public static Widget RideButton(HouseSnapshot state, string visitorId)
     {
+        var icon = Svg(18, 11, [
+            SvgNode.Rect(1, 2, 26, 12, ("rx", "6"), ("fill", "currentColor"), ("fill-opacity", "0.18"), ("stroke", "currentColor"), ("stroke-width", "1.8")),
+            SvgNode.Line(8, 2, 8, 14, new Stroke(Color.Rgb(0x14100b), 2.2)),
+            SvgNode.Line(20, 2, 20, 14, new Stroke(Color.Rgb(0x14100b), 2.2)),
+            SvgNode.Line(11.5, 5.5, 16.5, 5.5, new Stroke(Color.Rgb(0x14100b), 1.4, StrokeCap.Round)),
+        ], viewBox: "0 0 28 16").Class("cw-ride-icon").AriaHidden();
+
         if (state.Capsules.Length > 0)
         {
             var targetId = CapsuleKey(state.Capsules[0].Id).Value;
-            return RawButton(Text("Follow mail"), Js(() => Viewer.Follow(ViewId, targetId, 2.5)), key: "cw-ride-btn")
+            return RawButton(
+                Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+                    icon,
+                    Text("Follow mail"),
+                ]),
+                Js(() => Viewer.Follow(ViewId, targetId, 2.5)), key: "cw-ride-btn")
                 .Class("cw-rail-btn cw-rail-accent")
                 .Attr("data-cw-sfx", "focus")
                 .Attr("aria-label", "Follow moving pneumatic capsule");
         }
-        return RawButton(Text("Send mail"), Call(new ClockworkPage.SendCapsule(visitorId)), key: "cw-ride-btn")
+        return RawButton(
+            Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
+                icon,
+                Text("Send mail"),
+            ]),
+            Call(new ClockworkPage.SendCapsule(visitorId)), key: "cw-ride-btn")
             .Class("cw-rail-btn cw-rail-accent")
             .Attr("data-cw-sfx", "capsule")
             .Attr("aria-label", "Send pneumatic capsule from the attic");
@@ -278,14 +297,14 @@ internal static partial class ClockworkScene
                 LampPull(RoomId.Radio, state.RadioMood, visitorId, "cw-lamp-radio", "Radio booth"),
                 // Reel-to-reel brass tape transport with magnetic tape thread
                 RawButton(
-                    Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
+                    Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                         TapeReel(reelClass),
-                        Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
+                        Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                             Text(state.DeckPlaying ? "Playing" : "Paused").Class("cw-brass-tag cw-transport-tag"),
                             Container(SizedBox(width: 9, height: 9)).Class(state.DeckPlaying ? "cw-led cw-led-on" : "cw-led").AriaHidden(),
-                        ]),
+                        ]).Class("cw-transport-col"),
                         TapeReel(reelClass),
-                    ]),
+                    ]).Class("cw-transport-row"),
                     Call(new ClockworkPage.ToggleDeck(visitorId)))
                     .Class("cw-deck-transport")
                     .Attr("data-cw-sfx", "switch")
@@ -353,10 +372,10 @@ internal static partial class ClockworkScene
                     .Attr("aria-pressed", active ? "true" : "false")
                     .Attr("aria-label", $"{VoiceNames[voice]} step {step + 1}"));
             }
-            rows.Add(Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 5, children: cells).Class("cw-seq-row"));
+            rows.Add(Row(crossAxisAlignment: CrossAxisAlignment.Center, children: cells).Class("cw-seq-row"));
         }
         return Container(
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: rows),
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, children: rows).Class("cw-deck-rows"),
             key: "cw-deck-steps").Class("cw-deck-grid");
     }
 
@@ -622,7 +641,7 @@ internal static partial class ClockworkScene
             SvgNode.Rect(9, 4, 5, 14, ("fill", "#4f2c15")),
             SvgNode.Rect(22, 4, 5, 14, ("fill", "#4f2c15")),
             SvgNode.Line(15, 7.5, 21, 7.5, new Stroke(Color.Rgb(0xfffbeb), 1.6, StrokeCap.Round)),
-        ], viewBox: "0 0 36 22").Transform(rotation: Math.Round(angle / 15) * 15).AriaHidden();
+        ], viewBox: "0 0 36 22").Class("cw-capsule-svg").Transform(rotation: Math.Round(angle / 15) * 15).AriaHidden();
         var btn = RawButton(body, Js(() => Viewer.Follow(ViewId, CapsuleKey(capsule.Id).Value, 2.5)))
             .Class("cw-capsule-btn")
             .Attr("data-cw-sfx", "focus")
@@ -711,174 +730,6 @@ internal static partial class ClockworkScene
         if (coords.Count > 0) patch += Patch.Signals("_cwFly", coords);
         return patch;
     }
-
-    public static Widget MobileDesk(HouseSnapshot state, string visitorId) =>
-        Container(
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                MobileHousePanel(state, visitorId).Show(() => MobileTab.Value == "house"),
-                MobileAtticPanel(state, visitorId).Show(() => MobileTab.Value == "attic"),
-                MobileRadioPanel(state, visitorId).Show(() => MobileTab.Value == "radio"),
-                MobileGreenhousePanel(state, visitorId).Show(() => MobileTab.Value == "greenhouse"),
-                MobileBasementPanel(state, visitorId).Show(() => MobileTab.Value == "basement"),
-            ]).Class("cw-mob-panels"),
-            key: "cw-mobile-desk").Class("cw-mobile-desk");
-
-    private static Widget MobileHousePanel(HouseSnapshot state, string visitorId)
-    {
-        bool hasMail = state.Capsules.Length > 0;
-        bool hot = state.BoilerPressure >= 74 || state.SteamBurst;
-        Widget hero;
-        if (hasMail)
-        {
-            var targetId = CapsuleKey(state.Capsules[0].Id).Value;
-            hero = RawButton(Text("Follow mail capsule"), Js(() => Viewer.Follow(ViewId, targetId, 2.5)))
-                .Class("cw-mob-hero")
-                .Attr("data-cw-sfx", "focus");
-        }
-        else
-        {
-            hero = RawButton(Text("Send mail capsule"), Call(new ClockworkPage.SendCapsule(visitorId)))
-                .Class("cw-mob-hero")
-                .Attr("data-cw-sfx", "capsule");
-        }
-
-        return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            hero,
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                    MobSwitch("Observatory dome", state.DomeOpen ? "Open" : "Closed",
-                        Call(new ClockworkPage.ToggleDome(visitorId)), "dome", state.DomeOpen ? "cw-mob-on" : ""),
-                    MobSwitch("Boiler valve", $"{state.BoilerPressure} PSI",
-                        Call(new ClockworkPage.CrankBoiler(visitorId)), "valve", hot ? "cw-mob-hot" : ""),
-                    MobSwitch("Main breaker", state.Blackout ? "Blackout" : "Power on",
-                        Call(new ClockworkPage.ToggleBreaker(visitorId)), "breaker", state.Blackout ? "cw-mob-hot" : "cw-mob-ok"),
-                    MobSwitch("Glasshouse rain", state.RainOn ? "Rain on" : "Rain off",
-                        Call(new ClockworkPage.ToggleRain(visitorId)), "lever", state.RainOn ? "cw-mob-cool" : ""),
-                    MobSwitch("Window cat", state.CatAwake ? state.CatLine : "Sleeping",
-                        Call(new ClockworkPage.PetCat(visitorId)), "cat", state.CatAwake ? "cw-mob-on" : ""),
-                    MobSwitch("Tape deck", state.DeckPlaying ? "Playing" : "Paused",
-                        Call(new ClockworkPage.ToggleDeck(visitorId)), "switch", state.DeckPlaying ? "cw-mob-ok" : ""),
-                ]).Class("cw-mob-grid")).Class("cw-mob-grid-wrap"),
-            Text($"{state.DeliveredCount} mail delivered · {state.Blowoffs} blowoff{(state.Blowoffs == 1 ? "" : "s")}")
-                .Class("cw-mob-meta"),
-        ]).Class("cw-mob-panel");
-    }
-
-    private static Widget MobileAtticPanel(HouseSnapshot state, string visitorId)
-    {
-        var sendSub = state.Capsules.Length >= ClockworkWorld.MaxCapsules
-            ? "Tubes full"
-            : $"{state.Capsules.Length}/{ClockworkWorld.MaxCapsules} in tubes";
-        List<Widget> starButtons = [];
-        for (int i = 0; i < state.Stars.Length; i++)
-        {
-            bool etched = state.Stars[i].Text.Length > 0;
-            starButtons.Add(RawButton(
-                Text($"★ {i + 1}"),
-                command: Command.TogglePopover($"cw-star-pop-{i}"))
-                .Class(etched ? "cw-mob-star cw-mob-star-etched" : "cw-mob-star")
-                .Attr("data-cw-sfx", "star")
-                .Attr("aria-label", etched ? $"Star {i + 1}: {state.Stars[i].Text}" : $"Star {i + 1}: empty, tap to etch a note"));
-        }
-
-        return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                    MobSwitch("Dome shutter", state.DomeOpen ? "Open" : "Shut",
-                        Call(new ClockworkPage.ToggleDome(visitorId)), "dome", state.DomeOpen ? "cw-mob-on" : ""),
-                    MobSwitch("Telescope", state.Telescope.ToString(),
-                        Call(new ClockworkPage.SlewTelescope(visitorId)), "lever"),
-                    MobSwitch("Send mail", sendSub,
-                        Call(new ClockworkPage.SendCapsule(visitorId)), "capsule"),
-                    MobSwitch("Attic lamp", state.AtticMood.ToString(),
-                        Call(new ClockworkPage.CycleLamp(RoomId.Attic, visitorId)), "switch"),
-                ]).Class("cw-mob-grid")).Class("cw-mob-grid-wrap"),
-            Text("Night sky glass plates").Class("cw-mob-subhead"),
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: starButtons)
-                    .Class("cw-mob-stars")).Class("cw-mob-grid-wrap"),
-        ]).Class("cw-mob-panel");
-    }
-
-    private static Widget MobileRadioPanel(HouseSnapshot state, string visitorId)
-    {
-        List<Widget> rows = [];
-        for (int v = 0; v < ClockworkWorld.VoiceCount; v++)
-        {
-            int voice = v;
-            List<Widget> cells = [Text(VoiceNames[voice]).Class("cw-mob-seq-label").AriaHidden()];
-            for (int s = 0; s < ClockworkWorld.StepCount; s++)
-            {
-                int step = s;
-                bool active = state.StepActive(voice, step);
-                bool current = state.DeckPlaying && !state.Blackout && state.DeckStep == step;
-                string cls = "cw-step cw-mob-step " + VoiceClasses[voice]
-                    + (active ? " cw-step-on" : "")
-                    + (current ? " cw-step-now" : "");
-                cells.Add(RawButton(
-                    SizedBox(width: 1, height: 1),
-                    Call(new ClockworkPage.ToggleStep(voice, step, visitorId)))
-                    .Class(cls)
-                    .Attr("data-cw-sfx", "step")
-                    .Attr("aria-pressed", active ? "true" : "false")
-                    .Attr("aria-label", $"{VoiceNames[voice]} step {step + 1}"));
-            }
-            rows.Add(Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: cells).Class("cw-mob-seq-row"));
-        }
-
-        return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                    MobSwitch("Tape deck", state.DeckPlaying ? $"Playing · VU {state.VuLevel}/3" : "Paused",
-                        Call(new ClockworkPage.ToggleDeck(visitorId)), "switch", state.DeckPlaying ? "cw-mob-ok" : ""),
-                    MobSwitch("Booth lamp", state.RadioMood.ToString(),
-                        Call(new ClockworkPage.CycleLamp(RoomId.Radio, visitorId)), "switch"),
-                ]).Class("cw-mob-grid")).Class("cw-mob-grid-wrap"),
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: rows)
-                    .Class("cw-mob-seq-inner")).Class("cw-mob-seq"),
-        ]).Class("cw-mob-panel");
-    }
-
-    private static Widget MobileGreenhousePanel(HouseSnapshot state, string visitorId) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                    MobSwitch("Glasshouse rain", state.RainOn ? "On" : "Off",
-                        Call(new ClockworkPage.ToggleRain(visitorId)), "lever", state.RainOn ? "cw-mob-cool" : ""),
-                    MobSwitch("Grow lamp", state.GreenhouseMood.ToString(),
-                        Call(new ClockworkPage.CycleLamp(RoomId.Greenhouse, visitorId)), "switch"),
-                    MobSwitch("Pet window cat", state.CatAwake ? state.CatLine : "Sleeping",
-                        Call(new ClockworkPage.PetCat(visitorId)), "cat", state.CatAwake ? "cw-mob-span2 cw-mob-on" : "cw-mob-span2"),
-                ]).Class("cw-mob-grid")).Class("cw-mob-grid-wrap"),
-        ]).Class("cw-mob-panel");
-
-    private static Widget MobileBasementPanel(HouseSnapshot state, string visitorId)
-    {
-        bool hot = state.BoilerPressure >= 74 || state.SteamBurst;
-        return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-            Container(
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 0, children: [
-                    MobSwitch("Crank boiler wheel", $"{state.BoilerPressure} PSI · {state.Blowoffs} pop{(state.Blowoffs == 1 ? "" : "s")}",
-                        Call(new ClockworkPage.CrankBoiler(visitorId)), "valve", hot ? "cw-mob-span2 cw-mob-hot" : "cw-mob-span2"),
-                    MobSwitch("Main breaker", state.Blackout ? "Blackout" : "Power on",
-                        Call(new ClockworkPage.ToggleBreaker(visitorId)), "breaker", state.Blackout ? "cw-mob-hot" : "cw-mob-ok"),
-                    MobSwitch("Cellar lamp", state.BasementMood.ToString(),
-                        Call(new ClockworkPage.CycleLamp(RoomId.Basement, visitorId)), "switch"),
-                ]).Class("cw-mob-grid")).Class("cw-mob-grid-wrap"),
-            Text($"Mail basket: {state.DeliveredCount} delivered").Class("cw-mob-meta"),
-        ]).Class("cw-mob-panel");
-    }
-
-    private static Widget MobSwitch(string label, string value, Expr action, string sfx, string modifier = "") =>
-        RawButton(
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
-                Text(label).Class("cw-mob-label"),
-                Text(value).Class("cw-mob-value"),
-            ]),
-            action)
-            .Class(string.IsNullOrEmpty(modifier) ? "cw-mob-btn" : "cw-mob-btn " + modifier)
-            .Attr("data-cw-sfx", sfx);
 
     public static Dictionary<string, string?> StateSignals(HouseSnapshot state) =>
         new() { ["blackout"] = state.Blackout ? "1" : "0" };

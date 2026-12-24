@@ -44,6 +44,12 @@
   container-type: inline-size;
 }
 
+.cw-anchor {
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 .cw-layer-full {
   inset: 0;
   width: 100%;
@@ -60,7 +66,7 @@
   pointer-events: none;
 }
 
-/* Rooms positioned in exact 1440x900 percentages; keep hw-abs position: absolute */
+/* Rooms positioned in exact 1440x900 percentages; keep absolute positioning intact */
 .cw-room {
   pointer-events: none;
 }
@@ -166,17 +172,17 @@
   border-radius: 2px;
 }
 
-/* Subtle engraved brass beam nameplates (diegetic, low visual noise) */
+/* In-world engraved brass beam nameplates scaled proportionally via cqw */
 .cw-beam-plate {
   position: absolute;
   top: 4%;
   left: 2.5%;
-  padding: 1px 7px;
-  border-radius: 2px;
+  padding: 0.1cqw 0.5cqw;
+  border-radius: 0.15cqw;
   background: rgba(16, 11, 8, 0.82);
-  border: 1px solid rgba(184, 139, 67, 0.55);
+  border: 0.08cqw solid rgba(184, 139, 67, 0.55);
   color: #ebd9b4;
-  font-size: clamp(0.6rem, 0.72vw, 0.76rem);
+  font-size: 0.78cqw;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -205,12 +211,12 @@
 }
 
 .cw-brass-tag {
-  padding: 1px 6px;
-  border-radius: 2px;
+  padding: 0.08cqw 0.45cqw;
+  border-radius: 0.15cqw;
   background: rgba(18, 12, 9, 0.9);
-  border: 1px solid rgba(184, 139, 67, 0.65);
+  border: 0.08cqw solid rgba(184, 139, 67, 0.65);
   color: #f3e5c5;
-  font-size: clamp(0.6rem, 0.68vw, 0.72rem);
+  font-size: 0.72cqw;
   font-weight: 700;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -309,36 +315,52 @@
   position: absolute;
   left: 13.5%;
   top: 20%;
-  padding: 3px 6px;
-  border-radius: 3px;
+  padding: 0.22cqw 0.42cqw;
+  border-radius: 0.22cqw;
   background: rgba(16, 11, 8, 0.72);
-  border: 1px solid rgba(184, 139, 67, 0.45);
+  border: 0.08cqw solid rgba(184, 139, 67, 0.45);
+}
+
+.cw-transport-row {
+  gap: 0.65cqw;
+}
+
+.cw-transport-col {
+  gap: 0.25cqw;
 }
 
 .cw-transport-tag {
-  font-size: clamp(0.56rem, 0.62vw, 0.68rem);
+  font-size: 0.65cqw;
 }
 
 .cw-reel {
-  width: clamp(22px, 2.5vw, 38px);
+  width: 2.5cqw;
   height: auto;
   display: block;
 }
 
 .cw-led {
+  width: 0.65cqw;
+  height: 0.65cqw;
+  overflow: hidden;
   border-radius: 999px;
   background: #3a3f4a;
-  border: 1px solid #0b0e14;
+  border: 0.08cqw solid #0b0e14;
+}
+
+.cw-led > div {
+  width: 100%;
+  height: 100%;
 }
 
 .cw-led-on {
   background: #4ade80;
-  box-shadow: 0 0 7px rgba(74, 222, 128, 0.85);
+  box-shadow: 0 0 0.5cqw rgba(74, 222, 128, 0.85);
 }
 
 .cw-led-cool {
   background: #7dd3fc;
-  box-shadow: 0 0 7px rgba(125, 211, 252, 0.85);
+  box-shadow: 0 0 0.5cqw rgba(125, 211, 252, 0.85);
 }
 
 .cw-vu-meter {
@@ -354,7 +376,7 @@
   height: auto;
 }
 
-/* Compact recessed brass cabochon jewel sequencer tucked strictly inside the walnut console */
+/* Compact recessed brass cabochon jewel sequencer tucked inside the walnut console */
 .cw-deck-grid {
   position: absolute;
   left: 11.5%;
@@ -364,31 +386,32 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 6px 10px;
-  border-radius: 3px;
+  padding: 0.42cqw 0.68cqw;
+  border-radius: 0.22cqw;
   background: rgba(10, 7, 5, 0.88);
-  border: 1px solid rgba(184, 139, 67, 0.42);
+  border: 0.08cqw solid rgba(184, 139, 67, 0.42);
   pointer-events: auto;
   min-width: 0;
 }
 
-.cw-deck-grid > div {
+.cw-deck-rows {
   width: 100%;
   min-width: 0;
+  gap: 0.38cqw;
 }
 
 .cw-seq-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 44px repeat(8, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: 3.15cqw repeat(8, minmax(0, 1fr));
+  gap: 0.34cqw;
   align-items: center;
   min-width: 0;
 }
 
 .cw-seq-label {
   color: #e6d4b0;
-  font-size: clamp(0.58rem, 0.65vw, 0.72rem);
+  font-size: 0.68cqw;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -398,10 +421,10 @@
 .cw-step {
   width: 100%;
   aspect-ratio: 1;
-  max-height: 22px;
-  border-radius: 3px;
+  max-height: 1.55cqw;
+  border-radius: 0.22cqw;
   background: #1b1714;
-  border: 1px solid #4d3d28;
+  border: 0.08cqw solid #4d3d28;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75);
   transition:
     background-color 140ms ease,
@@ -416,7 +439,7 @@
 .cw-step-now {
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 0 0 1.5px #f2d28a;
+    0 0 0 0.11cqw #f2d28a;
 }
 
 .cw-v-chime.cw-step-on {
@@ -459,7 +482,7 @@
   position: absolute;
   left: 8%;
   top: 22%;
-  padding: 2px 6px;
+  padding: 0.15cqw 0.42cqw;
 }
 
 .cw-cat-btn {
@@ -478,15 +501,15 @@
 
 .cw-cat-bubble {
   position: absolute;
-  top: -16px;
+  top: -1.2cqw;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 8px;
-  border-radius: 2px;
+  padding: 0.14cqw 0.52cqw;
+  border-radius: 0.15cqw;
   background: #f5ebd3;
-  border: 1px solid #9f7533;
+  border: 0.08cqw solid #9f7533;
   color: #1c140e;
-  font-size: 0.72rem;
+  font-size: 0.78cqw;
   font-style: italic;
   font-weight: 700;
   white-space: nowrap;
@@ -560,17 +583,17 @@
   right: 7.4%;
   bottom: 8%;
   width: 13.6%;
-  padding: 4px 6px;
-  border-radius: 2px;
+  padding: 0.26cqw 0.42cqw;
+  border-radius: 0.15cqw;
   background: rgba(18, 12, 9, 0.92);
-  border: 1px solid #b88b43;
+  border: 0.08cqw solid #b88b43;
   text-align: center;
   pointer-events: none;
 }
 
 .cw-basket-title {
   color: #dfc082;
-  font-size: clamp(0.56rem, 0.64vw, 0.68rem);
+  font-size: 0.64cqw;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -578,7 +601,7 @@
 
 .cw-basket-count {
   color: #f3e5c5;
-  font-size: clamp(0.66rem, 0.78vw, 0.8rem);
+  font-size: 0.78cqw;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -586,8 +609,8 @@
 /* Constellation stars and etched glass-plate popovers */
 .cw-star-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 2.5cqw;
+  height: 2.5cqw;
 }
 
 .cw-star-svg {
@@ -598,16 +621,20 @@
 
 .cw-star-dot {
   position: absolute;
-  right: 3px;
-  top: 3px;
+  right: 0.22cqw;
+  top: 0.22cqw;
+  width: 0.38cqw;
+  height: 0.38cqw;
+  overflow: hidden;
   border-radius: 999px;
   background: #f2c86b;
-  border: 1px solid #1e1610;
+  border: 0.08cqw solid #1e1610;
 }
 
 .cw-star-popover {
   pointer-events: auto;
-  max-width: 272px;
+  margin: auto;
+  max-width: min(296px, calc(100vw - 32px));
   padding: 12px 14px;
   border-radius: 3px;
   background: #0f0d0b;
@@ -665,7 +692,14 @@
 
 /* Moving brass capsules & visitor fireflies */
 .cw-capsule-btn {
+  width: 2.5cqw;
   transition: transform 150ms ease;
+}
+
+.cw-capsule-svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .cw-capsule-btn:hover {
@@ -673,14 +707,22 @@
 }
 
 .cw-firefly {
+  width: 0.68cqw;
+  height: 0.68cqw;
+  overflow: hidden;
   border-radius: 999px;
   background: hsl(var(--cw-hue, 38) 90% 72%);
-  box-shadow: 0 0 11px 3px hsla(var(--cw-hue, 38) 90% 62% / 0.72);
+  box-shadow: 0 0 0.8cqw 0.2cqw hsla(var(--cw-hue, 38) 90% 62% / 0.72);
   opacity: 0.92;
   pointer-events: none;
 }
 
-/* Bevelled ebony-and-brass stage chrome (Skirmish-inspired museum framing) */
+.cw-firefly > div {
+  width: 100%;
+  height: 100%;
+}
+
+/* Bevelled ebony-and-brass stage chrome */
 .cw-top-overlay {
   position: fixed;
   top: 12px;
@@ -715,6 +757,30 @@
   border-color: #e8c474;
 }
 
+.cw-mob-icon,
+.cw-mobile-sound,
+.cw-rail-tabs-mobile {
+  display: none;
+}
+
+.cw-sound-slash {
+  opacity: 0;
+}
+
+.cw-muted .cw-sound-slash {
+  opacity: 1;
+}
+
+.cw-muted .cw-sound-wave {
+  opacity: 0.25;
+}
+
+.cw-ride-icon {
+  width: 17px;
+  height: auto;
+  flex: none;
+}
+
 .cw-rail {
   position: fixed;
   bottom: 0;
@@ -736,6 +802,10 @@
   margin-inline: auto;
   height: auto;
   flex: none;
+}
+
+.cw-rail-tabs-desktop {
+  gap: 6px;
 }
 
 .cw-rail-btn {
@@ -781,18 +851,6 @@
   background: #332515;
   border-color: #f2d28a;
   color: #fdf3d4;
-}
-
-/* Desktop hides mobile-only header items and Pocket Switchboard */
-.cw-mobile-title,
-.cw-mobile-sound,
-.cw-mobile-desk,
-.cw-mob-only-text {
-  display: none;
-}
-
-.cw-rail-tabs {
-  gap: 6px;
 }
 
 .cw-ticker-row {
@@ -878,6 +936,10 @@
   .cw-steam-plume {
     animation: cw-steam 1.15s ease-out infinite;
   }
+
+  .cw-viewer.cw-glide > div {
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -887,403 +949,172 @@
   .cw-cat-btn,
   .cw-capsule-btn,
   .cw-tag-btn,
-  .cw-rail-btn,
-  .cw-mob-btn,
-  .cw-mob-star {
+  .cw-rail-btn {
     transition: none;
   }
 }
 
-/* At phone diorama widths, hide cramped in-scene plaques so the cutaway stays a crisp illustration */
-@container (max-width: 540px) {
-  .cw-beam-plate,
-  .cw-brass-tag,
-  .cw-catch-basket,
-  .cw-seq-label,
-  .cw-cat-bubble,
-  .cw-star-dot {
-    display: none;
-  }
-
-  .cw-star-btn {
-    width: 18px;
-    height: 18px;
-  }
-
-  .cw-deck-grid {
-    padding: 3px 5px;
-  }
-
-  .cw-seq-row {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 2px;
-  }
-
-  .cw-deck-transport {
-    padding: 2px;
-  }
-
-  .cw-deck-transport .cw-led {
-    width: 6px;
-    height: 6px;
-    overflow: hidden;
-  }
-
-  .cw-deck-transport .cw-led > div {
-    width: 6px;
-    height: 6px;
-  }
-
-  .cw-step {
-    border-radius: 1.5px;
-    border-width: 0.75px;
-  }
-
-  .cw-step-now {
-    box-shadow: 0 0 0 1px #f2d28a;
-  }
-
-  .cw-reel {
-    width: 16px;
-  }
-}
-
-/* Bespoke full-bleed portrait mobile layout: Header -> Uncropped diorama -> 5-tab bar -> Pocket Switchboard */
+/* Native full-bleed portrait diorama with floating Victorian medallions and bottom pill dock */
 @media (max-width: 760px) {
-  .cw-desk-only-text {
+  .cw-house,
+  .cw-stage,
+  .cw-viewer-frame,
+  .cw-viewer {
+    width: 100%;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .cw-viewer {
+    max-width: none;
+    aspect-ratio: auto;
+  }
+
+  .cw-viewer > div {
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  .cw-desk-only-text,
+  .cw-rail-tabs-desktop,
+  .cw-desktop-only {
     display: none;
   }
 
-  .cw-mob-only-text {
-    display: inline;
-  }
-
-  .cw-house {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding: 0;
-  }
-
-  .cw-stage {
-    height: auto;
-    min-height: 100dvh;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-
-  .cw-top-overlay {
-    order: 1;
-    position: static;
-    width: 100%;
-    min-height: 50px;
-    padding: 6px 10px;
-    background: #100c09;
-    border-bottom: 1px solid rgba(184, 139, 67, 0.55);
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .cw-mobile-title {
+  .cw-mob-icon {
     display: block;
-    color: #f3e5c5;
-    font-size: 0.875rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .cw-mobile-sound {
     display: inline-flex;
   }
 
+  .cw-top-overlay {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .cw-top-overlay a,
+  .cw-top-overlay button {
+    pointer-events: auto;
+  }
+
   .cw-top-right {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
-  .cw-tag-btn {
-    min-height: 36px;
-    padding: 0 9px;
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-
-  .cw-viewer-frame {
-    order: 2;
-    display: block;
-    width: 100%;
-    overflow: hidden;
-    background: #050814;
-  }
-
-  .cw-viewer {
-    width: 100%;
-    max-width: 100%;
-    aspect-ratio: 16 / 10;
+  .cw-back-link,
+  .cw-mobile-sound,
+  .cw-key-btn {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    background: rgba(14, 11, 8, 0.74);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(201, 155, 79, 0.58);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(242, 210, 138, 0.22);
   }
 
   .cw-rail {
-    order: 3;
-    position: static;
-    width: 100%;
-    height: auto;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 400px;
+    margin-inline: auto;
     padding: 0;
-    background: #120e0a;
-    border-top: 1px solid rgba(184, 139, 67, 0.6);
-    border-bottom: 1px solid rgba(184, 139, 67, 0.45);
-    box-shadow: none;
+    border-radius: 20px;
+    background: rgba(14, 11, 8, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(201, 155, 79, 0.52);
+    box-shadow:
+      0 12px 34px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(242, 210, 138, 0.2);
   }
 
   .cw-rail > div {
+    position: static;
     max-width: none;
+    display: flex;
+    flex-direction: column-reverse;
     gap: 0;
   }
 
   .cw-rail-controls {
+    position: static;
     width: 100%;
     display: block;
   }
 
-  .cw-desktop-only {
-    display: none;
-  }
-
-  .cw-rail-tabs {
-    width: 100%;
+  .cw-rail-tabs-mobile {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0;
+    gap: 2px;
+    width: 100%;
+    padding: 4px;
   }
 
-  .cw-rail-tab {
-    min-height: 44px;
+  .cw-rail-tabs-mobile .cw-rail-tab {
+    min-height: 42px;
     padding: 0 2px;
     border: 0;
-    border-right: 1px solid rgba(184, 139, 67, 0.22);
-    border-radius: 0;
+    border-radius: 15px;
+    background: transparent;
+    color: #d8c7a6;
     font-size: 0.8125rem;
     letter-spacing: 0.01em;
-    background: transparent;
-    color: #d6c5a3;
   }
 
-  .cw-rail-tab:last-child {
-    border-right: 0;
-  }
-
-  .cw-rail-tab.cw-rail-active {
-    background: #2d2113;
+  .cw-rail-tabs-mobile .cw-rail-tab.cw-rail-active {
+    background: linear-gradient(180deg, #3a2a16 0%, #261b0e 100%);
     color: #fdf3d4;
-    box-shadow: inset 0 -2px 0 #e5b864;
+    box-shadow:
+      inset 0 0 0 1px rgba(242, 210, 138, 0.55),
+      0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
   .cw-ticker-row {
-    padding: 6px 12px;
-    border-top: 1px solid rgba(184, 139, 67, 0.22);
-    background: #0d0a08;
+    padding: 7px 14px 6px;
+    border-top: 0;
+    border-bottom: 1px solid rgba(184, 139, 67, 0.22);
+    background: transparent;
   }
 
-  .cw-ticker {
-    font-size: 0.8125rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .cw-ride-wrap {
+    position: absolute;
+    right: 2px;
+    bottom: calc(100% + 10px);
+    z-index: 21;
   }
 
-  /* Handcrafted mahogany-and-brass Pocket Switchboard */
-  .cw-mobile-desk {
-    order: 4;
-    display: block;
-    flex: 1;
-    width: 100%;
-    padding: 12px 12px 24px;
-    background: linear-gradient(180deg, #16110d 0%, #090706 100%);
-  }
-
-  .cw-mob-panels,
-  .cw-mob-panel,
-  .cw-mob-grid-wrap,
-  .cw-mob-seq,
-  .cw-mob-seq-inner {
-    width: 100%;
-  }
-
-  .cw-mob-hero {
-    width: 100%;
-    min-height: 48px;
-    padding: 0 16px;
-    border-radius: 3px;
-    background: linear-gradient(180deg, #e5b864 0%, #c48e37 100%);
+  .cw-ride-wrap .cw-rail-accent {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
     border: 1px solid #f5dca0;
+    background: linear-gradient(180deg, #eac06d 0%, #bf8932 100%);
     color: #14100b;
-    font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  }
-
-  .cw-mob-grid {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .cw-mob-span2 {
-    grid-column: 1 / -1;
-  }
-
-  .cw-mob-btn {
-    width: 100%;
-    min-height: 54px;
-    padding: 8px 11px;
-    border-radius: 3px;
-    background: #1d1610;
-    border: 1px solid rgba(184, 139, 67, 0.48);
-    color: #f3e5c5;
-    font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-    text-align: left;
-    cursor: pointer;
-    transition:
-      background-color 140ms ease,
-      border-color 140ms ease;
-  }
-
-  .cw-mob-btn:active {
-    background: #2c2116;
-  }
-
-  .cw-mob-on {
-    border-color: #e8c474;
-    background: #2a2013;
-  }
-
-  .cw-mob-ok {
-    border-color: rgba(74, 222, 128, 0.65);
-  }
-
-  .cw-mob-cool {
-    border-color: rgba(125, 211, 252, 0.7);
-  }
-
-  .cw-mob-hot {
-    border-color: rgba(248, 113, 113, 0.8);
-    background: #2b1615;
-  }
-
-  .cw-mob-label {
-    color: #d6c29b;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  .cw-mob-value {
-    color: #fdf3d4;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.25;
-  }
-
-  .cw-mob-subhead {
-    color: #e8c474;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding-top: 4px;
-  }
-
-  .cw-mob-meta {
-    color: #d6c5a3;
-    font-size: 0.8125rem;
-    font-style: italic;
-    font-variant-numeric: tabular-nums;
-    padding-top: 2px;
-  }
-
-  .cw-mob-stars {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .cw-mob-star {
-    min-height: 44px;
-    padding: 0 4px;
-    border-radius: 3px;
-    background: #1a1510;
-    border: 1px solid rgba(184, 139, 67, 0.45);
-    color: #e6dac2;
-    font-family: Georgia, serif;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition:
-      background-color 140ms ease,
-      border-color 140ms ease;
-  }
-
-  .cw-mob-star-etched {
-    background: #2f2414;
-    border-color: #f2d28a;
-    color: #f7d98b;
-  }
-
-  .cw-mob-seq {
-    padding: 10px 8px;
-    border-radius: 3px;
-    background: #0d0907;
-    border: 1px solid rgba(184, 139, 67, 0.45);
-  }
-
-  .cw-mob-seq-row {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 44px repeat(8, minmax(0, 1fr));
-    gap: 4px;
-    align-items: center;
-  }
-
-  .cw-mob-seq-label {
-    color: #e6d4b0;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .cw-mob-step {
-    width: 100%;
-    min-height: 38px;
-    aspect-ratio: auto;
-    max-height: none;
-    border-radius: 4px;
-    padding: 0;
+    letter-spacing: 0.03em;
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 244, 212, 0.55);
   }
 }

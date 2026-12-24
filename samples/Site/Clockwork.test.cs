@@ -160,11 +160,14 @@ public sealed class ClockworkTests
         Assert.True(http.Response.StatusCode == 200, $"Status {http.Response.StatusCode}:\n{html}");
         Assert.Contains("id=\"cw-house\"", html);
         Assert.Contains("id=\"cw-view\"", html);
+        Assert.Contains("id=\"cw-house-center\"", html);
+        Assert.Contains("id=\"cw-mob-entry\"", html);
         Assert.Contains("id=\"cw-room-attic\"", html);
         Assert.Contains("id=\"cw-room-radio\"", html);
         Assert.Contains("id=\"cw-room-greenhouse\"", html);
         Assert.Contains("id=\"cw-room-basement\"", html);
-        Assert.Contains("id=\"cw-mobile-desk\"", html);
+        Assert.Contains("cw-rail-tabs-mobile", html);
+        Assert.DoesNotContain("id=\"cw-mobile-desk\"", html);
         Assert.Contains("id=\"cw-audio-cue\"", html);
         Assert.Contains("data-cw-cue=", html);
         Assert.DoesNotContain("id=\"site-nav\"", html);
@@ -207,6 +210,6 @@ public sealed class ClockworkTests
         Assert.Contains("cw-room-greenhouse", sse);
         Assert.Contains("cw-room-basement", sse);
         Assert.Contains("cw-deck-steps", sse);
-        Assert.Contains("cw-mobile-desk", sse);
+        Assert.DoesNotContain("cw-mobile-desk", sse);
     }
 }
