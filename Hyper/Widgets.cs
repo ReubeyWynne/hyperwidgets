@@ -401,6 +401,23 @@ public static class Widgets
             Disabled = disabled, ReadOnly = readOnly, Required = required, Key = key,
         };
 
+    /// <summary>
+    /// An unstyled native select with no signal. Its form sends the value of the chosen option by <paramref name="name"/>.
+    /// <paramref name="selected"/> is the value of the option that starts chosen.
+    /// </summary>
+    public static Widget RawSelect(
+        string name,
+        IReadOnlyList<ChoiceOption> options,
+        string? selected = null,
+        bool disabled = false,
+        bool required = false,
+        Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(options);
+        return new Nodes.RawSelect(null, options) { FieldName = name, Selected = selected, Disabled = disabled, Required = required, Key = key };
+    }
+
     /// <summary>An unstyled native select bound to a signal that holds the value of the chosen option.</summary>
     public static Widget RawSelect(
         Signal<string> bind,
@@ -412,6 +429,28 @@ public static class Widgets
     {
         ArgumentNullException.ThrowIfNull(options);
         return new Nodes.RawSelect(bind, options) { FieldName = name, Disabled = disabled, Required = required, Key = key };
+    }
+
+    /// <summary>
+    /// A column of native radio buttons that share one name and no signal. Its form sends the value of the chosen radio
+    /// by <paramref name="name"/>. <paramref name="selected"/> is the value of the radio that starts chosen.
+    /// </summary>
+    public static Widget RawRadioGroup(
+        string name,
+        IReadOnlyList<ChoiceOption> options,
+        string? selected = null,
+        string? label = null,
+        bool disabled = false,
+        Key? key = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        var group = Column(
+            crossAxisAlignment: CrossAxisAlignment.Start,
+            key: key,
+            children: [.. options.Select(o => (Widget)new Nodes.RawRadio(null, name, o, disabled) { Checked = selected is not null && o.Value == selected })])
+            .Attr("role", "radiogroup");
+        return label is null ? group : group.Attr("aria-label", label);
     }
 
     /// <summary>
@@ -445,6 +484,17 @@ public static class Widgets
 
     public static Widget RawCheckbox(Signal<bool> bind, Widget label, Key? key = null) =>
         new Nodes.RawCheckbox(bind, label) { Key = key };
+
+    /// <summary>
+    /// An unstyled native checkbox with no signal. Its form sends <paramref name="value"/>, which is <c>"true"</c> by default,
+    /// under <paramref name="name"/> when the box is checked, and sends nothing when it isn't.
+    /// </summary>
+    public static Widget RawCheckbox(string name, Widget label, bool isChecked = false, string value = "true", Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(value);
+        return new Nodes.RawCheckbox(null, label) { FieldName = name, Checked = isChecked, Value = value, Key = key };
+    }
 
     /// <summary>A link that fetches a patch by default or loads a document with <see cref="LinkNavigation.Document"/>.</summary>
     public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>

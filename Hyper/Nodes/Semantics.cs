@@ -208,8 +208,10 @@ internal sealed record RawTextArea(Signal<string>? Bind) : Widget
 }
 
 /// <summary>An unstyled native select bound to a Datastar signal. It fills the available width.</summary>
-internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption> Options) : Widget
+internal sealed record RawSelect(Signal<string>? Bind, IReadOnlyList<ChoiceOption> Options) : Widget
 {
+    /// <summary>The chosen option of a select without a signal. A bound select takes its choice from the signal.</summary>
+    public string? Selected { get; init; }
     public string? FieldName { get; init; }
     public bool Disabled { get; init; }
     public bool Required { get; init; }
@@ -221,8 +223,13 @@ internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("RawSelect has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
 
+        if (Bind is null && string.IsNullOrEmpty(FieldName))
+            throw ctx.Error("A RawSelect without a signal needs a name, because the browser leaves an unnamed field out of the form.");
+        if (Bind is not null && Selected is not null)
+            throw ctx.Error("A RawSelect with a signal takes its choice from the signal. Remove selected.");
+
         var el = ctx.FastElement("select", Key, ctx.Layout.Fill(Expands(ctx)));
-        el.Attr($"data-bind:{Bind.AttrSuffix}");
+        if (Bind is not null) el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Disabled) el.Attr("disabled");
         if (Required) el.Attr("required");
@@ -233,6 +240,7 @@ internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption
             var option = Options[i];
             Html.AppendAttr(o.AppendUtf8("<option value=\""u8), option.Value).Append('"');
             if (option.Disabled) o.AppendUtf8(" disabled"u8);
+            if (Selected is not null && option.Value == Selected) o.AppendUtf8(" selected"u8);
             o.Append('>');
             Html.AppendText(o, option.Label).AppendUtf8("</option>"u8);
         }
@@ -241,17 +249,24 @@ internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption
 }
 
 /// <summary>An unstyled native radio button wrapped in a label. Every radio of a group shares one name and one signal.</summary>
-internal sealed record RawRadio(Signal<string> Bind, string GroupName, ChoiceOption Choice, bool GroupDisabled) : Widget
+internal sealed record RawRadio(Signal<string>? Bind, string GroupName, ChoiceOption Choice, bool GroupDisabled) : Widget
 {
+    /// <summary>Whether a radio without a signal starts chosen. A bound radio takes its state from the signal.</summary>
+    public bool Checked { get; init; }
+
     protected internal override void RenderCore(RenderContext ctx)
     {
+        if (Bind is not null && ctx.Shared.WithoutScript)
+            throw ctx.Error("A page without script can't render a radio group with a signal. Pass a name and the chosen value instead.");
         var label = ctx.FastElement("label", Key, ctx.Layout.Fill((false, false)));
         label.Class("hw-row");
         label.Class("hw-ai-c");
         label.Open();
         var o = ctx.Out;
         Html.AppendAttr(o.AppendUtf8("<input type=\"radio\" name=\""u8), GroupName).AppendUtf8("\" value=\""u8);
-        Html.AppendAttr(o, Choice.Value).AppendUtf8("\" data-bind:"u8).Append(Bind.AttrSuffix);
+        Html.AppendAttr(o, Choice.Value).Append('"');
+        if (Bind is not null) o.AppendUtf8(" data-bind:"u8).Append(Bind.AttrSuffix);
+        if (Checked) o.AppendUtf8(" checked"u8);
         if (GroupDisabled || Choice.Disabled) o.AppendUtf8(" disabled"u8);
         o.Append('>');
         new Text { Value = Choice.Label }.Render(ctx.Child(LayoutContext.Intern(ParentKind.FlexRow, ctx.Layout.BoundedWidth, ctx.Layout.BoundedHeight, tightWidth: false, tightHeight: false)));
@@ -260,10 +275,19 @@ internal sealed record RawRadio(Signal<string> Bind, string GroupName, ChoiceOpt
 }
 
 /// <summary>An unstyled native checkbox wrapped in a label, bound to a boolean Datastar signal.</summary>
-internal sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
+internal sealed record RawCheckbox(Signal<bool>? Bind, Widget Label) : Widget
 {
+    /// <summary>The name of a checkbox without a signal. The form sends <see cref="Value"/> under it when the box is checked.</summary>
+    public string? FieldName { get; init; }
+    public string Value { get; init; } = "true";
+    public bool Checked { get; init; }
+
     protected internal override void RenderCore(RenderContext ctx)
     {
+        if (Bind is not null && ctx.Shared.WithoutScript)
+            throw ctx.Error("A page without script can't render a checkbox with a signal. Pass a name instead.");
+        if (Bind is null && string.IsNullOrEmpty(FieldName))
+            throw ctx.Error("A RawCheckbox without a signal needs a name, because the browser leaves an unnamed field out of the form.");
         List<(string Name, string? Value)>? inputAttrs = null;
         var labelCtx = ctx;
         if (ctx.Root.Attrs.Count > 0)
@@ -288,7 +312,14 @@ internal sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
         label.Class("hw-ai-c");
         label.Open();
         var o = ctx.Out;
-        o.AppendUtf8("<input type=\"checkbox\" data-bind:"u8).Append(Bind.AttrSuffix);
+        o.AppendUtf8("<input type=\"checkbox\""u8);
+        if (Bind is not null) o.AppendUtf8(" data-bind:"u8).Append(Bind.AttrSuffix);
+        else
+        {
+            Html.AppendAttr(o.AppendUtf8(" name=\""u8), FieldName!).AppendUtf8("\" value=\""u8);
+            Html.AppendAttr(o, Value).Append('"');
+            if (Checked) o.AppendUtf8(" checked"u8);
+        }
         if (inputAttrs is not null)
         {
             foreach (var (name, value) in inputAttrs)

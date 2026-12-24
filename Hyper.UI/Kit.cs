@@ -367,6 +367,36 @@ public static partial class Kit
         return invalid ? select.Attr("aria-invalid", "true") : select;
     }
 
+    /// <summary>A native select with no signal. Its form sends the value of the chosen option by <paramref name="name"/>.</summary>
+    public static Widget Select(string name, IReadOnlyList<ChoiceOption> options, string? selected = null,
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
+    {
+        var select = RawSelect(name, options, selected, disabled, required, key).Class("ui-field ui-select").Attr("data-hw", "field");
+        return invalid ? select.Attr("aria-invalid", "true") : select;
+    }
+
+    /// <summary>A column of radio buttons that share one name and no signal. Its form sends the value of the chosen radio by <paramref name="name"/>.</summary>
+    public static Widget RadioGroup(string name, IReadOnlyList<ChoiceOption> options, string? selected = null,
+        string? label = null, bool disabled = false, Key? key = null, bool invalid = false)
+    {
+        var group = RawRadioGroup(name, options, selected, label, disabled, key).Class("ui-radios").Attr("data-hw", "radio-group");
+        return invalid ? group.Attr("aria-invalid", "true") : group;
+    }
+
+    /// <summary>A checkbox with no signal. Its form sends <paramref name="value"/> under <paramref name="name"/> when the box is checked.</summary>
+    public static Widget Checkbox(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false)
+    {
+        var check = RawCheckbox(name, Text(label), isChecked, value, key).Class("ui-check").Attr("data-hw", "checkbox");
+        return invalid ? check.Attr("aria-invalid", "true") : check;
+    }
+
+    /// <summary>A switch with no signal. It sends <paramref name="value"/> under <paramref name="name"/> when it is on.</summary>
+    public static Widget Switch(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false)
+    {
+        var toggle = RawCheckbox(name, Text(label), isChecked, value, key).Class("ui-switch").Attr("data-hw", "switch");
+        return invalid ? toggle.Attr("aria-invalid", "true") : toggle;
+    }
+
     /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
     public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
         string? label = null, bool disabled = false, Key? key = null, bool invalid = false)

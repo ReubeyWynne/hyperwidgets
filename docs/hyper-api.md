@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 132 types and 1213 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 132 types and 1216 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -135,7 +135,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (76)
+- [`Hyper.Widgets`](#hyper-widgets) (79)
 
 <a id="hyper-alignment"></a>
 
@@ -2385,13 +2385,16 @@ public static class Hyper.Widgets
     public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
     public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
+    public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
     public static Hyper.Widget RawFileInput(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawForm(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.CrossAxisAlignment crossAxisAlignment = Stretch, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawInput(string name, Hyper.InputType type = default(Hyper.InputType), string? value = null, string? placeholder = null, string? autocomplete = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawRadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
+    public static Hyper.Widget RawRadioGroup(string name, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? selected = null, string? label = null, bool disabled = false, Hyper.Key? key = null)
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
+    public static Hyper.Widget RawSelect(string name, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? selected = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawTable(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Hyper.Widget?>> rows, System.Collections.Generic.IReadOnlyList<string?>? rowKeys = null, string? caption = null, Hyper.Key? key = null)
     public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawTextArea(string name, string? value = null, int rows = 3, string? placeholder = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
