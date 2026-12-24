@@ -290,12 +290,14 @@ check('the sheet handle makes the sheet taller', opened < phone.sheet - 100, `${
 await alice.addInitScript(() => {
   const realFetch = window.fetch.bind(window);
   let liveCalls = 0;
+  let townCountBeforeReconnect = 0;
   window.fetch = (input, init) => {
     const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url ?? '';
     const url = new URL(rawUrl, location.href);
     if (!url.pathname.endsWith('/live')) return realFetch(input, init);
     liveCalls++;
     if (liveCalls === 1) {
+      townCountBeforeReconnect = document.querySelectorAll('#map-towns .town').length;
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
@@ -321,22 +323,22 @@ await alice.addInitScript(() => {
       }));
     }
     if (liveCalls === 2) {
-      window.__reconnectLastEventId = new Headers(init?.headers).get('last-event-id');
+      // Capture the interrupted stream's state before the real response can replace #app.
+      window.__reconnectState = {
+        townCountBeforeReconnect,
+        lastEventId: new Headers(init?.headers).get('last-event-id'),
+        halfWritten: document.querySelectorAll('#half-written').length,
+        probe: document.querySelectorAll('#stream-reconnect-probe').length,
+        towns: document.querySelectorAll('#map-towns .town').length,
+      };
     }
     return realFetch(input, init);
   };
 });
 await alice.reload();
 await alice.waitForSelector('#map-towns .town:has-text("Alice Keep")', { state: 'attached', timeout: 5000 });
-await alice.waitForSelector('#stream-reconnect-probe', { state: 'attached', timeout: 5000 });
-const townCountBeforeReconnect = await alice.locator('#map-towns .town').count();
-await alice.waitForFunction(() => window.__reconnectLastEventId !== undefined, { timeout: 5000 });
-const reconnectState = await alice.evaluate(() => ({
-  lastEventId: window.__reconnectLastEventId,
-  halfWritten: document.querySelectorAll('#half-written').length,
-  probe: document.querySelectorAll('#stream-reconnect-probe').length,
-  towns: document.querySelectorAll('#map-towns .town').length,
-}));
+await alice.waitForFunction(() => window.__reconnectState !== undefined, undefined, { timeout: 5000 });
+const { townCountBeforeReconnect, ...reconnectState } = await alice.evaluate(() => window.__reconnectState);
 check('interrupted stream keeps map, discards partial patch, and reconnects with Last-Event-ID',
   reconnectState.lastEventId === '42' &&
   reconnectState.halfWritten === 0 &&
