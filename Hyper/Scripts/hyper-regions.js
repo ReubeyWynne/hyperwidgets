@@ -7,6 +7,9 @@ action({
     const el = document.getElementById(id);
     if (!el?.hasAttribute('data-hyper-region')) return;
     const state = region(el);
+    const alert = errorAlert(el);
+    if (alert) alert.hidden = true;
+    state.failed = null;
 
     if (write) {
       state.read?.abort();
@@ -62,7 +65,7 @@ action({
     if (current) state.read = null;
     if (!current || regions.get(el) !== state || !el.isConnected) return;
     if (failed) {
-      renderReadError(ctx, el, id, method, url, remember);
+      renderReadError(el, id, state, { method, url, remember });
       return;
     }
     // The refresh URL's query string becomes the page's, so a reload or a shared link restores this state.
@@ -74,27 +77,27 @@ action({
   },
 });
 
-function renderReadError(ctx, el, id, method, url, remember) {
-  const target = document.getElementById(`${id}-content`) ?? el;
-  target.removeAttribute?.('aria-busy');
-  const box = document.createElement('div');
-  box.className = 'w layout-error';
-  box.setAttribute('role', 'alert');
-  const message = document.createElement('span');
-  message.className = 'layout-error-message';
-  message.textContent = 'This section failed to load.';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'w ui-btn ui-outline layout-error-retry';
-  btn.setAttribute('data-hyper-retry', '');
-  btn.textContent = 'Retry';
-  btn.addEventListener('click', () => {
-    const retryCtx = { ...ctx, el: btn };
-    actions.hyperRegion(retryCtx, id, method, url, false, remember);
-  });
-  box.append(message, btn);
-  target.replaceChildren(box);
+// The server renders the alert inside the region, in a hidden element with its own Retry button, so the script builds
+// no markup. A failed read shows it below the content, and the next request hides it again.
+function errorAlert(el) {
+  return el.querySelector?.(':scope > [data-hyper-error]') ?? null;
 }
+
+function renderReadError(el, id, state, request) {
+  state.failed = request;
+  (document.getElementById(`${id}-content`) ?? el).removeAttribute?.('aria-busy');
+  const alert = errorAlert(el);
+  if (alert) alert.hidden = false;
+}
+
+// The alert's Retry button runs this, so the server-rendered button repeats the request that failed, with its query string.
+action({
+  name: 'hyperRetry',
+  async apply(ctx, id) {
+    const failed = regions.get(document.getElementById(id))?.failed;
+    if (failed) await actions.hyperRegion(ctx, id, failed.method, failed.url, false, failed.remember);
+  },
+});
 
 function region(el) {
   let state = regions.get(el);

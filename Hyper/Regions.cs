@@ -76,6 +76,14 @@ public abstract record Region : Widget
 
     protected virtual Widget? OnUnauthorized() => null;
 
+    /// <summary>
+    /// The alert that the browser shows below the content when a refresh fails before the server answers, so that no
+    /// server error exists to render. The region sends it in a hidden element, and the script only removes the <c>hidden</c>
+    /// attribute. The content stays as it was. Give the alert a button that runs <see cref="RetryExpr"/> to let the viewer try
+    /// again. The default is a plain alert with a Retry button.
+    /// </summary>
+    protected virtual Widget? OnClientError() => null;
+
     protected abstract Task<Widget> LoadInRequestAsync(HttpContext http, CancellationToken ct);
 
     protected virtual Task<bool> AuthorizeInRequestAsync(HttpContext http) => Task.FromResult(true);
@@ -129,6 +137,9 @@ public abstract record Region : Widget
     /// once the refresh finishes, so the state that a link or a reload restores matches what the viewer sees.
     /// </summary>
     protected Expr RefreshExpr(IRoute route, bool history = false) => RequestExpr(route, write: false, history);
+
+    /// <summary>Repeats the refresh that failed last, with the same URL, for the Retry button in <see cref="OnClientError"/>.</summary>
+    protected Expr RetryExpr() => new($"@hyperRetry({ClientJson.String(EffectiveKey)})");
 
     /// <summary>Sends a write and cancels any pending refresh of this region.</summary>
     protected Expr CommandExpr(IRoute route) => RequestExpr(route, write: true);
@@ -205,6 +216,11 @@ public abstract record Region : Widget
             FlexMainBounded = boundedHeight,
         };
         RenderChild(body, ctx.Child(childLayout));
+        ctx.Out.AppendUtf8("<div hidden data-hyper-error>"u8);
+        RenderChild(
+            OnClientError() ?? new SectionError("This section failed to load.", (true, fixedHeight), RetryExpr()),
+            ctx.Child(childLayout));
+        ctx.Out.AppendUtf8("</div>"u8);
         el.Close();
     }
 
