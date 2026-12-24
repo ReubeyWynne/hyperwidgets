@@ -50,8 +50,28 @@ internal static class PageRenderer
     /// </summary>
     public static async Task<List<Fragment>> FragmentsAsync(Page page, HttpContext http, string[] keys)
     {
-        var capture = keys.ToHashSet();
-        var shared = Render(Compose(page, http), http, capture);
+        HashSet<string>? capture = keys.Length == 1 ? null : keys.ToHashSet();
+        var captureSingle = keys.Length == 1 ? keys[0] : null;
+        var shared = Render(Compose(page, http), http, capture, captureSingle: captureSingle);
+        if (!shared.HasPending)
+        {
+            try
+            {
+                var fragments = new List<Fragment>(keys.Length);
+                foreach (var key in keys)
+                {
+                    if (!shared.TryGetCapturedRange(key, out var range))
+                        throw new InvalidOperationException($"{page.GetType().Name} rendered no element with the key '{key}'.");
+                    fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.IsSvgCaptured(key)));
+                }
+                return fragments;
+            }
+            finally
+            {
+                shared.Out.Dispose();
+            }
+        }
+        capture ??= new HashSet<string> { captureSingle! };
         using var resolver = new Resolver(capture, http.RequestAborted);
         try
         {
@@ -74,12 +94,11 @@ internal static class PageRenderer
     /// Renders one keyed widget on its own, in the layout context of a patch, and returns its HTML with every deferred
     /// section inside it loaded. No page renders around it, so the widget must render the same alone as in the page.
     /// </summary>
-    public static async Task<Fragment> AloneAsync(Widget widget, HttpContext http)
+    public static Task<Fragment> AloneAsync(Widget widget, HttpContext http, RenderRequest? request = null)
     {
         var key = widget.RegionKey!.Value;
-        var capture = new HashSet<string> { key };
-        var shared = new RenderShared(capture);
-        var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http), Layout = LayoutContext.Patch };
+        var shared = new RenderShared { CaptureSingle = key };
+        var ctx = new RenderContext { Shared = shared, Request = request ?? new RenderRequest(http), Layout = LayoutContext.Patch };
         try
         {
             widget.Render(ctx);
@@ -93,7 +112,26 @@ internal static class PageRenderer
         {
             shared.ReleaseCaches();
         }
-        using var resolver = new Resolver(capture, http.RequestAborted);
+        if (!shared.HasPending)
+        {
+            try
+            {
+                if (!shared.TryGetCapturedRange(key, out var range))
+                    throw new InvalidOperationException($"{widget.DisplayName} rendered no element with its key '{key}'.");
+                return Task.FromResult(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.IsSvgCaptured(key)));
+            }
+            finally
+            {
+                shared.Out.Dispose();
+            }
+        }
+        return ResolveAloneAsync(shared, widget, key, http.RequestAborted);
+    }
+
+    private static async Task<Fragment> ResolveAloneAsync(RenderShared shared, Widget widget, string key, CancellationToken ct)
+    {
+        var capture = new HashSet<string> { key };
+        using var resolver = new Resolver(capture, ct);
         try
         {
             return await Sections.Find(shared, key, resolver)
@@ -121,10 +159,10 @@ internal static class PageRenderer
     }
 
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
-    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null)
+    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null, RenderRequest? request = null, string? captureSingle = null)
     {
-        var shared = new RenderShared(capture);
-        var ctx = new RenderContext { Shared = shared, Request = new RenderRequest(http) };
+        var shared = new RenderShared(capture) { CaptureSingle = captureSingle };
+        var ctx = new RenderContext { Shared = shared, Request = request ?? new RenderRequest(http) };
         try
         {
             var root = ctx.FastElement("div", "app", (false, false));
@@ -216,25 +254,26 @@ internal static class PageRenderer
             if (error is not null)
             {
                 stats?.AddPatches(error.Length);
-                await sse.PatchElements(error);
+                sse.WriteElements(error);
             }
             else if (assembled is not null)
             {
                 stats?.AddPatches(assembled.Length);
-                await sse.PatchElements(assembled);
+                sse.WriteElements(assembled);
             }
             else
             {
                 stats?.AddPatches(shared!.Out.Written.Length);
-                await sse.PatchElements(shared!.Out.Written);
+                sse.WriteElements(shared!.Out.Written);
             }
             sse.UseViewTransition = false;
             sse.ViewTransitionScope = null;
             if (script is not null)
             {
                 stats?.AddPatches(0);
-                await sse.Script(script);
+                sse.WriteScript(script);
             }
+            await sse.FlushAsync();
 
             // Each section patches its placeholder by id as soon as it has loaded.
             if (pending && stream)
@@ -412,7 +451,10 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     public IReadOnlyList<string> Modules { get; init; } = [];
 
     /// <summary>The language, direction, integrity value and extra head markup that this head was built from.</summary>
-    public string Settings { get; init; } = "";
+    public string? Language { get; init; }
+    public string? Direction { get; init; }
+    public string? DatastarIntegrity { get; init; }
+    public IReadOnlyList<string> HeadElements { get; init; } = [];
 
     public IReadOnlyList<string> Stylesheets { get; init; } = [];
 
@@ -436,6 +478,15 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     internal const string PopState =
         "const url = location.pathname + location.search; if (url !== window.hyperUrl) { window.hyperUrl = url; @get(url) }";
 
+    private static bool SameStrings(IReadOnlyList<string> a, IReadOnlyList<string> b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+            if (!string.Equals(a[i], b[i], StringComparison.Ordinal)) return false;
+        return true;
+    }
+
     /// <summary>
     /// The mode that the user picked goes into the first response, so the page never shows the other mode
     /// before a script runs.
@@ -447,19 +498,21 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var dir = options.Direction;
         var integrity = options.DatastarIntegrity;
         var extra = options.HeadElements;
-        var settings = string.Join('\u0001', [lang ?? "\u0002", dir ?? "\u0002", integrity ?? "\u0002", .. extra]);
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
         if (options.Heads[(int)mode] is { } c
             && c.DatastarUrl == url
-            && c.Settings == settings
+            && c.Language == lang
+            && c.Direction == dir
+            && c.DatastarIntegrity == integrity
             && ReferenceEquals(c.Stylesheet, css)
             && ReferenceEquals(c.Script, options.ClientScriptAsset)
             && c.AssetPrefix == prefix
             && ReferenceEquals(c.Modules, modules)
-            && ReferenceEquals(c.Stylesheets, sheets))
+            && ReferenceEquals(c.Stylesheets, sheets)
+            && SameStrings(c.HeadElements, extra))
             return c;
 
         var attributes = (lang is null ? "" : $" lang=\"{Html.Attr(lang)}\"") + (dir is null ? "" : $" dir=\"{Html.Attr(dir)}\"");
@@ -514,7 +567,10 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var head = new DocumentHead(url, css, prefix, Encoding.UTF8.GetBytes(before), Encoding.UTF8.GetBytes(after.Replace(NonceMarker, "")))
         {
             Modules = modules,
-            Settings = settings,
+            Language = lang,
+            Direction = dir,
+            DatastarIntegrity = integrity,
+            HeadElements = extra,
             Stylesheets = sheets,
             Script = js,
             AfterTitleText = after,
@@ -554,19 +610,38 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     internal static readonly string ClientScript = EmbeddedAsset.Read("Scripts.hyper-client.js");
 }
 
-/// <summary>Encodes text straight into the response's pipe, so that no intermediate strings are needed.</summary>
-internal sealed class Utf8Writer(PipeWriter writer)
+/// <summary>Encodes text straight into the response's pipe, so that no intermediate strings or encoder objects are needed.</summary>
+internal readonly struct Utf8Writer(PipeWriter writer)
 {
-    private readonly Encoder encoder = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetEncoder();
+    private static readonly SearchValues<char> AttrSpecial = SearchValues.Create("&<>\"");
+    private static readonly SearchValues<char> TextSpecial = SearchValues.Create("&<>");
 
-    public void Write(ReadOnlySpan<char> text) => encoder.Convert(text, writer, flush: false, out _, out _);
+    public void Write(ReadOnlySpan<char> text)
+    {
+        if (text.IsEmpty) return;
+        while (!text.IsEmpty)
+        {
+            var dest = writer.GetSpan(Math.Min(Math.Max(text.Length, 16), 4096));
+            var status = System.Text.Unicode.Utf8.FromUtf16(text, dest, out var read, out var written, replaceInvalidSequences: true, isFinalBlock: true);
+            writer.Advance(written);
+            if (status == OperationStatus.Done) return;
+            text = text[read..];
+            if (status == OperationStatus.DestinationTooSmall && read == 0)
+            {
+                dest = writer.GetSpan(4);
+                System.Text.Unicode.Utf8.FromUtf16(text, dest, out read, out written, replaceInvalidSequences: true, isFinalBlock: true);
+                writer.Advance(written);
+                text = text[read..];
+            }
+        }
+    }
 
     public void Write(string text) => Write(text.AsSpan());
 
     public void WriteEscaped(string text, bool attribute)
     {
         var span = text.AsSpan();
-        var special = attribute ? "&<>\"" : "&<>";
+        var special = attribute ? AttrSpecial : TextSpecial;
         while (true)
         {
             var i = span.IndexOfAny(special);
@@ -576,17 +651,17 @@ internal sealed class Utf8Writer(PipeWriter writer)
                 return;
             }
             Write(span[..i]);
-            Write(span[i] switch { '&' => "&amp;", '<' => "&lt;", '>' => "&gt;", _ => "&quot;" });
+            WriteBytes(span[i] switch { '&' => "&amp;"u8, '<' => "&lt;"u8, '>' => "&gt;"u8, _ => "&quot;"u8 });
             span = span[(i + 1)..];
         }
     }
 
     public void WriteBytes(ReadOnlySpan<byte> bytes) => writer.Write(bytes);
 
-    public async Task FlushAsync()
+    public Task FlushAsync()
     {
-        encoder.Convert(ReadOnlySpan<char>.Empty, writer, flush: true, out _, out _);
-        await writer.FlushAsync();
+        var vt = writer.FlushAsync();
+        return vt.IsCompletedSuccessfully ? Task.CompletedTask : vt.AsTask();
     }
 }
 
@@ -599,17 +674,28 @@ internal sealed class SseWriter(HttpResponse response)
     /// <summary>The key of the element that a view transition runs on. Null runs it on the document. It applies only while <see cref="UseViewTransition"/> is true.</summary>
     public string? ViewTransitionScope { get; set; }
 
+    public Task FlushAsync()
+    {
+        var vt = response.BodyWriter.FlushAsync();
+        return vt.IsCompletedSuccessfully ? Task.CompletedTask : vt.AsTask();
+    }
+
     /// <summary>
     /// Sets the last event id, in a block of its own after the events that it covers. The browser keeps the id and
     /// sends it as <c>Last-Event-ID</c> when it reconnects. A block with no data dispatches no event.
     /// </summary>
-    public Task Id(string id)
+    public void WriteId(string id)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        w.Write("id: ");
+        w.WriteBytes("id: "u8);
         w.Write(id);
-        w.Write("\n\n");
-        return w.FlushAsync();
+        w.WriteBytes("\n\n"u8);
+    }
+
+    public Task Id(string id)
+    {
+        WriteId(id);
+        return FlushAsync();
     }
 
     public static SseWriter Start(HttpContext http)
@@ -625,19 +711,19 @@ internal sealed class SseWriter(HttpResponse response)
     {
         var w = new Utf8Writer(response.BodyWriter);
         WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition ? Transition : null, last: true);
-        return w.FlushAsync();
+        return FlushAsync();
     }
 
     /// <summary>
-    /// Sends HTML that is already UTF-8. Each new line needs its own "data: elements " prefix. An SVG shape goes in the
-    /// SVG namespace, because Datastar would otherwise parse a lone shape such as a <c>g</c> element as HTML.
+    /// Buffers HTML that is already UTF-8 without flushing. Each new line needs its own "data: elements " prefix.
+    /// An SVG shape goes in the SVG namespace, because Datastar would otherwise parse a lone shape such as a <c>g</c> element as HTML.
     /// </summary>
-    public Task PatchElements(ReadOnlySpan<byte> html, bool svg = false, string? selector = null, string? mode = null)
+    public void WriteElements(ReadOnlySpan<byte> html, bool svg = false, string? selector = null, string? mode = null)
     {
         var w = new Utf8Writer(response.BodyWriter);
         w.WriteBytes("event: datastar-patch-elements\n"u8);
-        if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
-        if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        if (selector is not null) { w.WriteBytes("data: selector "u8); w.Write(selector); w.WriteBytes("\n"u8); }
+        if (mode is not null) { w.WriteBytes("data: mode "u8); w.Write(mode); w.WriteBytes("\n"u8); }
         if (UseViewTransition) WriteTransition(w);
         if (svg) w.WriteBytes("data: namespace svg\n"u8);
         w.WriteBytes("data: elements "u8);
@@ -652,18 +738,23 @@ internal sealed class SseWriter(HttpResponse response)
         }
         w.WriteBytes(html);
         w.WriteBytes("\n\n"u8);
-        return w.FlushAsync();
+    }
+
+    public Task PatchElements(ReadOnlySpan<byte> html, bool svg = false, string? selector = null, string? mode = null)
+    {
+        WriteElements(html, svg, selector, mode);
+        return FlushAsync();
     }
 
     private static void WriteElements(Utf8Writer w, ReadOnlySpan<char> html, string? selector, string? mode, string? transition, bool last)
     {
-        w.Write("event: datastar-patch-elements\n");
-        if (selector is not null) { w.Write("data: selector "); w.Write(selector); w.Write("\n"); }
-        if (mode is not null) { w.Write("data: mode "); w.Write(mode); w.Write("\n"); }
+        w.WriteBytes("event: datastar-patch-elements\n"u8);
+        if (selector is not null) { w.WriteBytes("data: selector "u8); w.Write(selector); w.WriteBytes("\n"u8); }
+        if (mode is not null) { w.WriteBytes("data: mode "u8); w.Write(mode); w.WriteBytes("\n"u8); }
         if (transition is not null) w.Write(transition);
-        w.Write("data: elements ");
+        w.WriteBytes("data: elements "u8);
         WriteLines(w, html);
-        if (last) w.Write("\n\n");
+        if (last) w.WriteBytes("\n\n"u8);
     }
 
     /// <summary>Writes HTML that may contain line breaks. Each new line needs its own "data: elements " prefix.</summary>
@@ -673,7 +764,7 @@ internal sealed class SseWriter(HttpResponse response)
         while ((i = html.IndexOf('\n')) >= 0)
         {
             w.Write(html[..i].TrimEnd('\r'));
-            w.Write("\ndata: elements ");
+            w.WriteBytes("\ndata: elements "u8);
             html = html[(i + 1)..];
         }
         w.Write(html);
@@ -684,18 +775,36 @@ internal sealed class SseWriter(HttpResponse response)
         ? $"data: useViewTransition true\ndata: viewTransitionSelector {IdSelector(scope)}\n"
         : "data: useViewTransition true\n";
 
-    private void WriteTransition(Utf8Writer w) => w.Write(Transition);
+    private void WriteTransition(Utf8Writer w)
+    {
+        if (ViewTransitionScope is { } scope)
+        {
+            w.WriteBytes("data: useViewTransition true\ndata: viewTransitionSelector "u8);
+            w.Write(IdSelector(scope));
+            w.WriteBytes("\n"u8);
+        }
+        else
+        {
+            w.WriteBytes("data: useViewTransition true\n"u8);
+        }
+    }
+
+    /// <summary>Buffers removal of the elements that match a CSS selector without flushing.</summary>
+    public void WriteRemoveElements(string selector)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        w.WriteBytes("event: datastar-patch-elements\ndata: selector "u8);
+        w.Write(selector);
+        w.WriteBytes("\ndata: mode remove\n"u8);
+        if (UseViewTransition) WriteTransition(w);
+        w.WriteBytes("\n"u8);
+    }
 
     /// <summary>Removes the elements that match a CSS selector.</summary>
     public Task RemoveElements(string selector)
     {
-        var w = new Utf8Writer(response.BodyWriter);
-        w.Write("event: datastar-patch-elements\ndata: selector ");
-        w.Write(selector);
-        w.Write("\ndata: mode remove\n");
-        if (UseViewTransition) w.Write(Transition);
-        w.Write("\n");
-        return w.FlushAsync();
+        WriteRemoveElements(selector);
+        return FlushAsync();
     }
 
     /// <summary>A CSS selector for the element with an id. Ids that aren't plain identifiers use an attribute selector.</summary>
@@ -706,13 +815,25 @@ internal sealed class SseWriter(HttpResponse response)
         return plain ? "#" + id : "[id=\"" + id.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\a ") + "\"]";
     }
 
-    public Task PatchSignals(string json)
+    public void WriteSignals(string json)
     {
         var w = new Utf8Writer(response.BodyWriter);
-        w.Write("event: datastar-patch-signals\ndata: signals ");
+        w.WriteBytes("event: datastar-patch-signals\ndata: signals "u8);
         w.Write(json);
-        w.Write("\n\n");
-        return w.FlushAsync();
+        w.WriteBytes("\n\n"u8);
+    }
+
+    public Task PatchSignals(string json)
+    {
+        WriteSignals(json);
+        return FlushAsync();
+    }
+
+    /// <summary>Buffers a script event without flushing.</summary>
+    public void WriteScript(string js)
+    {
+        var w = new Utf8Writer(response.BodyWriter);
+        WriteElements(w, $"<div hidden data-init=\"{Html.Attr(js + "; el.remove()")}\"></div>".AsSpan(), "body", "append", UseViewTransition ? Transition : null, last: true);
     }
 
     /// <summary>
@@ -720,6 +841,9 @@ internal sealed class SseWriter(HttpResponse response)
     /// Datastar evaluates the code, so it runs under a policy without <c>'unsafe-inline'</c>, which a script element
     /// patched into the page would need. Datastar reads <c>$name</c> and <c>@name(</c> in it as signals and actions.
     /// </summary>
-    public Task Script(string js) =>
-        PatchElements($"<div hidden data-init=\"{Html.Attr(js + "; el.remove()")}\"></div>", selector: "body", mode: "append");
+    public Task Script(string js)
+    {
+        WriteScript(js);
+        return FlushAsync();
+    }
 }

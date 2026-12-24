@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Hyper;
@@ -241,7 +242,18 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
 
-    public bool ShouldCapture(string id) => Capture?.Contains(id) == true;
+    /// <summary>A single key whose HTML to record without allocating a set.</summary>
+    public string? CaptureSingle { get; init; }
+
+    public bool HasCapture
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => CaptureSingle is not null || Capture is not null;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool ShouldCapture(string id) =>
+        (CaptureSingle is { } single && single == id) || Capture?.Contains(id) == true;
 
     internal CapturedView Captured => new(this);
 

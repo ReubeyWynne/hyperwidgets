@@ -509,23 +509,28 @@ public sealed partial class Patch : IResult
     /// <summary>Renders each widget of the patch on its own, in the order of the steps.</summary>
     internal async Task<List<Fragment>> RenderWidgets(HttpContext http)
     {
-        var fragments = new List<Fragment>();
-        foreach (var step in steps)
-            if (RendersAlone(step))
-                fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http));
-        return fragments;
-    }
-
-    /// <summary>Writes the widget steps, removals, signals and scripts. Returns the bytes of HTML and JSON and the number of events.</summary>
-    internal async Task<(int Bytes, int Events)> Write(SseWriter sse, List<Fragment> fragments)
-    {
-        int bytes = 0, events = 0, next = 0;
+        List<Fragment>? fragments = null;
+        RenderRequest? request = null;
         foreach (var step in steps)
         {
+            if (!RendersAlone(step)) continue;
+            fragments ??= [];
+            request ??= new RenderRequest(http);
+            fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http, request));
+        }
+        return fragments ?? [];
+    }
+
+    private (int Bytes, int Events) WriteBuffered(SseWriter sse, List<Fragment> fragments)
+    {
+        int bytes = 0, events = 0, next = 0;
+        for (var i = 0; i < steps.Length; i++)
+        {
+            var step = steps[i];
             if (step.Kind == PatchOpKind.Remove)
             {
                 events++;
-                await sse.RemoveElements(SseWriter.IdSelector(step.Target!));
+                sse.WriteRemoveElements(SseWriter.IdSelector(step.Target!));
                 continue;
             }
             if (!RendersAlone(step)) continue;
@@ -534,29 +539,30 @@ public sealed partial class Patch : IResult
             bytes += fragment.Html.Length;
             if (step.Kind == PatchOpKind.Widget)
             {
-                await sse.PatchElements(fragment.Html, fragment.Svg, null, null);
+                sse.WriteElements(fragment.Html, fragment.Svg, null, null);
                 continue;
             }
             var (selector, mode) = InsertTarget(step);
-            await sse.PatchElements(fragment.Html, fragment.Svg, selector, mode);
+            sse.WriteElements(fragment.Html, fragment.Svg, selector, mode);
         }
 
         Dictionary<string, object?>? signals = null;
-        foreach (var step in steps)
-            if (step.Kind == PatchOpKind.Signals) MergeSignal(signals ??= [], step.Target!, step.Value);
+        for (var i = 0; i < steps.Length; i++)
+            if (steps[i].Kind == PatchOpKind.Signals) MergeSignal(signals ??= [], steps[i].Target!, steps[i].Value);
         if (signals is not null)
         {
             var json = SignalsJson(signals);
             bytes += json.Length;
             events++;
-            await sse.PatchSignals(json);
+            sse.WriteSignals(json);
         }
 
-        foreach (var step in steps)
+        for (var i = 0; i < steps.Length; i++)
         {
+            var step = steps[i];
             if (step.Kind is not (PatchOpKind.Script or PatchOpKind.Command)) continue;
             events++;
-            await sse.Script(step.Value switch
+            sse.WriteScript(step.Value switch
             {
                 RedirectTarget redirect => $"location.assign({ClientJson.String(redirect.Url)})",
                 Command command => command.Script(),
@@ -566,10 +572,18 @@ public sealed partial class Patch : IResult
         return (bytes, events);
     }
 
-    /// <summary>Writes the widget steps, removals, signals and scripts, and counts them. The write must not sit inside a <c>?.</c> chain, which would skip it when there are no stats.</summary>
-    private async Task WriteAlone(SseWriter sse, List<Fragment> alone, PatchStreamStats? stats)
+    /// <summary>Writes the widget steps, removals, signals and scripts. Returns the bytes of HTML and JSON and the number of events.</summary>
+    internal async Task<(int Bytes, int Events)> Write(SseWriter sse, List<Fragment> fragments)
     {
-        var sent = await Write(sse, alone);
+        var sent = WriteBuffered(sse, fragments);
+        await sse.FlushAsync();
+        return sent;
+    }
+
+    /// <summary>Writes the widget steps, removals, signals and scripts, and counts them. The write must not sit inside a <c>?.</c> chain, which would skip it when there are no stats.</summary>
+    private void WriteAloneBuffered(SseWriter sse, List<Fragment> alone, PatchStreamStats? stats)
+    {
+        var sent = WriteBuffered(sse, alone);
         stats?.AddPatches(sent);
     }
 
@@ -617,7 +631,7 @@ public sealed partial class Patch : IResult
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    private async Task SendAll(SseWriter sse, List<Fragment> fragments, PatchStreamStats? stats)
+    private void SendAllBuffered(SseWriter sse, List<Fragment> fragments, PatchStreamStats? stats)
     {
         var html = viewTransition ? fragments.Where(f => !f.Svg).Select(f => f.Html).ToArray() : [];
         if (html.Length > 0)
@@ -626,16 +640,19 @@ public sealed partial class Patch : IResult
             sse.UseViewTransition = true;
             sse.ViewTransitionScope = viewTransitionScope;
             stats?.AddPatches(merged.Length);
-            await sse.PatchElements(merged);
+            sse.WriteElements(merged);
         }
         sse.UseViewTransition = false;
         sse.ViewTransitionScope = null;
-        foreach (var fragment in fragments)
+        for (var i = 0; i < fragments.Count; i++)
+        {
+            var fragment = fragments[i];
             if (html.Length == 0 || fragment.Svg)
             {
                 stats?.AddPatches(fragment.Html.Length);
-                await sse.PatchElements(fragment.Html, fragment.Svg);
+                sse.WriteElements(fragment.Html, fragment.Svg);
             }
+        }
     }
 
     /// <summary>
@@ -701,7 +718,7 @@ public sealed partial class Patch : IResult
             if (page is null)
             {
                 sse ??= SseWriter.Start(http);
-                await WriteAlone(sse, alone, stats);
+                WriteAloneBuffered(sse, alone, stats);
             }
             else
             {
@@ -710,7 +727,8 @@ public sealed partial class Patch : IResult
         }
 
         sse ??= SseWriter.Start(http);
-        if (id is not null) await sse.Id(id);
+        if (id is not null) sse.WriteId(id);
+        await sse.FlushAsync();
     }
 
     /// <summary>In development, warns that a request without Datastar receives events, which a browser shows as text.</summary>
@@ -751,7 +769,7 @@ public sealed partial class Patch : IResult
                 sse ??= SseWriter.Start(http);
                 sse.UseViewTransition = viewTransition;
                 sse.ViewTransitionScope = viewTransitionScope;
-                await SendAll(sse, fragments, stats);
+                SendAllBuffered(sse, fragments, stats);
             }
         }
         catch (LayoutException e) when (existing is not null)
@@ -759,13 +777,13 @@ public sealed partial class Patch : IResult
             // The response has started, so the error cannot become a 500. Show it in the page, as a page load does.
             var error = PageRenderer.LayoutErrorHtml(e, http);
             stats?.AddPatches(error.Length);
-            await existing.PatchElements(error);
+            existing.WriteElements(error);
         }
 
         sse ??= SseWriter.Start(http);
         sse.UseViewTransition = false;
         sse.ViewTransitionScope = null;
-        if (!wrote) await WriteAlone(sse, alone, stats);
+        if (!wrote) WriteAloneBuffered(sse, alone, stats);
         return sse;
     }
 
@@ -777,21 +795,59 @@ public sealed partial class Patch : IResult
     private async Task<SseWriter> StreamKeys(HttpContext http, SseWriter? existing, List<Fragment> alone, string[] keys, PatchStreamStats? stats)
     {
         var started = Stopwatch.GetTimestamp();
-        var capture = keys.ToHashSet();
-        var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture);
+        HashSet<string>? capture = keys.Length == 1 ? null : keys.ToHashSet();
+        var captureSingle = keys.Length == 1 ? keys[0] : null;
+        var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture, captureSingle: captureSingle);
+        if (!shared.HasPending && !viewTransition)
+        {
+            try
+            {
+                var written = shared.Out.Written;
+                // Validate all keys exist before starting the response.
+                for (var i = 0; i < keys.Length; i++)
+                {
+                    if (!shared.TryGetCapturedRange(keys[i], out _))
+                        throw new InvalidOperationException($"{page!.GetType().Name} rendered no element with the key '{keys[i]}'.");
+                }
+                stats?.AddRender(Stopwatch.GetElapsedTime(started));
+
+                var sseFast = existing ?? SseWriter.Start(http);
+                sseFast.UseViewTransition = false;
+                sseFast.ViewTransitionScope = null;
+                for (var i = 0; i < keys.Length; i++)
+                {
+                    var key = keys[i];
+                    shared.TryGetCapturedRange(key, out var range);
+                    var slice = written[range.Start..range.End];
+                    stats?.AddPatches(slice.Length);
+                    sseFast.WriteElements(slice, shared.IsSvgCaptured(key));
+                }
+                WriteAloneBuffered(sseFast, alone, stats);
+                return sseFast;
+            }
+            finally
+            {
+                shared.Out.Dispose();
+            }
+        }
+
+        capture ??= new HashSet<string> { captureSingle! };
         using var resolver = new Resolver(capture, http.RequestAborted);
         try
         {
             // A key that is inside a section can only be found by loading sections, so that key waits.
-            var fragments = new List<Fragment>();
-            var later = new List<PendingSection>();
+            var fragments = new List<Fragment>(keys.Length);
+            List<PendingSection>? later = null;
             foreach (var key in keys)
             {
                 if (shared.TryGetCapturedRange(key, out var range))
                 {
                     fragments.Add(new Fragment(shared.Out.ToArray(range.Start, range.End - range.Start), shared.IsSvgCaptured(key)));
                     if (shared.HasPending)
+                    {
+                        later ??= [];
                         later.AddRange(shared.Pending.Where(p => p.Start >= range.Start && p.End <= range.End));
+                    }
                 }
                 else
                 {
@@ -804,18 +860,22 @@ public sealed partial class Patch : IResult
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
             sse.ViewTransitionScope = viewTransitionScope;
-            await SendAll(sse, fragments, stats);
+            SendAllBuffered(sse, fragments, stats);
             sse.UseViewTransition = false;
             sse.ViewTransitionScope = null;
-            await WriteAlone(sse, alone, stats);
-            await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
+            WriteAloneBuffered(sse, alone, stats);
+            if (later is { Count: > 0 })
             {
-                try
+                await sse.FlushAsync();
+                await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
                 {
-                    stats?.AddPatches(content.Out.Written.Length);
-                    await sse.PatchElements(content.Out.Written);
+                    try
+                    {
+                        stats?.AddPatches(content.Out.Written.Length);
+                        await sse.PatchElements(content.Out.Written);
+                    }
+                    finally { content.Out.Dispose(); }
                 }
-                finally { content.Out.Dispose(); }
             }
             return sse;
         }

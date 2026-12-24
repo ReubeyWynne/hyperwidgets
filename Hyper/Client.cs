@@ -32,22 +32,23 @@ public sealed record Signal<T>(string Name)
 
     public Expr Set(Expr value) => new($"${Name} = {value.Code}");
 
+    private string? attrSuffix;
+
     /// <summary>
     /// The suffix for keyed attributes such as <c>data-bind:new-title</c>. HTML lowercases attribute names,
     /// so Datastar reads kebab-case and converts it back to camelCase.
     /// </summary>
-    internal string AttrSuffix
+    internal string AttrSuffix => attrSuffix ??= ComputeAttrSuffix(Name);
+
+    private static string ComputeAttrSuffix(string name)
     {
-        get
+        var sb = new StringBuilder(name.Length + 4);
+        foreach (var c in name)
         {
-            var sb = new StringBuilder();
-            foreach (var c in Name)
-            {
-                if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
-                else sb.Append(c);
-            }
-            return sb.ToString();
+            if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
+            else sb.Append(c);
         }
+        return sb.ToString();
     }
 }
 

@@ -284,12 +284,12 @@ internal sealed class Template(Segment[] segments, HashSet<string> staticIds, in
     }
 
     /// <summary>Whether a partial render (Patch.PageElements) needs an element inside this template, which only a full render can capture.</summary>
-    public bool CapturesInside(IReadOnlySet<string> capture, TemplateValues values)
+    public bool CapturesInside(RenderShared shared, TemplateValues values)
     {
         foreach (var id in staticIds)
-            if (capture.Contains(id)) return true;
+            if (shared.ShouldCapture(id)) return true;
         foreach (var hole in idHoles)
-            if (values.Holes[hole] is string s && capture.Contains(s)) return true;
+            if (values.Holes[hole] is string s && shared.ShouldCapture(s)) return true;
         return false;
     }
 }
@@ -458,9 +458,11 @@ internal static class TemplateEngine
     /// <summary>Renders the component from its template. Returns false when the normal renderer must handle it.</summary>
     public static bool TryRender(Component component, ITemplated templated, RenderContext ctx)
     {
-        var rootId = component.Key?.Value ?? ctx.Root.Id;
-        if (component.Key is not null && ctx.Root.Id is not null && component.Key != ctx.Root.Id)
+        var componentKey = component.Key;
+        var ctxRootId = ctx.Root.Id;
+        if (componentKey is not null && ctxRootId is not null && componentKey.Value != ctxRootId)
             return false; // The normal renderer reports the conflict.
+        var rootId = componentKey?.Value ?? ctxRootId;
 
         var rented = !ctx.Shared.TryGetValues(component, out var values);
         if (rented)
@@ -482,7 +484,7 @@ internal static class TemplateEngine
             }
             if (template is null) return false;
             template.CheckIds(values);
-            if (ctx.Shared.Capture is { } capture && template.CapturesInside(capture, values)) return false;
+            if (ctx.Shared.HasCapture && template.CapturesInside(ctx.Shared, values)) return false;
 
             // Verification renders the normal way before and after the template. Data can change in between
             // (a live job's status, say), so a mismatch only counts when both normal renders agree.
