@@ -48,11 +48,8 @@ internal sealed record PendingSection(Deferred Widget, RenderContext Context, (b
     public string Key => Widget.Key!.Value;
 }
 
-/// <summary>
-/// Shows why a deferred section has no content, in the place of the content. With <c>ScriptRetry</c>, the Retry button
-/// has no action of its own, because the region script wires it when it shows a copy of the alert.
-/// </summary>
-internal sealed record SectionError(string Message, (bool Width, bool Height) Fill, Expr? RetryAction = null, bool ScriptRetry = false) : Widget
+/// <summary>Shows why a deferred section has no content, in the place of the content.</summary>
+internal sealed record SectionError(string Message, (bool Width, bool Height) Fill, Expr? RetryAction = null) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Fill;
 
@@ -70,11 +67,6 @@ internal sealed record SectionError(string Message, (bool Width, bool Height) Fi
             ctx.Out.AppendUtf8("<button type=\"button\" class=\"w ui-btn ui-outline layout-error-retry\" data-hyper-retry data-on:click=\""u8);
             Html.AppendAttr(ctx.Out, retry.Code);
             ctx.Out.AppendUtf8("\">Retry</button>"u8);
-        }
-        else if (ScriptRetry)
-        {
-            // The region script adds the click handler when it shows a clone of this alert, because it also knows the history option.
-            ctx.Out.AppendUtf8("<button type=\"button\" class=\"w ui-btn ui-outline layout-error-retry\" data-hyper-retry-slot>Retry</button>"u8);
         }
         el.Close();
     }

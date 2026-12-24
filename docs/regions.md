@@ -124,7 +124,7 @@ During SSR and streamed loading, Hyper checks the `[Load]` policies via `Authori
 
 - Unauthorised requests skip `[Load]` and render `OnUnauthorized()` (or a default access-denied message inside the region container, with no retry button).
 - Exceptions and `HyperOptions.SectionTimeout` expirations during `[Load]` (both initial SSR and generated `GET` refresh endpoints via `ReplaceLoadAsync`) render `OnError(error)` or a default error alert carrying `Reference: <id>` and a `Retry` button (`data-hyper-retry`) that sends the same `GET` request.
-- If a `GET` refresh or lazy load fails at the network or HTTP layer before returning HTML, `hyper-regions.js` leaves the page URL unchanged and shows an alert with a `Retry` button. The region sends that alert in a hidden element, `<div hidden data-hyper-error>`, next to its content, so the script builds no markup. Override `OnClientError()` to change its text or look, and give the button the `data-hyper-retry-slot` attribute so that the script wires it. Failed `[Command]` writes never show an automatic retry and never replay.
+- If a `GET` refresh or lazy load fails at the network or HTTP layer before returning HTML, `hyper-regions.js` leaves the page URL unchanged and shows an alert with a `Retry` button below the content, which stays as it was. The region sends that alert in a hidden element, `<div hidden data-hyper-error>`, and the script only removes `hidden`, so it builds no markup. Override `OnClientError()` to change its text or look. Failed `[Command]` writes never show an automatic retry and never replay.
 
 ## Client concurrency rules
 
