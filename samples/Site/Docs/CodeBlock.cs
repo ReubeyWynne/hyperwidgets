@@ -6,45 +6,7 @@ namespace Site.Docs;
 public sealed record CodeBlock(string Code, string? Language = null, bool ShowCopy = true, string? Title = null) : Widget
 {
     private const int MaxCachedBlocks = 2048;
-    private static readonly ConcurrentDictionary<(string Code, string Lang), Widget[]> TokenCache = new();
-
-    private static readonly HashSet<string> Keywords =
-    [
-        "abstract", "and", "as", "async", "await", "base", "bool", "break", "by", "case", "catch", "char",
-        "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else",
-        "enum", "extension", "false", "file", "finally", "fixed", "float", "for", "foreach", "from", "get",
-        "global", "goto", "if", "implicit", "in", "init", "int", "interface", "internal", "is", "lock", "long",
-        "namespace", "new", "not", "null", "object", "operator", "or", "out", "override", "params",
-        "partial", "private", "protected", "public", "readonly", "record", "ref", "required", "return",
-        "scoped", "sealed", "select", "set", "short", "sizeof", "static", "string", "struct", "switch",
-        "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort",
-        "using", "var", "virtual", "void", "volatile", "when", "where", "while", "with", "yield"
-    ];
-
-    private static readonly HashSet<string> KnownTypes =
-    [
-        "Alignment", "AppShell", "Axis", "BorderSide", "Breakpoint", "Brightness", "Browser", "ButtonVariant",
-        "ChoiceOption", "ClientCode", "ClientPlugins", "ClientSignals", "Color", "ColorToken", "Colors",
-        "ColumnWidth", "Command", "CommandAttribute", "Component", "CoreTokens", "CrossAxisAlignment",
-        "CsrfExtensions", "CsrfMode", "Css", "CssStyle", "DataColumn", "DatastarActionAttribute",
-        "DatastarAttributeAttribute", "DateOnly", "DateTime", "DateTimeOffset", "Density", "DialogClosedBy",
-        "DomElement", "DomEvent", "DomObject", "DomStringMap", "Drafting", "EdgeInsets", "El", "EventModifiers",
-        "EventName", "Events", "Expr", "FetchPriority", "FlexFit", "FontToken", "FontWeight", "Guid",
-        "HeadingLevel", "HttpContext", "HttpRequest", "HyperEndpointExtensions", "HyperHostingExtensions",
-        "HyperOptions", "HyperServiceExtensions", "HyperUIOptions", "IAsyncEnumerable", "IResult", "IRoute",
-        "IScriptNonceFeature", "ITemplated", "ImageLoading", "ImageSource", "ImageToken", "InputType",
-        "JsonSerializerContext", "KeyboardEvent", "KeywordToken", "Kit", "LayoutBuilder", "LayoutContext",
-        "LayoutException", "Length", "LengthToken", "LinkNavigation", "LoadAttribute", "Lock",
-        "MainAxisAlignment", "MainAxisSize", "MenuItem", "MouseEvent", "Page", "PageMetadata", "ParentKind",
-        "Patch", "PatchOp", "PatchOpKind", "PatchStreamStats", "PictureSource", "PointerEvent", "PopoverMode",
-        "Radius", "Region", "RegionAttribute", "RegionLoad", "RenderContext", "RenderRequest", "Result",
-        "RouteAttribute", "ScriptNonce", "SemanticTag", "Signal", "SignalNameAttribute", "Signals",
-        "SiteHeroLayout", "SiteLink", "SkipCsrfAttribute", "Space", "StackFit", "Status", "StreamRequest",
-        "String", "SvgNode", "Task", "TemplateMarkers", "TemplateValues", "TextDecoration", "TextRole",
-        "TextRoles", "TextSpan", "TextStyle", "TextStyles", "TextValue", "ThemeData", "ThemeMode", "TimeOnly",
-        "TimeSpan", "Token", "Tokens", "Uri", "ValueTask", "WheelEvent", "Widget",
-        "WidgetModifiers", "Widgets"
-    ];
+    private static readonly ConcurrentDictionary<(string Code, string Lang, string? Opening), Widget[]> TokenCache = new();
 
     private static readonly HashSet<string> ShellCommands =
     [
@@ -72,18 +34,18 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
             RenderTokens(Code, Language, ctx);
     }
 
-    internal static void RenderTokens(string normalized, string? lang, RenderContext codeCtx)
+    internal static void RenderTokens(string normalized, string? lang, RenderContext codeCtx, string? opening = null)
     {
         var normLang = NormalizeLanguage(lang);
-        var key = (normalized, normLang);
+        var key = (normalized, normLang, opening);
         if (!TokenCache.TryGetValue(key, out var widgets))
         {
             widgets = normLang switch
             {
-                "csharp" => LexCSharp(normalized),
+                "csharp" => Highlight(normalized, "source.cs", opening),
                 "sh" => LexShell(normalized),
-                "css" => LexCss(normalized),
-                "xml" => LexXml(normalized),
+                "css" => Highlight(normalized, "source.css"),
+                "xml" => Highlight(normalized, "text.xml"),
                 _ => [Text(normalized)],
             };
             if (TokenCache.Count < MaxCachedBlocks)
@@ -100,7 +62,8 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
             var codeCtx = ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
             var el = codeCtx.Element("code", Key, (false, false)).Class("site-sig-code");
             el.Open();
-            RenderTokens(Code.ReplaceLineEndings("\n"), Language, codeCtx);
+            // An inline block is a member signature from the API reference.
+            RenderTokens(Code.ReplaceLineEndings("\n"), Language, codeCtx, opening: "class Member {");
             el.Close();
         }
     }
@@ -126,156 +89,9 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
         _ => lang,
     };
 
-    private static Widget[] LexCSharp(string src)
-    {
-        var widgets = new List<Widget>();
-        var plain = new StringBuilder();
-        var i = 0;
-        var len = src.Length;
-        string? prevWord = null;
-        var inAttribute = false;
-
-        void FlushPlain()
-        {
-            if (plain.Length == 0) return;
-            widgets.Add(Text(plain.ToString()));
-            plain.Clear();
-        }
-
-        void Emit(string token, string? cssClass)
-        {
-            if (cssClass is null)
-            {
-                plain.Append(token);
-                return;
-            }
-            FlushPlain();
-            widgets.Add(Text(token).Class(cssClass));
-        }
-
-        while (i < len)
-        {
-            var c = src[i];
-
-            if (c == '/' && i + 1 < len && src[i + 1] == '/')
-            {
-                var start = i;
-                while (i < len && src[i] != '\n') i++;
-                Emit(src[start..i], "tok-cmt");
-                prevWord = null;
-                inAttribute = false;
-                continue;
-            }
-
-            if (c == '/' && i + 1 < len && src[i + 1] == '*')
-            {
-                var start = i;
-                i += 2;
-                while (i + 1 < len && !(src[i] == '*' && src[i + 1] == '/')) i++;
-                i = i + 1 < len ? i + 2 : len;
-                Emit(src[start..i], "tok-cmt");
-                prevWord = null;
-                continue;
-            }
-
-            if (TryReadRawString(src, ref i, out var rawLiteral))
-            {
-                Emit(rawLiteral, "tok-str");
-                prevWord = null;
-                continue;
-            }
-
-            if (TryReadQuotedString(src, ref i, out var strLiteral))
-            {
-                Emit(strLiteral, "tok-str");
-                prevWord = null;
-                continue;
-            }
-
-            if (c == '\'')
-            {
-                var start = i++;
-                while (i < len)
-                {
-                    if (src[i] == '\\' && i + 1 < len) { i += 2; continue; }
-                    if (src[i] == '\'') { i++; break; }
-                    if (src[i] == '\n') break;
-                    i++;
-                }
-                Emit(src[start..i], "tok-str");
-                prevWord = null;
-                continue;
-            }
-
-            if (char.IsAsciiDigit(c))
-            {
-                var start = i++;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] is '.' or '_')) i++;
-                Emit(src[start..i], "tok-num");
-                prevWord = null;
-                continue;
-            }
-
-            if (c == '[')
-            {
-                var j = i - 1;
-                while (j >= 0 && src[j] is ' ' or '\t') j--;
-                inAttribute = j < 0 || src[j] is '\n' or '{' or ';' or ',' or '(' or ':';
-                plain.Append(c);
-                prevWord = "[";
-                i++;
-                continue;
-            }
-
-            if (c == ']')
-            {
-                inAttribute = false;
-                plain.Append(c);
-                prevWord = "]";
-                i++;
-                continue;
-            }
-
-            if (c == '\n') inAttribute = false;
-
-            if (char.IsLetter(c) || c == '_')
-            {
-                var start = i++;
-                while (i < len && (char.IsLetterOrDigit(src[i]) || src[i] == '_')) i++;
-                var word = src[start..i];
-
-                if (Keywords.Contains(word))
-                {
-                    Emit(word, "tok-kw");
-                    prevWord = word;
-                }
-                else if (inAttribute && char.IsUpper(word[0]))
-                {
-                    Emit(word, "tok-attr");
-                    prevWord = word;
-                    inAttribute = false;
-                }
-                else if (KnownTypes.Contains(word) || IsLikelyType(word, prevWord, src, i))
-                {
-                    Emit(word, "tok-type");
-                    prevWord = word;
-                }
-                else
-                {
-                    Emit(word, null);
-                    prevWord = word;
-                }
-                continue;
-            }
-
-            plain.Append(c);
-            if (!char.IsWhiteSpace(c)) prevWord = c.ToString();
-            i++;
-        }
-
-        FlushPlain();
-        return [.. widgets];
-    }
+    private static Widget[] Highlight(string code, string scope, string? opening = null) =>
+        [.. Highlighter.Highlight(code, scope, opening).Select(run =>
+            run.Class is null ? (Widget)Text(run.Text) : Text(run.Text).Class(run.Class))];
 
     private static Widget[] LexShell(string src)
     {
@@ -397,238 +213,4 @@ public sealed record CodeBlock(string Code, string? Language = null, bool ShowCo
 
         static bool IsEnvIdent(string s) => s.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_');
     }
-
-    private static Widget[] LexCss(string src)
-    {
-        var widgets = new List<Widget>();
-        var plain = new StringBuilder();
-        var i = 0;
-        var len = src.Length;
-
-        void FlushPlain()
-        {
-            if (plain.Length == 0) return;
-            widgets.Add(Text(plain.ToString()));
-            plain.Clear();
-        }
-
-        void Emit(string token, string? cssClass)
-        {
-            if (cssClass is null) { plain.Append(token); return; }
-            FlushPlain();
-            widgets.Add(Text(token).Class(cssClass));
-        }
-
-        while (i < len)
-        {
-            var c = src[i];
-            if (c == '/' && i + 1 < len && src[i + 1] == '*')
-            {
-                var start = i;
-                i += 2;
-                while (i + 1 < len && !(src[i] == '*' && src[i + 1] == '/')) i++;
-                i = i + 1 < len ? i + 2 : len;
-                Emit(src[start..i], "tok-cmt");
-                continue;
-            }
-            if (c is '"' or '\'')
-            {
-                var quote = c;
-                var start = i++;
-                while (i < len)
-                {
-                    if (src[i] == '\\' && i + 1 < len) { i += 2; continue; }
-                    if (src[i] == quote) { i++; break; }
-                    if (src[i] == '\n') break;
-                    i++;
-                }
-                Emit(src[start..i], "tok-str");
-                continue;
-            }
-            if (c == '@')
-            {
-                var start = i++;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] == '-')) i++;
-                Emit(src[start..i], "tok-kw");
-                continue;
-            }
-            if (c == '-' && i + 1 < len && src[i + 1] == '-')
-            {
-                var start = i;
-                i += 2;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] is '-' or '_')) i++;
-                Emit(src[start..i], "tok-type");
-                continue;
-            }
-            if (c == '#' && i + 1 < len && Uri.IsHexDigit(src[i + 1]))
-            {
-                var start = i++;
-                while (i < len && Uri.IsHexDigit(src[i])) i++;
-                Emit(src[start..i], "tok-num");
-                continue;
-            }
-            if (char.IsAsciiDigit(c))
-            {
-                var start = i++;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] is '.' or '%')) i++;
-                Emit(src[start..i], "tok-num");
-                continue;
-            }
-            plain.Append(c);
-            i++;
-        }
-
-        FlushPlain();
-        return [.. widgets];
-    }
-
-    private static Widget[] LexXml(string src)
-    {
-        var widgets = new List<Widget>();
-        var plain = new StringBuilder();
-        var i = 0;
-        var len = src.Length;
-        var inTag = false;
-
-        void FlushPlain()
-        {
-            if (plain.Length == 0) return;
-            widgets.Add(Text(plain.ToString()));
-            plain.Clear();
-        }
-
-        void Emit(string token, string? cssClass)
-        {
-            if (cssClass is null) { plain.Append(token); return; }
-            FlushPlain();
-            widgets.Add(Text(token).Class(cssClass));
-        }
-
-        while (i < len)
-        {
-            if (src.AsSpan(i).StartsWith("<!--", StringComparison.Ordinal))
-            {
-                var close = src.IndexOf("-->", i + 4, StringComparison.Ordinal);
-                var end = close >= 0 ? close + 3 : len;
-                Emit(src[i..end], "tok-cmt");
-                i = end;
-                continue;
-            }
-
-            var c = src[i];
-            if (c == '<')
-            {
-                inTag = true;
-                plain.Append('<');
-                i++;
-                if (i < len && src[i] == '/') { plain.Append('/'); i++; }
-                var start = i;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] is '-' or '_' or ':')) i++;
-                if (i > start) Emit(src[start..i], "tok-kw");
-                continue;
-            }
-            if (c == '>')
-            {
-                inTag = false;
-                plain.Append('>');
-                i++;
-                continue;
-            }
-            if (inTag && c is '"' or '\'')
-            {
-                var quote = c;
-                var start = i++;
-                while (i < len && src[i] != quote) i++;
-                if (i < len) i++;
-                Emit(src[start..i], "tok-str");
-                continue;
-            }
-            if (inTag && (char.IsAsciiLetter(c) || c == '_'))
-            {
-                var start = i++;
-                while (i < len && (char.IsAsciiLetterOrDigit(src[i]) || src[i] is '-' or '_' or ':')) i++;
-                Emit(src[start..i], "tok-type");
-                continue;
-            }
-            plain.Append(c);
-            i++;
-        }
-
-        FlushPlain();
-        return [.. widgets];
-    }
-
-    private static bool IsLikelyType(string word, string? prevWord, string src, int nextIndex)
-    {
-        if (word.Length == 0 || !char.IsUpper(word[0])) return false;
-        if (prevWord is "class" or "record" or "struct" or "interface" or "enum" or "new" or ":") return true;
-        var hasLower = false;
-        foreach (var ch in word)
-            if (char.IsLower(ch)) { hasLower = true; break; }
-        if (!hasLower) return false;
-        while (nextIndex < src.Length && src[nextIndex] == ' ') nextIndex++;
-        return nextIndex >= src.Length || src[nextIndex] != '(';
-    }
-
-    private static bool TryReadRawString(string src, ref int i, out string literal)
-    {
-        var start = i;
-        var pos = i;
-        while (pos < src.Length && src[pos] == '$') pos++;
-        var quotes = 0;
-        while (pos < src.Length && src[pos] == '"') { quotes++; pos++; }
-        if (quotes < 3)
-        {
-            literal = "";
-            return false;
-        }
-        var closer = new string('"', quotes);
-        var closeIdx = src.IndexOf(closer, pos, StringComparison.Ordinal);
-        i = closeIdx >= 0 ? closeIdx + quotes : src.Length;
-        literal = src[start..i];
-        return true;
-    }
-
-    private static bool TryReadQuotedString(string src, ref int i, out string literal)
-    {
-        var start = i;
-        var pos = i;
-        var verbatim = false;
-        if (pos < src.Length && src[pos] == '$') pos++;
-        if (pos < src.Length && src[pos] == '@') { verbatim = true; pos++; }
-        if (pos < src.Length && src[pos] == '$' && !verbatim) pos++;
-        if (pos >= src.Length || src[pos] != '"')
-        {
-            literal = "";
-            return false;
-        }
-        pos++;
-        if (verbatim)
-        {
-            while (pos < src.Length)
-            {
-                if (src[pos] == '"')
-                {
-                    if (pos + 1 < src.Length && src[pos + 1] == '"') { pos += 2; continue; }
-                    pos++;
-                    break;
-                }
-                pos++;
-            }
-        }
-        else
-        {
-            while (pos < src.Length)
-            {
-                if (src[pos] == '\\' && pos + 1 < src.Length) { pos += 2; continue; }
-                if (src[pos] == '"') { pos++; break; }
-                if (src[pos] == '\n') break;
-                pos++;
-            }
-        }
-        i = pos;
-        literal = src[start..i];
-        return true;
-    }
 }
-

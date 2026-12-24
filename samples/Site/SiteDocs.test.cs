@@ -203,6 +203,40 @@ public sealed partial class SiteDocsTests
     }
 
     [Fact]
+    public void HighlighterKeepsTheTextAndColoursItWithTheGrammars()
+    {
+        const string code = "// c\npublic record Row(int Id);\nvar s = $\"n {Id:N0}\";";
+
+        var runs = Highlighter.Highlight(code, "source.cs");
+
+        Assert.Equal(code, string.Concat(runs.Select(run => run.Text)));
+        Assert.Contains(("// c", "tok-cmt"), runs);
+        Assert.Contains(("Row", "tok-type"), runs);
+        Assert.Contains(runs, run => run.Class == "tok-kw" && run.Text.Contains("record"));
+        // The expression inside an interpolated string is code, not string.
+        Assert.DoesNotContain(runs, run => run.Class == "tok-str" && run.Text.Contains("Id"));
+    }
+
+    [Fact]
+    public void HighlighterColoursALonePropertySignature()
+    {
+        var runs = Highlighter.Highlight("public static TextStyle Muted { get; }", "source.cs", "class Member {");
+
+        Assert.Contains(("TextStyle", "tok-type"), runs);
+    }
+
+    [Theory]
+    [InlineData("source.css", ".card { margin: 2px; } /* c */")]
+    [InlineData("text.xml", "<a href=\"/x\"><!-- c --></a>")]
+    public void HighlighterLoadsEveryShippedGrammar(string scope, string code)
+    {
+        var runs = Highlighter.Highlight(code, scope);
+
+        Assert.Equal(code, string.Concat(runs.Select(run => run.Text)));
+        Assert.Contains(runs, run => run.Class == "tok-cmt");
+    }
+
+    [Fact]
     public async Task DocMarkdownParsesCalloutsNestedListsFenceTitlesAndReadingTime()
     {
         var entry = new DocEntry("test", "Test", "Test doc", "none", DocGroup.Guides);
