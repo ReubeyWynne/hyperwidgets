@@ -22,33 +22,47 @@ public static class GameView
         var ownBefore = b.Town(player.TownId) ?? own;
         var patches = new List<Patch>();
 
-        var towns = events.OfType<GameEvent.TownChanged>().ToArray();
-        var marches = events.Where(e => e is GameEvent.MarchStarted or GameEvent.MarchTurned or GameEvent.MarchEnded).ToArray();
-        var plans = events.OfType<GameEvent.PlanChanged>().ToArray();
-        var reports = events.OfType<GameEvent.ReportFiled>().ToArray();
+        List<GameEvent.TownChanged>? towns = null;
+        List<GameEvent>? marches = null;
+        List<GameEvent.PlanChanged>? plans = null;
+        var hasReports = false;
+        for (var i = 0; i < events.Count; i++)
+        {
+            switch (events[i])
+            {
+                case GameEvent.TownChanged t: (towns ??= []).Add(t); break;
+                case GameEvent.MarchStarted or GameEvent.MarchTurned or GameEvent.MarchEnded: (marches ??= []).Add(events[i]); break;
+                case GameEvent.PlanChanged p: (plans ??= []).Add(p); break;
+                case GameEvent.ReportFiled: hasReports = true; break;
+            }
+        }
 
         // Towns: the marker of each town that changed, and the troop counts as signals.
-        var joined = towns.Any(t => t.Before is null);
-        if (joined)
+        if (towns is not null)
         {
-            Keyed(patches, "map-towns", MapView.Markers(b, ownBefore, token), MapView.Markers(a, own, token), MapView.Towns);
-            Keyed(patches, "find-town-list", FindTownList.RowsFor(b, token), FindTownList.RowsFor(a, token), rows => new FindTownList(rows));
-        }
-        var troops = new Dictionary<string, string?>();
-        foreach (var t in towns)
-        {
-            if (t.Before is null)
+            var joined = towns.Any(t => t.Before is null);
+            if (joined)
             {
-                troops[Troops.Entry(t.After.Id)] = Troops.Value(t.After);
-                continue;
+                Keyed(patches, "map-towns", MapView.Markers(b, ownBefore, token), MapView.Markers(a, own, token), MapView.Towns);
+                Keyed(patches, "find-town-list", FindTownList.RowsFor(b, token), FindTownList.RowsFor(a, token), rows => new FindTownList(rows));
             }
-            var marker = TownMarker.From(t.After, t.After.Id == own.Id, token);
-            if (marker != TownMarker.From(t.Before, t.Before.Id == own.Id, token)) patches.Add(Patch.Widgets(marker));
-            var row = FindTownRow.From(t.After, token);
-            if (row != FindTownRow.From(t.Before, token)) patches.Add(Patch.Widgets(row));
-            if (Troops.Value(t.Before) != Troops.Value(t.After)) troops[Troops.Entry(t.After.Id)] = Troops.Value(t.After);
+            Dictionary<string, string?>? troops = null;
+            foreach (var t in towns)
+            {
+                if (t.Before is null)
+                {
+                    (troops ??= [])[Troops.Entry(t.After.Id)] = Troops.Value(t.After);
+                    continue;
+                }
+                var marker = TownMarker.From(t.After, t.After.Id == own.Id, token);
+                if (marker != TownMarker.From(t.Before, t.Before.Id == own.Id, token)) patches.Add(Patch.Widgets(marker));
+                var row = FindTownRow.From(t.After, token);
+                if (row != FindTownRow.From(t.Before, token)) patches.Add(Patch.Widgets(row));
+                var afterTroops = Troops.Value(t.After);
+                if (Troops.Value(t.Before) != afterTroops) (troops ??= [])[Troops.Entry(t.After.Id)] = afterTroops;
+            }
+            if (troops is not null) patches.Add(Patch.Signals(Troops.Group, troops));
         }
-        if (troops.Count > 0) patches.Add(Patch.Signals(Troops.Group, troops));
 
         // The player's own numbers in the top bar.
         if (ownBefore != own)
@@ -59,24 +73,24 @@ public static class GameView
         }
 
         // The leaderboard changes only when kills, names or who is online change.
-        if (towns.Any(t => t.Before is null || t.Before.Kills != t.After.Kills || t.Before.Online != t.After.Online))
+        if (towns is not null && towns.Any(t => t.Before is null || t.Before.Kills != t.After.Kills || t.Before.Online != t.After.Online))
             Keyed(patches, "leader-rows", Leaderboard.RowsFor(b, ownBefore, token), Leaderboard.RowsFor(a, own, token), Leaderboard.List);
 
-        if (marches.Length > 0)
+        if (marches is not null)
         {
             Keyed(patches, "map-marches", MapView.MarchItems(b, ownBefore), MapView.MarchItems(a, own), MapView.Marches);
             Keyed(patches, "march-rows", MarchesPanel.RowsFor(b, ownBefore), MarchesPanel.RowsFor(a, own), MarchesPanel.List);
         }
-        if (marches.Length > 0 || plans.Length > 0)
+        if (marches is not null || plans is not null)
             Keyed(patches, "map-marks", [.. MapView.MarkItems(b, ownBefore)], [.. MapView.MarkItems(a, own)], MapView.Marks);
 
-        if (reports.Length > 0)
+        if (hasReports)
         {
             Keyed(patches, "reports-mine", ReportsPanel.MineFor(b, ownBefore, token), ReportsPanel.MineFor(a, own, token), ReportsPanel.MineList);
             Keyed(patches, "reports-feed", ReportsPanel.FeedFor(b, token), ReportsPanel.FeedFor(a, token), ReportsPanel.FeedList);
         }
 
-        if (plans.Any(p => p.After.Alliance == own.Alliance))
+        if (plans is not null && plans.Any(p => p.After.Alliance == own.Alliance))
         {
             Keyed(patches, "plan-rows", PlansPanel.RowsFor(b, ownBefore, token), PlansPanel.RowsFor(a, own, token), PlansPanel.List);
             Keyed(patches, "plan-board-rows", PlanBoardList.RowsFor(b, ownBefore, token), PlanBoardList.RowsFor(a, own, token), PlanBoardList.List);
@@ -85,17 +99,17 @@ public static class GameView
         // The side panel shows the selected thing next to the player's own town, so it changes with either of them.
         var selected = player.Selection;
         var panelChanged = ownBefore != own
-            || marches.Any(e => Touches(e, own.Id))
+            || (marches is not null && marches.Any(e => Touches(e, own.Id)))
             || selected switch
             {
-                Selection.Town { Id: var id } => towns.Any(t => t.After.Id == id) || plans.Any(p => p.After.TargetId == id),
-                Selection.Plan { Id: var id } => plans.Any(p => p.After.Id == id),
+                Selection.Town { Id: var id } => (towns is not null && towns.Any(t => t.After.Id == id)) || (plans is not null && plans.Any(p => p.After.TargetId == id)),
+                Selection.Plan { Id: var id } => plans is not null && plans.Any(p => p.After.Id == id),
                 _ => false,
             };
         // A panel that is a record with the same values, such as the welcome panel after an unrelated change, stays.
         if (panelChanged && !GamePage.SidePanel(b, player, forecasts).Equals(GamePage.SidePanel(a, player, forecasts)))
             patches.Add(Patch.Widgets(GamePage.SidePanelBox(a, player, forecasts)));
-        if (selected is Selection.Plan { Id: var planId } && plans.Any(p => p.After.Id == planId))
+        if (selected is Selection.Plan { Id: var planId } && plans is not null && plans.Any(p => p.After.Id == planId))
             patches.Add(Patch.Widgets(MapView.SelectionLayer(a, own, player)));
 
         return Patch.Combine(patches);
