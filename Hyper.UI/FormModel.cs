@@ -623,7 +623,7 @@ public static partial class Kit
     public static Widget FormVersion(string version)
     {
         ArgumentException.ThrowIfNullOrEmpty(version);
-        return new FormHiddenInputWidget(FormBinder.VersionFieldName, version);
+        return HiddenInput(FormBinder.VersionFieldName, version);
     }
 
     /// <summary>
@@ -670,11 +670,11 @@ public static partial class Kit
 
     /// <summary>Renders a hidden presence marker so clearing all values of a multiple selection submits an empty list.</summary>
     public static Widget FormPresenceMarker(FieldPath path) =>
-        new FormHiddenInputWidget(path.PresenceMarkerName, "1");
+        HiddenInput(path.PresenceMarkerName, "1");
 
     /// <summary>Renders a hidden order marker carrying a reversibly encoded collection item key in DOM order.</summary>
     public static Widget FormOrderMarker(FieldPath collectionPath, string itemKey) =>
-        new FormHiddenInputWidget(collectionPath.OrderFieldName, FieldPath.EncodeKey(itemKey));
+        HiddenInput(collectionPath.OrderFieldName, FieldPath.EncodeKey(itemKey));
 
     /// <summary>
     /// Renders a labelled text input bound to <paramref name="path"/> that preserves attempted text after failed
@@ -824,14 +824,4 @@ public static partial class Kit
         }
     }
 
-    private sealed record FormHiddenInputWidget(string Name, string Value) : Widget
-    {
-        protected override void RenderCore(RenderContext ctx) =>
-            ctx.Element("input", Key, (false, false))
-                .Class("ui-form-hidden")
-                .Attr("type", "hidden")
-                .Attr("name", Name)
-                .Attr("value", Value)
-                .OpenVoid();
-    }
 }

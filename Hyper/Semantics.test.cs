@@ -93,6 +93,31 @@ public sealed partial class SemanticsTests
     }
 
     [Fact]
+    public void RawInputWithoutASignalRendersNoBindingAndKeepsItsValue()
+    {
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            RawInput("user", type: InputType.Email, value: "ada@example.com", autocomplete: "username", required: true),
+            RawInput("password", type: InputType.Password, autocomplete: "current-password"),
+        ]));
+
+        Assert.DoesNotContain("data-bind", html);
+        Assert.Contains("name=\"user\"", html);
+        Assert.Contains("value=\"ada@example.com\"", html);
+        Assert.Contains("autocomplete=\"current-password\"", html);
+        Assert.Throws<ArgumentException>(() => RawInput(" "));
+        Assert.Throws<LayoutException>(() => Html(Column(children: [RawInput("password", type: InputType.Password, value: "secret")])));
+    }
+
+    [Fact]
+    public void HiddenInputRendersAValueWithNoSignal()
+    {
+        var html = Html(Column(children: [HiddenInput("revision", "7\"<")]));
+
+        Assert.Contains("name=\"revision\" value=\"7&quot;&lt;\"", html);
+        Assert.DoesNotContain("data-", html);
+    }
+
+    [Fact]
     public void DocumentLinksKeepTheirHrefWithoutInterceptingClicks()
     {
         const string href = "/work?sort=date&page=2";

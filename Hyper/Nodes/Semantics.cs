@@ -37,9 +37,11 @@ internal sealed record RawButton(Widget Child) : Widget
 /// An unstyled native text input bound to a Datastar signal. Like Flutter's TextField, it expands to fill
 /// available width and throws if placed in an unbounded horizontal parent.
 /// </summary>
-internal sealed record RawInput(Signal<string> Bind) : Widget
+internal sealed record RawInput(Signal<string>? Bind) : Widget
 {
     public InputType Type { get; init; }
+    /// <summary>The initial value of an input without a signal. A bound input takes its value from the signal.</summary>
+    public string? Value { get; init; }
     public string? Placeholder { get; init; }
     public string? FieldName { get; init; }
     public string? Autocomplete { get; init; }
@@ -59,9 +61,17 @@ internal sealed record RawInput(Signal<string> Bind) : Widget
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("RawInput has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
 
+        if (Bind is null && string.IsNullOrEmpty(FieldName))
+            throw ctx.Error("A RawInput without a signal needs a name, because the browser leaves an unnamed field out of the form.");
+        if (Bind is not null && Value is not null)
+            throw ctx.Error("A RawInput with a signal takes its value from the signal. Remove value.");
+        if (Value is not null && Type.Value == "password")
+            throw ctx.Error("A password input never renders a value, because the page would carry the password in its HTML.");
+
         var el = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx)))
-            .Attr("type", Type.Value)
-            .Attr($"data-bind:{Bind.AttrSuffix}");
+            .Attr("type", Type.Value);
+        if (Bind is not null) el.Attr($"data-bind:{Bind.AttrSuffix}");
+        if (Value is not null) el.Attr("value", Value);
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Autocomplete is not null) el.Attr("autocomplete", Autocomplete);
@@ -76,6 +86,19 @@ internal sealed record RawInput(Signal<string> Bind) : Widget
             el.Attr("data-on:keydown", $"if (evt.key === 'Enter' && !evt.isComposing && evt.keyCode !== 229 && !evt.defaultPrevented) {{ evt.preventDefault(); {submit.Code} }}");
         el.OpenVoid();
     }
+}
+
+/// <summary>A hidden input with no signal. It takes no space, because <c>type="hidden"</c> renders nothing.</summary>
+internal sealed record HiddenInput(string Name, string Value) : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    protected internal override void RenderCore(RenderContext ctx) =>
+        ctx.Element("input", Key, (false, false))
+            .Attr("type", "hidden")
+            .Attr("name", Name)
+            .Attr("value", Value)
+            .OpenVoid();
 }
 
 /// <summary>
