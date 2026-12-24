@@ -245,6 +245,9 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// <summary>A single key whose HTML to record without allocating a set.</summary>
     public string? CaptureSingle { get; init; }
 
+    /// <summary>Whether the page sends no script, so that a widget that needs one is an error.</summary>
+    public bool WithoutScript { get; init; }
+
     public bool HasCapture
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -430,6 +433,7 @@ internal ref struct FastEl
 
     public void Attr(string name, string? value = null)
     {
+        if (ctx.Shared.WithoutScript) ScriptGuard.Check(ctx, name);
         (attrs ??= ctx.Shared.RentAttrs()).Add((name, value));
     }
 
@@ -590,7 +594,12 @@ public sealed class El
 
     public El Style(string property, string value) { styles.Add((property, value)); return this; }
 
-    public El Attr(string name, string? value = null) { attrs.Add((name, value)); return this; }
+    public El Attr(string name, string? value = null)
+    {
+        if (ctx.Shared.WithoutScript) ScriptGuard.Check(ctx, name);
+        attrs.Add((name, value));
+        return this;
+    }
 
     /// <summary>Writes the start tag.</summary>
     public void Open() => Open([]);

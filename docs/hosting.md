@@ -127,6 +127,25 @@ Hyper writes the nonce on every script tag that it emits, including the scripts 
 
 `UseScriptNonces` takes an optional callback that receives the nonce and returns the whole header value. An app with its own policy middleware calls `http.SetScriptNonce(nonce)` instead.
 
+## Send a page with no script
+
+A page that overrides `Scripts` with `PageScripts.None` sends no `script` element, no import map, no module preload and no `data-on:popstate` on the body. Use it for a page where nothing should be able to read a password, such as a login page, and pair it with `script-src 'none'`.
+
+```csharp
+public sealed record LoginPage(string? Error) : Page
+{
+    public override string Title => "Sign in";
+    public override PageScripts Scripts => PageScripts.None;
+    protected override Widget Scaffold() => Kit.PostForm(Routes.SignIn, [
+        Kit.TextField("user", autocomplete: "username"),
+        Kit.TextField("password", type: InputType.Password, autocomplete: "current-password"),
+        Kit.SubmitButton("Sign in"),
+    ]);
+}
+```
+
+A widget that needs script is an error on such a page, and so is one in a layout around it. The check covers the Datastar attributes (`data-bind`, `data-on`, `data-init`, `data-signals` and the others) and the `data-hyper-*` plugin attributes, and it runs when a widget writes its element. It does not check text that a compiled template already wrote. A page without script waits for every `Deferred` section, because streaming needs script in browsers without native support. `PostForm`, `Link`, `TextField(name)`, `TextArea(name)` and `HiddenInput` work as they are. The CSRF `Token` mode can't send its token from script on such a page yet: [#259](https://github.com/ReubeyWynne/hyperwidgets/issues/259) tracks that, and `Origin` mode works today.
+
 <a id="maphyperassets-serves-cacheable-css-and-script"></a>
 
 ## Cache CSS and script

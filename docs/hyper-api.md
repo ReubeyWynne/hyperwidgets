@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1194 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1199 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -79,8 +79,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MotionExtensions`](#hyper-motionextensions) (3)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
-- [`Hyper.Page`](#hyper-page) (17)
+- [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
+- [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Patch`](#hyper-patch) (31)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
@@ -132,7 +133,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (68)
+- [`Hyper.Widgets`](#hyper-widgets) (69)
 
 <a id="hyper-alignment"></a>
 
@@ -1333,6 +1334,7 @@ public abstract record Hyper.Page : Microsoft.AspNetCore.Http.IResult, System.IE
     protected Page(Hyper.Page original)
     protected virtual System.Type EqualityContract { get; }
     public virtual Hyper.PageMetadata? Metadata { get; }
+    public virtual Hyper.PageScripts Scripts { get; }
     public virtual int StatusCode { get; }
     public virtual bool? StreamSections { get; }
     public abstract string Title { get; }
@@ -1366,6 +1368,17 @@ public sealed record Hyper.PageMetadata : System.IEquatable<Hyper.PageMetadata>
     public override string ToString()
     public static bool operator ==(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
     public static bool operator !=(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
+```
+
+<a id="hyper-pagescripts"></a>
+
+## Hyper.PageScripts
+
+```csharp
+public enum Hyper.PageScripts
+    public PageScripts()
+    Hyper = 0
+    None = 1
 ```
 
 <a id="hyper-parentkind"></a>
@@ -2349,6 +2362,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawTable(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Hyper.Widget?>> rows, System.Collections.Generic.IReadOnlyList<string?>? rowKeys = null, string? caption = null, Hyper.Key? key = null)
     public static Hyper.Widget RawTextArea(Hyper.Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
+    public static Hyper.Widget RawTextArea(string name, string? value = null, int rows = 3, string? placeholder = null, int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawValueInput<T>(Hyper.Signal<T> bind, string? name = null, Hyper.Expr? onSubmit = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, Hyper.InputType type = default(Hyper.InputType))
     public static Hyper.Widget RichText(System.Collections.Generic.IReadOnlyList<Hyper.TextSpan> spans, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Row(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)

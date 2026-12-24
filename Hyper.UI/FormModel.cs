@@ -663,10 +663,16 @@ public static partial class Kit
         bool invalid = false,
         string? describedBy = null,
         Key? key = null) =>
-        new FormTextInputWidget(path, value, placeholder, inputMode, required, invalid, describedBy)
-        {
-            Key = key ?? new Key(path.ElementId),
-        };
+        FormTextInputElement(path, value, placeholder, inputMode, required, invalid, describedBy, key);
+
+    private static Widget FormTextInputElement(FieldPath path, string? value, string? placeholder, string? inputMode,
+        bool required, bool invalid, string? describedBy, Key? key)
+    {
+        var input = TextField(path.Value, value: value, placeholder: placeholder, required: required, invalid: invalid,
+            key: key ?? new Key(path.ElementId));
+        if (inputMode is not null) input = input.Attr("inputmode", inputMode);
+        return describedBy is null ? input : input.Attr("aria-describedby", describedBy);
+    }
 
     /// <summary>Renders a hidden presence marker so clearing all values of a multiple selection submits an empty list.</summary>
     public static Widget FormPresenceMarker(FieldPath path) =>
@@ -796,32 +802,5 @@ public static partial class Kit
         }
     }
 
-    private sealed record FormTextInputWidget(
-        FieldPath Path,
-        string? Value,
-        string? Placeholder,
-        string? InputMode,
-        bool Required,
-        bool Invalid,
-        string? DescribedBy) : Widget
-    {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
-
-        protected override void RenderCore(RenderContext ctx)
-        {
-            var input = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx)))
-                .Class("ui-field")
-                .Attr("data-hw", "field")
-                .Attr("type", "text")
-                .Attr("name", Path.Value);
-            if (Value is not null) input.Attr("value", Value);
-            if (Placeholder is not null) input.Attr("placeholder", Placeholder);
-            if (InputMode is not null) input.Attr("inputmode", InputMode);
-            if (Required) input.Attr("required");
-            if (Invalid) input.Attr("aria-invalid", "true");
-            if (DescribedBy is not null) input.Attr("aria-describedby", DescribedBy);
-            input.OpenVoid();
-        }
-    }
 
 }

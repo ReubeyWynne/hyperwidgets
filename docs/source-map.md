@@ -33,6 +33,8 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Hosting.cs` | `UseHttp2`, which serves the app over HTTPS so that browsers use HTTP/2 |
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
 | `Hyper/Rendering.cs` | `RenderContext` and `El`, which turns constraints into CSS classes and styles |
+| `Hyper/ScriptGuard.cs` | The check that refuses a widget needing script on a page with `Scripts` set to `PageScripts.None` |
+| `Hyper/ScriptFree.test.cs` | Pages without script: no script element, the refusal of widgets that need script, and which attributes count |
 | `Hyper/HtmlBuffer.cs` | The render output, encoded as UTF-8 while it is written |
 | `Hyper/HtmlBuffer.source.test.cs` | UTF-8 byte offsets and replacement of unpaired surrogates |
 | `Hyper/Nodes/Boxes.cs` | `Box` (`Container`, `SizedBox`, `Padding`), `Align`, `Center`, `Stack`, `Positioned` and `Scroll` |
