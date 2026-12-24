@@ -115,12 +115,19 @@ public sealed partial record KitPage(
                 ]),
                 actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 
+            Sheet("kit-side-sheet", "Edit release",
+                Field("Name", TextField(new Signal<string>("_sideName"), placeholder: "Aurora")),
+                actions: [Button("Done", command: Command.Close("kit-side-sheet"))],
+                placement: SheetPlacement.End),
+
             Panel("Aligned controls", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Wrap(spacing: Space.Md, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Switch(SwitchOn, "Alerts", key: "kit-switch"),
                     WithDensity(Density.Compact, Switch(SwitchOn, "Compact alerts", key: "kit-switch-compact")),
                     Switch(SwitchOn, "Invalid switch", key: "kit-switch-invalid", invalid: true),
                     IconButton(IconName.Settings, "Open compact dialog", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-compact"), key: "kit-icon-btn"),
+                    Button("Side sheet", variant: ButtonVariant.Outline, command: Command.ShowModal("kit-side-sheet")),
+                    ThemeToggle(key: "kit-theme-icon", iconOnly: true),
                     AdaptiveButton(IconName.Check, "Apply settings", variant: ButtonVariant.Outline, onPressed: Js(() => LastAction.Value = "Applied settings")).Attr("id", "kit-adaptive-btn"),
                 ]),
                 ConstrainedBox(maxWidth: 320, child: Field("Amount", FieldAffix(

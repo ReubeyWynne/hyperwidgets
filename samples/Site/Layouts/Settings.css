@@ -10,6 +10,7 @@
 .site-settings-dialog {
   transition: none;
   font-size: var(--hw-body-size);
+  --hw-dialog-padding: 0;
   --ui-hit: 0px;
 }
 @media (pointer: coarse) {

@@ -90,6 +90,56 @@ const ignored = m => {
   check('sheet is a centred dialog on desktop', sheet && Math.abs(sheet.x + sheet.width/2 - 640) < 2 && sheet.y > 100, JSON.stringify(sheet));
   await p.screenshot({ path: `${shots}/sheet-desktop.png` });
   await p.keyboard.press('Escape');
+  await p.click('button[command=show-modal][commandfor=kit-side-sheet]');
+  await p.waitForTimeout(500);
+  const side = await p.locator('#kit-side-sheet .ui-sheet-panel').boundingBox();
+  const view = p.viewportSize();
+  check('side sheet fills the height at the inline end on desktop',
+    side && Math.abs(side.x + side.width - view.width) < 2 && side.y === 0 && Math.abs(side.height - view.height) < 2, JSON.stringify(side));
+  await p.screenshot({ path: `${shots}/side-sheet-desktop.png` });
+  // The server renders a closed dialog, so a patch of an open one arrives without the open attribute.
+  await p.route('**/patch-side-sheet?*', async route => {
+    const html = await p.locator('#kit-side-sheet').evaluate(e => {
+      const copy = e.cloneNode(true);
+      copy.removeAttribute('open');
+      copy.querySelector('#kit-side-sheet-title').textContent = 'Patched release';
+      return copy.outerHTML.replaceAll('\n', ' ');
+    });
+    await route.fulfill({ contentType: 'text/event-stream', body: `event: datastar-patch-elements\ndata: elements ${html}\n\n` });
+  });
+  await p.evaluate(() => {
+    const caller = document.createElement('div');
+    caller.setAttribute('data-init', "@get('/patch-side-sheet')");
+    document.body.append(caller);
+  });
+  await p.locator('#kit-side-sheet-title', { hasText: 'Patched release' }).waitFor();
+  check('a patch leaves an open dialog open and modal', await p.locator('#kit-side-sheet').evaluate(e => e.open && e.matches(':modal')));
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.getElementById('kit-side-sheet').open);
+  await p.locator('#kit-theme-icon').scrollIntoViewIfNeeded();
+  const themeIcon = await p.locator('#kit-theme-icon').evaluate(e => {
+    const shown = [...e.querySelectorAll('svg')].filter(s => s.getClientRects().length);
+    const button = e.getBoundingClientRect();
+    const icon = shown[0]?.getBoundingClientRect();
+    return { count: shown.length, square: Math.abs(button.width - button.height),
+      dx: Math.abs(icon.x + icon.width / 2 - button.x - button.width / 2), dy: Math.abs(icon.y + icon.height / 2 - button.y - button.height / 2) };
+  });
+  check('icon theme button is square and shows one centred icon',
+    themeIcon.count === 1 && themeIcon.square < 1 && themeIcon.dx < 1 && themeIcon.dy < 1, JSON.stringify(themeIcon));
+  const plain = await p.evaluate(() => {
+    const button = document.createElement('button');
+    button.className = 'w';
+    button.style.cssText = 'width:200px;height:80px';
+    button.innerHTML = '<span class="w">Plain</span>';
+    document.body.append(button);
+    const outer = button.getBoundingClientRect();
+    const inner = button.firstChild.getBoundingClientRect();
+    button.remove();
+    return { dx: Math.abs(outer.x + outer.width / 2 - inner.x - inner.width / 2), dy: Math.abs(outer.y + outer.height / 2 - inner.y - inner.height / 2) };
+  });
+  check('a button without a kit class centres its content', plain.dx < 1 && plain.dy < 1, JSON.stringify(plain));
+  check('icon theme button has a name', await p.getByRole('button', { name: 'Theme: System', exact: true }).and(p.locator('#kit-theme-icon')).count() === 1);
+  await p.keyboard.press('Escape');
   check('nav column beside body', await p.locator('nav.ui-shell-nav').isVisible() && !(await p.locator('.ui-shell-menu').isVisible()));
   const head = await p.locator('.ui-dl-head').first().isVisible();
   check('data list shows header on wide', head);

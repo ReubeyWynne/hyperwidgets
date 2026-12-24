@@ -324,6 +324,17 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
+    public void ADialogKeepsItsOpenAttributeThroughAPatch() =>
+        Assert.Contains("data-preserve-attr=\"open\"", Html(RawDialog("confirm", Text("Sure?"))));
+
+    [Fact]
+    public void ASheetOpensAtTheSideOnlyWhenAsked()
+    {
+        Assert.DoesNotContain("ui-sheet-end", Html(Kit.Sheet("filters", "Filters", Text("Body"))));
+        Assert.Contains("ui-sheet ui-sheet-end", Html(Kit.Sheet("filters", "Filters", Text("Body"), placement: SheetPlacement.End)));
+    }
+
+    [Fact]
     public void ASheetIsADialogWithANativeScroller()
     {
         var html = Html(Kit.Sheet("filters", "Filters", Text("Body")));

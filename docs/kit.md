@@ -109,6 +109,10 @@ Sheet("kit-sheet", "Filters",
     actions: [Button("Done", command: Command.Close("kit-sheet"))]),
 ```
 
+Pass `placement: SheetPlacement.End` to `Sheet` for a form that belongs to the page behind it. From 640 px the sheet then takes the full height of the window at its inline end, and its body scrolls between the title and the actions. On a phone it still comes up from the bottom.
+
+An open dialog stays open when a patch morphs it, because every dialog carries `data-preserve-attr="open"`. Close it with `Command.Close` or `Patch.Run(Command.Close(key))`, or remove it. Don't write your own `data-preserve-attr` on a dialog, because the element would then have the attribute twice.
+
 A popover sits next to its trigger through CSS anchor positioning inside `@supports (position-area: block-end)`, flipping on either or both axes when there is no room and falling back to centred placement where anchor positioning is unsupported. A button can carry both an action and a command, so "Send invite" in the demo's dialog sets a signal and closes the dialog in one click.
 
 `Menu` accepts both command actions and destination links (`MenuItem.Link`), syncs `aria-expanded` on its trigger, and puts `focusgroup="menu wrap nomemory"` on the item group so arrow keys move focus between items and wrap from the last item to the first, and `Home` and `End` jump to the ends. Where native `focusgroup` is unsupported, `kit.js` adds equivalent arrow-key navigation and `menu` / `menuitem` roles.
@@ -488,7 +492,7 @@ Place overrides in `hw.app`. Hyper already places rules that you register with `
 }
 ```
 
-The bar padding applies to both inline edges. The drawer width remains bounded by the viewport. Set `--hw-dialog-width` and `--hw-dialog-padding` on a dialog to change its preferred width and body padding. Both dialog variants retain their viewport limits.
+The bar padding applies to both inline edges. The drawer width remains bounded by the viewport. Set `--hw-dialog-width` and `--hw-dialog-padding` on a dialog to change its preferred width and body padding. The body padding is 16 px by default in both dialog variants, and both retain their viewport limits.
 
 Use `Part("invoice-total")` on a widget that you own to publish a part. Choose a component-specific name that starts with a lowercase ASCII letter and contains only lowercase letters, digits and hyphens. Keep each element's part name stable across releases. Use native states such as `:disabled`, `:focus-visible` and `[open]` when they apply.
 

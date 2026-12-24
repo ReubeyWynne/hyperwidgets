@@ -209,6 +209,16 @@ public sealed class ThemeTests
     public void ThemeToggleRendersTheSameHtmlForEveryMode() =>
         Assert.Equal(Html(Kit.ThemeToggle()), Html(Kit.ThemeToggle(), cookie: "hw-theme=dark"));
 
+    [Fact]
+    public void AnIconThemeToggleKeepsItsLabelForAssistiveTechnology()
+    {
+        var html = Html(Kit.ThemeToggle(iconOnly: true));
+        Assert.Contains("ui-icon-btn", html);
+        Assert.Equal(3, html.Split("<svg").Length - 1);
+        Assert.Equal(3, html.Split("ui-visually-hidden").Length - 1);
+        Assert.Contains("Theme: Dark", html);
+    }
+
     [Theory]
     [InlineData(null, "<html lang=\"en\">", "light dark")]
     [InlineData("hw-theme=dark", "<html lang=\"en\" data-theme=\"dark\">", "dark")]

@@ -17,7 +17,9 @@ internal sealed record RawDialog(Widget Child) : Widget
             DialogClosedBy.CloseRequest => "closerequest",
             DialogClosedBy.None => "none",
             _ => "any",
-        });
+        })
+            // The browser owns this attribute. The server never writes it, so a patch would otherwise close an open dialog.
+            .Attr("data-preserve-attr", "open");
         el.Open();
         RenderChild(Child, ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false, TightWidth = true }));
         el.Close();
