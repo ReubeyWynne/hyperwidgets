@@ -109,6 +109,33 @@ internal sealed record HiddenInput(string Name, string Value) : Widget
 }
 
 /// <summary>
+/// The antiforgery token as a hidden form field, for a form that posts without script. In <see cref="CsrfMode.Token"/> mode
+/// the field carries this viewer's token and the response is marked <c>no-store</c>. In the other modes it renders nothing.
+/// </summary>
+internal sealed record CsrfToken : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    // The token belongs to one viewer, so a template must not store it.
+    protected override bool CanBakeTemplate => false;
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        if (ctx.Request.Options.Csrf != CsrfMode.Token) return;
+        var http = ctx.Request.Http;
+        var antiforgery = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>(http.RequestServices)
+            ?? throw ctx.Error("CsrfToken needs the antiforgery services, which AddHyper registers when Csrf is Token.");
+        var tokens = antiforgery.GetAndStoreTokens(http);
+        if (!http.Response.HasStarted) http.Response.Headers.CacheControl = "no-store";
+        ctx.Element("input", Key, (false, false))
+            .Attr("type", "hidden")
+            .Attr("name", tokens.FormFieldName)
+            .Attr("value", tokens.RequestToken ?? "")
+            .OpenVoid();
+    }
+}
+
+/// <summary>
 /// An unstyled native file input bound to a Datastar signal. The signal holds the chosen files, read in the browser.
 /// It fills the available width.
 /// </summary>

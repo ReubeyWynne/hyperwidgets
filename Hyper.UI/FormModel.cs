@@ -604,14 +604,16 @@ public static partial class Kit
     /// <summary>
     /// Renders a plain <c>&lt;form method="post"&gt;</c> targeting <paramref name="action"/> that works with no JavaScript.
     /// The form carries its <see cref="FormState"/> in <c>data-state</c>. Render <see cref="FormState.Conflict"/> after a
-    /// conflicting save. With script, the kit moves the attribute to <c>dirty</c> on the first edit and to <c>pending</c>
+    /// conflicting save. In <see cref="CsrfMode.Token"/> mode the form carries the antiforgery token in a hidden field,
+    /// so its post passes without script, and its page is sent with <c>Cache-Control: no-store</c>. With script, the kit moves the attribute to <c>dirty</c> on the first edit and to <c>pending</c>
     /// while a submission is in flight, and it ignores a second submission during that time.
     /// </summary>
     public static Widget PostForm(IRoute action, IReadOnlyList<Widget?> children, Space spacing = default, Key? key = null,
         FormState state = FormState.Clean)
     {
         ArgumentNullException.ThrowIfNull(action);
-        return Column(children, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
+        // The token field lets a native post pass CsrfMode.Token. It renders nothing in the other modes.
+        return Column([.. children, CsrfToken()], crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
             spacing: spacing.IsZero ? Space.Md : spacing, tag: SemanticTag.Form, key: key)
             .Attr("method", "post")
             .Attr("action", action.Url)

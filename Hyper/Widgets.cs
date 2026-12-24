@@ -271,6 +271,15 @@ public static class Widgets
     }
 
     /// <summary>
+    /// The antiforgery token as a hidden field, so that a form that posts without script passes
+    /// <see cref="CsrfMode.Token"/> mode. Put it inside every form that posts natively on a page with
+    /// <see cref="PageScripts.None"/>. The kit's <c>PostForm</c> adds it for you. The page's response is marked
+    /// <c>no-store</c>, because the token belongs to one viewer. In <see cref="CsrfMode.Origin"/> and
+    /// <see cref="CsrfMode.Off"/> it renders nothing.
+    /// </summary>
+    public static Widget CsrfToken(Key? key = null) => new Nodes.CsrfToken { Key = key };
+
+    /// <summary>
     /// A hidden input with no signal. The server owns its value, such as an idempotency ID, a revision or a marker,
     /// and the form sends it by <paramref name="name"/>.
     /// </summary>

@@ -145,4 +145,61 @@ public sealed class CsrfTests
     {
         public bool RequiresValidation => false;
     }
+
+    private static async Task<(string Html, string? CacheControl)> RenderToken(CsrfMode mode)
+    {
+        var http = Hosts.Context(new ServiceCollection().AddLogging().AddHyper(o => o.Csrf = mode).BuildServiceProvider());
+        var shared = PageRenderer.Render(Widgets.Column(children: [Widgets.CsrfToken()]), http);
+        try { return (System.Text.Encoding.UTF8.GetString(shared.Out.Written), http.Response.Headers.CacheControl.ToString()); }
+        finally { shared.Out.Dispose(); }
+    }
+
+    [Fact]
+    public async Task CsrfTokenWritesAFormFieldInTokenModeAndMarksTheResponseNoStore()
+    {
+        var (html, cache) = await RenderToken(CsrfMode.Token);
+
+        Assert.Contains("type=\"hidden\"", html);
+        Assert.Contains("name=\"__RequestVerificationToken\" value=\"", html);
+        Assert.Contains("no-store", cache);
+    }
+
+    [Theory]
+    [InlineData(CsrfMode.Origin)]
+    [InlineData(CsrfMode.Off)]
+    public async Task CsrfTokenWritesNothingInTheOtherModes(CsrfMode mode)
+    {
+        var (html, cache) = await RenderToken(mode);
+
+        Assert.DoesNotContain("<input", html);
+        Assert.DoesNotContain("no-store", cache);
+    }
+
+    [Fact]
+    public async Task ANativeFormPostPassesTokenModeWithTheTokenInAFormField()
+    {
+        var services = new ServiceCollection().AddLogging().AddHyper(o => o.Csrf = CsrfMode.Token).BuildServiceProvider();
+        var issue = Hosts.Context(services);
+        var tokens = services.GetRequiredService<IAntiforgery>().GetAndStoreTokens(issue);
+        var cookie = issue.Response.Headers.SetCookie.ToString().Split(';')[0];
+
+        async Task<int> Post(string? token)
+        {
+            var http = Hosts.Context(services);
+            http.Request.Method = "POST";
+            http.Request.Headers.Cookie = cookie;
+            http.Request.ContentType = "application/x-www-form-urlencoded";
+            var body = token is null ? "user=ada" : $"user=ada&{tokens.FormFieldName}={Uri.EscapeDataString(token)}";
+            http.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(body));
+            var app = new Microsoft.AspNetCore.Builder.ApplicationBuilder(services);
+            app.UseHyperCsrf();
+            app.Use(_ => c => { c.Response.StatusCode = 200; return Task.CompletedTask; });
+            await app.Build()(http);
+            return http.Response.StatusCode;
+        }
+
+        Assert.Equal(200, await Post(tokens.RequestToken));
+        Assert.Equal(400, await Post(null));
+        Assert.Equal(400, await Post(tokens.RequestToken + "x"));
+    }
 }

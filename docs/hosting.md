@@ -111,7 +111,7 @@ Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHy
 2. The wrapper fetches the token from `CsrfTokenUrl` (mapped with `Cache-Control: no-store` by `MapHyperCsrf()`) on the first write and keeps it in memory. Another site can't read it because the browser's same-origin policy hides the response of a cross-site request.
 3. The middleware calls `IAntiforgery.ValidateRequestAsync` for every unsafe request and answers status 400 when the token or the cookie is missing or wrong.
 
-Pages never embed the token, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar must add the token itself, because the wrapper only changes `fetch`. The demo turns Token mode on when `HYPER_CSRF=token`.
+Pages don't embed the token unless a form asks for it, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar needs the token in a field, because the wrapper only changes `fetch`. The kit's `PostForm` adds it, and `CsrfToken()` adds it to any other native form. The field carries this viewer's token, so the response that holds it is sent with `Cache-Control: no-store`, and a template that contains it renders normally. In `Origin` and `Off` modes the field renders nothing. The demo turns Token mode on when `HYPER_CSRF=token`.
 
 <a id="usescriptnonces-sends-a-strict-script-policy"></a>
 
@@ -144,7 +144,7 @@ public sealed record LoginPage(string? Error) : Page
 }
 ```
 
-A widget that needs script is an error on such a page, and so is one in a layout around it. The check covers the Datastar attributes (`data-bind`, `data-on`, `data-init`, `data-signals` and the others) and the `data-hyper-*` plugin attributes, and it runs when a widget writes its element. It does not check text that a compiled template already wrote. A page without script waits for every `Deferred` section, because streaming needs script in browsers without native support. `PostForm`, `Link`, `TextField(name)`, `TextArea(name)` and `HiddenInput` work as they are. The CSRF `Token` mode can't send its token from script on such a page yet: [#259](https://github.com/ReubeyWynne/hyperwidgets/issues/259) tracks that, and `Origin` mode works today.
+A widget that needs script is an error on such a page, and so is one in a layout around it. The check covers the Datastar attributes (`data-bind`, `data-on`, `data-init`, `data-signals` and the others) and the `data-hyper-*` plugin attributes, and it runs when a widget writes its element. It does not check text that a compiled template already wrote. A page without script waits for every `Deferred` section, because streaming needs script in browsers without native support. `PostForm`, `Link`, `TextField(name)`, `TextArea(name)` and `HiddenInput` work as they are. `PostForm` carries the antiforgery token in a hidden field, so the form works in `Token` mode as well as `Origin` mode. The demo's `/login` page is a working example. It has `script-src 'none'`, no layout, and fields without a signal, and a failed sign-in shows its error and keeps the user name but never the password.
 
 <a id="maphyperassets-serves-cacheable-css-and-script"></a>
 

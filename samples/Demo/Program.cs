@@ -38,6 +38,17 @@ var app = builder.Build();
 
 // A strict script policy: only the script tags that carry this response's nonce run, and no inline script does.
 app.UseScriptNonces();
+// The sign-in page sends no script, so it needs no script policy beyond refusing all of it.
+app.Use((http, next) =>
+{
+    if (http.Request.Path == "/login")
+        http.Response.OnStarting(() =>
+        {
+            http.Response.Headers.ContentSecurityPolicy = "script-src 'none'; object-src 'none'; base-uri 'none'";
+            return Task.CompletedTask;
+        });
+    return next(http);
+});
 app.UseHyperCsrf();
 
 app.UseStaticFiles();
@@ -57,6 +68,9 @@ site.MapRoutes();
 // carry their full /settings/... templates.
 var settings = site.MapGroup("").WithLayout((body, _) => new SettingsLayout(body));
 settings.MapRoutes("settings");
+
+// The sign-in routes have no layout, because every layout writes script.
+app.MapRoutes("login");
 
 var portfolio = app.MapGroup("").WithLayout((body, _) => Portfolio.Layout(body));
 portfolio.MapRoutes("portfolio");
