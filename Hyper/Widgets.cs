@@ -242,6 +242,45 @@ public static class Widgets
         Key? key = null) =>
         new Nodes.RawTable(headers, rows) { RowKeys = rowKeys, Caption = caption, Key = key };
 
+    /// <summary>
+    /// An unstyled native input with no signal. Its form sends the value, either through <c>Submit(route)</c> or a native
+    /// post. It needs a <paramref name="name"/>, because the browser leaves an unnamed field out of the form.
+    /// Use it for confidential text, which must never go into a signal. A password input renders no value.
+    /// </summary>
+    public static Widget RawInput(
+        string name,
+        InputType type = default,
+        string? value = null,
+        string? placeholder = null,
+        string? autocomplete = null,
+        Key? key = null,
+        bool disabled = false,
+        bool readOnly = false,
+        bool required = false,
+        string? min = null,
+        string? max = null,
+        string? step = null,
+        string? pattern = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return new Nodes.RawInput(null)
+        {
+            Type = type, Value = value, Placeholder = placeholder, FieldName = name, Autocomplete = autocomplete, Key = key,
+            Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step, Pattern = pattern,
+        };
+    }
+
+    /// <summary>
+    /// A hidden input with no signal. The server owns its value, such as an idempotency ID, a revision or a marker,
+    /// and the form sends it by <paramref name="name"/>.
+    /// </summary>
+    public static Widget HiddenInput(string name, string value, Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(value);
+        return new Nodes.HiddenInput(name, value) { Key = key };
+    }
+
     public static Widget RawInput(
         Signal<string> bind,
         InputType type = default,

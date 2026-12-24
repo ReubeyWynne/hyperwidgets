@@ -401,7 +401,7 @@ public static partial class Kit
         foreach (var (paramKey, paramValue) in queryPairs)
         {
             if (!excluded.Contains(paramKey))
-                hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+                hiddenInputs.Add(HiddenInput(paramKey, paramValue));
         }
 
         return Column(hiddenInputs, crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min,
@@ -549,7 +549,7 @@ public static partial class Kit
                     foreach (var (paramKey, paramValue) in queryPairs)
                     {
                         if (!excluded.Contains(paramKey))
-                            hiddenInputs.Add(new GridHiddenInputWidget(paramKey, paramValue));
+                            hiddenInputs.Add(HiddenInput(paramKey, paramValue));
                     }
                 }
 
@@ -724,16 +724,6 @@ public static partial class Kit
 
     private static string GridFilterId(string name) => "ui-grid-filter-" + Css.Ident(name);
 
-    private sealed record GridHiddenInputWidget(string Name, string Value) : Widget
-    {
-        protected override void RenderCore(RenderContext ctx) =>
-            ctx.Element("input", null, (false, false))
-                .Class("ui-form-hidden")
-                .Attr("type", "hidden")
-                .Attr("name", Name)
-                .Attr("value", Value)
-                .OpenVoid();
-    }
 
     private sealed record GridTextFilterWidget(GridFilter Filter, string Label, string? Placeholder, string? FormId) : Widget
     {

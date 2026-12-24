@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1190 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1192 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -132,7 +132,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
-- [`Hyper.Widgets`](#hyper-widgets) (66)
+- [`Hyper.Widgets`](#hyper-widgets) (68)
 
 <a id="hyper-alignment"></a>
 
@@ -2317,6 +2317,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Get(string url)
     public static Hyper.Widget Header(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Heading(Hyper.HeadingLevel level, string value, Hyper.TextStyle? style = null, Hyper.Key? key = null)
+    public static Hyper.Widget HiddenInput(string name, string value, Hyper.Key? key = null)
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
     public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
     public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
@@ -2341,6 +2342,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawFileInput(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawForm(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.CrossAxisAlignment crossAxisAlignment = Stretch, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
+    public static Hyper.Widget RawInput(string name, Hyper.InputType type = default(Hyper.InputType), string? value = null, string? placeholder = null, string? autocomplete = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawRadioGroup(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string name, string? label = null, bool disabled = false, Hyper.Key? key = null)
     public static Hyper.Widget RawSelect(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawTable(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> headers, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Hyper.Widget?>> rows, System.Collections.Generic.IReadOnlyList<string?>? rowKeys = null, string? caption = null, Hyper.Key? key = null)
