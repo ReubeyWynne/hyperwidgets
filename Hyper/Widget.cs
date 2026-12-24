@@ -96,6 +96,16 @@ public abstract record Component : Widget
     internal void RenderWithoutTemplate(RenderContext ctx) => Built(ctx).Render(ForwardKey(ctx));
 }
 
+/// <summary>Which scripts a full page load sends.</summary>
+public enum PageScripts
+{
+    /// <summary>Hyper's script, the import map and Datastar, as every page has by default.</summary>
+    Hyper,
+
+    /// <summary>No script at all. The page works as plain HTML with native form posts and links.</summary>
+    None,
+}
+
 /// <summary>
 /// An HTTP page with a scaffold composed of widgets. Returning a page from a minimal API endpoint renders it inside the
 /// layouts that the endpoint's route groups declare with <see cref="HyperEndpointExtensions.WithLayout{TBuilder}"/>.
@@ -115,6 +125,15 @@ public abstract record Page : IResult
 
     /// <summary>Metadata to include in the head of a full document response.</summary>
     public virtual PageMetadata? Metadata => null;
+
+    /// <summary>
+    /// Whether the page loads Hyper's script and Datastar. The default, <see cref="PageScripts.Hyper"/>, loads them.
+    /// <see cref="PageScripts.None"/> sends no <c>script</c> element, import map or <c>data-*</c> expression, so the
+    /// page can use <c>script-src 'none'</c> and nothing on it can read a password. Rendering a widget that needs script
+    /// on such a page, or in a layout around it, throws a layout error.
+    /// </summary>
+    /// <remarks>A page without script waits for every <see cref="Widgets.Deferred"/> section and sends the finished page.</remarks>
+    public virtual PageScripts Scripts => PageScripts.Hyper;
 
     /// <summary>
     /// Whether a full page load sends the page before its <see cref="Widgets.Deferred"/> sections have loaded, and then

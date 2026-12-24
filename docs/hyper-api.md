@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 129 types and 1193 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 130 types and 1197 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -79,8 +79,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MotionExtensions`](#hyper-motionextensions) (3)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
-- [`Hyper.Page`](#hyper-page) (17)
+- [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
+- [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Patch`](#hyper-patch) (31)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
@@ -1333,6 +1334,7 @@ public abstract record Hyper.Page : Microsoft.AspNetCore.Http.IResult, System.IE
     protected Page(Hyper.Page original)
     protected virtual System.Type EqualityContract { get; }
     public virtual Hyper.PageMetadata? Metadata { get; }
+    public virtual Hyper.PageScripts Scripts { get; }
     public virtual int StatusCode { get; }
     public virtual bool? StreamSections { get; }
     public abstract string Title { get; }
@@ -1366,6 +1368,17 @@ public sealed record Hyper.PageMetadata : System.IEquatable<Hyper.PageMetadata>
     public override string ToString()
     public static bool operator ==(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
     public static bool operator !=(Hyper.PageMetadata? left, Hyper.PageMetadata? right)
+```
+
+<a id="hyper-pagescripts"></a>
+
+## Hyper.PageScripts
+
+```csharp
+public enum Hyper.PageScripts
+    public PageScripts()
+    Hyper = 0
+    None = 1
 ```
 
 <a id="hyper-parentkind"></a>

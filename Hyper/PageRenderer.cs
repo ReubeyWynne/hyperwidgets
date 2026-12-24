@@ -159,9 +159,9 @@ internal static class PageRenderer
     }
 
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
-    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null, RenderRequest? request = null, string? captureSingle = null)
+    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null, RenderRequest? request = null, string? captureSingle = null, bool withoutScript = false)
     {
-        var shared = new RenderShared(capture) { CaptureSingle = captureSingle };
+        var shared = new RenderShared(capture) { CaptureSingle = captureSingle, WithoutScript = withoutScript };
         var ctx = new RenderContext { Shared = shared, Request = request ?? new RenderRequest(http) };
         try
         {
@@ -336,9 +336,10 @@ internal static class PageRenderer
         RenderShared? shared = null;
         byte[]? error = null;
         http.Response.StatusCode = page.StatusCode;
+        var withoutScript = page.Scripts == PageScripts.None;
         try
         {
-            shared = Render(Compose(page, http), http);
+            shared = Render(Compose(page, http), http, withoutScript: withoutScript);
         }
         catch (LayoutException e)
         {
@@ -357,7 +358,8 @@ internal static class PageRenderer
         try
         {
             var hasPending = shared is { HasPending: true };
-            var stream = hasPending && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
+            // Out-of-order streaming needs script in browsers that lack it natively, so a page without script waits for every section.
+            var stream = hasPending && !withoutScript && (page.StreamSections ?? HyperOptions.For(http).StreamSections);
             byte[]? assembled = null;
             if (hasPending && !stream)
             {
@@ -368,7 +370,7 @@ internal static class PageRenderer
             // The rendered HTML is already UTF-8, so it is copied to the response without another encoding pass.
             http.Response.ContentType = "text/html; charset=utf-8";
             var w = new Utf8Writer(http.Response.BodyWriter);
-            var head = DocumentHead.For(HyperOptions.For(http), RenderRequest.ReadThemeMode(http));
+            var head = DocumentHead.For(HyperOptions.For(http), RenderRequest.ReadThemeMode(http), withoutScript);
             w.WriteBytes(head.BeforeTitle);
             var title = page.Title;
             w.WriteEscaped(title, attribute: false);
@@ -491,8 +493,9 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     /// The mode that the user picked goes into the first response, so the page never shows the other mode
     /// before a script runs.
     /// </summary>
-    public static DocumentHead For(HyperOptions options, ThemeMode mode)
+    public static DocumentHead For(HyperOptions options, ThemeMode mode, bool withoutScript = false)
     {
+        var cache = withoutScript ? options.ScriptFreeHeads : options.Heads;
         var url = options.DatastarUrl;
         var lang = options.Language;
         var dir = options.Direction;
@@ -502,7 +505,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
-        if (options.Heads[(int)mode] is { } c
+        if (cache[(int)mode] is { } c
             && c.DatastarUrl == url
             && c.Language == lang
             && c.Direction == dir
@@ -556,7 +559,13 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var viewerModule = !options.ViewerEnabled ? "" : prefix is null
             ? $"""<script{NonceMarker} type="module">{Viewer.Module.Asset.Text}</script>"""
             : $"""<script{NonceMarker} type="module" src="{Html.Attr(prefix)}/hyper-viewer.js?v={Viewer.Module.Asset.Hash}"></script>""";
-        var after = $$"""
+        var after = withoutScript
+            ? $$"""
+            {{string.Concat(extra.Select(e => e + "\n"))}}{{(prefix is not null ? $"<link rel=\"stylesheet\" href=\"{Html.Attr(prefix)}/styles.css?v={css.Hash}\">" : $"<style>{css.Text}</style>")}}
+            {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}</head>
+            <body>
+            """
+            : $$"""
             {{string.Concat(extra.Select(e => e + "\n"))}}{{styleAndScript}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}
             <script{{NonceMarker}} type="importmap">{{importMap}}</script>
@@ -575,7 +584,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             Script = js,
             AfterTitleText = after,
         };
-        options.Heads[(int)mode] = head;
+        cache[(int)mode] = head;
         return head;
     }
 
