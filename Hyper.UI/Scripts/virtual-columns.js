@@ -300,7 +300,10 @@
           if (el.isConnected) mount(el);
         }
       }
-      for (const record of records) for (const node of record.addedNodes) scan(node);
+      for (const record of records) {
+        if (lists.has(record.target)) continue;
+        for (const node of record.addedNodes) scan(node);
+      }
     }).observe(document, { childList: true, subtree: true, attributeFilter: ['data-ui-virtual'] });
     scan(document.documentElement);
   }

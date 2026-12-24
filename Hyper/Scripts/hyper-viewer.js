@@ -18,6 +18,8 @@ attribute({
     let x = 0,
       y = 0,
       scale = 1,
+      viewWidth = el.clientWidth,
+      viewHeight = el.clientHeight,
       frame = 0,
       timer = 0,
       active = false;
@@ -30,8 +32,8 @@ attribute({
           x: -x / scale,
           y: -y / scale,
           scale,
-          width: el.clientWidth / scale,
-          height: el.clientHeight / scale,
+          width: viewWidth / scale,
+          height: viewHeight / scale,
         }),
       );
     function finish() {
@@ -43,8 +45,8 @@ attribute({
     const bound = (v, size) => (scale < 1 ? (size * (1 - scale)) / 2 : clamp(v, size * (1 - scale), 0));
     function paint() {
       frame = 0;
-      x = bound(x, el.clientWidth);
-      y = bound(y, el.clientHeight);
+      x = bound(x, viewWidth);
+      y = bound(y, viewHeight);
       layer.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
       emit('change');
       clearTimeout(timer);
@@ -61,7 +63,7 @@ attribute({
       cancelAnimationFrame(tracking);
       tracking = 0;
     }
-    function zoom(factor, cx = el.clientWidth / 2, cy = el.clientHeight / 2) {
+    function zoom(factor, cx = viewWidth / 2, cy = viewHeight / 2) {
       if (!Number.isFinite(factor) || factor <= 0) return;
       stop();
       const next = clamp(scale * factor, min, max);
@@ -93,20 +95,16 @@ attribute({
         oldY = y,
         oldScale = scale;
       scale = clamp(next, min, max);
-      x = bound(
-        el.clientWidth * (0.5 - (scale * (box.left + box.width / 2 - view.left)) / view.width),
-        el.clientWidth,
-      );
+      x = bound(viewWidth * (0.5 - (scale * (box.left + box.width / 2 - view.left)) / view.width), viewWidth);
       y = bound(
-        el.clientHeight * (0.5 - (scale * (box.top + box.height / 2 - view.top)) / view.height),
-        el.clientHeight,
+        viewHeight * (0.5 - (scale * (box.top + box.height / 2 - view.top)) / view.height),
+        viewHeight,
       );
       if (scale !== oldScale || Math.abs(oldX - x) > 0.1 || Math.abs(oldY - y) > 0.1) update();
       return true;
     }
-    function gesture() {
+    function gesture(rect) {
       const [a, b = a] = pointers.values();
-      const rect = el.getBoundingClientRect();
       return [
         (a.clientX + b.clientX) / 2 - rect.left,
         (a.clientY + b.clientY) / 2 - rect.top,
@@ -122,9 +120,10 @@ attribute({
     });
     on('pointermove', (e) => {
       if (!pointers.has(e.pointerId)) return;
-      const [ax, ay, before] = gesture();
+      const rect = el.getBoundingClientRect();
+      const [ax, ay, before] = gesture(rect);
       pointers.set(e.pointerId, e);
-      const [bx, by, after] = gesture();
+      const [bx, by, after] = gesture(rect);
       x += bx - ax;
       y += by - ay;
       zoom(before && after ? after / before : 1, bx, by);
@@ -193,6 +192,8 @@ attribute({
       frame ||= requestAnimationFrame(paint);
     }
     const observer = new ResizeObserver(() => {
+      viewWidth = el.clientWidth;
+      viewHeight = el.clientHeight;
       frame ||= requestAnimationFrame(paint);
     });
     observer.observe(el);

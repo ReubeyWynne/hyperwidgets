@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Hyper;
@@ -12,6 +13,9 @@ public sealed record Key
 {
     public const int MaxLength = 128;
 
+    private static readonly SearchValues<char> AllowedChars =
+        SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_");
+
     /// <summary>The key's text, which is also the DOM id.</summary>
     public string Value { get; }
 
@@ -20,7 +24,7 @@ public sealed record Key
     public Key(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        Value = Check(value);
+        Value = Validate(value);
     }
 
     /// <summary>
@@ -41,7 +45,7 @@ public sealed record Key
 
     /// <summary>Tests a string without throwing.</summary>
     public static bool IsValid([NotNullWhen(true)] string? value) =>
-        value is { Length: > 0 and <= MaxLength } && value.All(IsAllowed);
+        value is { Length: > 0 and <= MaxLength } && !value.AsSpan().ContainsAnyExcept(AllowedChars);
 
     /// <summary>A key with a suffix, such as <c>todo</c> and <c>row</c> to <c>todo-row</c>.</summary>
     public Key Then(string part) => new($"{Value}-{part}");
@@ -62,15 +66,14 @@ public sealed record Key
 
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
-    private static bool IsAllowed(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '-' or '_';
+    private static bool IsAllowed(char c) => AllowedChars.Contains(c);
 
-    private static string Check(string value)
+    internal static string Validate(string value)
     {
         if (value.Length == 0) throw new ArgumentException("A key can't be empty.", nameof(value));
         if (value.Length > MaxLength) throw new ArgumentException($"A key can have at most {MaxLength} characters, but '{value}' has {value.Length}.", nameof(value));
-        foreach (var c in value)
-            if (!IsAllowed(c))
-                throw new ArgumentException($"'{value}' isn't a valid key. Use ASCII letters, digits, hyphens and underscores. Key.From(text) cleans up data.", nameof(value));
+        if (value.AsSpan().ContainsAnyExcept(AllowedChars))
+            throw new ArgumentException($"'{value}' isn't a valid key. Use ASCII letters, digits, hyphens and underscores. Key.From(text) cleans up data.", nameof(value));
         return value;
     }
 }

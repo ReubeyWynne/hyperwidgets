@@ -25,14 +25,15 @@ internal sealed record Text : Widget
             HeadingLevel.H6 => "h6",
             _ => "span",
         };
-        var el = ctx.Element(tag, Key, ctx.Layout.Fill((false, false))).Class("hw-t");
+        var el = ctx.FastElement(tag, Key, ctx.Layout.Fill((false, false)));
+        el.Class("hw-t");
         if (Style is { } s)
         {
             if (s.Size is { } size) el.Style("font-size", size.Css);
             else if (s.Role is { } role) el.Style("font-size", role.SizeVar);
             if (s.Weight is { } weight) el.Style("font-weight", weight.Css);
             else if (s.Role is { } role) el.Style("font-weight", role.WeightVar);
-            if (s.Color is { } color) el.Class("hw-fg").Style("--hw-fg", color.Css);
+            if (s.Color is { } color) { el.Class("hw-fg"); el.Style("--hw-fg", color.Css); }
             if (s.Decoration is { } decoration) el.Style("text-decoration", decoration switch
             {
                 TextDecoration.Underline => "underline",
@@ -70,7 +71,8 @@ internal sealed record Link(string Href, Widget Child) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("a", Key, fill).Attr("href", Href);
+        var el = ctx.FastElement("a", Key, fill);
+        el.Attr("href", Href);
         if (Navigation == LinkNavigation.Datastar) el.Attr("data-on:click", Widgets.Navigate().Code);
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));

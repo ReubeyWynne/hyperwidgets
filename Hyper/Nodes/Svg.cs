@@ -16,10 +16,10 @@ internal sealed record Svg(double Width, double Height, IReadOnlyList<SvgNode> C
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var el = ctx.Element("svg", Key, ctx.Layout.Fill((false, false)))
-            .Attr("xmlns", "http://www.w3.org/2000/svg")
-            .Attr("width", SvgNode.Num(Width))
-            .Attr("height", SvgNode.Num(Height));
+        var el = ctx.FastElement("svg", Key, ctx.Layout.Fill((false, false)));
+        el.Attr("xmlns", "http://www.w3.org/2000/svg");
+        el.Attr("width", SvgNode.Num(Width));
+        el.Attr("height", SvgNode.Num(Height));
         if (ViewBox is not null) el.Attr("viewBox", ViewBox);
         el.Open();
         foreach (var child in Children) child.Write(ctx.Out, ctx.Shared);
@@ -148,7 +148,7 @@ internal sealed record SvgElement(string Tag, IReadOnlyList<(string Name, string
         // A shape with an id can be patched on its own, in the SVG namespace.
         string? id = null;
         foreach (var (name, value) in Attrs) if (name == "id") id = value;
-        var start = id is not null && shared?.Capture?.Contains(id) == true ? o.Length : -1;
+        var start = id is not null && shared?.ShouldCapture(id) == true ? o.Length : -1;
         WriteElement(o, shared);
         if (start >= 0)
         {
@@ -160,17 +160,20 @@ internal sealed record SvgElement(string Tag, IReadOnlyList<(string Name, string
     private void WriteElement(HtmlBuffer o, RenderShared? shared)
     {
         o.Append('<').Append(Tag);
-        foreach (var (name, value) in Attrs)
-            Html.AppendAttr(o.Append(' ').Append(name).Append("=\""), value).Append('"');
+        for (var i = 0; i < Attrs.Count; i++)
+        {
+            var (name, value) = Attrs[i];
+            Html.AppendAttr(o.Append(' ').Append(name).AppendUtf8("=\""u8), value).Append('"');
+        }
         if (Children.Count == 0 && Content is null)
         {
-            o.Append("/>");
+            o.AppendUtf8("/>"u8);
             return;
         }
         o.Append('>');
         if (Content is not null) Html.AppendText(o, Content);
-        foreach (var child in Children) child.Write(o, shared);
-        o.Append("</").Append(Tag).Append('>');
+        for (var i = 0; i < Children.Count; i++) Children[i].Write(o, shared);
+        o.AppendUtf8("</"u8).Append(Tag).Append('>');
     }
 }
 

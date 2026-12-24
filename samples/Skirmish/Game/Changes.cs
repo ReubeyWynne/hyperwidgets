@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Skirmish.Game;
@@ -51,15 +52,23 @@ public sealed partial class World
     /// </summary>
     public async IAsyncEnumerable<WorldChange> Watch(long since, TimeSpan gap, [EnumeratorCancellation] CancellationToken ct)
     {
+        long lastYield = 0;
         while (!ct.IsCancellationRequested)
         {
             var wait = Volatile.Read(ref committed).Task;
             var now = Snapshot;
             if (now.Revision != since)
             {
+                if (lastYield != 0)
+                {
+                    var remaining = gap - Stopwatch.GetElapsedTime(lastYield);
+                    if (remaining > TimeSpan.Zero)
+                        await Task.Delay(remaining, ct);
+                    now = Snapshot;
+                }
                 yield return Between(since, now);
                 since = now.Revision;
-                await Task.Delay(gap, ct);
+                lastYield = Stopwatch.GetTimestamp();
                 continue;
             }
             await wait.WaitAsync(ct);

@@ -23,8 +23,13 @@ internal sealed record RawButton(Widget Child) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("button", Key, fill).Attr("type", Submit ? "submit" : "button");
-        if (Command is { } command) el.Attr("commandfor", command.Target.Value).Attr("command", command.Name);
+        var el = ctx.FastElement("button", Key, fill);
+        el.Attr("type", Submit ? "submit" : "button");
+        if (Command is { } command)
+        {
+            el.Attr("commandfor", command.Target.Value);
+            el.Attr("command", command.Name);
+        }
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
         else if (Command is null && !Submit) el.Attr("disabled");
         el.Open();
@@ -68,8 +73,8 @@ internal sealed record RawInput(Signal<string>? Bind) : Widget
         if (Value is not null && Type.Value == "password")
             throw ctx.Error("A password input never renders a value, because the page would carry the password in its HTML.");
 
-        var el = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx)))
-            .Attr("type", Type.Value);
+        var el = ctx.FastElement("input", Key, ctx.Layout.Fill(Expands(ctx)));
+        el.Attr("type", Type.Value);
         if (Bind is not null) el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (Value is not null) el.Attr("value", Value);
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
@@ -93,12 +98,14 @@ internal sealed record HiddenInput(string Name, string Value) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
 
-    protected internal override void RenderCore(RenderContext ctx) =>
-        ctx.Element("input", Key, (false, false))
-            .Attr("type", "hidden")
-            .Attr("name", Name)
-            .Attr("value", Value)
-            .OpenVoid();
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.FastElement("input", Key, (false, false));
+        el.Attr("type", "hidden");
+        el.Attr("name", Name);
+        el.Attr("value", Value);
+        el.OpenVoid();
+    }
 }
 
 /// <summary>
@@ -120,7 +127,9 @@ internal sealed record RawFileInput(Signal<UploadedFile[]> Bind) : Widget
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("RawFileInput has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
 
-        var el = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx))).Attr("type", "file").Attr($"data-bind:{Bind.AttrSuffix}");
+        var el = ctx.FastElement("input", Key, ctx.Layout.Fill(Expands(ctx)));
+        el.Attr("type", "file");
+        el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Accept is not null) el.Attr("accept", Accept);
         if (Multiple) el.Attr("multiple");
@@ -155,8 +164,8 @@ internal sealed record RawTextArea(Signal<string>? Bind) : Widget
         if (Bind is not null && Value is not null)
             throw ctx.Error("A RawTextArea with a signal takes its text from the signal. Remove value.");
 
-        var el = ctx.Element("textarea", Key, ctx.Layout.Fill(Expands(ctx)))
-            .Attr("rows", Rows.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var el = ctx.FastElement("textarea", Key, ctx.Layout.Fill(Expands(ctx)));
+        el.Attr("rows", Rows.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (Bind is not null) el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (Placeholder is not null) el.Attr("placeholder", Placeholder);
         if (FieldName is not null) el.Attr("name", FieldName);
@@ -185,13 +194,21 @@ internal sealed record RawSelect(Signal<string> Bind, IReadOnlyList<ChoiceOption
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("RawSelect has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
 
-        var el = ctx.Element("select", Key, ctx.Layout.Fill(Expands(ctx))).Attr($"data-bind:{Bind.AttrSuffix}");
+        var el = ctx.FastElement("select", Key, ctx.Layout.Fill(Expands(ctx)));
+        el.Attr($"data-bind:{Bind.AttrSuffix}");
         if (FieldName is not null) el.Attr("name", FieldName);
         if (Disabled) el.Attr("disabled");
         if (Required) el.Attr("required");
         el.Open();
-        foreach (var option in Options)
-            ctx.Out.Append($"<option value=\"{Html.Attr(option.Value)}\"{(option.Disabled ? " disabled" : "")}>{Html.Text(option.Label)}</option>");
+        var o = ctx.Out;
+        for (var i = 0; i < Options.Count; i++)
+        {
+            var option = Options[i];
+            Html.AppendAttr(o.AppendUtf8("<option value=\""u8), option.Value).Append('"');
+            if (option.Disabled) o.AppendUtf8(" disabled"u8);
+            o.Append('>');
+            Html.AppendText(o, option.Label).AppendUtf8("</option>"u8);
+        }
         el.Close();
     }
 }
@@ -201,11 +218,16 @@ internal sealed record RawRadio(Signal<string> Bind, string GroupName, ChoiceOpt
 {
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
+        var label = ctx.FastElement("label", Key, ctx.Layout.Fill((false, false)));
+        label.Class("hw-row");
+        label.Class("hw-ai-c");
         label.Open();
-        var disabled = GroupDisabled || Choice.Disabled ? " disabled" : "";
-        ctx.Out.Append($"<input type=\"radio\" name=\"{Html.Attr(GroupName)}\" value=\"{Html.Attr(Choice.Value)}\" data-bind:{Bind.AttrSuffix}{disabled}>");
-        new Text { Value = Choice.Label }.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
+        var o = ctx.Out;
+        Html.AppendAttr(o.AppendUtf8("<input type=\"radio\" name=\""u8), GroupName).AppendUtf8("\" value=\""u8);
+        Html.AppendAttr(o, Choice.Value).AppendUtf8("\" data-bind:"u8).Append(Bind.AttrSuffix);
+        if (GroupDisabled || Choice.Disabled) o.AppendUtf8(" disabled"u8);
+        o.Append('>');
+        new Text { Value = Choice.Label }.Render(ctx.Child(LayoutContext.Intern(ParentKind.FlexRow, ctx.Layout.BoundedWidth, ctx.Layout.BoundedHeight, tightWidth: false, tightHeight: false)));
         label.Close();
     }
 }
@@ -234,19 +256,22 @@ internal sealed record RawCheckbox(Signal<bool> Bind, Widget Label) : Widget
                 labelCtx = ctx with { Root = ctx.Root with { Attrs = remaining } };
         }
 
-        var label = labelCtx.Element("label", Key, labelCtx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
+        var label = labelCtx.FastElement("label", Key, labelCtx.Layout.Fill((false, false)));
+        label.Class("hw-row");
+        label.Class("hw-ai-c");
         label.Open();
-        ctx.Out.Append($"<input type=\"checkbox\" data-bind:{Bind.AttrSuffix}");
+        var o = ctx.Out;
+        o.AppendUtf8("<input type=\"checkbox\" data-bind:"u8).Append(Bind.AttrSuffix);
         if (inputAttrs is not null)
         {
             foreach (var (name, value) in inputAttrs)
             {
-                ctx.Out.Append(' ').Append(name);
-                if (value is not null) Html.AppendAttr(ctx.Out.Append("=\""), value).Append('"');
+                o.Append(' ').Append(name);
+                if (value is not null) Html.AppendAttr(o.AppendUtf8("=\""u8), value).Append('"');
             }
         }
-        ctx.Out.Append('>');
-        Label.Render(ctx.Child(ctx.Layout.SingleChild((false, false)) with { Parent = ParentKind.FlexRow }));
+        o.Append('>');
+        Label.Render(ctx.Child(LayoutContext.Intern(ParentKind.FlexRow, ctx.Layout.BoundedWidth, ctx.Layout.BoundedHeight, tightWidth: false, tightHeight: false)));
         label.Close();
     }
 }
@@ -261,14 +286,16 @@ internal sealed record RichText(IReadOnlyList<TextSpan> Spans) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        var el = ctx.Element("p", Key, ctx.Layout.Fill((false, false))).Class("hw-t").Class("hw-prose");
+        var el = ctx.FastElement("p", Key, ctx.Layout.Fill((false, false)));
+        el.Class("hw-t");
+        el.Class("hw-prose");
         if (Style is { } s)
         {
             if (s.Size is { } size) el.Style("font-size", size.Css);
             else if (s.Role is { } role) el.Style("font-size", role.SizeVar);
             if (s.Weight is { } weight) el.Style("font-weight", weight.Css);
             else if (s.Role is { } role) el.Style("font-weight", role.WeightVar);
-            if (s.Color is { } color) el.Class("hw-fg").Style("--hw-fg", color.Css);
+            if (s.Color is { } color) { el.Class("hw-fg"); el.Style("--hw-fg", color.Css); }
         }
         el.Open();
         foreach (var span in Spans) span.Write(ctx.Out);
@@ -285,11 +312,11 @@ internal sealed record PlainSpan(string Value, TextStyle? Style) : TextSpan
             Html.AppendText(o, Value);
             return;
         }
-        o.Append("<span");
+        o.AppendUtf8("<span"u8);
         WriteStyle(o, Style);
         o.Append('>');
         Html.AppendText(o, Value);
-        o.Append("</span>");
+        o.AppendUtf8("</span>"u8);
     }
 }
 
@@ -301,7 +328,7 @@ internal sealed record TaggedSpan(string Tag, IReadOnlyList<TextSpan> Children, 
         WriteStyle(o, Style);
         o.Append('>');
         foreach (var child in Children) child.Write(o);
-        o.Append("</").Append(Tag).Append('>');
+        o.AppendUtf8("</"u8).Append(Tag).Append('>');
     }
 }
 
@@ -309,14 +336,14 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
 {
     internal override void Write(HtmlBuffer o)
     {
-        o.Append("<a href=\"");
+        o.AppendUtf8("<a href=\""u8);
         Html.AppendAttr(o, Href);
-        o.Append("\" data-on:click=\"");
+        o.AppendUtf8("\" data-on:click=\""u8);
         Html.AppendAttr(o, Widgets.Navigate().Code);
         o.Append('"');
         WriteStyle(o, Style);
         o.Append('>');
         foreach (var child in Children) child.Write(o);
-        o.Append("</a>");
+        o.AppendUtf8("</a>"u8);
     }
 }

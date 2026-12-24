@@ -112,6 +112,17 @@ public static class ClientCode
     public static Expr Join(string[] parts, object?[] values)
     {
         if (values.Length == 0) return new(parts[0]);
+        if (values.Length == 1)
+        {
+            var v0 = values[0] is RawCode r0 ? r0.Code : ClientJson.Value(values[0]);
+            return new(string.Concat(parts[0], v0, parts[1]));
+        }
+        if (values.Length == 2)
+        {
+            var v0 = values[0] is RawCode r0 ? r0.Code : ClientJson.Value(values[0]);
+            var v1 = values[1] is RawCode r1 ? r1.Code : ClientJson.Value(values[1]);
+            return new(string.Concat(parts[0], v0, parts[1], v1, parts[2]));
+        }
         var sb = new StringBuilder(parts[0]);
         for (var i = 0; i < values.Length; i++)
             sb.Append(values[i] is RawCode r ? r.Code : ClientJson.Value(values[i])).Append(parts[i + 1]);

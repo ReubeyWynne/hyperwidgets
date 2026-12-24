@@ -25,9 +25,12 @@ public abstract record Widget
 
     internal void Render(RenderContext ctx)
     {
-        if (ctx.Shared.Recording is not null && !CanBakeTemplate)
+        var shared = ctx.Shared;
+        if (shared.Recording is not null && !CanBakeTemplate)
             throw new TemplateNotSupportedException("A widget in the template requires live rendering.");
-        RenderCore(ctx with { Node = new PathNode(this, ctx.Node) });
+        shared.PushPath(this);
+        try { RenderCore(ctx); }
+        finally { shared.PopPath(); }
     }
 
     /// <summary>
@@ -61,7 +64,7 @@ public abstract record Widget
     protected static void RenderChild(Widget child, RenderContext ctx) => child.Render(ctx);
 
     /// <summary>Passes this widget's key down to the element that a child renders.</summary>
-    protected RenderContext ForwardKey(RenderContext ctx) => Key is null ? ctx : ctx.WithRootId(Key.Value);
+    protected RenderContext ForwardKey(RenderContext ctx) => Key is { } key ? ctx.WithRootId(key.Value) : ctx;
 }
 
 /// <summary>

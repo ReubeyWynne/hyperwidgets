@@ -46,26 +46,31 @@ internal sealed record Box : Widget
         bool fixedWidth = Width is { } w && !w.IsInfinity;
         bool fixedHeight = Height is { } h && !h.IsInfinity;
 
-        var el = ctx.Element(Tag.Tag, Key, fill);
+        var el = ctx.FastElement(Tag.Tag, Key, fill);
         // A tight constraint from the parent wins over the box's own size, as in Flutter.
         if (fixedWidth && !fill.Width) el.Style("width", Width!.Value.Css);
         if (fixedHeight && !fill.Height) el.Style("height", Height!.Value.Css);
         if (Padding is { } p) el.Style("padding", p.Css);
         if (Color is { } c)
         {
-            el.Class("hw-bg").Style("--hw-bg", c.Css);
-            if (c.On is { } on) el.Class("hw-fg").Style("--hw-fg", on);
+            el.Class("hw-bg");
+            el.Style("--hw-bg", c.Css);
+            if (c.On is { } on) { el.Class("hw-fg"); el.Style("--hw-fg", on); }
         }
-        if (Radius is { } r) el.Class("hw-rad").Style("--hw-rad", r.Css);
-        if (Border is { } border) el.Class("hw-bd").Style("--hw-bd", border.Css);
+        if (Radius is { } r) { el.Class("hw-rad"); el.Style("--hw-rad", r.Css); }
+        if (Border is { } border) { el.Class("hw-bd"); el.Style("--hw-bd", border.Css); }
         el.Open();
 
-        var inner = layout.SingleChild((fill.Width || fixedWidth, fill.Height || fixedHeight)) with
+        if (Child is { } child)
         {
-            BoundedWidth = layout.BoundedWidth || fixedWidth,
-            BoundedHeight = layout.BoundedHeight || fixedHeight,
-        };
-        Child?.Render(ctx.Child(inner));
+            var inner = LayoutContext.Intern(
+                ParentKind.FlexColumn,
+                layout.BoundedWidth || fixedWidth,
+                layout.BoundedHeight || fixedHeight,
+                fill.Width || fixedWidth,
+                fill.Height || fixedHeight);
+            child.Render(ctx.Child(inner));
+        }
         el.Close();
     }
 }
@@ -81,16 +86,16 @@ internal sealed record Align(Widget Child, Alignment Alignment) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill)
-            .Class("hw-grid")
-            .Class(Alignment.PlaceItemsClass);
+        var el = ctx.FastElement("div", Key, fill);
+        el.Class("hw-grid");
+        el.Class(Alignment.PlaceItemsClass);
         el.Open();
-        Child.Render(ctx.Child(new LayoutContext
-        {
-            Parent = ParentKind.Grid,
-            BoundedWidth = ctx.Layout.BoundedWidth,
-            BoundedHeight = ctx.Layout.BoundedHeight,
-        }));
+        Child.Render(ctx.Child(LayoutContext.Intern(
+            ParentKind.Grid,
+            ctx.Layout.BoundedWidth,
+            ctx.Layout.BoundedHeight,
+            tightWidth: false,
+            tightHeight: false)));
         el.Close();
     }
 }
@@ -123,28 +128,27 @@ internal sealed record Stack(IReadOnlyList<Widget?> Children) : Widget
         var fill = ctx.Layout.Fill(Expands(ctx));
         // The stack's own CSS puts every child that isn't Positioned in its one grid cell, so a child's element doesn't
         // depend on its parent, and a patch can render the child on its own.
-        var el = ctx.Element("div", Key, fill)
-            .Class("hw-grid")
-            .Class("hw-stack")
-            .Class(Alignment.PlaceItemsClass);
+        var el = ctx.FastElement("div", Key, fill);
+        el.Class("hw-grid");
+        el.Class("hw-stack");
+        el.Class(Alignment.PlaceItemsClass);
         el.Open();
 
         bool expand = Fit == StackFit.Expand;
-        var childLayout = new LayoutContext
-        {
-            Parent = ParentKind.Grid,
-            InStack = true,
-            BoundedWidth = ctx.Layout.BoundedWidth,
-            BoundedHeight = ctx.Layout.BoundedHeight,
-            TightWidth = expand,
-            TightHeight = expand,
-        };
+        var childLayout = LayoutContext.Intern(
+            ParentKind.Grid,
+            ctx.Layout.BoundedWidth,
+            ctx.Layout.BoundedHeight,
+            expand,
+            expand,
+            inStack: true);
+        var childCtx = ctx.Child(childLayout);
         foreach (var child in Children)
         {
             if (child is null) continue;
             // A Stack treats Positioned children differently, and a hole can't say in advance what it holds.
             if (child is HoleWidget) throw new TemplateNotSupportedException("A Stack's children can't be template holes.");
-            child.Render(ctx.Child(childLayout));
+            child.Render(childCtx);
         }
         el.Close();
     }
@@ -167,12 +171,12 @@ internal sealed record Positioned(Widget Child) : Widget
         var next = ForwardKey(ctx) with
         {
             // Flutter: a positioned child has a definite width only when both horizontal edges are set.
-            Layout = new LayoutContext
-            {
-                Parent = ParentKind.Grid,
-                BoundedWidth = Left is not null && Right is not null,
-                BoundedHeight = Top is not null && Bottom is not null,
-            },
+            Layout = LayoutContext.Intern(
+                ParentKind.Grid,
+                Left is not null && Right is not null,
+                Top is not null && Bottom is not null,
+                tightWidth: false,
+                tightHeight: false),
         };
         next = next.WithRootClass("hw-abs");
         if (Anchor is { } anchor)
@@ -204,19 +208,18 @@ internal sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Wi
         }
 
         var fill = layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill).Class(Vertical ? "hw-sy" : "hw-sx");
+        var el = ctx.FastElement("div", Key, fill);
+        el.Class(Vertical ? "hw-sy" : "hw-sx");
         if (!Vertical) el.Class("hw-row");
         el.Open();
 
         // The child has an unbounded main axis. That is the point of scrolling.
-        Child.Render(ctx.Child(new LayoutContext
-        {
-            Parent = Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
-            BoundedWidth = Vertical && layout.BoundedWidth,
-            BoundedHeight = !Vertical && layout.BoundedHeight,
-            TightWidth = Vertical && fill.Width,
-            TightHeight = !Vertical && fill.Height,
-        }));
+        Child.Render(ctx.Child(LayoutContext.Intern(
+            Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
+            Vertical && layout.BoundedWidth,
+            !Vertical && layout.BoundedHeight,
+            Vertical && fill.Width,
+            !Vertical && fill.Height)));
         el.Close();
     }
 }

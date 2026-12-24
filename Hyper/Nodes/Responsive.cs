@@ -22,19 +22,23 @@ internal sealed record ConstrainedBox(Widget? Child) : Widget
         var hasMaxHeight = MaxHeight is { } mh && !mh.IsInfinity;
 
         var fill = layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill);
+        var el = ctx.FastElement("div", Key, fill);
         if (MinWidth is { } minW && !minW.IsInfinity) el.Style("min-width", minW.Css);
         if (hasMaxWidth) el.Style("max-width", MaxWidth!.Value.Css);
         if (MinHeight is { } minH && !minH.IsInfinity) el.Style("min-height", minH.Css);
         if (hasMaxHeight) el.Style("max-height", MaxHeight!.Value.Css);
         el.Open();
 
-        var inner = layout.SingleChild(fill) with
+        if (Child is { } child)
         {
-            BoundedWidth = layout.BoundedWidth || hasMaxWidth,
-            BoundedHeight = layout.BoundedHeight || hasMaxHeight,
-        };
-        Child?.Render(ctx.Child(inner));
+            var inner = LayoutContext.Intern(
+                ParentKind.FlexColumn,
+                layout.BoundedWidth || hasMaxWidth,
+                layout.BoundedHeight || hasMaxHeight,
+                fill.Width,
+                fill.Height);
+            child.Render(ctx.Child(inner));
+        }
         el.Close();
     }
 }
@@ -59,7 +63,9 @@ internal sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var fill = ctx.Layout.Fill((false, false));
-        var el = ctx.Element("div", Key, fill).Class("hw-row").Class("hw-wrap");
+        var el = ctx.FastElement("div", Key, fill);
+        el.Class("hw-row");
+        el.Class("hw-wrap");
         if (Balance) el.Class("hw-balance");
         if (Hairlines) el.Class("hw-hairlines");
         if (Css.AlignClass(CrossAxisAlignment) is { } align) el.Class(align);
@@ -71,14 +77,15 @@ internal sealed record Wrap(IReadOnlyList<Widget?> Children) : Widget
         }
         el.Open();
 
-        var childLayout = new LayoutContext
-        {
-            Parent = ParentKind.FlexRow,
-            BoundedWidth = ctx.Layout.BoundedWidth,
-            BoundedHeight = false,
-        };
+        var childLayout = LayoutContext.Intern(
+            ParentKind.FlexRow,
+            ctx.Layout.BoundedWidth,
+            boundedHeight: false,
+            tightWidth: false,
+            tightHeight: false);
+        var childCtx = ctx.Child(childLayout);
         foreach (var child in Children)
-            child?.Render(ctx.Child(childLayout));
+            child?.Render(childCtx);
         el.Close();
     }
 }
@@ -103,9 +110,9 @@ internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Chi
             throw ctx.Error("AutoGrid has an unbounded width. Inside a Row, wrap it in Expanded or a ConstrainedBox.");
 
         var fill = ctx.Layout.Fill(Expands(ctx));
-        var el = ctx.Element("div", Key, fill)
-            .Class("hw-grid")
-            .Style("grid-template-columns", $"repeat(auto-fit,minmax(min(100%,{MinChildWidth.Css}),1fr))");
+        var el = ctx.FastElement("div", Key, fill);
+        el.Class("hw-grid");
+        el.Style("grid-template-columns", $"repeat(auto-fit,minmax(min(100%,{MinChildWidth.Css}),1fr))");
         if (Hairlines) el.Class("hw-hairlines");
         if (!Spacing.IsZero || !RunSpacing.IsZero)
         {
@@ -114,15 +121,15 @@ internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Chi
         }
         el.Open();
 
-        var childLayout = new LayoutContext
-        {
-            Parent = ParentKind.Grid,
-            BoundedWidth = true,
-            TightWidth = true,
-            BoundedHeight = false,
-        };
+        var childLayout = LayoutContext.Intern(
+            ParentKind.Grid,
+            boundedWidth: true,
+            boundedHeight: false,
+            tightWidth: true,
+            tightHeight: false);
+        var childCtx = ctx.Child(childLayout);
         foreach (var child in Children)
-            child?.Render(ctx.Child(childLayout));
+            child?.Render(childCtx);
         el.Close();
     }
 }
@@ -149,26 +156,25 @@ internal sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Secon
         var fill = ctx.Layout.Fill(Expands(ctx));
         // Container queries match an ancestor container, so the outer element establishes container-type: inline-size
         // and the inner grid queries it.
-        var outer = ctx.Element("div", Key, fill).Class("hw-cq");
+        var outer = ctx.FastElement("div", Key, fill);
+        outer.Class("hw-cq");
         outer.Open();
 
         var gridCtx = ctx.Child(ctx.Layout.SingleChild(fill));
-        var grid = gridCtx.Element("div", null, (true, fill.Height))
-            .Class("hw-split")
-            .Class(Breakpoint.SplitClass)
-            .Style("--hw-side", SecondaryWidth.Css);
+        var grid = gridCtx.FastElement("div", null, (true, fill.Height));
+        grid.Class("hw-split");
+        grid.Class(Breakpoint.SplitClass);
+        grid.Style("--hw-side", SecondaryWidth.Css);
         if (fill.Height) grid.Class("hw-split-fill");
         if (!Spacing.IsZero) grid.Style("gap", Spacing.Css);
         grid.Open();
 
-        var paneLayout = new LayoutContext
-        {
-            Parent = ParentKind.Grid,
-            BoundedWidth = true,
-            TightWidth = true,
-            BoundedHeight = fill.Height,
-            TightHeight = fill.Height,
-        };
+        var paneLayout = LayoutContext.Intern(
+            ParentKind.Grid,
+            boundedWidth: true,
+            boundedHeight: fill.Height,
+            tightWidth: true,
+            tightHeight: fill.Height);
         var paneCtx = gridCtx.Child(paneLayout);
         Primary.Render(paneCtx);
         Secondary.Render(paneCtx);
