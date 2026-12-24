@@ -136,12 +136,11 @@ internal sealed record CsrfToken : Widget
 }
 
 /// <summary>
-/// An unstyled native file input bound to a Datastar signal. The signal holds the chosen files, read in the browser.
-/// It fills the available width.
+/// An unstyled native file input with no signal. The browser sends the chosen files when its form posts as
+/// <c>multipart/form-data</c>. It fills the available width.
 /// </summary>
-internal sealed record RawFileInput(Signal<UploadedFile[]> Bind) : Widget
+internal sealed record RawFileInput(string FieldName) : Widget
 {
-    public string? FieldName { get; init; }
     public string? Accept { get; init; }
     public bool Multiple { get; init; }
     public bool Disabled { get; init; }
@@ -156,8 +155,7 @@ internal sealed record RawFileInput(Signal<UploadedFile[]> Bind) : Widget
 
         var el = ctx.FastElement("input", Key, ctx.Layout.Fill(Expands(ctx)));
         el.Attr("type", "file");
-        el.Attr($"data-bind:{Bind.AttrSuffix}");
-        if (FieldName is not null) el.Attr("name", FieldName);
+        el.Attr("name", FieldName);
         if (Accept is not null) el.Attr("accept", Accept);
         if (Multiple) el.Attr("multiple");
         if (Disabled) el.Attr("disabled");

@@ -348,22 +348,24 @@ public static class Widgets
     }
 
     /// <summary>
-    /// An unstyled file input. The browser reads the chosen files, and the signal holds them as <see cref="UploadedFile"/>
-    /// values with base64 contents, so an endpoint reads them from the signals like any other value.
-    /// <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
+    /// An unstyled file input with no signal. The browser sends the chosen files under <paramref name="name"/> when its
+    /// form posts as <c>multipart/form-data</c>, and an endpoint reads them from <c>form.Files</c>. Files never go into
+    /// signals. <paramref name="accept"/> takes the browser's list, such as <c>"image/*,.pdf"</c>.
     /// </summary>
     public static Widget RawFileInput(
-        Signal<UploadedFile[]> bind,
+        string name,
         string? accept = null,
         bool multiple = false,
-        string? name = null,
         bool disabled = false,
         bool required = false,
-        Key? key = null) =>
-        new Nodes.RawFileInput(bind)
+        Key? key = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return new Nodes.RawFileInput(name)
         {
-            Accept = accept, Multiple = multiple, FieldName = name, Disabled = disabled, Required = required, Key = key,
+            Accept = accept, Multiple = multiple, Disabled = disabled, Required = required, Key = key,
         };
+    }
 
     /// <summary>An unstyled multi-line text input bound to a signal. It takes all of the available width.</summary>
     public static Widget RawTextArea(

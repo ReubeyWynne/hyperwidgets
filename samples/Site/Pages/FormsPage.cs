@@ -41,7 +41,7 @@ public sealed partial record FormsPage(SiteOrigin Origin) : Page
             Rule(),
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
                 Label("Typed Signal binding"),
-                Text("Read strings, ints, DateOnly, bools and UploadedFile[] cleanly from Signals in any [Command] or route.", style: TextStyle.Muted),
+                Text("Read strings, ints, DateOnly and bools cleanly from Signals in any [Command] or route.", style: TextStyle.Muted),
             ]),
             Rule(),
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
@@ -70,7 +70,6 @@ public sealed partial record FormsDemoRegion : Region
     private static readonly Signal<string> Strategy = new("formStrategy");
     private static readonly Signal<string> Notes = new("formNotes");
     private static readonly Signal<bool> Confirm = new("formConfirm");
-    private static readonly Signal<UploadedFile[]> Manifest = new("formManifest");
 
     private static readonly ChoiceOption[] Channels =
     [
@@ -100,7 +99,6 @@ public sealed partial record FormsDemoRegion : Region
         var strategy = signals.Get(Strategy) ?? "rolling";
         var notes = (signals.Get(Notes) ?? "").Trim();
         var confirmed = signals.Get(Confirm);
-        var file = signals.Get(Manifest)?.FirstOrDefault();
 
         string? tagError = null;
         string? percentError = null;
@@ -120,13 +118,10 @@ public sealed partial record FormsDemoRegion : Region
         if (tagError is not null || percentError is not null || confirmError is not null)
             return Replace(BuildForm(tagError, percentError, confirmError, null));
 
-        var fileSummary = file is null
-            ? "no manifest attached"
-            : $"manifest {file.Name} ({file.ReadBytes().Length:N0} bytes)";
         var noteSummary = notes.Length == 0 ? "" : $" Notes: {notes}.";
         var confirmation = Card(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
             StatusDot(Status.Success, $"Validated release {tag}"),
-            Text($"Channel: {channel}, rollout: {percent}% ({strategy}), target date: {shipDate:d MMMM yyyy}, {fileSummary}.{noteSummary}",
+            Text($"Channel: {channel}, rollout: {percent}% ({strategy}), target date: {shipDate:d MMMM yyyy}.{noteSummary}",
                 style: TextStyle.Muted),
         ]));
 
@@ -142,8 +137,7 @@ public sealed partial record FormsDemoRegion : Region
         + Patch.Signals(Channel, "preview")
         + Patch.Signals(Strategy, "rolling")
         + Patch.Signals(Notes, "")
-        + Patch.Signals(Confirm, true)
-        + Patch.Signals(Manifest, []);
+        + Patch.Signals(Confirm, true);
 
     private Widget BuildForm(
         string? tagError = null,
@@ -167,9 +161,6 @@ public sealed partial record FormsDemoRegion : Region
                 RadioGroup(Strategy, Strategies, name: "strategy", label: "Deployment strategy")),
             Field("Release notes",
                 TextArea(Notes, rows: 3, maxLength: 240, placeholder: "Summary of changes", name: "notes")),
-            Field("Optional manifest",
-                FileField(Manifest, accept: ".json,.txt,.md", name: "manifest"),
-                hint: "Reads file metadata and bytes through UploadedFile[]."),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
                 Checkbox(Confirm, "Package smoke tests and AOT checks passed"),
                 confirmError is not null ? Text(confirmError).Class("ui-hint ui-error") : null,
@@ -182,5 +173,5 @@ public sealed partial record FormsDemoRegion : Region
         ]).Signals(InitialSignalsJson(), ifMissing: true));
 
     private static string InitialSignalsJson() =>
-        $$"""{formReleaseTag: '0.1.0-preview.1', formRolloutPercent: 25, formShipDate: '{{DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3)):yyyy-MM-dd}}', formChannel: 'preview', formStrategy: 'rolling', formNotes: '', formConfirm: true, formManifest: []}""";
+        $$"""{formReleaseTag: '0.1.0-preview.1', formRolloutPercent: 25, formShipDate: '{{DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3)):yyyy-MM-dd}}', formChannel: 'preview', formStrategy: 'rolling', formNotes: '', formConfirm: true}""";
 }

@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 132 types and 1216 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 131 types and 1203 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -129,7 +129,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeData`](#hyper-themedata) (23)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
-- [`Hyper.UploadedFile`](#hyper-uploadedfile) (13)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
@@ -2198,27 +2197,6 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
 ```
 
-<a id="hyper-uploadedfile"></a>
-
-## Hyper.UploadedFile
-
-```csharp
-public sealed record Hyper.UploadedFile : System.IEquatable<Hyper.UploadedFile>
-    public UploadedFile(string Name, string Contents, string Mime)
-    public string Contents { get; init; }
-    public string Mime { get; init; }
-    public string Name { get; init; }
-    public Hyper.UploadedFile <Clone>$()
-    public void Deconstruct(out string Name, out string Contents, out string Mime)
-    public bool Equals(Hyper.UploadedFile? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public byte[] ReadBytes()
-    public override string ToString()
-    public static bool operator ==(Hyper.UploadedFile? left, Hyper.UploadedFile? right)
-    public static bool operator !=(Hyper.UploadedFile? left, Hyper.UploadedFile? right)
-```
-
 <a id="hyper-viewer"></a>
 
 ## Hyper.Viewer
@@ -2387,7 +2365,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
-    public static Hyper.Widget RawFileInput(Hyper.Signal<Hyper.UploadedFile[]> bind, string? accept = null, bool multiple = false, string? name = null, bool disabled = false, bool required = false, Hyper.Key? key = null)
+    public static Hyper.Widget RawFileInput(string name, string? accept = null, bool multiple = false, bool disabled = false, bool required = false, Hyper.Key? key = null)
     public static Hyper.Widget RawForm(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Expr onSubmit, Hyper.CrossAxisAlignment crossAxisAlignment = Stretch, Hyper.Space spacing = default(Hyper.Space), Hyper.Key? key = null)
     public static Hyper.Widget RawInput(Hyper.Signal<string> bind, Hyper.InputType type = default(Hyper.InputType), string? placeholder = null, string? name = null, string? autocomplete = null, Hyper.Expr? onSubmit = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)
     public static Hyper.Widget RawInput(string name, Hyper.InputType type = default(Hyper.InputType), string? value = null, string? placeholder = null, string? autocomplete = null, Hyper.Key? key = null, bool disabled = false, bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null, string? pattern = null)

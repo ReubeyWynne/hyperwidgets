@@ -17,7 +17,7 @@ await p.waitForSelector('form input[name=name]');
 await p.waitForTimeout(500);
 
 const types = await p.$$eval('form input,form textarea', e => e.map(x => `${x.type}:${x.name}`));
-check('the form has text, number, date, text area and file fields', ['text:name', 'number:quantity', 'date:delivery', 'textarea:notes', 'file:attachment'].every(t => types.includes(t)), types.join(' '));
+check('the form has text, number, date and text area fields', ['text:name', 'number:quantity', 'date:delivery', 'textarea:notes'].every(t => types.includes(t)), types.join(' '));
 
 await p.click('button[type=submit]');
 await p.waitForTimeout(300);
@@ -30,16 +30,14 @@ await p.waitForTimeout(300);
 check('a number above max blocks the request', posts.length === 0, await p.$eval('input[name=quantity]', e => e.validationMessage));
 
 await p.fill('input[name=quantity]', '3');
-await p.setInputFiles('input[name=attachment]', { name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello pdf') });
-await p.waitForTimeout(300);
 await p.click('button[type=submit]');
 await p.waitForTimeout(800);
 const body = posts[0] ? JSON.parse(posts[0]) : {};
 check('a valid form posts once', posts.length === 1);
 check('the number signal is a number', body.orderQuantity === 3, JSON.stringify(body.orderQuantity));
 check('the date signal holds an ISO date', /^\d{4}-\d{2}-\d{2}$/.test(body.orderDelivery ?? ''), body.orderDelivery);
-check('the file signal holds the file as base64', body.orderAttachment?.[0]?.contents === Buffer.from('hello pdf').toString('base64'));
-check('the server patches the result', (await p.textContent('#order-result')).includes('Placed 3 for Ada') && (await p.textContent('#order-result')).includes('9 bytes'));
+check('the server patches the result', (await p.textContent('#order-result')).includes('Placed 3 for Ada'));
+check('the order sends no file in its signals', !('orderAttachment' in body), Object.keys(body).join(','));
 check('no console errors', errs.length === 0, errs.join('; '));
 
 // Keyed order lines (plain POST round-trip: add, fill, move up, remove, save)
@@ -237,6 +235,18 @@ await guest.waitForFunction(() => !document.getElementById('guest-sign').open);
 check('the answer closes the dialog', !(await isOpen()));
 check('the guest book has no script errors', guestErrors.length === 0, guestErrors.join('; '));
 await guest.close();
+
+// The attachment form is a plain multipart post, so the file never goes into a signal.
+const upload = await b.newPage({ ignoreHTTPSErrors: true });
+const uploadPosts = [];
+upload.on('request', r => { if (r.method() === 'POST') uploadPosts.push(r); });
+await upload.goto(base + '/forms');
+await upload.waitForSelector('form[enctype="multipart/form-data"] input[type=file][name=attachment]');
+await upload.setInputFiles('input[name=attachment]', { name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello pdf') });
+await Promise.all([upload.waitForURL(u => new URL(u).pathname === '/forms/attachment'), upload.click('form[enctype="multipart/form-data"] button[type=submit]')]);
+check('a native multipart post sends the file', uploadPosts.length === 1 && (uploadPosts[0].headers()['content-type'] ?? '').startsWith('multipart/form-data'), uploadPosts[0]?.headers()['content-type']);
+check('the server reads the file from the form', (await upload.textContent('#attachment-result')).includes('Received a.pdf (9 bytes)'));
+await upload.close();
 
 await b.close();
 console.log(out.join('\n'));

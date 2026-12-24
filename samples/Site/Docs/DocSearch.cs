@@ -224,7 +224,7 @@ public static class DocSearch
                 "kit gallery buttons density popover menu dialog sheet datalist sitehero sitegallery theme", "", null, 3),
             new("Layout lab", "/layout", "Playground", "Interactive Flutter-style flex, Split, AutoGrid, Wrap, Stack, RawTable and LayoutException tester.", "Playground",
                 "layout lab flex row column expanded split autogrid wrap scroll stack positioned svg rawtable richtext layoutexception", "", null, 3),
-            new("Forms and validation", "/forms", "Playground", "Typed inputs, client constraint checks, UploadedFile uploads and server validation errors.", "Playground",
+            new("Forms and validation", "/forms", "Playground", "Typed inputs, client constraint checks and server validation errors.", "Playground",
                 "forms validation textfield inputfield filefield textarea select radiogroup checkbox submitbutton uploadedfile", "", null, 3),
             new("Streams and patches", "/streams", "Playground", "Deferred SSR streaming, HTTP/2 Patch.Stream jobs and sparse keyed list edits.", "Playground",
                 "streams patches deferred sse http2 todo append remove viewtransition", "", null, 3),
