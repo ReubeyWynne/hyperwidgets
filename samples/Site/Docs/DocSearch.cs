@@ -220,6 +220,8 @@ public static class DocSearch
                 "overview workbench team invite dialog form validation live search region scoped theme browser lambdas html", "", null, 3),
             new("Showcase", "/showcase", "Playground", "Sample apps built with hyperwidgets: Skirmish multiplayer war game, Fieldwork Studio portfolio and feature demos.", "Playground",
                 "showcase skirmish portfolio fieldwork gallery demos multiplayer apps", "", null, 3),
+            new("Clockwork House", "/clockwork", "Playground", "Full-viewport SVG cutaway house with pneumatic mail tubes, tape deck sequencer, boiler whistle, cat, blackout switch and star notes.", "Playground",
+                "clockwork house flash cutaway svg pneumatic tube boiler cat telescope sequencer web audio stars", "", null, 3),
             new("Kit gallery", "/kit", "Playground", "Hyper.UI buttons, density, typography, overlays, public-site helpers and DataList.", "Playground",
                 "kit gallery buttons density popover menu dialog sheet datalist sitehero sitegallery theme", "", null, 3),
             new("Layout lab", "/layout", "Playground", "Interactive Flutter-style flex, Split, AutoGrid, Wrap, Stack, RawTable and LayoutException tester.", "Playground",

@@ -155,6 +155,7 @@ public static class SiteUi
         options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
-            "Pages.Search.css", "Pages.Workbench.css", "Layouts.Settings.js", "Docs.Contents.js");
+            "Pages.Search.css", "Pages.Workbench.css", "Pages.Clockwork.css",
+            "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
     }
 }

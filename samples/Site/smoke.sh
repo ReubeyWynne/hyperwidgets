@@ -20,6 +20,9 @@ curl "${curl_args[@]}" "$base/kit" -o "$tmp/kit.html"
 grep -Fq "<table" "$tmp/kit.html"
 grep -Fq 'scope="col"' "$tmp/kit.html"
 
+curl "${curl_args[@]}" "$base/clockwork" -o "$tmp/clockwork.html"
+grep -Fq 'id="cw-house"' "$tmp/clockwork.html"
+
 for path in /showcase /layout /forms /streams /benchmarks /search "/search?q=DataList" /docs /docs/getting-started /docs/architecture /docs/layout /docs/regions /docs/testing /docs/cookbook /docs/kit /docs/diagnostics /docs/source-map /docs/hyper-api /docs/hyper-ui-api; do
   curl "${curl_args[@]}" "$base$path" -o "$tmp/page.html"
 done
