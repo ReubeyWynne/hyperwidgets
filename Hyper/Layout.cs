@@ -44,14 +44,64 @@ public sealed record LayoutContext
     /// <summary>Whether the parent is a Stack, which Positioned requires.</summary>
     internal bool InStack { get; init; }
 
+    private static readonly LayoutContext?[] Interned = new LayoutContext?[1024];
+
     /// <summary>
     /// The context in which a patch renders a widget on its own: a block in a column with a definite width and an open
     /// height. A widget whose element doesn't depend on its parent renders the same here as inside the page.
     /// </summary>
-    internal static LayoutContext Patch { get; } = new() { FlexAxis = Axis.Vertical, BoundedHeight = false };
+    internal static LayoutContext Patch { get; } = Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: false, tightWidth: false, tightHeight: false, flexAxis: Axis.Vertical);
 
     /// <summary>The context of the root element, which fills the browser viewport.</summary>
-    internal static LayoutContext Viewport { get; } = new() { TightWidth = true, TightHeight = true };
+    internal static LayoutContext Viewport { get; } = Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: true, tightWidth: true, tightHeight: true);
+
+    internal static LayoutContext Intern(
+        ParentKind parent,
+        bool boundedWidth,
+        bool boundedHeight,
+        bool tightWidth,
+        bool tightHeight,
+        Axis? flexAxis = null,
+        bool flexMainBounded = false,
+        bool inStack = false)
+    {
+        var axisCode = flexAxis is null ? 0 : flexAxis == Axis.Horizontal ? 1 : 2;
+        var index = (int)parent
+            | (boundedWidth ? 4 : 0)
+            | (boundedHeight ? 8 : 0)
+            | (tightWidth ? 16 : 0)
+            | (tightHeight ? 32 : 0)
+            | (axisCode << 6)
+            | (flexMainBounded ? 256 : 0)
+            | (inStack ? 512 : 0);
+        return Volatile.Read(ref Interned[index]) ?? CreateInterned(index, parent, boundedWidth, boundedHeight, tightWidth, tightHeight, flexAxis, flexMainBounded, inStack);
+    }
+
+    private static LayoutContext CreateInterned(
+        int index,
+        ParentKind parent,
+        bool boundedWidth,
+        bool boundedHeight,
+        bool tightWidth,
+        bool tightHeight,
+        Axis? flexAxis,
+        bool flexMainBounded,
+        bool inStack)
+    {
+        var created = new LayoutContext
+        {
+            Parent = parent,
+            BoundedWidth = boundedWidth,
+            BoundedHeight = boundedHeight,
+            TightWidth = tightWidth,
+            TightHeight = tightHeight,
+            FlexAxis = flexAxis,
+            FlexMainBounded = flexMainBounded,
+            InStack = inStack,
+        };
+        Volatile.Write(ref Interned[index], created);
+        return created;
+    }
 
     /// <summary>
     /// Decides whether an element fills each axis. An element fills an axis when the parent forces it to,
@@ -61,14 +111,8 @@ public sealed record LayoutContext
         (TightWidth || (expands.Width && BoundedWidth), TightHeight || (expands.Height && BoundedHeight));
 
     /// <summary>The context for the only child of a box that renders as a CSS flex column.</summary>
-    public LayoutContext SingleChild((bool Width, bool Height) fill) => new()
-    {
-        Parent = ParentKind.FlexColumn,
-        BoundedWidth = BoundedWidth,
-        BoundedHeight = BoundedHeight,
-        TightWidth = fill.Width,
-        TightHeight = fill.Height,
-    };
+    public LayoutContext SingleChild((bool Width, bool Height) fill) =>
+        Intern(ParentKind.FlexColumn, BoundedWidth, BoundedHeight, fill.Width, fill.Height);
 }
 
 public readonly record struct EdgeInsets(Space Left, Space Top, Space Right, Space Bottom)

@@ -12,16 +12,17 @@ internal sealed record RawDialog(Widget Child) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         if (Key is null) throw ctx.Error("RawDialog needs a key, which buttons use as the target of their command.");
-        var el = ctx.Element("dialog", Key, (false, false)).Attr("closedby", ClosedBy switch
+        var el = ctx.FastElement("dialog", Key, (false, false));
+        el.Attr("closedby", ClosedBy switch
         {
             DialogClosedBy.CloseRequest => "closerequest",
             DialogClosedBy.None => "none",
             _ => "any",
-        })
-            // The browser owns this attribute. The server never writes it, so a patch would otherwise close an open dialog.
-            .Attr("data-preserve-attr", "open");
+        });
+        // The browser owns this attribute. The server never writes it, so a patch would otherwise close an open dialog.
+        el.Attr("data-preserve-attr", "open");
         el.Open();
-        RenderChild(Child, ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false, TightWidth = true }));
+        RenderChild(Child, ctx.Child(LayoutContext.Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: false, tightWidth: true, tightHeight: false)));
         el.Close();
     }
 }

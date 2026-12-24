@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Hyper;
@@ -14,19 +16,27 @@ public sealed record RenderContext
     public LayoutContext Layout { get; init; } = LayoutContext.Viewport;
     internal RootAttrs Root { get; init; } = RootAttrs.Empty;
 
+    /// <summary>Optional ancestor path prefix captured across deferred or recorded template boundaries.</summary>
     internal PathNode? Node { get; init; }
 
     /// <summary>
     /// The chain of widget names from the root, for error messages. It is built only when something asks for it,
     /// because building it for every widget costs time and memory in proportion to the depth.
     /// </summary>
-    public string Path => Node?.ToString() ?? "";
+    public string Path => Shared.BuildPath(Node);
+
+    internal PathNode? SnapshotPath(int excludeLast = 0) => Shared.SnapshotPath(Node, excludeLast);
 
     /// <summary>Starts an element. The element takes the fill styles and any pending root attributes.</summary>
     public El Element(string tag, Key? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
 
+    internal FastEl FastElement(string tag, Key? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
+
     /// <summary>A context for a child element: new constraints and no pending root attributes.</summary>
-    public RenderContext Child(LayoutContext layout) => this with { Layout = layout, Root = RootAttrs.Empty };
+    public RenderContext Child(LayoutContext layout) =>
+        ReferenceEquals(Layout, layout) && ReferenceEquals(Root, RootAttrs.Empty)
+            ? this
+            : this with { Layout = layout, Root = RootAttrs.Empty };
 
     /// <summary>Adds a style to the next element that renders, for wrapper widgets that render no element.</summary>
     internal RenderContext WithRootStyle(string property, string value) =>
@@ -59,15 +69,20 @@ internal sealed class PathNode(Widget widget, PathNode? parent)
 {
     public PathNode? Parent { get; } = parent;
 
+    public Widget Widget => widget;
+
+    public void CollectNames(List<string> names)
+    {
+        for (var n = this; n is not null; n = n.Parent) names.Add(n.Widget.DisplayName);
+        names.Reverse();
+    }
+
     public override string ToString()
     {
         var names = new List<string>();
-        for (var n = this; n is not null; n = n.Parent) names.Add(n.widget.DisplayName);
-        names.Reverse();
+        CollectNames(names);
         return string.Join(" > ", names);
     }
-
-    private readonly Widget widget = widget;
 }
 
 internal sealed record RootAttrs(
@@ -79,21 +94,55 @@ internal sealed record RootAttrs(
     public static RootAttrs Empty { get; } = new(null, [], [], []);
 }
 
+internal readonly struct CapturedView(RenderShared shared)
+{
+    public byte[] this[string id]
+    {
+        get
+        {
+            var range = shared.CapturedRanges[id];
+            return shared.Out.ToArray(range.Start, range.End - range.Start);
+        }
+    }
+}
+
 /// <summary>State that every context in one render shares.</summary>
 internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
 {
     /// <summary>The rendered HTML. The code that renders the tree disposes it once the HTML has been written.</summary>
     public HtmlBuffer Out { get; } = new();
+
     // Rendering never awaits, so one thread renders one tree at a time. The caches are reused by the next render
     // on the same thread, which keeps their storage off the large object heap after the first big page.
     [ThreadStatic] private static Dictionary<object, Widget>? spareBuilt;
     [ThreadStatic] private static Dictionary<object, (bool, bool)>? spareExpands;
+    [ThreadStatic] private static Dictionary<object, TemplateValues>? spareValues;
+    [ThreadStatic] private static Stack<TemplateValues>? spareValueObjects;
+    [ThreadStatic] private static List<Widget>? sparePathStack;
+    [ThreadStatic] private static Stack<List<(string, string)>>? spareStylePool;
+    [ThreadStatic] private static Stack<List<(string, string?)>>? spareAttrPool;
+    [ThreadStatic] private static Stack<List<string>>? spareClassPool;
 
     private readonly Dictionary<object, Widget> built =
         Interlocked.Exchange(ref spareBuilt, null) ?? new(ReferenceEqualityComparer.Instance);
 
     private readonly Dictionary<object, (bool, bool)> expands =
         Interlocked.Exchange(ref spareExpands, null) ?? new(ReferenceEqualityComparer.Instance);
+
+    private readonly Dictionary<object, TemplateValues> values =
+        Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
+
+    private readonly List<Widget> pathStack =
+        Interlocked.Exchange(ref sparePathStack, null) ?? new(32);
+
+    private readonly Stack<List<(string, string)>> stylePool =
+        Interlocked.Exchange(ref spareStylePool, null) ?? new(16);
+
+    private readonly Stack<List<(string, string?)>> attrPool =
+        Interlocked.Exchange(ref spareAttrPool, null) ?? new(16);
+
+    private readonly Stack<List<string>> classPool =
+        Interlocked.Exchange(ref spareClassPool, null) ?? new(16);
 
     /// <summary>Hands the caches to the next render on this thread. Call once, when the tree has rendered.</summary>
     public void ReleaseCaches()
@@ -107,9 +156,51 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
             if (pool.Count < 256) pool.Push(v);
         }
         values.Clear();
+        pathStack.Clear();
         spareBuilt = built;
         spareExpands = expands;
         spareValues = values;
+        sparePathStack = pathStack;
+        spareStylePool = stylePool;
+        spareAttrPool = attrPool;
+        spareClassPool = classPool;
+    }
+
+    public void PushPath(Widget widget) => pathStack.Add(widget);
+
+    public void PushPath(Widget[] widgets)
+    {
+        for (var i = 0; i < widgets.Length; i++) pathStack.Add(widgets[i]);
+    }
+
+    public void PopPath() => pathStack.RemoveAt(pathStack.Count - 1);
+
+    public void PopPath(int count) => pathStack.RemoveRange(pathStack.Count - count, count);
+
+    public Widget[]? SnapshotPathWidgets(int excludeLast = 0)
+    {
+        var count = pathStack.Count - excludeLast;
+        if (count <= 0) return null;
+        var result = new Widget[count];
+        for (var i = 0; i < count; i++) result[i] = pathStack[i];
+        return result;
+    }
+
+    public PathNode? SnapshotPath(PathNode? prefix, int excludeLast = 0)
+    {
+        var count = pathStack.Count - excludeLast;
+        var node = prefix;
+        for (var i = 0; i < count; i++) node = new PathNode(pathStack[i], node);
+        return node;
+    }
+
+    public string BuildPath(PathNode? prefix)
+    {
+        if (prefix is null && pathStack.Count == 0) return "";
+        var names = new List<string>(pathStack.Count + 4);
+        prefix?.CollectNames(names);
+        for (var i = 0; i < pathStack.Count; i++) names.Add(pathStack[i].DisplayName);
+        return string.Join(" > ", names);
     }
 
     public (bool Width, bool Height) Expands(Widget widget, RenderContext ctx)
@@ -119,42 +210,77 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
         return result;
     }
 
-    private readonly Stack<List<(string, string)>> stylePool = new();
-    private readonly Stack<List<(string, string?)>> attrPool = new();
-    private readonly Stack<List<string>> classPool = new();
-
     public List<(string, string)> RentStyles() => stylePool.TryPop(out var list) ? list : new(4);
     public List<(string, string?)> RentAttrs() => attrPool.TryPop(out var list) ? list : new(2);
     public List<string> RentClasses() => classPool.TryPop(out var list) ? list : new(4);
 
-    public void Return(List<(string, string)> styles, List<(string, string?)> attrs, List<string> classes)
+    public void ReturnStyles(List<(string, string)> styles)
     {
         styles.Clear();
-        attrs.Clear();
-        classes.Clear();
         stylePool.Push(styles);
+    }
+
+    public void ReturnAttrs(List<(string, string?)> attrs)
+    {
+        attrs.Clear();
         attrPool.Push(attrs);
+    }
+
+    public void ReturnClasses(List<string> classes)
+    {
+        classes.Clear();
         classPool.Push(classes);
+    }
+
+    public void Return(List<(string, string)> styles, List<(string, string?)> attrs, List<string> classes)
+    {
+        ReturnStyles(styles);
+        ReturnAttrs(attrs);
+        ReturnClasses(classes);
     }
 
     /// <summary>The keys whose HTML to record, for patches of part of a page.</summary>
     public IReadOnlySet<string>? Capture { get; } = capture;
-    public Dictionary<string, byte[]> Captured { get; } = [];
 
-    /// <summary>Where each captured element starts and ends in <see cref="Out"/>, so that deferred sections inside it can be found.</summary>
-    public Dictionary<string, (int Start, int End)> CapturedRanges { get; } = [];
+    /// <summary>A single key whose HTML to record without allocating a set.</summary>
+    public string? CaptureSingle { get; init; }
 
-    public void AddCaptured(string id, int start)
+    public bool HasCapture
     {
-        Captured[id] = Out.ToArray(start, Out.Length - start);
-        CapturedRanges[id] = (start, Out.Length);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => CaptureSingle is not null || Capture is not null;
     }
 
-    /// <summary>Captured ids that belong to SVG shapes. A patch must send them in the SVG namespace.</summary>
-    public HashSet<string> SvgCaptured { get; } = [];
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool ShouldCapture(string id) =>
+        (CaptureSingle is { } single && single == id) || Capture?.Contains(id) == true;
 
+    internal CapturedView Captured => new(this);
+
+    private Dictionary<string, (int Start, int End)>? capturedRanges;
+    /// <summary>Where each captured element starts and ends in <see cref="Out"/>, so that deferred sections inside it can be found.</summary>
+    public Dictionary<string, (int Start, int End)> CapturedRanges => capturedRanges ??= [];
+
+    public bool TryGetCapturedRange(string id, out (int Start, int End) range)
+    {
+        if (capturedRanges is not null) return capturedRanges.TryGetValue(id, out range);
+        range = default;
+        return false;
+    }
+
+    public void AddCaptured(string id, int start) =>
+        CapturedRanges[id] = (start, Out.Length);
+
+    private HashSet<string>? svgCaptured;
+    /// <summary>Captured ids that belong to SVG shapes. A patch must send them in the SVG namespace.</summary>
+    public HashSet<string> SvgCaptured => svgCaptured ??= [];
+
+    public bool IsSvgCaptured(string id) => svgCaptured?.Contains(id) == true;
+
+    private List<PendingSection>? pending;
+    public bool HasPending => pending is { Count: > 0 };
     /// <summary>The deferred sections whose placeholders this render wrote, in the order of the output.</summary>
-    public List<PendingSection> Pending { get; } = [];
+    public List<PendingSection> Pending => pending ??= [];
 
     /// <summary>
     /// Builds each component once per render. A parent asks a child whether it expands
@@ -170,22 +296,217 @@ internal sealed class RenderShared(IReadOnlySet<string>? capture = null)
     /// <summary>Set while a template records. Hole widgets and element ids report to it.</summary>
     public Recording? Recording { get; init; }
 
-    [ThreadStatic] private static Dictionary<object, TemplateValues>? spareValues;
-    [ThreadStatic] private static Stack<TemplateValues>? spareValueObjects;
+    private Type? lastTemplateType;
+    private TypeTemplates? lastTemplates;
 
-    private readonly Dictionary<object, TemplateValues> values =
-        Interlocked.Exchange(ref spareValues, null) ?? new(ReferenceEqualityComparer.Instance);
+    public TypeTemplates TemplatesFor(Type type)
+    {
+        if (ReferenceEquals(lastTemplateType, type)) return lastTemplates!;
+        var resolved = TemplateEngine.For(type);
+        lastTemplateType = type;
+        lastTemplates = resolved;
+        return resolved;
+    }
+
+    public bool TryGetValues(Component component, out TemplateValues result) =>
+        values.TryGetValue(component, out result!);
+
+    public TemplateValues RentValues() =>
+        (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
+
+    public void ReturnValues(TemplateValues result)
+    {
+        result.Reset();
+        var pool = spareValueObjects ??= new Stack<TemplateValues>();
+        if (pool.Count < 256) pool.Push(result);
+    }
 
     /// <summary>Evaluates a templated component's data once per render, because both expansion and rendering need it.</summary>
     public TemplateValues Values(Component component, ITemplated templated)
     {
         if (!values.TryGetValue(component, out var result))
         {
-            result = (spareValueObjects ??= new Stack<TemplateValues>()).TryPop(out var spare) ? spare : new TemplateValues();
+            result = RentValues();
             templated.Evaluate(result);
             values[component] = result;
         }
         return result;
+    }
+}
+
+/// <summary>Stack-allocated element writer used by built-in widgets to avoid heap allocations and unnecessary list rentals.</summary>
+internal ref struct FastEl
+{
+    private readonly RenderContext ctx;
+    private readonly string tag;
+    private readonly string? id;
+    private string? c0;
+    private string? c1;
+    private List<string>? classes;
+    private List<(string Name, string Value)>? styles;
+    private List<(string Name, string? Value)>? attrs;
+    private int start;
+
+    internal FastEl(RenderContext ctx, string tag, Key? key, (bool Width, bool Height) fill)
+    {
+        this.ctx = ctx;
+        this.tag = tag;
+        id = key?.Value;
+        var root = ctx.Root;
+        if (root.Id is { } rootId)
+        {
+            if (id is not null && id != rootId)
+                throw ctx.Error($"Two keys ('{rootId}' and '{id}') apply to the same element.");
+            id = rootId;
+        }
+        c0 = null;
+        c1 = null;
+        classes = null;
+        styles = null;
+        attrs = null;
+        start = -1;
+
+        AddFill(ctx.Layout, fill);
+        if (!ReferenceEquals(root, RootAttrs.Empty))
+        {
+            if (root.Styles.Count > 0)
+            {
+                styles = ctx.Shared.RentStyles();
+                styles.AddRange(root.Styles);
+            }
+            if (root.Attrs.Count > 0)
+            {
+                attrs = ctx.Shared.RentAttrs();
+                attrs.AddRange(root.Attrs);
+            }
+            for (var i = 0; i < root.Classes.Count; i++) Class(root.Classes[i]);
+        }
+    }
+
+    private void AddFill(LayoutContext layout, (bool Width, bool Height) fill)
+    {
+        var main = layout.Parent switch
+        {
+            ParentKind.FlexColumn => fill.Height,
+            ParentKind.FlexRow => fill.Width,
+            _ => false,
+        };
+        if (layout.FlexFactor > 0 && layout.Parent != ParentKind.Grid)
+        {
+            if (main) AddFlex(layout.FlexFactor, FlexFit.Tight);
+            else if (layout.FlexFit == FlexFit.Loose) AddFlex(layout.FlexFactor, FlexFit.Loose);
+            if (layout.Parent == ParentKind.FlexColumn ? fill.Width : fill.Height)
+                Class(layout.Parent == ParentKind.FlexColumn ? "hw-fw" : "hw-fh");
+            return;
+        }
+        if (fill.Width) Class("hw-fw");
+        if (fill.Height) Class("hw-fh");
+    }
+
+    private void AddFlex(int factor, FlexFit fit)
+    {
+        if (fit == FlexFit.Loose)
+        {
+            if (factor <= 1) Class("hw-fa");
+            else Style("flex", $"0 {factor} auto");
+            return;
+        }
+        if (factor <= 1) Class("hw-f1");
+        else Style("flex", $"{factor} 1 0");
+    }
+
+    public void Class(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return;
+        if (c0 is null) c0 = name;
+        else if (c1 is null) c1 = name;
+        else (classes ??= ctx.Shared.RentClasses()).Add(name);
+    }
+
+    public void Style(string property, string value)
+    {
+        (styles ??= ctx.Shared.RentStyles()).Add((property, value));
+    }
+
+    public void Attr(string name, string? value = null)
+    {
+        (attrs ??= ctx.Shared.RentAttrs()).Add((name, value));
+    }
+
+    public void Open() => Open([]);
+
+    private void Open(scoped ReadOnlySpan<(string Name, int Value)> numericAttrs)
+    {
+        var o = ctx.Out;
+        var shared = ctx.Shared;
+        if (id is not null && shared.ShouldCapture(id))
+            start = o.Length;
+
+        o.Append('<').Append(tag);
+        if (id is not null)
+        {
+            Html.AppendAttr(o.AppendUtf8(" id=\""u8), id).Append('"');
+            shared.Recording?.Ids.Add(id);
+        }
+        o.AppendUtf8(" class=\"w"u8);
+        if (c0 is not null) Html.AppendAttr(o.Append(' '), c0);
+        if (c1 is not null) Html.AppendAttr(o.Append(' '), c1);
+        if (classes is not null)
+        {
+            for (var i = 0; i < classes.Count; i++)
+                Html.AppendAttr(o.Append(' '), classes[i]);
+            shared.ReturnClasses(classes);
+            classes = null;
+        }
+        o.Append('"');
+        if (styles is not null)
+        {
+            if (styles.Count > 0)
+            {
+                o.AppendUtf8(" style=\""u8);
+                for (var i = 0; i < styles.Count; i++)
+                {
+                    if (i > 0) o.Append(';');
+                    Html.AppendAttr(o.Append(styles[i].Name).Append(':'), styles[i].Value);
+                }
+                o.Append('"');
+            }
+            shared.ReturnStyles(styles);
+            styles = null;
+        }
+        if (attrs is not null)
+        {
+            for (var i = 0; i < attrs.Count; i++)
+            {
+                var (name, value) = attrs[i];
+                o.Append(' ').Append(name);
+                if (value is not null) Html.AppendAttr(o.AppendUtf8("=\""u8), value).Append('"');
+            }
+            shared.ReturnAttrs(attrs);
+            attrs = null;
+        }
+        for (var i = 0; i < numericAttrs.Length; i++)
+            El.AppendIntAttr(o, numericAttrs[i].Name, numericAttrs[i].Value);
+        o.Append('>');
+    }
+
+    public void OpenVoid() => OpenVoid([]);
+
+    internal void OpenVoid(scoped ReadOnlySpan<(string Name, int Value)> numericAttrs)
+    {
+        Open(numericAttrs);
+        EndCapture();
+    }
+
+    public void Close()
+    {
+        ctx.Out.AppendUtf8("</"u8).Append(tag).Append('>');
+        EndCapture();
+    }
+
+    private void EndCapture()
+    {
+        if (start >= 0) ctx.Shared.AddCaptured(id!, start);
     }
 }
 
@@ -277,22 +598,22 @@ public sealed class El
     private void Open(ReadOnlySpan<(string Name, int Value)> numericAttrs)
     {
         var o = ctx.Out;
-        if (id is not null && ctx.Shared.Capture?.Contains(id) == true)
+        if (id is not null && ctx.Shared.ShouldCapture(id))
             start = o.Length;
 
         o.Append('<').Append(tag);
         if (id is not null)
         {
-            Html.AppendAttr(o.Append(" id=\""), id).Append('"');
+            Html.AppendAttr(o.AppendUtf8(" id=\""u8), id).Append('"');
             ctx.Shared.Recording?.Ids.Add(id);
         }
-        o.Append(" class=\"w");
+        o.AppendUtf8(" class=\"w"u8);
         for (var i = 0; i < classes.Count; i++)
             Html.AppendAttr(o.Append(' '), classes[i]);
         o.Append('"');
         if (styles.Count > 0)
         {
-            o.Append(" style=\"");
+            o.AppendUtf8(" style=\""u8);
             for (var i = 0; i < styles.Count; i++)
             {
                 if (i > 0) o.Append(';');
@@ -303,7 +624,7 @@ public sealed class El
         foreach (var (name, value) in attrs)
         {
             o.Append(' ').Append(name);
-            if (value is not null) Html.AppendAttr(o.Append("=\""), value).Append('"');
+            if (value is not null) Html.AppendAttr(o.AppendUtf8("=\""u8), value).Append('"');
         }
         foreach (var (name, value) in numericAttrs)
             AppendIntAttr(o, name, value);
@@ -325,12 +646,12 @@ public sealed class El
     {
         Span<char> chars = stackalloc char[11];
         value.TryFormat(chars, out var length, provider: System.Globalization.CultureInfo.InvariantCulture);
-        output.Append(' ').Append(name).Append("=\"").Append(chars[..length]).Append('"');
+        output.Append(' ').Append(name).AppendUtf8("=\""u8).Append(chars[..length]).Append('"');
     }
 
     public void Close()
     {
-        ctx.Out.Append("</").Append(tag).Append('>');
+        ctx.Out.AppendUtf8("</"u8).Append(tag).Append('>');
         EndCapture();
     }
 
@@ -342,15 +663,24 @@ public sealed class El
 
 internal static class Html
 {
+    private static readonly SearchValues<char> AttrSpecial = SearchValues.Create("&<>\"");
+    private static readonly SearchValues<char> TextSpecial = SearchValues.Create("&<>");
+
     /// <summary>Appends an attribute value with escaping, without creating an escaped copy of the string.</summary>
     public static HtmlBuffer AppendAttr(HtmlBuffer sb, string value)
     {
         var span = value.AsSpan();
         while (true)
         {
-            var i = span.IndexOfAny("&<>\"");
+            var i = span.IndexOfAny(AttrSpecial);
             if (i < 0) return sb.Append(span);
-            sb.Append(span[..i]).Append(span[i] switch { '&' => "&amp;", '<' => "&lt;", '>' => "&gt;", _ => "&quot;" });
+            sb.Append(span[..i]).AppendUtf8(span[i] switch
+            {
+                '&' => "&amp;"u8,
+                '<' => "&lt;"u8,
+                '>' => "&gt;"u8,
+                _ => "&quot;"u8,
+            });
             span = span[(i + 1)..];
         }
     }
@@ -360,9 +690,14 @@ internal static class Html
         var span = value.AsSpan();
         while (true)
         {
-            var i = span.IndexOfAny("&<>");
+            var i = span.IndexOfAny(TextSpecial);
             if (i < 0) return sb.Append(span);
-            sb.Append(span[..i]).Append(span[i] switch { '&' => "&amp;", '<' => "&lt;", _ => "&gt;" });
+            sb.Append(span[..i]).AppendUtf8(span[i] switch
+            {
+                '&' => "&amp;"u8,
+                '<' => "&lt;"u8,
+                _ => "&gt;"u8,
+            });
             span = span[(i + 1)..];
         }
     }
@@ -373,19 +708,23 @@ internal static class Html
 
     private static string Escape(string value, bool attribute)
     {
-        if (value.AsSpan().IndexOfAny("&<>\"") < 0) return value;
+        var special = attribute ? AttrSpecial : TextSpecial;
+        var span = value.AsSpan();
+        var i = span.IndexOfAny(special);
+        if (i < 0) return value;
         var sb = new StringBuilder(value.Length + 16);
-        foreach (var c in value)
+        while (true)
         {
-            sb.Append(c switch
+            sb.Append(span[..i]).Append(span[i] switch
             {
                 '&' => "&amp;",
                 '<' => "&lt;",
                 '>' => "&gt;",
-                '"' when attribute => "&quot;",
-                _ => c.ToString(),
+                _ => "&quot;",
             });
+            span = span[(i + 1)..];
+            i = span.IndexOfAny(special);
+            if (i < 0) return sb.Append(span).ToString();
         }
-        return sb.ToString();
     }
 }

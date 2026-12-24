@@ -14,30 +14,32 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
     private TownView Own => S.Town(Player.TownId)!;
     private Live LiveRoute => new(Token, S.Revision);
 
-    protected override Widget Scaffold() =>
-        Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            new TopBar(Own.Alliance, Own.Name),
+    protected override Widget Scaffold()
+    {
+        var own = Own;
+        return Container(color: Colors.Canvas, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            new TopBar(own.Alliance, own.Name),
             Expanded(Split(
                 Breakpoint.Md,
-                primary: MapView.Viewport(S, Own, Player, Token),
+                primary: MapView.Viewport(S, own, Player, Token),
                 // On a phone the side column is a bottom sheet under the map. Its handle makes it taller or shorter.
                 secondary: Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     RawButton(SizedBox(width: 44, height: 5).Class("grip"), onPressed: Js(() => Sheet.Value = !Sheet.Value))
                         .Class("sheet-handle").Attr("aria-label", "Show more or less of the panel"),
                     Expanded(Scroll(Padding(EdgeInsets.All(12), Column(crossAxisAlignment: CrossAxisAlignment.Stretch, mainAxisSize: MainAxisSize.Min, spacing: 12, children: [
                         SidePanelBox(S, Player, Forecasts),
-                        PlansPanel.For(S, Own, Token),
-                        MarchesPanel.For(S, Own),
-                        ReportsPanel.For(S, Own, Token),
-                        Leaderboard.For(S, Own, Token),
+                        PlansPanel.For(S, own, Token),
+                        MarchesPanel.For(S, own),
+                        ReportsPanel.For(S, own, Token),
+                        Leaderboard.For(S, own, Token),
                     ]))).Class("side-scroll")),
                 ])).Class("side"),
                 secondaryWidth: 420).Class("game-split").ClassWhen("sheet-open", () => Sheet.Value)),
             new FindTown(FindTownList.For(S, Token)),
-            new PlanBoard(PlanBoardList.For(S, Own, Token)),
+            new PlanBoard(PlanBoardList.For(S, own, Token)),
         ]))
         .Signals(Troops.Group, Troops.For(S))
-        .Signals(OwnStats.Group, OwnStats.For(Own))
+        .Signals(OwnStats.Group, OwnStats.For(own))
         .Signals(Time, ifMissing: true)
         .Signals(Sent, ifMissing: true)
         .Signals("{_findTown: '', _planFilter: 'open', _hud: false, _sheet: false}", ifMissing: true)
@@ -62,6 +64,7 @@ public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forec
                 Hud.Value = !Hud.Value;
             }
         }, EventModifiers.Window);
+    }
 
     /// <summary>The browser's clock. The instances only name the signal groups and hold their initial values.</summary>
     public static readonly Clock Time = new();

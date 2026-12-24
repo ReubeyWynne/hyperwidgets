@@ -9,8 +9,20 @@
       template.remove();
     }
   };
-  new MutationObserver(fill).observe(document, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', fill);
+  if (document.readyState === 'loading') {
+    const observer = new MutationObserver(fill);
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        fill();
+        observer.disconnect();
+      },
+      { once: true },
+    );
+  } else {
+    fill();
+  }
 }
 window.hyperCurrentUrl = location.href;
 window.addEventListener('popstate', () => {
