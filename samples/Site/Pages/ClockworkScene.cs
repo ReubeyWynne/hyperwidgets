@@ -216,7 +216,6 @@ public static partial class ClockworkScene
 
     public static Widget AtticRoom(HouseSnapshot state, string visitorId)
     {
-        var mood = MoodToken(state.AtticMood);
         var scopeAngle = state.Telescope switch
         {
             SkyTarget.Moon => -32.0,
@@ -232,7 +231,7 @@ public static partial class ClockworkScene
 
         return World.Place(260, 128,
             Stack([
-                Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-attic").Attr("data-cw-mood", mood).AriaHidden(),
+                Wash(state, state.AtticMood, Color.Rgb(0x7dd3fc), 0.12),
                 AtticFx(state),
                 // Riveted copper observatory cupola shutter
                 RawButton(
@@ -332,11 +331,10 @@ public static partial class ClockworkScene
 
     public static Widget RadioRoom(HouseSnapshot state, string visitorId)
     {
-        var mood = MoodToken(state.RadioMood);
         var spinning = state.DeckPlaying && !state.Blackout;
         return World.Place(260, 318,
             Stack([
-                Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-radio").Attr("data-cw-mood", mood).AriaHidden(),
+                Wash(state, state.RadioMood, Color.Rgb(0xdc443c), 0.16),
                 RadioFx(state),
                 Text("Radio Booth").Class("cw-beam-plate cw-label-radio").AriaHidden().At(9.5, 4),
                 LampPull(RoomId.Radio, state.RadioMood, visitorId, 84, 6.8, "Radio booth"),
@@ -427,11 +425,10 @@ public static partial class ClockworkScene
 
     public static Widget GreenhouseRoom(HouseSnapshot state, string visitorId)
     {
-        var mood = MoodToken(state.GreenhouseMood);
         var tailAngle = state.CatAwake ? 30.0 : -6.0;
         return World.Place(725, 318,
             Stack([
-                Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-greenhouse").Attr("data-cw-mood", mood).AriaHidden(),
+                Wash(state, state.GreenhouseMood, Color.Rgb(0xeab308), 0.14),
                 GreenhouseFx(state),
                 // Delicate rain streaks clipped neatly to conservatory arch
                 state.RainOn
@@ -555,14 +552,13 @@ public static partial class ClockworkScene
 
     public static Widget BasementRoom(HouseSnapshot state, string visitorId)
     {
-        var mood = MoodToken(state.BasementMood);
         double needleAngle = -115.0 + (state.BoilerPressure - ClockworkWorld.MinPressure) / (double)(ClockworkWorld.MaxPressure - ClockworkWorld.MinPressure) * 230.0;
         double breakerAngle = state.Blackout ? 48.0 : -36.0;
         bool hot = state.BoilerPressure >= 74 || state.SteamBurst;
 
         return World.Place(260, 578,
             Stack([
-                Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-basement").Attr("data-cw-mood", mood).AriaHidden(),
+                Wash(state, state.BasementMood, Color.Rgb(0xf07832), 0.17),
                 BasementFx(state),
                 Text("Boiler Cellar").Class("cw-beam-plate cw-label-basement").AriaHidden().At(6.5, 4),
                 LampPull(RoomId.Basement, state.BasementMood, visitorId, 64, 3.4, "Basement"),
@@ -824,6 +820,19 @@ public static partial class ClockworkScene
             SvgNode.Circle(24, 24, 2, ("fill", "#c99b4f")),
         ], viewBox: "0 0 48 48").Class("cw-reel").AriaHidden()
             .Loop(ClockworkMotion.Spin, TimeSpan.FromSeconds(3.4), steps: 48, running: spinning);
+
+    /// <summary>The room's ambient light: faint and warm, the room's own colour, or dark.</summary>
+    private static Widget Wash(HouseSnapshot state, RoomMood mood, Color alt, double strength)
+    {
+        var (colour, alpha) = state.Blackout ? (Color.Rgb(0x020510), 0.74) : mood switch
+        {
+            RoomMood.Alt => (alt, strength),
+            RoomMood.Off => (Color.Rgb(0x020612), 0.62),
+            _ => (Color.Rgb(0xffce73), 0.05),
+        };
+        return Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash")
+            .Decorate(new BoxDecoration { Color = Color.WithAlpha(colour, alpha) }).AriaHidden();
+    }
 
     private static string MoodToken(RoomMood mood) => mood switch
     {

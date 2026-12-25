@@ -124,35 +124,7 @@
   transition: background-color 340ms ease;
 }
 
-.cw-room-wash[data-cw-mood='warm'] {
-  background-color: rgba(255, 206, 115, 0.05);
-}
-
-.cw-wash-attic[data-cw-mood='alt'] {
-  background-color: rgba(125, 211, 252, 0.12);
-}
-
-.cw-wash-radio[data-cw-mood='alt'] {
-  background-color: rgba(220, 68, 60, 0.16);
-}
-
-.cw-wash-greenhouse[data-cw-mood='alt'] {
-  background-color: rgba(234, 179, 8, 0.14);
-}
-
-.cw-wash-basement[data-cw-mood='alt'] {
-  background-color: rgba(240, 120, 50, 0.17);
-}
-
-.cw-room-wash[data-cw-mood='off'] {
-  background-color: rgba(2, 6, 18, 0.62);
-}
-
-/* Blackout dims room walls and lights phosphor dials, ferns, cat eyes, and pilot lamp */
-.cw-blackout .cw-room-wash {
-  background-color: rgba(2, 5, 16, 0.74);
-}
-
+/* Blackout lights phosphor dials, ferns, cat eyes, and pilot lamp */
 .cw-blackout .cw-ferns-svg {
   filter: drop-shadow(0 0 11px rgba(74, 222, 175, 0.85));
 }
@@ -919,22 +891,6 @@
   --cw-lamp: #ffd98a;
 }
 
-.cw-fx-attic[data-cw-mood='alt'] {
-  --cw-lamp: #9fd0ff;
-}
-
-.cw-fx-radio[data-cw-mood='alt'] {
-  --cw-lamp: #ff7e6c;
-}
-
-.cw-fx-greenhouse[data-cw-mood='alt'] {
-  --cw-lamp: #ffc83e;
-}
-
-.cw-fx-basement[data-cw-mood='alt'] {
-  --cw-lamp: #ff8f4d;
-}
-
 /* A registered colour lets the lamp fade between its warm and mood colours
    instead of snapping when the room changes mood. */
 @property --cw-lamp {
@@ -957,20 +913,6 @@
   transition: opacity 360ms ease;
 }
 
-.cw-fx[data-cw-mood='off'] .cw-lamplight,
-.cw-blackout .cw-lamplight {
-  opacity: 0;
-}
-
-.cw-cone-core {
-  opacity: 0.85;
-}
-
-.cw-mote {
-  opacity: 0.55;
-}
-
-/* Vacuum tubes brighten with each voice that sounds on the VU meter. */
 .cw-tube-halo,
 .cw-tube-filament {
   opacity: 0.12;
@@ -1000,14 +942,6 @@
   opacity: 0.72;
 }
 
-.cw-drip {
-  opacity: 0.85;
-}
-
-.cw-leakdrop {
-  opacity: 0.7;
-}
-
 .cw-scope-wet {
   filter: saturate(0.6) brightness(0.82);
 }
@@ -1019,98 +953,17 @@
 }
 
 /* Conservatory glass fogs as boiler pressure rises. Rain washes some of it away. */
-.cw-fog {
-  opacity: 0;
+/* C# sets the strength of each light and mist from the state. These rules ease it. */
+.cw-mist {
   transition: opacity 2400ms ease;
 }
 
-.cw-condense {
-  opacity: 0;
-  transition: opacity 2400ms ease;
-}
-
-.cw-fx-greenhouse[data-cw-fog='1'] .cw-fog {
-  opacity: 0.26;
-}
-
-.cw-fx-greenhouse[data-cw-fog='2'] .cw-fog {
-  opacity: 0.46;
-}
-
-.cw-fx-greenhouse[data-cw-fog='3'] .cw-fog {
-  opacity: 0.72;
-}
-
-.cw-fx-greenhouse:is([data-cw-fog='1'], [data-cw-fog='2'], [data-cw-fog='3']) .cw-condense {
-  opacity: 0.35;
-}
-
-.cw-fx-greenhouse:is([data-cw-fog='2'], [data-cw-fog='3']) .cw-condense {
-  opacity: 0.7;
-}
-
-/* Boiler cellar: the firebox follows the heat level (0 to 3). */
-.cw-furnace-pool,
-.cw-coals,
-.cw-coals-hot,
-.cw-flame {
+.cw-glow {
   transition: opacity 700ms ease;
 }
 
-.cw-furnace-pool {
-  opacity: 0.5;
-}
-
-.cw-coals {
-  opacity: 0.55;
-}
-
-.cw-coals-hot {
-  opacity: 0.35;
-}
-
-.cw-flame {
-  opacity: 0.35;
-}
-
-.cw-fx-basement[data-cw-heat='1'] .cw-furnace-pool {
-  opacity: 0.7;
-}
-.cw-fx-basement[data-cw-heat='2'] .cw-furnace-pool {
-  opacity: 0.88;
-}
-.cw-fx-basement[data-cw-heat='3'] .cw-furnace-pool {
-  opacity: 1;
-}
-.cw-fx-basement[data-cw-heat='1'] .cw-coals {
-  opacity: 0.75;
-}
-.cw-fx-basement:is([data-cw-heat='2'], [data-cw-heat='3']) .cw-coals {
-  opacity: 0.95;
-}
-.cw-fx-basement[data-cw-heat='1'] .cw-coals-hot {
-  opacity: 0.6;
-}
-.cw-fx-basement:is([data-cw-heat='2'], [data-cw-heat='3']) .cw-coals-hot {
-  opacity: 0.95;
-}
-.cw-fx-basement[data-cw-heat='1'] .cw-flame {
-  opacity: 0.6;
-}
-.cw-fx-basement[data-cw-heat='2'] .cw-flame {
-  opacity: 0.85;
-}
-.cw-fx-basement[data-cw-heat='3'] .cw-flame {
-  opacity: 1;
-}
-
 .cw-emerg {
-  opacity: 0;
   transition: opacity 240ms ease;
-}
-
-.cw-blackout .cw-emerg {
-  opacity: 1;
 }
 
 /* Etched star notes appear where the telescope is aimed. */
@@ -1208,12 +1061,8 @@
   .cw-lamplight,
   .cw-tube-halo,
   .cw-tube-filament,
-  .cw-fog,
-  .cw-condense,
-  .cw-furnace-pool,
-  .cw-coals,
-  .cw-coals-hot,
-  .cw-flame,
+  .cw-mist,
+  .cw-glow,
   .cw-emerg,
   .cw-star-btn {
     transition: none;

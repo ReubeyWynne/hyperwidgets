@@ -193,6 +193,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
 
         bool atticChanged = previous is null
             || previous.AtticMood != next.AtticMood
+            || previous.Blackout != next.Blackout
             || previous.DomeOpen != next.DomeOpen
             || previous.Telescope != next.Telescope
             || previous.Capsules.Length != next.Capsules.Length
@@ -215,6 +216,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
 
         bool greenChanged = previous is null
             || previous.GreenhouseMood != next.GreenhouseMood
+            || previous.Blackout != next.Blackout
             || previous.RainOn != next.RainOn
             || previous.CatAwake != next.CatAwake
             || previous.CatLine != next.CatLine
