@@ -20,6 +20,8 @@ public sealed class Paint
 
     public static implicit operator Paint(Color color) => Solid(color);
 
+    public static implicit operator Paint(ColorToken token) => Solid(token);
+
     public static Paint Solid(Color color) => new(color.Css);
 
     /// <summary>A gradient along a line. 180 degrees runs from the top to the bottom.</summary>

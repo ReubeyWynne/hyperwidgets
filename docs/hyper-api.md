@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 148 types and 1370 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 148 types and 1371 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -92,7 +92,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
-- [`Hyper.Paint`](#hyper-paint) (6)
+- [`Hyper.Paint`](#hyper-paint) (7)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Patch`](#hyper-patch) (31)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
@@ -1608,6 +1608,7 @@ public sealed class Hyper.Paint
     public static Hyper.Paint RepeatingLinear(double degrees, params Hyper.ColorStop[] stops)
     public static Hyper.Paint Solid(Hyper.Color color)
     public static implicit operator Hyper.Paint(Hyper.Color color)
+    public static implicit operator Hyper.Paint(Hyper.ColorToken token)
 ```
 
 <a id="hyper-parentkind"></a>
