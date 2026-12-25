@@ -946,7 +946,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .cw-reel-spin {
-    animation: cw-spin 3.4s linear infinite;
+    animation: cw-spin 3.4s steps(48, end) infinite;
   }
 
   .cw-rain-layer {
@@ -1164,6 +1164,20 @@
 
 .cw-fx-basement[data-cw-mood='alt'] {
   --cw-lamp: #ff8f4d;
+}
+
+/* A registered colour lets the lamp fade between its warm and mood colours
+   instead of snapping when the room changes mood. */
+@property --cw-lamp {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffd98a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cw-fx {
+    transition: --cw-lamp 0.6s ease-out;
+  }
 }
 
 .cw-cs {
@@ -1473,16 +1487,27 @@
   }
 }
 
+/* Held poses, not a tween: the flame jumps between shapes with steps(1, end),
+   as a frame-by-frame fire does, so it crackles instead of pulsing. */
 @keyframes cw-flame {
   0%,
   100% {
     transform: scale(1, 0.82);
   }
-  35% {
-    transform: scale(0.9, 1.2);
+  17% {
+    transform: scale(0.88, 1.18);
   }
-  70% {
-    transform: scale(1.08, 0.95);
+  34% {
+    transform: scale(1.06, 0.94);
+  }
+  51% {
+    transform: scale(0.92, 1.26);
+  }
+  68% {
+    transform: scale(1.1, 0.88);
+  }
+  84% {
+    transform: scale(0.96, 1.08);
   }
 }
 
@@ -1658,11 +1683,11 @@
   }
 
   .cw-cloud {
-    animation: cw-drift 52s ease-in-out infinite alternate;
+    animation: cw-drift 52s steps(150, end) infinite alternate;
   }
 
   .cw-street-glow {
-    animation: cw-gas 5.3s linear infinite;
+    animation: cw-gas 5.3s steps(1, end) infinite;
   }
 
   .cw-puff {
@@ -1693,7 +1718,7 @@
   }
 
   .cw-flame {
-    animation: cw-flame 0.8s ease-in-out infinite;
+    animation: cw-flame 0.8s steps(1, end) infinite;
   }
 
   .cw-fx-basement[data-cw-heat='2'] .cw-flame {
