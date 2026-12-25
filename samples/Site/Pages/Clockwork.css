@@ -225,6 +225,8 @@
 .cw-label-attic {
   left: 42.5%;
   top: 3%;
+  /* The sign stays in front of the sliding dome shutter. */
+  z-index: 3;
 }
 
 .cw-label-radio {
@@ -442,6 +444,7 @@
 }
 
 .cw-step {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   max-height: 1.55cqw;
@@ -1807,11 +1810,6 @@
   filter: brightness(1.3);
 }
 
-/* The capsule is already absolutely placed by the world, so it must not be made relative here. */
-.cw-step {
-  position: relative;
-}
-
 .cw-tag-btn:active,
 .cw-rail-btn:active,
 .cw-pop-btn:active {
@@ -2061,11 +2059,6 @@
   .cw-zoom-readout {
     line-height: 1.3;
   }
-}
-
-/* The Observatory sign stays in front of the sliding dome shutter. */
-.cw-label-attic {
-  z-index: 3;
 }
 
 /* Thumb actions: the floating pill follows the room in view. */
