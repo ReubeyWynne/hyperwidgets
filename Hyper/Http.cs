@@ -84,6 +84,8 @@ public static class HyperEndpointExtensions
         endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
         if (options.ViewerEnabled)
             endpoints.MapGet($"{clean}/hyper-viewer.js", Viewer.Module.Asset.WriteAsync);
+        if (options.TransportEnabled)
+            endpoints.MapGet($"{clean}/time", WriteTime);
         if (datastarFile is not null)
         {
             if (!File.Exists(datastarFile))
@@ -95,5 +97,13 @@ public static class HyperEndpointExtensions
             endpoints.MapGet($"{clean}/datastar.js", asset.WriteAsync);
         }
         return endpoints;
+    }
+
+    private static Task WriteTime(HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        http.Response.ContentType = "text/plain; charset=utf-8";
+        var time = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
+        return http.Response.WriteAsync(time.GetUtcNow().ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

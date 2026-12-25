@@ -30,6 +30,7 @@ builder.Services.AddHyper(options =>
 {
     SiteUi.Configure(options);
     options.UseInteractiveViewer();
+    options.UseTransport();
     options.AddJsonTypes(SiteJson.Default);
     options.AddHeadElement("""<link rel="icon" href="/favicon.svg" type="image/svg+xml">""");
     options.AddHeadElement("""<link rel="icon" href="/icon.png" sizes="128x128" type="image/png">""");

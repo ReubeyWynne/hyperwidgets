@@ -7,17 +7,18 @@ public sealed class BoxShadow
     public double Y { get; }
     public double Blur { get; }
     public double Spread { get; }
+    public bool Inset { get; }
 
-    public BoxShadow(Color color, double x = 0, double y = 0, double blur = 0, double spread = 0)
+    public BoxShadow(Color color, double x = 0, double y = 0, double blur = 0, double spread = 0, bool inset = false)
     {
         if (!double.IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x));
         if (!double.IsFinite(y)) throw new ArgumentOutOfRangeException(nameof(y));
         if (!double.IsFinite(blur) || blur < 0) throw new ArgumentOutOfRangeException(nameof(blur));
         if (!double.IsFinite(spread)) throw new ArgumentOutOfRangeException(nameof(spread));
-        (Color, X, Y, Blur, Spread) = (color, x, y, blur, spread);
+        (Color, X, Y, Blur, Spread, Inset) = (color, x, y, blur, spread, inset);
     }
 
-    internal string Value => $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}";
+    internal string Value => (Inset ? "inset " : "") + $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}";
 }
 
 /// <summary>Typed visual properties applied to a widget's root element.</summary>

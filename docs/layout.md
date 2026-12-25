@@ -149,6 +149,28 @@ var update = Patch.Widgets(Marker(410));
 
 Pass the results of `Place` as direct scene children. Each widget keeps its natural size. The centre sits on the point by default. Pass `Alignment.BottomLeft` to place a label above and to the right of the point. A patch can render a keyed placement independently because the space supplies both dimensions.
 
+`Place` also takes `width` and `height` in scene units, so a control needs no percentage rules in app CSS. `map.Units(12)` gives a length of 12 scene units for any other size. Both need `QueryContainer()` on the scene, because they use container query units.
+
+```csharp
+var panel = map.Place(400, 156, Button("Stop"), key: "stop", width: 120, height: 40);
+var scene = map.Scene([], [panel]).QueryContainer();
+```
+
+App CSS cannot override the `position` of a placed widget. A rule such as `position: relative` on a button therefore no longer moves it out of its place.
+
+## Loops repeat an animation without app CSS.
+
+Declare `Keyframes` once, register them with `options.AddKeyframes` and play them with `Loop` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
+
+```csharp
+static readonly Keyframes Twinkle = Keyframes.Of("twinkle",
+    new Frame(Opacity: 0.35), new Frame(Opacity: 1), new Frame(Opacity: 0.35));
+
+var star = SvgNode.Circle(40, 40, 2).Loop(Twinkle, TimeSpan.FromSeconds(3), Curve.EaseInOut);
+```
+
+Pass a negative `delay` to start a copy part of the way through. Pass `running: false` to leave the element still. An `InteractiveViewer` pauses the loops that are outside its view.
+
 ## Typed styles apply to the existing element.
 
 Use `Decorate` to add a background, outline, radius, minimum width, padding or bottom border without adding a wrapper element. Use `TextStyle` for unitless line height, letter spacing, tabular figures and single-line labels.
@@ -164,6 +186,37 @@ var scene = map.Scene([SvgNode.Circle(400, 156, 7, stroke, ink)],
 ```
 
 The browser hides the label when the nearest inline-size container is narrower than 480 pixels. The marker keeps its key and padding. Register custom breakpoints with `AddBreakpoint`. Hidden content also leaves the accessibility tree, so keep essential information available elsewhere.
+
+## A `StyleClass` covers hover, pressed, focus and narrow screens.
+
+Inline styles cannot express a state or a screen width. Declare a `StyleClass` once, register it with `options.AddStyles` and apply it with `Styled`. Each state is a `BoxStyle`, which sets only the properties that it names.
+
+```csharp
+static readonly StyleClass Plate = new("plate", new()
+{
+    Background = Paint.Linear(180, new(Color.Hex("#3a2a16")), new(Color.Hex("#261b0e"))),
+    Border = new BorderSide(Color.Hex("#b88b43")),
+    Padding = EdgeInsets.Symmetric(12, 6),
+})
+{
+    Hover = new() { Color = Color.Hex("#fdf3d4") },
+    Narrow = new() { Display = BoxDisplay.None },
+    When = [("selected", new() { Color = Color.Hex("#f2d28a") })],
+};
+
+var button = Button("Fit").Styled(Plate);
+```
+
+`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `Inside` applies inside an ancestor with that class. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
+
+A `BoxStyle` also covers effects and layout: `Transitions`, `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. A transition only runs for a viewer who accepts motion.
+
+A `StyleClass` can also style what the app doesn't build one by one:
+
+- `Before` and `After` paint a box under or over the content, such as a backdrop or a vignette.
+- `Parts` styles the buttons, links, drawings or direct children inside the box.
+- `Touch` and `TouchAfter` apply on a touch screen.
+- `NarrowParts`, `NarrowWhen` and `InsideWhen` combine these with a narrow screen or an ancestor's class.
 
 ## Animate changes to a keyed element.
 

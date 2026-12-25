@@ -135,8 +135,30 @@
     overflow: auto clip;
   }
 }
+/* Placement is layout, not styling: an app rule that sets position for another reason must not move the element. */
 .hw-abs {
-  position: absolute;
+  position: absolute !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hw-loop {
+    animation: var(--hw-loop);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+@media (pointer: coarse) {
+  :where(.hw-touch) {
+    position: relative;
+  }
+  .hw-touch::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: max(100%, calc(var(--hw-target) / var(--hw-viewer-scale, 1)));
+    height: max(100%, calc(var(--hw-target) / var(--hw-viewer-scale, 1)));
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hw-motion {

@@ -14,6 +14,7 @@ public sealed class ClockworkTests
         public long Tick { get; set; }
         public override long TimestampFrequency => 1000;
         public override long GetTimestamp() => Tick;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeSeconds(1_700_000_000).AddMilliseconds(Tick);
     }
 
     [Fact]
@@ -83,23 +84,23 @@ public sealed class ClockworkTests
 
         var start = world.Read();
         Assert.True(start.DeckPlaying);
-        Assert.Equal(0, start.DeckStep);
+        Assert.Equal(0, start.Deck.StepAt(clock.GetUtcNow()));
 
         clock.Tick = 360;
-        Assert.Equal(1, world.Read().DeckStep);
+        Assert.Equal(1, world.Read().Deck.StepAt(clock.GetUtcNow()));
 
         world.ToggleStep(0, 1, "b1");
         Assert.True(world.Read().StepActive(0, 1));
 
         world.ToggleDeck("b1");
         clock.Tick = 1400;
-        Assert.Equal(1, world.Read().DeckStep);
+        Assert.Equal(1, world.Read().Deck.StepAt(clock.GetUtcNow()));
 
         world.ToggleDeck("b1");
         world.ToggleBreaker("b1"); // blackout pauses sequencer
         Assert.True(world.Read().Blackout);
         clock.Tick = 3000;
-        Assert.Equal(1, world.Read().DeckStep);
+        Assert.Equal(1, world.Read().Deck.StepAt(clock.GetUtcNow()));
     }
 
     [Fact]
@@ -199,10 +200,10 @@ public sealed class ClockworkTests
         Assert.Equal(ClockworkWorld.MaxPuddle, flooded.Puddle);
         Assert.True(flooded.Dripping);
         Assert.Equal("drip", flooded.LastCue.Tokens);
-        Assert.Equal(0, flooded.VuLevel);
+        Assert.NotNull(flooded.Deck.PausedAt);
 
         clock.Tick = 14_000; // the sequencer stays silent while the radio splutters
-        Assert.Equal(flooded.DeckStep, world.Read().DeckStep);
+        Assert.Equal(flooded.Deck, world.Read().Deck);
 
         clock.Tick = 17_000;
         Assert.False(world.Read().Dripping);
@@ -355,5 +356,38 @@ public sealed class ClockworkTests
         Assert.Contains("cw-room-basement", sse);
         Assert.Contains("cw-deck-steps", sse);
         Assert.DoesNotContain("cw-mobile-desk", sse);
+    }
+
+    [Fact]
+    public async Task StreamPatchesKeepThePageMatchingAFreshRender()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(new ClockworkWorld(new FakeClock()));
+        services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
+        services.AddHyper(options =>
+        {
+            SiteUi.Configure(options);
+            options.UseInteractiveViewer();
+            options.UseTransport();
+            options.AddJsonTypes(SiteJson.Default);
+        });
+        await using var provider = services.BuildServiceProvider();
+        var world = provider.GetRequiredService<ClockworkWorld>();
+        var origin = provider.GetRequiredService<SiteOrigin>();
+        var shown = world.Read();
+        var mirror = await Hyper.Testing.PatchMirror.Open(provider, () => new ClockworkPage(origin, shown, "v1"));
+
+        // No visitor: fireflies move by signal, and the mirror doesn't run the browser's bindings.
+        foreach (Func<HouseSnapshot> act in new Func<HouseSnapshot>[]
+        {
+            () => world.ToggleStep(0, 1, null), () => world.ToggleDeck(null), () => world.ToggleRain(null),
+            () => world.ToggleDome(null), () => world.ToggleBreaker(null),
+        })
+        {
+            var next = act();
+            await mirror.Apply(ClockworkPage.Changes(shown, next, "v1"));
+            shown = next;
+            await mirror.AssertMatchesFreshRender();
+        }
     }
 }

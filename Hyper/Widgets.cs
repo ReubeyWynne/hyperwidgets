@@ -7,7 +7,7 @@ namespace Hyper;
 /// </summary>
 public static class Widgets
 {
-    public static Widget InteractiveViewer(Key key, string label, Widget child, double minScale = 1, double maxScale = 4)
+    public static Widget InteractiveViewer(Key key, string label, Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
@@ -16,7 +16,7 @@ public static class Widgets
         // The plugin owns the layer's transform, so a morph that carries server HTML must not clear it.
         return Container(Container(child).Class("hw-viewer-layer").Attr("data-preserve-attr", "style"), key: key)
             .Attr("role", "region").Attr("aria-label", label).Attr("tabindex", "0")
-            .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}"));
+            .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}") + (panFromControls ? ",drag" : ""));
     }
 
     /// <summary>Builds an inert placeholder from a widget tree. Components build once during projection.</summary>

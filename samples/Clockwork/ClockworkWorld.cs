@@ -1,3 +1,5 @@
+using Hyper;
+
 namespace Clockwork;
 
 /// <summary>Thread-safe, TimeProvider-driven simulation for No. 7 Clockwork House.</summary>
@@ -84,8 +86,7 @@ public sealed class ClockworkWorld
     private SkyTarget telescope = SkyTarget.Moon;
 
     private bool deckPlaying = true;
-    private int deckStep;
-    private double stepAccumulator;
+    private Transport deck;
     private readonly bool[] pattern = BuildDefaultPattern();
 
     private bool rainOn;
@@ -124,6 +125,7 @@ public sealed class ClockworkWorld
         ArgumentNullException.ThrowIfNull(time);
         this.time = time;
         lastTick = time.GetTimestamp();
+        deck = Transport.Start(time, TimeSpan.FromSeconds(StepDurationSeconds), StepCount);
     }
 
     private static bool[] BuildDefaultPattern()
@@ -252,7 +254,6 @@ public sealed class ClockworkWorld
         {
             AdvanceLocked();
             deckPlaying = !deckPlaying;
-            stepAccumulator = 0;
             RecordVisitorLocked(visitor, DeckX, DeckY);
             SetCueLocked("switch", deckPlaying ? "Tape deck rolling." : "Tape deck paused.");
             return CommitLocked();
@@ -364,28 +365,6 @@ public sealed class ClockworkWorld
         lastTick = now;
 
         bool changed = false;
-
-        // Advance tape deck sequencer.
-        if (deckPlaying && !blackout && dripRemainingSeconds <= 0)
-        {
-            stepAccumulator += elapsed;
-            int steps = 0;
-            while (stepAccumulator >= StepDurationSeconds && steps < 4)
-            {
-                stepAccumulator -= StepDurationSeconds;
-                deckStep = (deckStep + 1) % StepCount;
-                steps++;
-                changed = true;
-            }
-            if (stepAccumulator >= StepDurationSeconds)
-                stepAccumulator %= StepDurationSeconds;
-            if (steps > 0)
-            {
-                var tokens = ActiveVoicesTokenLocked(deckStep);
-                if (tokens.Length > 0)
-                    SetCueLocked("step:" + tokens, lastCue.Caption);
-            }
-        }
 
         // The radio booth stays silent while it splutters.
         if (dripRemainingSeconds > 0)
@@ -532,23 +511,11 @@ public sealed class ClockworkWorld
             : $"Telescope finds star {star + 1}, in line with {target}. Nobody has etched it yet.";
     }
 
-    private string ActiveVoicesTokenLocked(int step)
+    // The clock rests while the deck is off, dark or spluttering. Browsers follow it, so the server sends no steps.
+    private void SyncDeckLocked()
     {
-        List<int> active = [];
-        for (int v = 0; v < VoiceCount; v++)
-            if (pattern[v * StepCount + step])
-                active.Add(v);
-        return string.Join(',', active);
-    }
-
-    private int CurrentVuLocked()
-    {
-        if (!deckPlaying || blackout || dripRemainingSeconds > 0) return 0;
-        int count = 0;
-        for (int v = 0; v < VoiceCount; v++)
-            if (pattern[v * StepCount + deckStep])
-                count++;
-        return count;
+        var now = time.GetUtcNow();
+        deck = deckPlaying && !blackout && dripRemainingSeconds <= 0 ? deck.Resume(now) : deck.Pause(now);
     }
 
     private void RecordVisitorLocked(string? rawId, double x, double y)
@@ -642,35 +609,38 @@ public sealed class ClockworkWorld
         return cached;
     }
 
-    private HouseSnapshot SnapshotLocked() => new(
-        Revision: revision,
-        Blackout: blackout,
-        AtticMood: atticMood,
-        RadioMood: radioMood,
-        GreenhouseMood: greenhouseMood,
-        BasementMood: basementMood,
-        DomeOpen: domeOpen,
-        Telescope: telescope,
-        DeckPlaying: deckPlaying,
-        DeckStep: deckStep,
-        Pattern: [.. pattern],
-        VuLevel: CurrentVuLocked(),
-        RainOn: rainOn,
-        CatAwake: catAwake,
-        CatLine: catLine,
-        BoilerPressure: (int)Math.Round(pressure),
-        ValveAngle: valveAngle,
-        SteamBurst: steamBurst,
-        Blowoffs: blowoffs,
-        Capsules: [.. capsules.Select(c => new Capsule(c.Id, c.Progress))],
-        DeliveredCount: deliveredCount,
-        Stars: [.. stars],
-        Fireflies: [.. visitors.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => new Firefly(v.Key, v.Value.X, v.Value.Y, v.Value.Hue))],
-        LastCue: lastCue,
-        TubeSpeed: Math.Round(TubeSpeedLocked(), 2),
-        FogLevel: FogLocked(),
-        HeatLevel: HeatLocked(),
-        Puddle: PuddleLocked(),
-        Dripping: dripRemainingSeconds > 0,
-        ScopedStar: ScopedStarLocked());
+    private HouseSnapshot SnapshotLocked()
+    {
+        SyncDeckLocked();
+        return new(
+            Revision: revision,
+            Blackout: blackout,
+            AtticMood: atticMood,
+            RadioMood: radioMood,
+            GreenhouseMood: greenhouseMood,
+            BasementMood: basementMood,
+            DomeOpen: domeOpen,
+            Telescope: telescope,
+            DeckPlaying: deckPlaying,
+            Deck: deck,
+            Pattern: [.. pattern],
+            RainOn: rainOn,
+            CatAwake: catAwake,
+            CatLine: catLine,
+            BoilerPressure: (int)Math.Round(pressure),
+            ValveAngle: valveAngle,
+            SteamBurst: steamBurst,
+            Blowoffs: blowoffs,
+            Capsules: [.. capsules.Select(c => new Capsule(c.Id, c.Progress))],
+            DeliveredCount: deliveredCount,
+            Stars: [.. stars],
+            Fireflies: [.. visitors.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => new Firefly(v.Key, v.Value.X, v.Value.Y, v.Value.Hue))],
+            LastCue: lastCue,
+            TubeSpeed: Math.Round(TubeSpeedLocked(), 2),
+            FogLevel: FogLocked(),
+            HeatLevel: HeatLocked(),
+            Puddle: PuddleLocked(),
+            Dripping: dripRemainingSeconds > 0,
+            ScopedStar: ScopedStarLocked());
+    }
 }

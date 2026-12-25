@@ -1,3 +1,5 @@
+using Hyper;
+
 namespace Clockwork;
 
 public enum RoomId
@@ -40,9 +42,8 @@ public sealed record HouseSnapshot(
     bool DomeOpen,
     SkyTarget Telescope,
     bool DeckPlaying,
-    int DeckStep,
+    Transport Deck,
     bool[] Pattern,
-    int VuLevel,
     bool RainOn,
     bool CatAwake,
     string CatLine,

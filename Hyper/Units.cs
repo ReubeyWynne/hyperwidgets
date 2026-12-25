@@ -29,6 +29,21 @@ public readonly record struct Length
     /// <summary>A share of the nearest size container's inline size, from 0 to 100.</summary>
     public static Length Cqi(double value) => new(Num(value) + "cqi");
 
+    /// <summary>A length relative to the element's own font size.</summary>
+    public static Length Em(double value) => new(Num(value) + "em");
+
+    /// <summary>The size that the content and its container give.</summary>
+    public static Length Auto { get; } = new("auto");
+
+    /// <summary>A pixel width that leaves 16 pixels free on each side of a narrow viewport.</summary>
+    public static Length FromViewport(double pixels) => new($"min({Num(pixels)}px,calc(100vw - 32px))");
+
+    /// <summary>At least <paramref name="atLeast"/> pixels, and more where a phone's notch or home bar needs it.</summary>
+    public static Length SafeArea(string side, double atLeast) =>
+        side is "top" or "right" or "bottom" or "left"
+            ? new($"max({Num(atLeast)}px,env(safe-area-inset-{side}))")
+            : throw new ArgumentException($"'{side}' isn't top, right, bottom or left.", nameof(side));
+
     public static Length Percent(double value) => new(Num(value) + "%");
 
     /// <summary>
@@ -41,6 +56,21 @@ public readonly record struct Length
 
     /// <summary>The sum of two lengths, with CSS <c>calc()</c>.</summary>
     public static Length operator +(Length a, Length b) => new($"calc({Inner(a)} + {Inner(b)})");
+
+    /// <summary>A length scaled by a factor, with CSS <c>calc()</c>.</summary>
+    public static Length operator *(Length a, double factor) => new($"calc(({Inner(a)}) * {Num(factor)})");
+
+    /// <summary>The negative of a length.</summary>
+    public static Length operator -(Length a) => new($"calc(-1 * {Inner(a)})");
+
+    /// <summary>The smaller of two lengths, with CSS <c>min()</c>.</summary>
+    public static Length Min(Length a, Length b) => new($"min({a.Css},{b.Css})");
+
+    /// <summary>A share of the viewport's height, allowing for a phone's browser bars. From 0 to 100.</summary>
+    public static Length ViewportHeight(double value) => new(Num(value) + "dvh");
+
+    /// <summary>A share of the viewport's width, from 0 to 100.</summary>
+    public static Length ViewportWidth(double value) => new(Num(value) + "vw");
 
     internal static Length FromCss(string css) => new(css);
 
@@ -92,6 +122,9 @@ public readonly record struct Space
     public static implicit operator Space(double px) => new(px);
     public static implicit operator Space(int px) => new(px);
 
+    /// <summary>Takes any length, such as one in container units.</summary>
+    public static implicit operator Space(Length length) => new(length.Css);
+
     public override string ToString() => Css;
 }
 
@@ -121,6 +154,8 @@ public readonly record struct Radius
 
     public static implicit operator Radius(double px) => new(px);
     public static implicit operator Radius(int px) => new(px);
+
+    public static implicit operator Radius(Length length) => new(length.Css);
 
     public override string ToString() => Css;
 }

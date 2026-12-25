@@ -22,11 +22,15 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Scripts/hyper-clipboard.js` | Optional copy actions and accessibility feedback |
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
 | `Hyper/Motion.cs` | Typed transitions, transforms and opacity |
+| `Hyper/Loops.cs` | `Keyframes`, `Frame` and `.Loop(...)` for repeating animations without app CSS |
+| `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |
+| `Hyper/Transport.cs`, `Hyper/Scripts/hyper-transport.js` | A clock of repeating steps that the server describes and the browser follows |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
 | `Hyper/TextSpan.cs` | `TextSpan` inline prose base type and style writer for `RichText` |
 | `Hyper/PageMetadata.cs` | `PageMetadata` for document descriptions, canonical URLs and Open Graph images |
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
+| `Hyper/Testing/PatchMirror.cs`, `Hyper/Testing/TestDom.cs` | Applies patches to a test page and compares it with a fresh render |
 | `Hyper/Csrf.cs` | `UseHyperCsrf`, `MapHyperCsrf`, `CsrfMode` and `[SkipCsrf]` |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |
 | `Hyper/Hosting.cs` | `UseHttp2`, which serves the app over HTTPS so that browsers use HTTP/2 |
@@ -48,6 +52,10 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/SignalFilter.cs` | `SignalFilter`, which chooses the signals that a request sends |
 | `Hyper/SignalFilter.test.cs` | The signals that `GET`, write and stream requests send |
+| `Hyper/Loops.test.cs` | Keyframe CSS, the loop class and placement sizes |
+| `Hyper/BoxStyles.test.cs` | The CSS that typed styles write |
+| `Hyper/Transport.test.cs` | Step counting, pause and resume |
+| `Hyper/PatchMirror.test.cs` | A patched page matches a fresh render, and a mismatch is reported |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
 | `Hyper/GridLayout.cs` | Grid tracks, column spans and spacing rules for container breakpoints |
 | `Hyper/ClientCode.cs` | `ClientSignals`, plugin declarations and the runtime half of translated lambdas |
