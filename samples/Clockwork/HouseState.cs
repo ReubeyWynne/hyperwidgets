@@ -54,7 +54,13 @@ public sealed record HouseSnapshot(
     int DeliveredCount,
     StarNote[] Stars,
     Firefly[] Fireflies,
-    AudioCue LastCue)
+    AudioCue LastCue,
+    double TubeSpeed = 1.0,
+    int FogLevel = 0,
+    int HeatLevel = 0,
+    int Puddle = 0,
+    bool Dripping = false,
+    int ScopedStar = -1)
 {
     public RoomMood MoodOf(RoomId room) => room switch
     {

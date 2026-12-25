@@ -1,102 +1,404 @@
 (() => {
-  let ctx = null;
-  let lastSeq = 0;
+  'use strict';
 
   const house = () => document.getElementById('cw-house');
   const isMuted = () => {
     const el = house();
     return !el || el.classList.contains('cw-muted');
   };
+  const compact = () => window.matchMedia('(max-width: 760px)').matches;
+
+  // ------------------------------------------------------------------ Web Audio foley
+  // Everything is synthesised: no audio files. All voices share one bus with a short room reverb,
+  // and the master gain drops to silence within a few milliseconds when sound is switched off.
+  let ctx = null;
+  let master = null;
+  let bus = null;
+  let white = null;
+  let pink = null;
+  let lastSeq = 0;
+
+  const build = () => {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return false;
+    ctx = new Ctor();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    const squash = ctx.createDynamicsCompressor();
+    squash.threshold.value = -16;
+    squash.ratio.value = 4;
+    squash.attack.value = 0.004;
+    squash.release.value = 0.2;
+    master.connect(squash);
+    squash.connect(ctx.destination);
+
+    bus = ctx.createGain();
+    const dry = ctx.createGain();
+    dry.gain.value = 0.82;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.3;
+    const room = ctx.createConvolver();
+    const length = Math.floor(ctx.sampleRate * 1.7);
+    const ir = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = ir.getChannelData(c);
+      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.7);
+    }
+    room.buffer = ir;
+    bus.connect(dry);
+    dry.connect(master);
+    bus.connect(room);
+    room.connect(wet);
+    wet.connect(master);
+
+    const frames = ctx.sampleRate * 2;
+    white = ctx.createBuffer(1, frames, ctx.sampleRate);
+    pink = ctx.createBuffer(1, frames, ctx.sampleRate);
+    const w = white.getChannelData(0);
+    const p = pink.getChannelData(0);
+    let b0 = 0,
+      b1 = 0,
+      b2 = 0;
+    for (let i = 0; i < frames; i++) {
+      const r = Math.random() * 2 - 1;
+      w[i] = r;
+      b0 = 0.99765 * b0 + r * 0.099046;
+      b1 = 0.963 * b1 + r * 0.2965164;
+      b2 = 0.57 * b2 + r * 1.0526913;
+      p[i] = (b0 + b1 + b2 + r * 0.1848) * 0.22;
+    }
+    return true;
+  };
 
   const audio = () => {
     if (isMuted()) return null;
-    if (!ctx) {
-      const Ctor = window.AudioContext || window.webkitAudioContext;
-      if (!Ctor) return null;
-      ctx = new Ctor();
-    }
+    if (!ctx && !build()) return null;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.02);
     return ctx;
   };
 
-  const tone = (freq, endFreq, dur, gainPeak, type) => {
-    const ac = audio();
-    if (!ac) return;
-    const now = ac.currentTime;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = type || 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(gain);
-    gain.connect(ac.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.02);
+  /** Silence everything at once. A later unmute fades the master back in. */
+  const hush = () => {
+    if (!ctx) return;
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
+    stopAmbience();
   };
 
-  const noise = (dur, freq, q, gainPeak) => {
-    const ac = audio();
-    if (!ac) return;
-    const len = Math.max(1, Math.floor(ac.sampleRate * dur));
-    const buffer = ac.createBuffer(1, len, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource();
-    src.buffer = buffer;
-    const filter = ac.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = freq;
-    filter.Q.value = q;
-    const gain = ac.createGain();
-    const now = ac.currentTime;
-    gain.gain.setValueAtTime(gainPeak, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ac.destination);
-    src.start(now);
+  const level = (gain, t, attack, peak, decay) => {
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
   };
 
-  const playSfx = (name) => {
-    switch (name) {
-      case 'switch':
-        tone(620, 260, 0.06, 0.09, 'square');
-        break;
-      case 'lever':
-        tone(220, 120, 0.12, 0.1, 'sawtooth');
-        break;
-      case 'valve':
-        tone(180, 240, 0.1, 0.08, 'triangle');
-        noise(0.08, 1200, 2, 0.04);
-        break;
-      case 'breaker':
-        tone(110, 42, 0.18, 0.16, 'sawtooth');
-        noise(0.09, 500, 1.5, 0.08);
-        break;
-      case 'capsule':
-        noise(0.28, 900, 1.2, 0.08);
-        tone(340, 760, 0.22, 0.07, 'sine');
-        break;
-      case 'dome':
-        tone(140, 195, 0.3, 0.08, 'triangle');
-        break;
-      case 'cat':
-        tone(560, 820, 0.12, 0.07, 'sine');
-        setTimeout(() => tone(780, 620, 0.14, 0.06, 'sine'), 90);
-        break;
-      case 'star':
-        tone(880, 1320, 0.22, 0.06, 'sine');
-        break;
-      case 'step':
-        tone(520, 460, 0.045, 0.06, 'triangle');
-        break;
-      case 'focus':
-        tone(420, 520, 0.07, 0.04, 'sine');
-        break;
+  const osc = (type, freq, end, t, attack, peak, decay, dest, detune = 0) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (end && end !== freq) o.frequency.exponentialRampToValueAtTime(end, t + attack + decay);
+    o.detune.value = detune;
+    level(g, t, attack, peak, decay);
+    o.connect(g);
+    g.connect(dest || bus);
+    o.start(t);
+    o.stop(t + attack + decay + 0.05);
+    return o;
+  };
+
+  const hiss = (t, dur, type, freq, q, attack, peak, dest, sweepTo) => {
+    const src = ctx.createBufferSource();
+    src.buffer = white;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    level(g, t, attack, peak, dur - attack);
+    src.connect(f);
+    f.connect(g);
+    g.connect(dest || bus);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.05);
+  };
+
+  /** A warm bell: inharmonic partials with their own decay times, a slow beat and a tiny strike. */
+  const bell = (freq, vel = 1, tail = 1.7, t = ctx.currentTime) => {
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 5200;
+    tone.connect(bus);
+    const parts = [
+      [1, 1, 1],
+      [2.0, 0.46, 0.62],
+      [2.76, 0.3, 0.42],
+      [4.07, 0.14, 0.28],
+      [5.4, 0.07, 0.17],
+    ];
+    for (const [ratio, amp, life] of parts) {
+      osc('sine', freq * ratio, null, t, 0.004, 0.09 * vel * amp, tail * life, tone);
     }
+    osc('sine', freq * 1.004, null, t, 0.004, 0.05 * vel, tail * 0.9, tone);
+    hiss(t, 0.03, 'bandpass', 3400, 1.4, 0.002, 0.05 * vel, tone);
+  };
+
+  const tick = (vel = 1, pitch = 1) => {
+    const t = ctx.currentTime;
+    hiss(t, 0.05, 'bandpass', 1900 * pitch, 7, 0.001, 0.12 * vel);
+    osc('sine', 880 * pitch, 520 * pitch, t, 0.001, 0.05 * vel, 0.05);
+  };
+
+  const click = (vel = 1) => {
+    const t = ctx.currentTime;
+    hiss(t, 0.028, 'highpass', 2200, 0.8, 0.001, 0.1 * vel);
+    osc('triangle', 1500, 700, t, 0.001, 0.04 * vel, 0.03);
+  };
+
+  const sounds = {
+    focus() {
+      const t = ctx.currentTime;
+      osc('sine', 460, 340, t, 0.003, 0.04, 0.07);
+      hiss(t, 0.03, 'bandpass', 1300, 3, 0.001, 0.04);
+    },
+    switch() {
+      const t = ctx.currentTime;
+      click(1);
+      osc('sine', 2400, 2100, t + 0.012, 0.002, 0.03, 0.09);
+    },
+    step() {
+      tick(0.9, 1.15);
+    },
+    lever() {
+      const t = ctx.currentTime;
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 700;
+      low.connect(bus);
+      osc('square', 150, 82, t, 0.004, 0.09, 0.13, low);
+      hiss(t, 0.06, 'lowpass', 900, 0.7, 0.002, 0.1);
+      click(0.8);
+      osc('sine', 1250, null, t + 0.05, 0.002, 0.025, 0.2);
+    },
+    valve() {
+      const t = ctx.currentTime;
+      for (let i = 0; i < 5; i++) {
+        hiss(t + i * 0.045, 0.03, 'bandpass', 1500 + i * 120, 4, 0.001, 0.09);
+        osc('triangle', 330 + i * 18, 280, t + i * 0.045, 0.002, 0.035, 0.035);
+      }
+      const creak = ctx.createBiquadFilter();
+      creak.type = 'bandpass';
+      creak.frequency.value = 420;
+      creak.Q.value = 4;
+      creak.connect(bus);
+      osc('sawtooth', 92, 138, t, 0.02, 0.03, 0.26, creak);
+      hiss(t + 0.18, 0.12, 'highpass', 4200, 0.6, 0.02, 0.025);
+    },
+    breaker() {
+      const t = ctx.currentTime;
+      osc('sine', 98, 34, t, 0.003, 0.34, 0.42);
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 520;
+      low.connect(bus);
+      hiss(t, 0.16, 'lowpass', 520, 0.8, 0.002, 0.28, low);
+      click(1.4);
+      bell(1320, 0.4, 0.5, t + 0.02);
+      osc('square', 62, 48, t + 0.03, 0.005, 0.09, 0.3, low);
+    },
+    capsule() {
+      const t = ctx.currentTime;
+      hiss(t, 0.62, 'bandpass', 520, 1.5, 0.06, 0.2, bus, 2800);
+      hiss(t + 0.05, 0.5, 'bandpass', 1500, 2.5, 0.05, 0.06, bus, 4200);
+      osc('sine', 300, 140, t, 0.01, 0.08, 0.3);
+      click(0.8);
+    },
+    dome() {
+      const t = ctx.currentTime;
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 280;
+      low.connect(bus);
+      hiss(t, 1.1, 'lowpass', 280, 0.9, 0.35, 0.2, low);
+      for (let i = 0; i < 9; i++) tick(0.35, 0.7 + (i % 3) * 0.04);
+      osc('sawtooth', 70, 96, t, 0.25, 0.05, 0.8, low);
+    },
+    cat() {
+      const t = ctx.currentTime;
+      const vowel = ctx.createBiquadFilter();
+      vowel.type = 'bandpass';
+      vowel.frequency.value = 1100;
+      vowel.Q.value = 3;
+      vowel.connect(bus);
+      const o = osc('sawtooth', 430, 760, t, 0.04, 0.06, 0.2, vowel);
+      o.frequency.exponentialRampToValueAtTime(520, t + 0.42);
+      hiss(t + 0.02, 0.08, 'bandpass', 2600, 2, 0.005, 0.02);
+    },
+    star() {
+      const t = ctx.currentTime;
+      bell(1318.5, 0.7, 2.4, t);
+      bell(1976, 0.45, 2.1, t + 0.09);
+      bell(2637, 0.25, 1.8, t + 0.19);
+    },
+    steam() {
+      const t = ctx.currentTime;
+      osc('sine', 70, 48, t, 0.004, 0.18, 0.25);
+      hiss(t, 1.9, 'highpass', 3300, 0.7, 0.03, 0.2, bus, 7200);
+      hiss(t, 1.5, 'bandpass', 5200, 1.2, 0.05, 0.1);
+      const whistle = osc('sine', 1180, 940, t + 0.04, 0.05, 0.06, 1.1);
+      const wobble = ctx.createOscillator();
+      const depth = ctx.createGain();
+      wobble.frequency.value = 9;
+      depth.gain.value = 22;
+      wobble.connect(depth);
+      depth.connect(whistle.detune);
+      wobble.start(t);
+      wobble.stop(t + 1.3);
+    },
+    arrive() {
+      const t = ctx.currentTime;
+      osc('sine', 120, 52, t, 0.003, 0.24, 0.2);
+      hiss(t, 0.1, 'lowpass', 700, 0.8, 0.002, 0.16);
+      hiss(t + 0.02, 0.22, 'highpass', 3000, 0.7, 0.01, 0.07);
+      bell(1568, 0.35, 0.9, t + 0.09);
+    },
+    drip() {
+      const t = ctx.currentTime;
+      for (const [offset, f] of [
+        [0, 1500],
+        [0.19, 1200],
+        [0.36, 1750],
+      ]) {
+        osc('sine', f, f * 0.28, t + offset, 0.002, 0.07, 0.08);
+      }
+      for (let i = 0; i < 7; i++) {
+        hiss(t + 0.45 + Math.random() * 1.1, 0.025, 'highpass', 3600, 1, 0.001, 0.05 + Math.random() * 0.05);
+      }
+    },
+  };
+
+  const voice = (index) => {
+    const t = ctx.currentTime;
+    if (index === 0) {
+      bell(587.33, 0.55, 1.5, t);
+    } else if (index === 1) {
+      tick(1, 1);
+    } else {
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 300;
+      low.connect(bus);
+      osc('sawtooth', 73.42, null, t, 0.03, 0.09, 0.42, low, -6);
+      osc('sawtooth', 73.42, null, t, 0.03, 0.09, 0.42, low, 7);
+      osc('sine', 146.83, 142, t, 0.01, 0.07, 0.3, low);
+    }
+  };
+
+  // ------------------------------------------------------------------ ambience (rain, boiler, crackle)
+  let ambient = null;
+  let crackle = 0;
+  let patter = 0;
+  const readAmbience = () => {
+    const raw = document.getElementById('cw-audio-cue')?.getAttribute('data-cw-amb') || '';
+    const state = {};
+    for (const part of raw.split(';')) {
+      const [k, v] = part.split('=');
+      if (k) state[k] = Number(v);
+    }
+    return state;
+  };
+
+  const loop = (buffer, type, freq, q) => {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    src.connect(f);
+    f.connect(g);
+    g.connect(bus);
+    src.start(0, Math.random());
+    return { g, f, src };
+  };
+
+  const startAmbience = () => {
+    if (ambient) return;
+    ambient = {
+      rain: loop(pink, 'bandpass', 3100, 0.5),
+      roof: loop(pink, 'lowpass', 520, 0.7),
+      boiler: loop(pink, 'lowpass', 130, 0.9),
+    };
+    const drone = ctx.createOscillator();
+    const droneGain = ctx.createGain();
+    drone.type = 'sine';
+    drone.frequency.value = 52;
+    droneGain.gain.value = 0;
+    drone.connect(droneGain);
+    droneGain.connect(bus);
+    drone.start();
+    ambient.drone = { o: drone, g: droneGain };
+  };
+
+  /** Furnace crackle and leak patter are random one-shots, so they run on timers while the sound is on. */
+  const startTimers = () => {
+    if (!crackle) {
+      crackle = setInterval(() => {
+        if (!ctx || isMuted() || document.hidden) return;
+        const heat = readAmbience().heat || 0;
+        if (Math.random() < 0.05 + heat * 0.12)
+          hiss(ctx.currentTime, 0.02, 'highpass', 2600, 1, 0.001, 0.025 + heat * 0.01);
+      }, 140);
+    }
+    if (!patter) {
+      patter = setInterval(() => {
+        if (!ctx || isMuted() || document.hidden) return;
+        const s = readAmbience();
+        if (s.rain && s.leak && Math.random() < 0.55) {
+          osc('sine', 1300 + Math.random() * 500, 300, ctx.currentTime, 0.002, 0.03, 0.07);
+        }
+      }, 260);
+    }
+  };
+
+  function stopAmbience() {
+    clearInterval(crackle);
+    clearInterval(patter);
+    crackle = patter = 0;
+    if (!ambient || !ctx) return;
+    const t = ctx.currentTime;
+    for (const key of ['rain', 'roof', 'boiler']) ambient[key].g.gain.setTargetAtTime(0, t, 0.03);
+    ambient.drone.g.gain.setTargetAtTime(0, t, 0.03);
+  }
+
+  const applyAmbience = () => {
+    if (isMuted()) return stopAmbience();
+    if (!audio()) return;
+    startAmbience();
+    startTimers();
+    const s = readAmbience();
+    const t = ctx.currentTime;
+    const heat = s.heat || 0;
+    const wet = s.rain ? 1 : 0;
+    ambient.rain.g.gain.setTargetAtTime(wet * 0.05, t, 0.8);
+    ambient.roof.g.gain.setTargetAtTime(wet * (s.dark ? 0.09 : 0.06), t, 0.8);
+    ambient.boiler.g.gain.setTargetAtTime([0.012, 0.03, 0.055, 0.08][heat] ?? 0.012, t, 0.6);
+    ambient.drone.g.gain.setTargetAtTime([0.006, 0.016, 0.028, 0.04][heat] ?? 0.006, t, 0.6);
+    ambient.drone.o.frequency.setTargetAtTime(50 + heat * 7, t, 0.5);
+  };
+
+  // ------------------------------------------------------------------ playback
+  let recent = { name: '', at: 0 };
+  const play = (name) => {
+    const ac = audio();
+    if (!ac || !sounds[name]) return;
+    sounds[name]();
   };
 
   const playCue = (raw) => {
@@ -109,22 +411,20 @@
     const first = lastSeq === 0;
     lastSeq = seq;
     if (first || isMuted()) return;
+    const ac = audio();
+    if (!ac) return;
     if (token.startsWith('step:')) {
-      const voices = token.slice(5).split(',');
-      if (voices.includes('0')) tone(587.33, 587.33, 0.18, 0.045, 'sine');
-      if (voices.includes('1')) noise(0.035, 2200, 5, 0.045);
-      if (voices.includes('2')) tone(146.83, 142.0, 0.22, 0.055, 'triangle');
+      for (const v of token.slice(5).split(',')) voice(Number(v));
       return;
     }
-    if (token === 'steam') {
-      noise(0.55, 1800, 1.1, 0.1);
-      tone(1040, 860, 0.48, 0.07, 'sine');
-    } else if (token === 'arrive') {
-      tone(220, 120, 0.14, 0.08, 'triangle');
-      setTimeout(() => tone(660, 660, 0.28, 0.07, 'sine'), 80);
-    } else if (token === 'breaker' || token === 'cat') {
-      playSfx(token);
-    }
+    // The tab that pressed a control has already heard it. Other tabs and chain reactions play here.
+    if (token === recent.name && performance.now() - recent.at < 1400) return;
+    play(token);
+  };
+
+  const readCue = () => {
+    const node = document.getElementById('cw-audio-cue');
+    if (node) playCue(node.getAttribute('data-cw-cue'));
   };
 
   document.addEventListener('pointerdown', (e) => {
@@ -134,21 +434,42 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest?.('#cw-house')) return;
     const target = e.target.closest('[data-cw-sfx]');
-    if (target) playSfx(target.dataset.cwSfx);
+    if (!target) return;
+    const name = target.dataset.cwSfx;
+    recent = { name, at: performance.now() };
+    play(name);
+    if (compact() && navigator.vibrate && name !== 'focus') navigator.vibrate(7);
   });
 
-  const observer = new MutationObserver(() => {
-    const node = document.getElementById('cw-audio-cue');
-    if (node) playCue(node.getAttribute('data-cw-cue'));
+  const observer = new MutationObserver((records) => {
+    let cue = false;
+    let amb = false;
+    let muting = false;
+    for (const r of records) {
+      if (r.attributeName === 'data-cw-cue') cue = true;
+      else if (r.attributeName === 'data-cw-amb') amb = true;
+      else if (r.attributeName === 'class' && r.target.id === 'cw-house') muting = true;
+      else if (r.type === 'childList') cue = amb = true;
+    }
+    if (muting) isMuted() ? hush() : applyAmbience();
+    if (cue) readCue();
+    if (amb && !isMuted() && ctx) applyAmbience();
   });
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-cw-cue'],
+    attributeFilter: ['data-cw-cue', 'data-cw-amb', 'class'],
   });
 
-  // Glide the camera smoothly when jumping rooms via the rail/dock; cancel immediately on manual touch.
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else if (!isMuted()) ctx.resume().catch(() => {});
+  });
+
+  // ------------------------------------------------------------------ camera
+  // Glide the camera when jumping rooms from the rail, and cancel the glide the moment a finger lands.
   let glideTimer = 0;
   const stopGlide = () => {
     clearTimeout(glideTimer);
@@ -159,7 +480,7 @@
     if (!view) return;
     clearTimeout(glideTimer);
     view.classList.add('cw-glide');
-    glideTimer = setTimeout(stopGlide, 420);
+    glideTimer = setTimeout(stopGlide, 520);
   };
 
   document.addEventListener('pointerdown', (e) => {
@@ -170,9 +491,89 @@
     if (e.target.closest?.('.cw-rail-tab')) startGlide();
   });
 
-  // On portrait phones, silently open directly inside the glowing cutaway instead of a distant postage stamp.
+  // The camera reports its zoom so that CSS can size touch targets and dim the chrome while it moves.
+  let bound = null;
+  let lastZoom = 0;
+  let calmTimer = 0;
+  let frame = 0;
+  const setZoom = (scale) => {
+    const el = house();
+    if (!el) return;
+    if (Math.abs(scale - lastZoom) > 0.04) {
+      lastZoom = scale;
+      el.style.setProperty('--cw-z', scale.toFixed(2));
+    }
+    el.classList.toggle('cw-overview', compact() && scale < 1.5);
+  };
+
+  const bindView = () => {
+    const view = document.getElementById('cw-view');
+    if (!view || view === bound) return;
+    bound = view;
+    view.addEventListener('viewer-start', () => {
+      clearTimeout(calmTimer);
+      house()?.classList.add('cw-moving');
+    });
+    view.addEventListener('viewer-settled', () => {
+      clearTimeout(calmTimer);
+      calmTimer = setTimeout(() => house()?.classList.remove('cw-moving'), 450);
+    });
+    view.addEventListener('viewer-change', (e) => {
+      const scale = e.scale;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setZoom(scale));
+    });
+  };
+
+  // From the overview, a tap anywhere inside a room steps the camera into it instead of working a control.
+  const roomOf = (node) => {
+    const room = node.closest?.('.cw-room');
+    return room ? /cw-room-(\w+)/.exec(room.className)?.[1] : null;
+  };
+  const enter = (name) => {
+    const tab = document.querySelector(`.cw-rail-tabs-mobile [data-cw-room="${name}"]`);
+    if (!tab) return false;
+    tab.click();
+    return true;
+  };
+  const overview = () => house()?.classList.contains('cw-overview');
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!overview() || !e.target.closest?.('#cw-view')) return;
+      const name = roomOf(e.target);
+      if (name && enter(name)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+
+  let down = null;
+  document.addEventListener('pointerdown', (e) => {
+    down = e.target.closest?.('#cw-view') ? { x: e.clientX, y: e.clientY } : null;
+  });
+  document.addEventListener('pointerup', (e) => {
+    const start = down;
+    down = null;
+    if (!start || !overview() || e.target.closest('button,a')) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    for (const room of document.querySelectorAll('#cw-view .cw-room')) {
+      const r = room.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+        const name = /cw-room-(\w+)/.exec(room.className)?.[1];
+        if (name) enter(name);
+        return;
+      }
+    }
+  });
+
+  // On portrait phones, open on the whole house instead of a distant postage stamp.
   const frameMobileHouse = () => {
-    if (!window.matchMedia('(max-width: 760px)').matches) return;
+    if (!compact()) return;
     let attempts = 0;
     const tryFrame = () => {
       const entry = document.getElementById('cw-mob-entry');
@@ -188,9 +589,14 @@
     setTimeout(tryFrame, 80);
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', frameMobileHouse, { once: true });
-  } else {
+  const boot = () => {
+    bindView();
+    new MutationObserver(bindView).observe(document.body, { childList: true, subtree: true });
     frameMobileHouse();
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
   }
 })();

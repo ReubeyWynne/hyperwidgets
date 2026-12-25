@@ -15,15 +15,16 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 Container(ViewerStage(State, VisitorId)).Class("cw-viewer-frame"),
                 RawButton(
                     Text("Focus house"),
-                    Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 2.85); MobileTab.Value = "radio"; }),
+                    Js(() => { Viewer.Focus(ViewId, "cw-house-center", 1.32); MobileTab.Value = "house"; }),
                     key: "cw-mob-entry")
                     .Class("cw-sr-only")
                     .Attr("tabindex", "-1")
                     .AriaHidden(),
                 TopOverlay(),
+                Text("Tap a room to step inside.", key: "cw-overview-hint").Class("cw-overview-hint").AriaHidden(),
                 BottomRail(State, VisitorId),
                 GuideDialog(),
-                AudioCueNode(State.LastCue),
+                AudioCueNode(State),
                 SizedBox(height: 0, key: "cw-subscription")
                     .Init(Listen(new Live(VisitorId), reopen: true)),
             ], Alignment.TopLeft).Class("cw-stage"),
@@ -116,11 +117,11 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                         RailTabButton("Basement", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 1.85); MobileTab.Value = "basement"; })),
                     ]).Class("cw-rail-tabs cw-rail-tabs-desktop"),
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                        RailTabButton("House", "house", Js(() => { Viewer.Focus(ViewId, "cw-house-center", 1.42); MobileTab.Value = "house"; })),
-                        RailTabButton("Attic", "attic", Js(() => { Viewer.Focus(ViewId, "cw-room-attic", 2.4); MobileTab.Value = "attic"; })),
+                        RailTabButton("House", "house", Js(() => { Viewer.Focus(ViewId, "cw-house-center", 1.32); MobileTab.Value = "house"; })),
+                        RailTabButton("Attic", "attic", Js(() => { Viewer.Focus(ViewId, "cw-attic-center", 1.8); MobileTab.Value = "attic"; })),
                         RailTabButton("Radio", "radio", Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 3.15); MobileTab.Value = "radio"; })),
                         RailTabButton("Garden", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 3.15); MobileTab.Value = "greenhouse"; })),
-                        RailTabButton("Cellar", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 2.75); MobileTab.Value = "basement"; })),
+                        RailTabButton("Cellar", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 2.05); MobileTab.Value = "basement"; })),
                     ]).Class("cw-rail-tabs cw-rail-tabs-mobile"),
                     Container(RideButton(state, visitorId)).Class("cw-ride-wrap"),
                     RawButton(
@@ -141,7 +142,8 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
         RawButton(Text(label), action)
             .Class("cw-rail-btn cw-rail-tab")
             .ClassWhen("cw-rail-active", () => MobileTab.Value == tab)
-            .Attr("data-cw-sfx", "focus");
+            .Attr("data-cw-sfx", "focus")
+            .Attr("data-cw-room", tab);
 
     private static Widget GuideDialog() =>
         Dialog("cw-guide", "No. 7 Clockwork House",
@@ -176,16 +178,113 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             new(origin, world.Read(), NewVisitorId());
     }
 
+    /// <summary>
+    /// Turns the difference between two snapshots into the smallest set of widget patches. A click in one room
+    /// can change another (boiler heat fogs the glasshouse, rain through the dome floods the attic), so every
+    /// action and every live stream tick goes through this one comparison.
+    /// </summary>
+    internal static Patch Reflect(HouseSnapshot? previous, HouseSnapshot next, string visitor)
+    {
+        var patch = Patch.None;
+        List<Widget> updates = [];
+
+        if (previous is null || previous.Blackout != next.Blackout)
+            patch += Patch.Signals("_cwState", StateSignals(next));
+
+        bool atticChanged = previous is null
+            || previous.AtticMood != next.AtticMood
+            || previous.DomeOpen != next.DomeOpen
+            || previous.Telescope != next.Telescope
+            || previous.Capsules.Length != next.Capsules.Length
+            || previous.RainOn != next.RainOn
+            || previous.Puddle != next.Puddle
+            || Math.Round(previous.TubeSpeed, 1) != Math.Round(next.TubeSpeed, 1);
+        if (atticChanged)
+            updates.Add(AtticRoom(next, visitor));
+
+        bool radioRoomChanged = previous is null
+            || previous.RadioMood != next.RadioMood
+            || previous.DeckPlaying != next.DeckPlaying
+            || previous.Blackout != next.Blackout
+            || previous.Dripping != next.Dripping;
+        bool deckChanged = !radioRoomChanged && (previous!.DeckStep != next.DeckStep
+            || previous.VuLevel != next.VuLevel
+            || !previous.Pattern.AsSpan().SequenceEqual(next.Pattern));
+        if (radioRoomChanged)
+        {
+            updates.Add(RadioRoom(next, visitor));
+        }
+        else if (deckChanged)
+        {
+            updates.Add(DeckSteps(next, visitor));
+            updates.Add(DeckVu(next));
+            if (previous!.VuLevel != next.VuLevel)
+                updates.Add(RadioFx(next));
+        }
+
+        bool greenChanged = previous is null
+            || previous.GreenhouseMood != next.GreenhouseMood
+            || previous.RainOn != next.RainOn
+            || previous.CatAwake != next.CatAwake
+            || previous.CatLine != next.CatLine
+            || previous.FogLevel != next.FogLevel;
+        if (greenChanged)
+            updates.Add(GreenhouseRoom(next, visitor));
+
+        bool baseChanged = previous is null
+            || previous.BasementMood != next.BasementMood
+            || previous.Blackout != next.Blackout
+            || previous.BoilerPressure != next.BoilerPressure
+            || previous.ValveAngle != next.ValveAngle
+            || previous.SteamBurst != next.SteamBurst
+            || previous.Blowoffs != next.Blowoffs
+            || previous.HeatLevel != next.HeatLevel;
+        bool basketChanged = !baseChanged && previous!.DeliveredCount != next.DeliveredCount;
+        if (baseChanged)
+            updates.Add(BasementRoom(next, visitor));
+        else if (basketChanged)
+            updates.Add(CatchBasket(next));
+
+        bool starsChanged = previous is null
+            || previous.ScopedStar != next.ScopedStar
+            || !previous.Stars.AsSpan().SequenceEqual(next.Stars);
+        if (starsChanged)
+            updates.Add(StarsLayer(next, visitor));
+
+        bool atmosphereChanged = previous is null
+            || previous.HeatLevel != next.HeatLevel
+            || previous.RainOn != next.RainOn;
+        if (atmosphereChanged)
+            updates.Add(Atmosphere(next));
+
+        bool rideChanged = previous is null
+            || (previous.Capsules.Length > 0) != (next.Capsules.Length > 0)
+            || (previous.Capsules.Length > 0 && next.Capsules.Length > 0 && previous.Capsules[0].Id != next.Capsules[0].Id);
+        if (rideChanged)
+            updates.Add(RideButton(next, visitor));
+
+        if (previous is null || previous.LastCue.Seq != next.LastCue.Seq || atmosphereChanged
+            || previous.Blackout != next.Blackout || previous.Puddle != next.Puddle
+            || previous.BoilerPressure != next.BoilerPressure)
+            updates.Add(AudioCueNode(next));
+        if (previous is null || previous.LastCue.Seq != next.LastCue.Seq)
+            updates.Add(Ticker(next.LastCue));
+
+        return updates.Count == 0 ? patch : patch + Patch.Widgets(updates);
+    }
+
+    private static Patch Act(ClockworkWorld world, string visitor, Func<ClockworkWorld, string, HouseSnapshot> action)
+    {
+        var before = world.Read();
+        var after = action(world, visitor);
+        return Reflect(before, after, visitor);
+    }
+
     [Route("POST /clockwork/breaker/{Visitor}", Group = "clockwork")]
     public sealed partial record ToggleBreaker(string Visitor)
     {
-        public static Patch Handle(ToggleBreaker route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.ToggleBreaker(visitor);
-            return Patch.Signals("_cwState", StateSignals(next))
-                + Patch.Widgets(BasementRoom(next, visitor), RadioRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(ToggleBreaker route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.ToggleBreaker(v));
     }
 
     [Route("POST /clockwork/lamp/{Room}/{Visitor}", Group = "clockwork")]
@@ -193,61 +292,37 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
     {
         public static Patch Handle(CycleLamp route, ClockworkWorld world)
         {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.CycleRoomMood(route.Room, visitor);
-            Widget room = route.Room switch
-            {
-                RoomId.Attic => AtticRoom(next, visitor),
-                RoomId.Radio => RadioRoom(next, visitor),
-                RoomId.Greenhouse => GreenhouseRoom(next, visitor),
-                _ => BasementRoom(next, visitor),
-            };
-            return Patch.Widgets(room, AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            var room = route.Room;
+            return Act(world, NormalizeVisitor(route.Visitor), (w, v) => w.CycleRoomMood(room, v));
         }
     }
 
     [Route("POST /clockwork/dome/{Visitor}", Group = "clockwork")]
     public sealed partial record ToggleDome(string Visitor)
     {
-        public static Patch Handle(ToggleDome route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.ToggleDome(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(ToggleDome route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.ToggleDome(v));
     }
 
     [Route("POST /clockwork/telescope/{Visitor}", Group = "clockwork")]
     public sealed partial record SlewTelescope(string Visitor)
     {
-        public static Patch Handle(SlewTelescope route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.SlewTelescope(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(SlewTelescope route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.SlewTelescope(v));
     }
 
     [Route("POST /clockwork/capsule/send/{Visitor}", Group = "clockwork")]
     public sealed partial record SendCapsule(string Visitor)
     {
-        public static Patch Handle(SendCapsule route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var (next, _) = world.SendCapsule(visitor);
-            return Patch.Widgets(AtticRoom(next, visitor), RideButton(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(SendCapsule route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.SendCapsule(v).Snapshot);
     }
 
     [Route("POST /clockwork/deck/toggle/{Visitor}", Group = "clockwork")]
     public sealed partial record ToggleDeck(string Visitor)
     {
-        public static Patch Handle(ToggleDeck route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.ToggleDeck(visitor);
-            return Patch.Widgets(RadioRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(ToggleDeck route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.ToggleDeck(v));
     }
 
     [Route("POST /clockwork/deck/step/{Voice}/{Step}/{Visitor}", Group = "clockwork")]
@@ -255,43 +330,30 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
     {
         public static Patch Handle(ToggleStep route, ClockworkWorld world)
         {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.ToggleStep(route.Voice, route.Step, visitor);
-            return Patch.Widgets(DeckSteps(next, visitor), DeckVu(next), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+            var (voice, step) = (route.Voice, route.Step);
+            return Act(world, NormalizeVisitor(route.Visitor), (w, v) => w.ToggleStep(voice, step, v));
         }
     }
 
     [Route("POST /clockwork/rain/{Visitor}", Group = "clockwork")]
     public sealed partial record ToggleRain(string Visitor)
     {
-        public static Patch Handle(ToggleRain route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.ToggleRain(visitor);
-            return Patch.Widgets(GreenhouseRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(ToggleRain route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.ToggleRain(v));
     }
 
     [Route("POST /clockwork/cat/{Visitor}", Group = "clockwork")]
     public sealed partial record PetCat(string Visitor)
     {
-        public static Patch Handle(PetCat route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.PetCat(visitor);
-            return Patch.Widgets(GreenhouseRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(PetCat route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.PetCat(v));
     }
 
     [Route("POST /clockwork/boiler/{Visitor}", Group = "clockwork")]
     public sealed partial record CrankBoiler(string Visitor)
     {
-        public static Patch Handle(CrankBoiler route, ClockworkWorld world)
-        {
-            var visitor = NormalizeVisitor(route.Visitor);
-            var next = world.CrankBoiler(visitor);
-            return Patch.Widgets(BasementRoom(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
-        }
+        public static Patch Handle(CrankBoiler route, ClockworkWorld world) =>
+            Act(world, NormalizeVisitor(route.Visitor), static (w, v) => w.CrankBoiler(v));
     }
 
     [Route("POST /clockwork/star/{Index}/{Visitor}", Group = "clockwork")]
@@ -299,12 +361,11 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
     {
         public static Patch Handle(SetStar route, Signals signals, ClockworkWorld world)
         {
-            var visitor = NormalizeVisitor(route.Visitor);
             var draft = signals.Get(StarDraft);
-            var next = world.SetStarNote(route.Index, draft, visitor);
+            var index = route.Index;
             return Patch.Signals(StarDraft, "")
-                + Patch.Run(Command.HidePopover($"cw-star-pop-{route.Index}"))
-                + Patch.Widgets(StarsLayer(next, visitor), AudioCueNode(next.LastCue), Ticker(next.LastCue));
+                + Patch.Run(Command.HidePopover($"cw-star-pop-{index}"))
+                + Act(world, NormalizeVisitor(route.Visitor), (w, v) => w.SetStarNote(index, draft, v));
         }
     }
 
@@ -325,77 +386,10 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 if (previous is not null && previous.Revision == next.Revision)
                     continue;
 
-                var patch = DiffCapsules(previous, next) + DiffFireflies(previous, next);
-                List<Widget> updates = [];
-
-                if (previous is null || previous.Blackout != next.Blackout)
-                    patch += Patch.Signals("_cwState", StateSignals(next));
-
-                bool atticChanged = previous is null
-                    || previous.AtticMood != next.AtticMood
-                    || previous.DomeOpen != next.DomeOpen
-                    || previous.Telescope != next.Telescope
-                    || previous.Capsules.Length != next.Capsules.Length;
-                if (atticChanged)
-                    updates.Add(AtticRoom(next, visitor));
-
-                bool radioRoomChanged = previous is null
-                    || previous.RadioMood != next.RadioMood
-                    || previous.DeckPlaying != next.DeckPlaying
-                    || previous.Blackout != next.Blackout;
-                bool deckChanged = !radioRoomChanged && (previous!.DeckStep != next.DeckStep
-                    || previous.VuLevel != next.VuLevel
-                    || !previous.Pattern.AsSpan().SequenceEqual(next.Pattern));
-                if (radioRoomChanged)
-                {
-                    updates.Add(RadioRoom(next, visitor));
-                }
-                else if (deckChanged)
-                {
-                    updates.Add(DeckSteps(next, visitor));
-                    updates.Add(DeckVu(next));
-                }
-
-                bool greenChanged = previous is null
-                    || previous.GreenhouseMood != next.GreenhouseMood
-                    || previous.RainOn != next.RainOn
-                    || previous.CatAwake != next.CatAwake
-                    || previous.CatLine != next.CatLine;
-                if (greenChanged)
-                    updates.Add(GreenhouseRoom(next, visitor));
-
-                bool baseChanged = previous is null
-                    || previous.BasementMood != next.BasementMood
-                    || previous.Blackout != next.Blackout
-                    || previous.BoilerPressure != next.BoilerPressure
-                    || previous.ValveAngle != next.ValveAngle
-                    || previous.SteamBurst != next.SteamBurst
-                    || previous.Blowoffs != next.Blowoffs;
-                bool basketChanged = !baseChanged && previous!.DeliveredCount != next.DeliveredCount;
-                if (baseChanged)
-                    updates.Add(BasementRoom(next, visitor));
-                else if (basketChanged)
-                    updates.Add(CatchBasket(next));
-
-                bool starsChanged = previous is null || !previous.Stars.AsSpan().SequenceEqual(next.Stars);
-                if (starsChanged)
-                    updates.Add(StarsLayer(next, visitor));
-
-                bool rideChanged = previous is null
-                    || (previous.Capsules.Length > 0) != (next.Capsules.Length > 0)
-                    || (previous.Capsules.Length > 0 && next.Capsules.Length > 0 && previous.Capsules[0].Id != next.Capsules[0].Id);
-                if (rideChanged)
-                    updates.Add(RideButton(next, visitor));
-
-                if (previous is null || previous.LastCue.Seq != next.LastCue.Seq)
-                {
-                    updates.Add(AudioCueNode(next.LastCue));
-                    updates.Add(Ticker(next.LastCue));
-                }
-
+                var patch = DiffCapsules(previous, next) + DiffFireflies(previous, next) + Reflect(previous, next, visitor);
                 previous = next;
-                if (patch != Patch.None || updates.Count > 0)
-                    yield return patch + Patch.Widgets(updates);
+                if (patch != Patch.None)
+                    yield return patch;
             } while (await timer.WaitForNextTickAsync(request.Aborted));
         }
     }

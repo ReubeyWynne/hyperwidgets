@@ -20,6 +20,17 @@ public sealed class ClockworkWorld
     public const double CatAwakeSeconds = 4.5;
     public const double FireflyIdleSeconds = 45.0;
 
+    // Cross-room chains.
+    /// <summary>Capsules travel up to this many times faster when the boiler is at full pressure.</summary>
+    public const double MaxTubeSpeed = 2.0;
+    /// <summary>Tube progress at which a capsule passes the conservatory ceiling above the window cat.</summary>
+    public const double CatPassProgress = 0.117;
+    public const double LeakSecondsPerPuddle = 4.0;
+    public const int MaxPuddle = 3;
+    public const double DripSeconds = 3.0;
+    public const int FogStartPressure = 55;
+    public const int HeatStartPressure = 45;
+
     // Shared logical coordinates (1440 x 900) for both firefly presence and scene layout.
     public const double AtticLampX = 760, AtticLampY = 175;
     public const double DomeX = 460, DomeY = 165;
@@ -82,6 +93,9 @@ public sealed class ClockworkWorld
     private int catLineIndex;
     private string catLine = CatLines[0];
     private double catRemainingSeconds;
+
+    private double leakSeconds;
+    private double dripRemainingSeconds;
 
     private double pressure = 36;
     private int valveAngle;
@@ -190,7 +204,9 @@ public sealed class ClockworkWorld
             AdvanceLocked();
             domeOpen = !domeOpen;
             RecordVisitorLocked(visitor, DomeX, DomeY);
-            SetCueLocked("dome", domeOpen ? "Observatory dome rolled open." : "Observatory dome latched shut.");
+            SetCueLocked("dome", domeOpen
+                ? rainOn ? "Dome rolled open. Rain is pouring into the observatory." : "Observatory dome rolled open."
+                : "Observatory dome latched shut.");
             return CommitLocked();
         }
     }
@@ -207,7 +223,7 @@ public sealed class ClockworkWorld
                 _ => SkyTarget.Moon,
             };
             RecordVisitorLocked(visitor, TelescopeX, TelescopeY);
-            SetCueLocked("lever", $"Telescope slewed to {telescope}.");
+            SetCueLocked("lever", SlewCaptionLocked());
             return CommitLocked();
         }
     }
@@ -266,7 +282,9 @@ public sealed class ClockworkWorld
             AdvanceLocked();
             rainOn = !rainOn;
             RecordVisitorLocked(visitor, RainLeverX, RainLeverY);
-            SetCueLocked("lever", rainOn ? "Rain beating on the glasshouse." : "Glasshouse storm cleared.");
+            SetCueLocked("lever", rainOn
+                ? domeOpen ? "Rain beating on the glasshouse, and through the open dome." : "Rain beating on the glasshouse."
+                : "Glasshouse storm cleared.");
             return CommitLocked();
         }
     }
@@ -348,7 +366,7 @@ public sealed class ClockworkWorld
         bool changed = false;
 
         // Advance tape deck sequencer.
-        if (deckPlaying && !blackout)
+        if (deckPlaying && !blackout && dripRemainingSeconds <= 0)
         {
             stepAccumulator += elapsed;
             int steps = 0;
@@ -369,14 +387,48 @@ public sealed class ClockworkWorld
             }
         }
 
-        // Advance pneumatic capsules.
+        // The radio booth stays silent while it splutters.
+        if (dripRemainingSeconds > 0)
+        {
+            dripRemainingSeconds -= elapsed;
+            if (dripRemainingSeconds <= 0) dripRemainingSeconds = 0;
+            changed = true;
+        }
+
+        // Rain through an open dome floods the attic. A full puddle drips into the radio booth.
+        if (domeOpen && rainOn)
+        {
+            double before = leakSeconds;
+            leakSeconds = Math.Min(MaxPuddle * LeakSecondsPerPuddle + 2, leakSeconds + elapsed);
+            if (before < MaxPuddle * LeakSecondsPerPuddle && leakSeconds >= MaxPuddle * LeakSecondsPerPuddle)
+            {
+                dripRemainingSeconds = DripSeconds;
+                SetCueLocked("drip", "Water drips through the attic floor. The radio booth splutters.");
+            }
+            changed = true;
+        }
+        else if (leakSeconds > 0)
+        {
+            int oldPuddle = PuddleLocked();
+            leakSeconds = Math.Max(0, leakSeconds - elapsed * 0.5);
+            if (PuddleLocked() != oldPuddle) changed = true;
+        }
+
+        // Advance pneumatic capsules. A hot boiler speeds them up, and each one rattles past the window cat.
         if (capsules.Count > 0)
         {
-            double delta = elapsed / CapsuleTravelSeconds;
+            double delta = elapsed / CapsuleTravelSeconds * TubeSpeedLocked();
             for (int i = capsules.Count - 1; i >= 0; i--)
             {
                 var (id, prog) = capsules[i];
                 double next = prog + delta;
+                if (prog < CatPassProgress && next >= CatPassProgress)
+                {
+                    catAwake = true;
+                    catRemainingSeconds = CatAwakeSeconds;
+                    catLine = TubeSpeedLocked() >= 1.5 ? "*fur on end!*" : "*ears swivel*";
+                    SetCueLocked("cat", "The window cat's ears snap round as a capsule whistles past.");
+                }
                 if (next >= 1.0)
                 {
                     capsules.RemoveAt(i);
@@ -444,6 +496,42 @@ public sealed class ClockworkWorld
         return changed;
     }
 
+    private double TubeSpeedLocked() =>
+        1.0 + (MaxTubeSpeed - 1.0) * Math.Clamp((pressure - MinPressure) / (MaxPressure - MinPressure), 0, 1);
+
+    private int PuddleLocked() => Math.Min(MaxPuddle, (int)(leakSeconds / LeakSecondsPerPuddle));
+
+    private int FogLocked()
+    {
+        if (steamBurst) return 3;
+        int psi = (int)Math.Round(pressure);
+        int level = psi >= 90 ? 3 : psi >= 72 ? 2 : psi >= FogStartPressure ? 1 : 0;
+        return rainOn ? Math.Max(0, level - 1) : level;
+    }
+
+    private int HeatLocked()
+    {
+        int psi = (int)Math.Round(pressure);
+        return psi >= 90 ? 3 : psi >= 72 ? 2 : psi >= HeatStartPressure ? 1 : 0;
+    }
+
+    /// <summary>The star that the telescope can see. The dome must be open and the sky clear.</summary>
+    private int ScopedStarLocked() => domeOpen && !rainOn
+        ? telescope switch { SkyTarget.Moon => 0, SkyTarget.Saturn => 2, _ => 3 }
+        : -1;
+
+    private string SlewCaptionLocked()
+    {
+        int star = ScopedStarLocked();
+        if (star < 0)
+            return domeOpen ? $"Telescope slewed to {telescope}, but rain streaks the lens." : $"Telescope slewed to {telescope}. The dome is shut.";
+        string note = stars[star].Text;
+        string target = telescope switch { SkyTarget.Moon => "the Moon", SkyTarget.Saturn => "Saturn", _ => "the comet" };
+        return note.Length > 0
+            ? $"Telescope finds star {star + 1}, in line with {target}: \"{note}\""
+            : $"Telescope finds star {star + 1}, in line with {target}. Nobody has etched it yet.";
+    }
+
     private string ActiveVoicesTokenLocked(int step)
     {
         List<int> active = [];
@@ -455,7 +543,7 @@ public sealed class ClockworkWorld
 
     private int CurrentVuLocked()
     {
-        if (!deckPlaying || blackout) return 0;
+        if (!deckPlaying || blackout || dripRemainingSeconds > 0) return 0;
         int count = 0;
         for (int v = 0; v < VoiceCount; v++)
             if (pattern[v * StepCount + deckStep])
@@ -578,5 +666,11 @@ public sealed class ClockworkWorld
         DeliveredCount: deliveredCount,
         Stars: [.. stars],
         Fireflies: [.. visitors.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => new Firefly(v.Key, v.Value.X, v.Value.Y, v.Value.Hue))],
-        LastCue: lastCue);
+        LastCue: lastCue,
+        TubeSpeed: Math.Round(TubeSpeedLocked(), 2),
+        FogLevel: FogLocked(),
+        HeatLevel: HeatLocked(),
+        Puddle: PuddleLocked(),
+        Dripping: dripRemainingSeconds > 0,
+        ScopedStar: ScopedStarLocked());
 }

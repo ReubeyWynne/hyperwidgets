@@ -619,6 +619,7 @@ try {
   for (const vp of VIEWPORTS) {
     if (process.env.SITE_SUMMARY) {
       await checkSettings(vp);
+      for (const scheme of ['light', 'dark']) await runRoute(vp, scheme, '/clockwork');
       for (const scheme of ['light', 'dark']) await checkSummary(vp, scheme);
       for (const scheme of ['light', 'dark']) {
         await runRoute(vp, scheme, '/hyperrail', {
