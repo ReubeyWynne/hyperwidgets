@@ -23,6 +23,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
 | `Hyper/Motion.cs` | Typed transitions, transforms and opacity |
 | `Hyper/Loops.cs` | `Keyframes`, `Frame` and `.Loop(...)` for repeating animations without app CSS |
+| `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |
 | `Hyper/Transport.cs`, `Hyper/Scripts/hyper-transport.js` | A clock of repeating steps that the server describes and the browser follows |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
@@ -52,6 +53,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/SignalFilter.cs` | `SignalFilter`, which chooses the signals that a request sends |
 | `Hyper/SignalFilter.test.cs` | The signals that `GET`, write and stream requests send |
 | `Hyper/Loops.test.cs` | Keyframe CSS, the loop class and placement sizes |
+| `Hyper/BoxStyles.test.cs` | The CSS that typed styles write |
 | `Hyper/Transport.test.cs` | Step counting, pause and resume |
 | `Hyper/PatchMirror.test.cs` | A patched page matches a fresh render, and a mismatch is reported |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |

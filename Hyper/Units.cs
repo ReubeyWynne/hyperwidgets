@@ -29,6 +29,9 @@ public readonly record struct Length
     /// <summary>A share of the nearest size container's inline size, from 0 to 100.</summary>
     public static Length Cqi(double value) => new(Num(value) + "cqi");
 
+    /// <summary>A length relative to the element's own font size.</summary>
+    public static Length Em(double value) => new(Num(value) + "em");
+
     public static Length Percent(double value) => new(Num(value) + "%");
 
     /// <summary>
