@@ -703,18 +703,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cw-room-wash,
-  .cw-step,
-  .cw-ferns-svg,
-  .cw-cat-btn,
-  .cw-capsule-btn,
-  .cw-tag-btn,
-  .cw-rail-btn {
-    transition: none;
-  }
-}
-
 /* Native full-bleed portrait diorama with floating Victorian medallions and bottom pill dock */
 @media (max-width: 760px) {
   .cw-house,
@@ -1057,18 +1045,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cw-lamplight,
-  .cw-tube-halo,
-  .cw-tube-filament,
-  .cw-mist,
-  .cw-glow,
-  .cw-emerg,
-  .cw-star-btn {
-    transition: none;
-  }
-}
-
 /* ------------------------------------------------------------------ touch: targets, press feedback and quiet chrome */
 :where(.cw-room button, .cw-star-btn, .cw-capsule-btn) {
   transition:
@@ -1164,15 +1140,6 @@
 
   .cw-rail {
     background: rgba(14, 11, 8, 0.78);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :where(.cw-room button, .cw-star-btn, .cw-capsule-btn),
-  .cw-top-overlay,
-  .cw-rail,
-  .cw-overview-hint {
-    transition: none;
   }
 }
 
@@ -1385,3 +1352,10 @@
   pointer-events: none;
 }
 
+/* Nothing in the house eases for someone who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .cw-house,
+  .cw-house * {
+    transition: none !important;
+  }
+}

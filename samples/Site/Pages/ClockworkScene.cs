@@ -43,8 +43,8 @@ public static partial class ClockworkScene
     private static readonly CoordinateSpace Room = new(100, 100);
 
     private static Widget At(this Widget child, double x, double y, double? width = null, double? height = null,
-        Alignment? anchor = null) =>
-        Room.Place(x, y, child, anchor ?? Alignment.TopLeft, width: width, height: height);
+        Alignment? anchor = null, Key? key = null) =>
+        Room.Place(x, y, child, anchor ?? Alignment.TopLeft, key, width, height);
 
     public static Key CapsuleKey(int id) => $"cw-cap-{id}";
     public static Key FireflyKey(string id) => $"cw-fly-{id}";
@@ -389,8 +389,8 @@ public static partial class ClockworkScene
                 SvgNode.Circle(50, 48, 5.5, ("fill", "#1f150d"), ("stroke", "#c99b4f"), ("stroke-width", "1.2")),
                 // Subtle diagonal glass reflection
                 SvgNode.Polygon([(8, 7), (34, 7), (14, 51), (7, 51)], ("fill", "rgba(255,255,255,0.22)")),
-            ], viewBox: "0 0 100 58").Class("cw-vu-svg").AriaHidden(),
-            key: "cw-deck-vu").Class("cw-vu-meter").At(63.5, 18, 21);
+            ], viewBox: "0 0 100 58").Class("cw-vu-svg").AriaHidden()
+            ).Class("cw-vu-meter").At(63.5, 18, 21, key: "cw-deck-vu");
     }
 
     public static Widget DeckSteps(HouseSnapshot state, string visitorId)
@@ -419,8 +419,8 @@ public static partial class ClockworkScene
             rows.Add(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: cells).Class("cw-seq-row"));
         }
         return Container(
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, children: rows).Class("cw-deck-rows"),
-            key: "cw-deck-steps").Class("cw-deck-grid").Clocked(state.Deck).At(11.5, 49, 79, 41);
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, children: rows).Class("cw-deck-rows")
+            ).Class("cw-deck-grid").Clocked(state.Deck).At(11.5, 49, 79, 41, key: "cw-deck-steps");
     }
 
     public static Widget GreenhouseRoom(HouseSnapshot state, string visitorId)
@@ -655,8 +655,8 @@ public static partial class ClockworkScene
             Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 1, children: [
                 Text("Mail basket").Class("cw-basket-title"),
                 Text($"{state.DeliveredCount} delivered").Class("cw-basket-count"),
-            ]),
-            key: "cw-catch-basket").Class("cw-catch-basket").At(92.6, 92, 13.6, anchor: Alignment.BottomRight);
+            ])
+            ).Class("cw-catch-basket").At(92.6, 92, 13.6, anchor: Alignment.BottomRight, key: "cw-catch-basket");
 
     public static Widget CapsulesLayer(HouseSnapshot state) =>
         World.Place(0, 0,
