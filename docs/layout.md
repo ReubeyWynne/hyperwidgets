@@ -149,6 +149,28 @@ var update = Patch.Widgets(Marker(410));
 
 Pass the results of `Place` as direct scene children. Each widget keeps its natural size. The centre sits on the point by default. Pass `Alignment.BottomLeft` to place a label above and to the right of the point. A patch can render a keyed placement independently because the space supplies both dimensions.
 
+`Place` also takes `width` and `height` in scene units, so a control needs no percentage rules in app CSS. `map.Units(12)` gives a length of 12 scene units for any other size. Both need `QueryContainer()` on the scene, because they use container query units.
+
+```csharp
+var panel = map.Place(400, 156, Button("Stop"), key: "stop", width: 120, height: 40);
+var scene = map.Scene([], [panel]).QueryContainer();
+```
+
+App CSS cannot override the `position` of a placed widget. A rule such as `position: relative` on a button therefore no longer moves it out of its place.
+
+## Loops repeat an animation without app CSS.
+
+Declare `Keyframes` once, register them with `options.AddKeyframes` and play them with `Loop` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
+
+```csharp
+static readonly Keyframes Twinkle = Keyframes.Of("twinkle",
+    new Frame(Opacity: 0.35), new Frame(Opacity: 1), new Frame(Opacity: 0.35));
+
+var star = SvgNode.Circle(40, 40, 2).Loop(Twinkle, TimeSpan.FromSeconds(3), Curve.EaseInOut);
+```
+
+Pass a negative `delay` to start a copy part of the way through. Pass `running: false` to leave the element still. An `InteractiveViewer` pauses the loops that are outside its view.
+
 ## Typed styles apply to the existing element.
 
 Use `Decorate` to add a background, outline, radius, minimum width, padding or bottom border without adding a wrapper element. Use `TextStyle` for unitless line height, letter spacing, tabular figures and single-line labels.

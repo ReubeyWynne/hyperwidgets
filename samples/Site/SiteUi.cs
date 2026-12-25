@@ -145,6 +145,7 @@ public static class SiteUi
     public static void Configure(HyperOptions options)
     {
         options.UseHyperUI(AppTheme);
+        options.AddKeyframes(Pages.ClockworkMotion.All);
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
 

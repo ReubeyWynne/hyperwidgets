@@ -132,7 +132,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                         .Attr("aria-label", "Toggle synthesised Web Audio sound"),
                 ]).Class("cw-rail-controls"),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
-                    Expanded(Ticker(state.LastCue)),
+                    Ticker(state.LastCue),
                     Text(() => $"{Math.Floor(Zoom.Value * 100 + 0.5)}%").Class("cw-zoom-readout"),
                 ]).Class("cw-ticker-row"),
             ]),
@@ -206,21 +206,12 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             || previous.RadioMood != next.RadioMood
             || previous.DeckPlaying != next.DeckPlaying
             || previous.Blackout != next.Blackout
-            || previous.Dripping != next.Dripping;
-        bool deckChanged = !radioRoomChanged && (previous!.DeckStep != next.DeckStep
-            || previous.VuLevel != next.VuLevel
-            || !previous.Pattern.AsSpan().SequenceEqual(next.Pattern));
+            || previous.Dripping != next.Dripping
+            || previous.Deck != next.Deck;
         if (radioRoomChanged)
-        {
             updates.Add(RadioRoom(next, visitor));
-        }
-        else if (deckChanged)
-        {
+        else if (!previous!.Pattern.AsSpan().SequenceEqual(next.Pattern))
             updates.Add(DeckSteps(next, visitor));
-            updates.Add(DeckVu(next));
-            if (previous!.VuLevel != next.VuLevel)
-                updates.Add(RadioFx(next));
-        }
 
         bool greenChanged = previous is null
             || previous.GreenhouseMood != next.GreenhouseMood
@@ -281,6 +272,10 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
 
         return updates.Count == 0 ? patch : patch + Patch.Widgets(updates);
     }
+
+    /// <summary>Everything a live tab needs between two snapshots, including what moves without an action.</summary>
+    public static Patch Changes(HouseSnapshot? previous, HouseSnapshot next, string visitor) =>
+        DiffCapsules(previous, next) + DiffFireflies(previous, next) + Reflect(previous, next, visitor);
 
     private static Patch Act(ClockworkWorld world, string visitor, Func<ClockworkWorld, string, HouseSnapshot> action)
     {
@@ -395,7 +390,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 if (previous is not null && previous.Revision == next.Revision)
                     continue;
 
-                var patch = DiffCapsules(previous, next) + DiffFireflies(previous, next) + Reflect(previous, next, visitor);
+                var patch = Changes(previous, next, visitor);
                 previous = next;
                 if (patch != Patch.None)
                     yield return patch;

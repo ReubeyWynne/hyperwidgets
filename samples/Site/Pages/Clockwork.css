@@ -924,49 +924,7 @@
 }
 
 /* Motion rules guarded for prefers-reduced-motion */
-@keyframes cw-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes cw-rain {
-  from {
-    transform: translate(0, -16px);
-  }
-  to {
-    transform: translate(-10px, 16px);
-  }
-}
-
-@keyframes cw-steam {
-  0% {
-    opacity: 0.2;
-    transform: translateY(10px) scale(0.88);
-  }
-  50% {
-    opacity: 0.88;
-    transform: translateY(-6px) scale(1.04);
-  }
-  100% {
-    opacity: 0.35;
-    transform: translateY(-18px) scale(1.12);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .cw-reel-spin {
-    animation: cw-spin 3.4s steps(48, end) infinite;
-  }
-
-  .cw-rain-layer {
-    animation: cw-rain 0.58s linear infinite;
-  }
-
-  .cw-steam-plume {
-    animation: cw-steam 1.15s ease-out infinite;
-  }
-
   .cw-viewer.cw-glide > div {
     transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -1241,20 +1199,6 @@
   opacity: 0.72;
 }
 
-.cw-spark,
-.cw-drip,
-.cw-leakdrop,
-.cw-ripple,
-.cw-bead,
-.cw-flame,
-.cw-ember,
-.cw-wisp,
-.cw-puff,
-.cw-shoot {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 .cw-drip {
   opacity: 0.85;
 }
@@ -1424,238 +1368,9 @@
   overflow: visible;
 }
 
-@keyframes cw-twinkle {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes cw-breathe {
-  0%,
-  100% {
-    opacity: 0.8;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-}
-
-@keyframes cw-drift {
-  from {
-    transform: translateX(-26px);
-  }
-  to {
-    transform: translateX(46px);
-  }
-}
-
-@keyframes cw-gas {
-  0%,
-  100% {
-    opacity: 0.9;
-  }
-  22% {
-    opacity: 1;
-  }
-  41% {
-    opacity: 0.8;
-  }
-  63% {
-    opacity: 0.97;
-  }
-  80% {
-    opacity: 0.86;
-  }
-}
-
-@keyframes cw-puff {
-  0% {
-    transform: translate(0, 0) scale(0.5);
-    opacity: 0;
-  }
-  14% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--cw-dx, 24px), -140px) scale(2.6);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-shoot {
-  0%,
-  95% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  96% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-150px, 66px);
-  }
-}
-
-/* Held poses, not a tween: the flame jumps between shapes with steps(1, end),
-   as a frame-by-frame fire does, so it crackles instead of pulsing. */
-@keyframes cw-flame {
-  0%,
-  100% {
-    transform: scale(1, 0.82);
-  }
-  17% {
-    transform: scale(0.88, 1.18);
-  }
-  34% {
-    transform: scale(1.06, 0.94);
-  }
-  51% {
-    transform: scale(0.92, 1.26);
-  }
-  68% {
-    transform: scale(1.1, 0.88);
-  }
-  84% {
-    transform: scale(0.96, 1.08);
-  }
-}
-
-@keyframes cw-coal-glow {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.28);
-  }
-}
-
-@keyframes cw-ember {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(8px, -44px);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-wisp {
-  0% {
-    transform: translate(0, 0) scale(0.6);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(6px, -26px) scale(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-leak {
-  0% {
-    transform: translate(0, -6px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(-5px, 118px);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-ripple {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.25);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-drip {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(46px);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-spark {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.2;
-  }
-}
-
-@keyframes cw-bead {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(46px) scaleY(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes cw-mote {
-  0%,
-  100% {
-    transform: translate(0, 0);
-    opacity: 0.2;
-  }
-  50% {
-    transform: translate(6px, -8px);
-    opacity: 0.75;
-  }
-}
-
 @keyframes cw-sight {
   to {
     stroke-dashoffset: -18;
-  }
-}
-
-@keyframes cw-emerg {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
   }
 }
 
@@ -1679,100 +1394,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cw-twinkle {
-    animation: cw-twinkle 3.8s ease-in-out infinite;
-  }
-
-  .cw-moon-halo {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: cw-breathe 8s ease-in-out infinite;
-  }
-
-  .cw-cloud {
-    animation: cw-drift 52s steps(150, end) infinite alternate;
-  }
-
-  .cw-street-glow {
-    animation: cw-gas 5.3s steps(1, end) infinite;
-  }
-
-  .cw-puff {
-    opacity: 0;
-    animation: cw-puff 5.2s ease-out infinite;
-  }
-
-  .cw-atmos-svg[data-cw-heat='1'] .cw-puff {
-    animation-duration: 4.6s;
-  }
-  .cw-atmos-svg[data-cw-heat='2'] .cw-puff {
-    animation-duration: 3.8s;
-  }
-  .cw-atmos-svg[data-cw-heat='3'] .cw-puff {
-    animation-duration: 3s;
-  }
-
-  .cw-shoot {
-    animation: cw-shoot 21s linear infinite;
-  }
-
-  .cw-mote {
-    animation: cw-mote 7s ease-in-out infinite;
-  }
-
-  .cw-flame {
-    animation: cw-flame 0.8s steps(1, end) infinite;
-  }
-
-  .cw-fx-basement[data-cw-heat='2'] .cw-flame {
-    animation-duration: 0.6s;
-  }
-  .cw-fx-basement[data-cw-heat='3'] .cw-flame {
-    animation-duration: 0.42s;
-  }
-
-  .cw-coals-hot {
-    animation: cw-coal-glow 1.9s ease-in-out infinite;
-  }
-
-  .cw-fx-basement[data-cw-heat='3'] .cw-coals-hot {
-    animation-duration: 0.7s;
-  }
-
-  .cw-ember {
-    animation: cw-ember 2.4s ease-out infinite;
-  }
-
-  .cw-wisp {
-    animation: cw-wisp 1.3s ease-out infinite;
-  }
-
-  .cw-leakdrop {
-    animation: cw-leak 0.9s linear infinite;
-  }
-
-  .cw-ripple {
-    animation: cw-ripple 1.7s ease-out infinite;
-  }
-
-  .cw-drip {
-    animation: cw-drip 1.1s ease-in infinite;
-  }
-
-  .cw-spark {
-    animation: cw-spark 0.4s steps(3, end) infinite;
-  }
-
-  .cw-bead {
-    animation: cw-bead 3.6s ease-in infinite;
-  }
-
   .cw-sight {
     animation: cw-sight 1.4s linear infinite;
-  }
-
-  .cw-blackout .cw-emerg-halo {
-    animation: cw-emerg 1.2s ease-in-out infinite;
   }
 
   .cw-room-basement:has(.cw-steam-plume) {
@@ -1836,31 +1459,16 @@
   display: none;
 }
 
-/* Every contraption keeps a 46 px target at the current camera zoom. --cw-z is set from the viewer's scale. */
-@media (max-width: 760px), (pointer: coarse) {
-  .cw-room button::after,
-  .cw-star-btn::after,
-  .cw-capsule-btn::after {
+/* The sequencer cells sit too close for a 46 px target each, so they only close the gaps between them. */
+@media (pointer: coarse) {
+  .cw-step::after {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(100%, calc(46px / var(--cw-z, 2.4)));
-    height: max(100%, calc(46px / var(--cw-z, 2.4)));
-    transform: translate(-50%, -50%);
-  }
-
-  .cw-step::after {
-    width: calc(100% + 0.34cqw);
-    height: calc(100% + 0.34cqw);
+    inset: -0.17cqw;
   }
 }
 
 @media (max-width: 760px) {
-  .cw-house {
-    --cw-z: 1.32;
-  }
-
   .cw-top-overlay {
     top: max(10px, env(safe-area-inset-top));
   }
@@ -2024,24 +1632,8 @@
     0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
-/* On a phone only one room is on screen when the camera is zoomed in. The other rooms and
-   the sky stop animating, so the browser repaints a few animated elements instead of all of them. */
+/* The viewer holds loops outside the view still. It can't reach the sky rain's pseudo-elements. */
 @media (max-width: 760px) {
-  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active)
-    .cw-room:not(.cw-room-attic)
-    *,
-  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='radio'].cw-rail-active)
-    .cw-room:not(.cw-room-radio)
-    *,
-  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='greenhouse'].cw-rail-active)
-    .cw-room:not(.cw-room-greenhouse)
-    *,
-  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='basement'].cw-rail-active)
-    .cw-room:not(.cw-room-basement)
-    *,
-  .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
-    .cw-atmos
-    *,
   .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
     .cw-skyrain::before,
   .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
@@ -2071,19 +1663,8 @@
     display: flex;
   }
 
-  .cw-thumb-btn {
+  .cw-overview .cw-thumb-btn {
     display: none;
-  }
-
-  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active):not(.cw-overview)
-    .cw-thumb-btn[data-cw-for='attic'],
-  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='radio'].cw-rail-active):not(.cw-overview)
-    .cw-thumb-btn[data-cw-for='radio'],
-  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='greenhouse'].cw-rail-active):not(.cw-overview)
-    .cw-thumb-btn[data-cw-for='greenhouse'],
-  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='basement'].cw-rail-active):not(.cw-overview)
-    .cw-thumb-btn[data-cw-for='basement'] {
-    display: inline-flex;
   }
 
   /* Sending mail belongs to the house overview and the attic plunger. */

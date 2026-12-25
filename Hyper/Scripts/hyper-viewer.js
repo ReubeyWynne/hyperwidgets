@@ -59,6 +59,14 @@ attribute({
         else animation.play();
       }
     }
+    // A page may glide the layer with a CSS transition, which ends after the camera has settled.
+    layer.addEventListener(
+      'transitionend',
+      (event) => {
+        if (event.target === layer && event.propertyName === 'transform') rest();
+      },
+      { signal: events.signal },
+    );
     const bound = (v, size) => (scale < 1 ? (size * (1 - scale)) / 2 : clamp(v, size * (1 - scale), 0));
     function paint() {
       frame = 0;

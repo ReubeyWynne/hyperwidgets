@@ -370,6 +370,23 @@ Hyper has no change feed or event bus, because the app owns its state. Skirmish 
 - **`GameView.For(change, player)` is one function from a change and a viewer to patches.** Each event names the parts that it can touch, and each part compares its rows before and after.
 - **A stream that falls behind gets fewer, larger changes.** A change that the world no longer remembers sends the whole page once, with `Patch.WholePage`.
 
+## A `Transport` keeps browsers in step without a patch for each step
+
+A sequencer or a ticking display needs many steps each second. Keep a `Transport` in the server state and write it onto an element with `Clocked`. Register `options.UseTransport()` in `AddHyper`.
+
+```csharp
+var clock = Transport.Start(time, TimeSpan.FromMilliseconds(350), length: 8);
+Widget Deck(Transport clock) => Container(Cells(), key: "deck").Clocked(clock);
+```
+
+The browser calls your function a little before each step, with the delay until the step is due:
+
+```js
+const stop = hyperTransport('deck', (step, delaySeconds) => play(step, delaySeconds));
+```
+
+`Pause` and `Resume` return a new `Transport`, so the server patches the element only when the clock changes. The browser reads the server time from `/_hyper/time`.
+
 ## Testing page patches
 
 Inspect `Patch.Ops` and `Patch.IsEmpty` directly in unit tests without starting an HTTP server. `Patch.Combine(...)` merges sequences of patches while preserving step order and phases:
