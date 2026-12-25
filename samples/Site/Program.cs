@@ -22,6 +22,10 @@ builder.Services.AddSingleton<TodosDemoStore>();
 builder.Services.AddSingleton<StreamJobs>();
 builder.Services.AddSingleton(publicOrigin);
 
+// Native AOT has no reflection fallback, so minimal API bodies need this metadata.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, SiteJson.Default));
+
 builder.Services.AddHyper(options =>
 {
     SiteUi.Configure(options);
