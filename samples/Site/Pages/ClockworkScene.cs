@@ -2,7 +2,7 @@ using Clockwork;
 
 namespace Site.Pages;
 
-internal static partial class ClockworkScene
+public static partial class ClockworkScene
 {
     public const string ViewId = "cw-view";
     public const string HouseId = "cw-house";
@@ -46,6 +46,9 @@ internal static partial class ClockworkScene
             World.Scene([Backdrop], [
                 World.Place(720, 460, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-house-center")
                     .Class("cw-anchor").AriaHidden(),
+                World.Place(720, 250, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-attic-center")
+                    .Class("cw-anchor").AriaHidden(),
+                Atmosphere(state),
                 StarsLayer(state, visitorId),
                 AtticRoom(state, visitorId),
                 RadioRoom(state, visitorId),
@@ -58,10 +61,11 @@ internal static partial class ClockworkScene
             .Class("cw-viewer")
             .On(Viewer.Changed, e => Zoom.Value = e.Scale);
 
-    public static Widget AudioCueNode(AudioCue cue) =>
+    public static Widget AudioCueNode(HouseSnapshot state) =>
         Container(SizedBox(width: 0, height: 0), key: "cw-audio-cue")
             .Class("cw-sr-only")
-            .Attr("data-cw-cue", $"{cue.Seq}:{cue.Tokens}");
+            .Attr("data-cw-cue", $"{state.LastCue.Seq}:{state.LastCue.Tokens}")
+            .Attr("data-cw-amb", AmbienceFor(state));
 
     public static Widget Ticker(AudioCue cue) =>
         Text(cue.Caption, key: "cw-ticker").Class("cw-ticker").AsStatus();
@@ -101,10 +105,26 @@ internal static partial class ClockworkScene
 
     public static Widget StarsLayer(HouseSnapshot state, string visitorId) =>
         World.Place(0, 0,
-            World.Scene([], [.. state.Stars.Select((star, i) => StarSpot(star, i, visitorId))]),
+            World.Scene([], [
+                SightLine(state),
+                .. state.Stars.Select((star, i) => StarSpot(star, i, visitorId, state.ScopedStar == i)),
+            ]),
             Alignment.TopLeft, key: "cw-stars").Class("cw-layer-full");
 
-    private static Widget StarSpot(StarNote star, int index, string visitorId)
+    /// <summary>A dashed brass sight line from the observatory dome to the star that the telescope is aimed at.</summary>
+    private static Widget SightLine(HouseSnapshot state)
+    {
+        if (state.ScopedStar < 0) return SizedBox(width: 0, height: 0);
+        var (sx, sy) = ClockworkWorld.StarPositions[state.ScopedStar];
+        return World.Place(0, 0,
+            Svg(WorldWidth, WorldHeight, [
+                SvgNode.Line(ClockworkWorld.DomeX, ClockworkWorld.DomeY - 20, sx, sy,
+                    ("stroke", "#f2d28a"), ("stroke-width", "1.4"), ("stroke-dasharray", "2 7"), ("stroke-linecap", "round"), ("class", "cw-sight")),
+            ], viewBox: $"0 0 {Num(WorldWidth)} {Num(WorldHeight)}").Class("cw-sight-svg").AriaHidden(),
+            Alignment.TopLeft, key: "cw-sightline").Class("cw-layer-full");
+    }
+
+    private static Widget StarSpot(StarNote star, int index, string visitorId, bool scoped)
     {
         var (x, y) = ClockworkWorld.StarPositions[index];
         bool etched = star.Text.Length > 0;
@@ -124,7 +144,8 @@ internal static partial class ClockworkScene
                 etched ? Container(SizedBox(width: 5, height: 5)).Class("cw-star-dot").AriaHidden() : SizedBox(width: 0, height: 0),
             ], Alignment.Center),
             command: Command.TogglePopover(popKey))
-            .Class("cw-star-btn")
+            .Class(scoped ? "cw-star-btn cw-star-scoped" : "cw-star-btn")
+            .Var("--cw-anchor", $"--cw-star-{index}")
             .Attr("data-cw-sfx", "star")
             .Attr("aria-label", etched ? $"Star {index + 1}: {star.Text}" : $"Star {index + 1}: empty, click to etch a note");
 
@@ -147,11 +168,18 @@ internal static partial class ClockworkScene
                 ]),
             ]), key: popKey)
             .Popover(PopoverMode.Auto)
-            .Class("cw-star-popover");
+            .Class("cw-star-popover")
+            .Var("--cw-anchor", $"--cw-star-{index}");
+
+        // The telescope reads an etched note aloud: the plate appears beside the star it is aimed at.
+        Widget etching = scoped && etched
+            ? Text(star.Text).Class("cw-star-etching").AriaHidden()
+            : SizedBox(width: 0, height: 0);
 
         return World.Place(x, y,
             Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 trigger,
+                etching,
                 popover,
             ]),
             Alignment.Center);
@@ -175,23 +203,7 @@ internal static partial class ClockworkScene
         return World.Place(260, 128,
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-attic").Attr("data-cw-mood", mood).AriaHidden(),
-                // Soft moonbeam cone pouring into the study when dome rolls open
-                state.DomeOpen
-                    ? Svg(360, 180, [
-                        SvgNode.El("defs", [], [
-                            SvgNode.El("linearGradient", [("id", "cw-beam-grad"), ("x1", "0"), ("y1", "0"), ("x2", "0"), ("y2", "1")], [
-                                SvgNode.El("stop", [("offset", "0%"), ("stop-color", "#dceeff"), ("stop-opacity", "0.28")]),
-                                SvgNode.El("stop", [("offset", "65%"), ("stop-color", "#9dc5ea"), ("stop-opacity", "0.10")]),
-                                SvgNode.El("stop", [("offset", "100%"), ("stop-color", "#9dc5ea"), ("stop-opacity", "0")]),
-                            ]),
-                        ]),
-                        SvgNode.Polygon([(150, 0), (255, 0), (318, 180), (76, 180)], ("fill", "url(#cw-beam-grad)")),
-                        SvgNode.Circle(198, 22, 1.8, ("fill", "#fef3c7"), ("opacity", "0.85")),
-                        SvgNode.Circle(176, 48, 1.2, ("fill", "#e0f2fe"), ("opacity", "0.7")),
-                        SvgNode.Circle(232, 38, 1.4, ("fill", "#e0f2fe"), ("opacity", "0.75")),
-                        SvgNode.Circle(210, 82, 1.1, ("fill", "#fef3c7"), ("opacity", "0.45")),
-                    ], viewBox: "0 0 360 180").Class("cw-starbeam").AriaHidden()
-                    : SizedBox(width: 0, height: 0),
+                AtticFx(state),
                 // Riveted copper observatory cupola shutter
                 RawButton(
                     Svg(248, 92, [
@@ -254,7 +266,7 @@ internal static partial class ClockworkScene
                         ], ("transform", $"rotate({Num(scopeAngle)} 68 53)")),
                     ], viewBox: "0 0 138 98").Class("cw-scope-svg").AriaHidden(),
                     Call(new ClockworkPage.SlewTelescope(visitorId)))
-                    .Class("cw-scope-btn")
+                    .Class(state.DomeOpen && state.RainOn ? "cw-scope-btn cw-scope-wet" : "cw-scope-btn")
                     .Attr("data-cw-sfx", "lever")
                     .Attr("aria-label", $"Slew telescope, currently aimed at {state.Telescope}"),
                 Text(state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
@@ -277,6 +289,7 @@ internal static partial class ClockworkScene
                             SvgNode.Circle(26, 37, 3, ("fill", "#d4a656")),
                         ], viewBox: "0 0 52 56").Class("cw-plunger-svg").AriaHidden(),
                         Text(sendLabel).Class("cw-brass-tag"),
+                        Text($"Tubes ×{state.TubeSpeed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}").Class(state.TubeSpeed >= 1.5 ? "cw-brass-tag cw-tube-speed cw-hot" : "cw-brass-tag cw-tube-speed"),
                     ]),
                     Call(new ClockworkPage.SendCapsule(visitorId)))
                     .Class("cw-plunger-btn")
@@ -293,6 +306,7 @@ internal static partial class ClockworkScene
         return World.Place(260, 318,
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-radio").Attr("data-cw-mood", mood).AriaHidden(),
+                RadioFx(state),
                 Text("Radio Booth").Class("cw-beam-plate cw-label-radio").AriaHidden(),
                 LampPull(RoomId.Radio, state.RadioMood, visitorId, "cw-lamp-radio", "Radio booth"),
                 // Reel-to-reel brass tape transport with magnetic tape thread
@@ -386,6 +400,7 @@ internal static partial class ClockworkScene
         return World.Place(725, 318,
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-greenhouse").Attr("data-cw-mood", mood).AriaHidden(),
+                GreenhouseFx(state),
                 // Delicate rain streaks clipped neatly to conservatory arch
                 state.RainOn
                     ? Svg(410, 178, [
@@ -516,6 +531,7 @@ internal static partial class ClockworkScene
         return World.Place(260, 578,
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-basement").Attr("data-cw-mood", mood).AriaHidden(),
+                BasementFx(state),
                 Text("Boiler Cellar").Class("cw-beam-plate cw-label-basement").AriaHidden(),
                 LampPull(RoomId.Basement, state.BasementMood, visitorId, "cw-lamp-basement", "Basement"),
                 // Slate fuse box & copper knife-switch breaker
@@ -863,6 +879,35 @@ internal static partial class ClockworkScene
                 SvgNode.El("stop", [("offset", "0%"), ("stop-color", "#6e4628")]),
                 SvgNode.El("stop", [("offset", "100%"), ("stop-color", "#362012")]),
             ]),
+            // Surface textures: oak grain, brickwork and room shading.
+            SvgNode.El("pattern", [("id", "cw-grain"), ("width", "72"), ("height", "12"), ("patternUnits", "userSpaceOnUse")], [
+                SvgNode.Path("M0 2.5 Q18 0.5 36 2.5 T72 2.5", ("fill", "none"), ("stroke", "rgba(0,0,0,0.34)"), ("stroke-width", "0.8")),
+                SvgNode.Path("M0 6.5 Q22 9 44 6.5 T72 6.5", ("fill", "none"), ("stroke", "rgba(255,226,170,0.09)"), ("stroke-width", "0.9")),
+                SvgNode.Path("M0 10.5 Q14 8.5 30 10.5 T72 10.5", ("fill", "none"), ("stroke", "rgba(0,0,0,0.26)"), ("stroke-width", "0.7")),
+            ]),
+            SvgNode.El("pattern", [("id", "cw-grain-v"), ("width", "12"), ("height", "72"), ("patternUnits", "userSpaceOnUse")], [
+                SvgNode.Path("M2.5 0 Q0.5 18 2.5 36 T2.5 72", ("fill", "none"), ("stroke", "rgba(0,0,0,0.3)"), ("stroke-width", "0.8")),
+                SvgNode.Path("M8.5 0 Q10.5 22 8.5 44 T8.5 72", ("fill", "none"), ("stroke", "rgba(255,214,150,0.07)"), ("stroke-width", "0.8")),
+            ]),
+            SvgNode.El("pattern", [("id", "cw-brick"), ("width", "46"), ("height", "20"), ("patternUnits", "userSpaceOnUse")], [
+                SvgNode.Path("M0 0.5 H46 M0 10.5 H46 M11.5 0.5 V10.5 M34.5 10.5 V20.5", ("fill", "none"), ("stroke", "rgba(0,0,0,0.42)"), ("stroke-width", "0.9")),
+                SvgNode.Path("M0 1.5 H46 M0 11.5 H46", ("fill", "none"), ("stroke", "rgba(255,200,140,0.06)"), ("stroke-width", "0.7")),
+            ]),
+            SvgNode.El("linearGradient", [("id", "cw-ao"), ("x1", "0"), ("y1", "0"), ("x2", "0"), ("y2", "1")], [
+                SvgNode.El("stop", [("offset", "0%"), ("stop-color", "#000"), ("stop-opacity", "0.46")]),
+                SvgNode.El("stop", [("offset", "24%"), ("stop-color", "#000"), ("stop-opacity", "0.04")]),
+                SvgNode.El("stop", [("offset", "100%"), ("stop-color", "#000"), ("stop-opacity", "0.32")]),
+            ]),
+            SvgNode.El("linearGradient", [("id", "cw-brass-plate"), ("x1", "0"), ("y1", "0"), ("x2", "0"), ("y2", "1")], [
+                SvgNode.El("stop", [("offset", "0%"), ("stop-color", "#3a2a18")]),
+                SvgNode.El("stop", [("offset", "50%"), ("stop-color", "#17110d")]),
+                SvgNode.El("stop", [("offset", "100%"), ("stop-color", "#241a10")]),
+            ]),
+            SvgNode.El("linearGradient", [("id", "cw-boiler-sheen"), ("x1", "0"), ("y1", "0"), ("x2", "1"), ("y2", "0")], [
+                SvgNode.El("stop", [("offset", "0%"), ("stop-color", "#fff"), ("stop-opacity", "0")]),
+                SvgNode.El("stop", [("offset", "30%"), ("stop-color", "#fff"), ("stop-opacity", "0.16")]),
+                SvgNode.El("stop", [("offset", "46%"), ("stop-color", "#fff"), ("stop-opacity", "0")]),
+            ]),
             SvgNode.El("filter", [("id", "cw-smoke-blur")], [
                 SvgNode.El("feGaussianBlur", [("stdDeviation", "5")]),
             ]),
@@ -882,16 +927,22 @@ internal static partial class ClockworkScene
             (196, 512, 1.0, 0.42), (1266, 540, 1.2, 0.55), (1392, 326, 1.0, 0.45), (34, 210, 1.1, 0.48),
         ];
         foreach (var (sx, sy, sr, so) in specks)
-            nodes.Add(SvgNode.Circle(sx, sy, sr, ("fill", sr > 1.4 ? "#fef3c7" : "#dbeafe"), ("opacity", Num(so))));
+            nodes.Add(SvgNode.Circle(sx, sy, sr, ("fill", sr > 1.4 ? "#fef3c7" : "#dbeafe"), ("opacity", Num(so)),
+                ("class", "cw-twinkle"), ("style", $"animation-delay:-{Num((sx * 7 + sy * 3) % 37 / 10.0)}s;animation-duration:{Num(2.8 + (sx + sy) % 23 / 10.0)}s")));
 
         // Crescent moon with radial glow and soft drifting cloud wisps
-        nodes.Add(SvgNode.Circle(138, 112, 108, ("fill", "url(#cw-moon-halo)")));
+        nodes.Add(SvgNode.Circle(138, 112, 108, ("fill", "url(#cw-moon-halo)"), ("class", "cw-moon-halo")));
         nodes.Add(SvgNode.Circle(138, 112, 31, ("fill", "#f8e8b0")));
         nodes.Add(SvgNode.Circle(151, 103, 27, ("fill", "#080f22")));
         nodes.Add(SvgNode.Group([
             SvgNode.El("ellipse", [("cx", "146"), ("cy", "142"), ("rx", "64"), ("ry", "10"), ("fill", "#1d2d4e"), ("opacity", "0.52")]),
             SvgNode.El("ellipse", [("cx", "196"), ("cy", "134"), ("rx", "48"), ("ry", "8"), ("fill", "#1a2846"), ("opacity", "0.42")]),
-        ], ("filter", "url(#cw-smoke-blur)")));
+        ], ("filter", "url(#cw-smoke-blur)"), ("class", "cw-cloud")));
+        // A second, slower bank of cloud crosses the upper right.
+        nodes.Add(SvgNode.Group([
+            SvgNode.El("ellipse", [("cx", "1270"), ("cy", "172"), ("rx", "82"), ("ry", "9"), ("fill", "#1b2a4a"), ("opacity", "0.4")]),
+            SvgNode.El("ellipse", [("cx", "1318"), ("cy", "184"), ("rx", "54"), ("ry", "7"), ("fill", "#18264a"), ("opacity", "0.32")]),
+        ], ("filter", "url(#cw-smoke-blur)"), ("class", "cw-cloud"), ("style", "animation-delay:-19s;animation-duration:64s")));
 
         // Layered twilight hills & pine silhouettes
         nodes.Add(SvgNode.Path("M0 820 L0 688 Q160 604 340 698 Q580 652 840 712 Q1120 622 1440 692 L1440 820 Z", ("fill", "#111b33")));
@@ -902,17 +953,11 @@ internal static partial class ClockworkScene
         nodes.Add(SvgNode.Path("M0 900 L0 786 Q260 766 560 794 Q920 778 1440 788 L1440 900 Z", ("fill", "#050814")));
 
         // Victorian iron streetlamp glowing gently outside the left wall
-        nodes.Add(SvgNode.Circle(156, 650, 72, ("fill", "url(#cw-streetlamp-glow)")));
+        nodes.Add(SvgNode.Circle(156, 650, 72, ("fill", "url(#cw-streetlamp-glow)"), ("class", "cw-street-glow")));
         nodes.Add(SvgNode.Line(156, 788, 156, 658, new Stroke(Color.Rgb(0x1f2530), 4.5, StrokeCap.Round)));
         nodes.Add(SvgNode.Rect(148, 646, 16, 16, ("rx", "2"), ("fill", "#f8d882"), ("stroke", "#1f2530"), ("stroke-width", "1.6")));
         nodes.Add(SvgNode.Polygon([(144, 646), (156, 636), (168, 646)], ("fill", "#1f2530")));
 
-        // Soft drifting chimney smoke wisps on right roof
-        nodes.Add(SvgNode.Group([
-            SvgNode.Circle(1108, 30, 11, ("fill", "rgba(180,196,220,0.22)")),
-            SvgNode.Circle(1126, 16, 15, ("fill", "rgba(180,196,220,0.16)")),
-            SvgNode.Circle(1152, 8, 18, ("fill", "rgba(180,196,220,0.10)")),
-        ], ("filter", "url(#cw-smoke-blur)")));
         // Crooked brick chimney with iron pot
         nodes.Add(SvgNode.Rect(1080, 48, 46, 86, ("fill", "#402620"), ("stroke", "#180e0a"), ("stroke-width", "2")));
         nodes.Add(SvgNode.Rect(1073, 42, 60, 12, ("rx", "2"), ("fill", "#5a372d"), ("stroke", "#180e0a"), ("stroke-width", "2")));
@@ -941,6 +986,7 @@ internal static partial class ClockworkScene
 
         // Main shaded masonry exterior cutaway shell
         nodes.Add(SvgNode.Rect(236, 122, 968, 686, ("rx", "3"), ("fill", "#211713"), ("stroke", "#a87e3c"), ("stroke-width", "3.5")));
+        nodes.Add(SvgNode.Rect(236, 122, 968, 686, ("rx", "3"), ("fill", "url(#cw-brick)"), ("opacity", "0.55")));
         // Soft masonry stone quoins along left and right edges
         for (int qy = 136; qy < 792; qy += 38)
         {
@@ -950,9 +996,12 @@ internal static partial class ClockworkScene
 
         // Chamfered stone cellar foundation plinth
         nodes.Add(SvgNode.Rect(212, 800, 1016, 40, ("rx", "3"), ("fill", "#262b35"), ("stroke", "#5c677a"), ("stroke-width", "1.8")));
+        nodes.Add(SvgNode.Rect(212, 800, 1016, 40, ("rx", "3"), ("fill", "url(#cw-brick)"), ("opacity", "0.4")));
         nodes.Add(SvgNode.Line(214, 805, 1226, 805, new Stroke(Color.Rgb(0x475266), 2)));
         // Engraved serif brass house address plate
-        nodes.Add(SvgNode.Rect(584, 808, 272, 25, ("rx", "2"), ("fill", "#17110d"), ("stroke", "#c99b4f"), ("stroke-width", "1.6")));
+        nodes.Add(SvgNode.Rect(584, 808, 272, 25, ("rx", "2"), ("fill", "url(#cw-brass-plate)"), ("stroke", "#c99b4f"), ("stroke-width", "1.6")));
+        nodes.Add(SvgNode.Line(586, 810, 854, 810, new Stroke(Color.Rgb(0xf2d28a), 0.8)));
+        nodes.Add(SvgNode.Line(586, 831, 854, 831, new Stroke(Color.Rgb(0x6e4a1c), 0.8)));
         nodes.Add(SvgNode.Circle(593, 820.5, 1.8, ("fill", "#c99b4f")));
         nodes.Add(SvgNode.Circle(847, 820.5, 1.8, ("fill", "#c99b4f")));
         nodes.Add(SvgNode.Text(720, 825, "NO. 7 CLOCKWORK HOUSE",
@@ -982,7 +1031,9 @@ internal static partial class ClockworkScene
         nodes.Add(SvgNode.Line(886, 173, 886, 198, new Stroke(Color.Rgb(0xd4a656), 1.4)));
         // Attic oak despatch workbench
         nodes.Add(SvgNode.Rect(832, 264, 300, 44, ("fill", "url(#cw-oak-desk)"), ("stroke", "#1c110a"), ("stroke-width", "1.8")));
+        nodes.Add(SvgNode.Rect(832, 264, 300, 44, ("fill", "url(#cw-grain)"), ("opacity", "0.7")));
         nodes.Add(SvgNode.Rect(832, 264, 300, 5, ("fill", "#8c5c36")));
+        nodes.Add(SvgNode.Line(832, 269.5, 1132, 269.5, new Stroke(Color.Rgb(0xd9a566), 0.9)));
 
         // 2. Radio & Tape Booth interior (260, 318, 455, 250)
         nodes.Add(SvgNode.Rect(260, 318, 455, 250, ("fill", "url(#cw-wall-radio)")));
@@ -990,6 +1041,7 @@ internal static partial class ClockworkScene
         // Subtle walnut acoustic panelling
         for (int wx = 278; wx < 706; wx += 20)
             nodes.Add(SvgNode.Line(wx, 326, wx, 558, new Stroke(Color.Rgb(0x3a2417), 5)));
+        nodes.Add(SvgNode.Rect(270, 326, 436, 232, ("fill", "url(#cw-grain-v)"), ("opacity", "0.55")));
         // Top shelf with glowing glass vacuum tubes
         nodes.Add(SvgNode.Rect(424, 356, 128, 7, ("fill", "#5a3822")));
         foreach (var tx in new[] { 446.0, 474.0, 502.0, 530.0 })
@@ -1000,6 +1052,8 @@ internal static partial class ClockworkScene
         }
         // Bevelled mahogany console desk housing tape deck & cabochon switchboard
         nodes.Add(SvgNode.Rect(298, 424, 392, 132, ("rx", "6"), ("fill", "#1a120d"), ("stroke", "#b88b43"), ("stroke-width", "2.2")));
+        nodes.Add(SvgNode.Rect(298, 424, 392, 132, ("rx", "6"), ("fill", "url(#cw-grain)"), ("opacity", "0.5")));
+        nodes.Add(SvgNode.Line(302, 426.5, 686, 426.5, new Stroke(Color.Rgb(0xf2d28a), 0.9)));
         nodes.Add(SvgNode.Rect(306, 432, 376, 116, ("rx", "4"), ("fill", "#120d0a"), ("stroke", "#5a4220"), ("stroke-width", "1")));
 
         // 3. Midnight Conservatory interior (725, 318, 455, 250)
@@ -1036,6 +1090,7 @@ internal static partial class ClockworkScene
         nodes.Add(SvgNode.Rect(674, 584, 24, 38, ("fill", "#c99b4f"), ("stroke", "#18100a"), ("stroke-width", "1.8")));
         // Cylindrical riveted iron & copper steam boiler tank
         nodes.Add(SvgNode.Rect(576, 616, 220, 174, ("rx", "44"), ("fill", "url(#cw-boiler-iron)"), ("stroke", "#111318"), ("stroke-width", "3.2")));
+        nodes.Add(SvgNode.Rect(576, 616, 220, 174, ("rx", "44"), ("fill", "url(#cw-boiler-sheen)")));
         // Copper horizontal boiler bands with rivets
         nodes.Add(SvgNode.Rect(578, 650, 216, 10, ("fill", "#8c5c22"), ("opacity", "0.65")));
         nodes.Add(SvgNode.Rect(578, 720, 216, 10, ("fill", "#8c5c22"), ("opacity", "0.65")));
@@ -1064,6 +1119,11 @@ internal static partial class ClockworkScene
         nodes.Add(SvgNode.Rect(256, 308, 928, 11, ("fill", "#472c1a"), ("stroke", "#1a0f08"), ("stroke-width", "1.5")));
         nodes.Add(SvgNode.Rect(256, 568, 928, 11, ("fill", "#472c1a"), ("stroke", "#1a0f08"), ("stroke-width", "1.5")));
         nodes.Add(SvgNode.Rect(715, 319, 11, 249, ("fill", "#472c1a"), ("stroke", "#1a0f08"), ("stroke-width", "1.5")));
+
+        foreach (var (rx, ry, rw, rh) in new[] { (260.0, 128.0, 920.0, 180.0), (260.0, 318.0, 455.0, 250.0), (725.0, 318.0, 455.0, 250.0), (260.0, 578.0, 920.0, 214.0) })
+            nodes.Add(SvgNode.Rect(rx, ry, rw, rh, ("fill", "url(#cw-ao)")));
+        foreach (var (bx, by, bw, bh) in new[] { (256.0, 308.0, 928.0, 11.0), (256.0, 568.0, 928.0, 11.0) })
+            nodes.Add(SvgNode.Rect(bx, by, bw, bh, ("fill", "url(#cw-grain)"), ("opacity", "0.8")));
 
         // Translucent blown-glass pneumatic tube (subtle drop shadow, smoky bore, frosted glass, crisp highlight)
         nodes.Add(TubePath.Draw(new Stroke(Color.Rgb(0x0b0e14), 22, StrokeCap.Round, StrokeJoin.Round)));
