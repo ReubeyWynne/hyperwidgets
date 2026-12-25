@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 131 types and 1203 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 139 types and 1263 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -22,14 +22,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
 - [`Hyper.Component`](#hyper-component) (15)
-- [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (6)
+- [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (7)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
 - [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (3)
 - [`Hyper.CsrfMode`](#hyper-csrfmode) (4)
 - [`Hyper.Css`](#hyper-css) (5)
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
-- [`Hyper.Curve`](#hyper-curve) (5)
+- [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
@@ -48,12 +48,13 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
 - [`Hyper.FontToken`](#hyper-fonttoken) (12)
 - [`Hyper.FontWeight`](#hyper-fontweight) (19)
+- [`Hyper.Frame`](#hyper-frame) (18)
 - [`Hyper.GridLayoutModifiers`](#hyper-gridlayoutmodifiers) (3)
 - [`Hyper.GridTrack`](#hyper-gridtrack) (9)
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (36)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (38)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
@@ -66,6 +67,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.IntersectEdge`](#hyper-intersectedge) (3)
 - [`Hyper.Key`](#hyper-key) (14)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
+- [`Hyper.Keyframes`](#hyper-keyframes) (2)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
 - [`Hyper.LayoutContext`](#hyper-layoutcontext) (15)
@@ -74,6 +76,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
+- [`Hyper.LoopExtensions`](#hyper-loopextensions) (2)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.Motion`](#hyper-motion) (8)
@@ -119,6 +122,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
+- [`Hyper.Testing.PatchCost`](#hyper-testing-patchcost) (11)
+- [`Hyper.Testing.PatchMirror`](#hyper-testing-patchmirror) (3)
+- [`Hyper.Testing.PatchMismatchException`](#hyper-testing-patchmismatchexception) (1)
 - [`Hyper.TextAlign`](#hyper-textalign) (5)
 - [`Hyper.TextDecoration`](#hyper-textdecoration) (5)
 - [`Hyper.TextOverflow`](#hyper-textoverflow) (3)
@@ -129,11 +135,13 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeData`](#hyper-themedata) (23)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
+- [`Hyper.Transport`](#hyper-transport) (17)
+- [`Hyper.TransportExtensions`](#hyper-transportextensions) (1)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (36)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (37)
 - [`Hyper.Widgets`](#hyper-widgets) (79)
 
 <a id="hyper-alignment"></a>
@@ -452,8 +460,9 @@ public sealed class Hyper.CoordinateSpace
     public double Height { get; }
     public double Width { get; }
     public Hyper.Widget Follow(Hyper.PathGeometry path, double progress, Hyper.Widget child, bool orient = false, Hyper.Key? key = null)
-    public Hyper.Widget Place(double x, double y, Hyper.Widget child, Hyper.Alignment anchor = default(Hyper.Alignment), Hyper.Key? key = null)
+    public Hyper.Widget Place(double x, double y, Hyper.Widget child, Hyper.Alignment anchor = default(Hyper.Alignment), Hyper.Key? key = null, double? width = null, double? height = null)
     public Hyper.Widget Scene(System.Collections.Generic.IReadOnlyList<Hyper.SvgNode> drawing, System.Collections.Generic.IReadOnlyList<Hyper.Widget> children, Hyper.Key? key = null)
+    public Hyper.Length Units(double value)
 ```
 
 <a id="hyper-coretokens"></a>
@@ -556,6 +565,7 @@ public enum Hyper.Curve
     EaseIn = 1
     EaseInOut = 3
     EaseOut = 2
+    Hold = 4
     Linear = 0
 ```
 
@@ -831,6 +841,32 @@ public readonly record struct Hyper.FontWeight : System.IEquatable<Hyper.FontWei
     public static bool operator !=(Hyper.FontWeight left, Hyper.FontWeight right)
 ```
 
+<a id="hyper-frame"></a>
+
+## Hyper.Frame
+
+```csharp
+public sealed record Hyper.Frame : System.IEquatable<Hyper.Frame>
+    public Frame(double? At = null, double? Opacity = null, Hyper.Length? X = null, Hyper.Length? Y = null, double? Scale = null, double? ScaleX = null, double? ScaleY = null, double? Rotate = null, double? Brightness = null)
+    public double? At { get; init; }
+    public double? Brightness { get; init; }
+    public double? Opacity { get; init; }
+    public double? Rotate { get; init; }
+    public double? Scale { get; init; }
+    public double? ScaleX { get; init; }
+    public double? ScaleY { get; init; }
+    public Hyper.Length? X { get; init; }
+    public Hyper.Length? Y { get; init; }
+    public Hyper.Frame <Clone>$()
+    public void Deconstruct(out double? At, out double? Opacity, out Hyper.Length? X, out Hyper.Length? Y, out double? Scale, out double? ScaleX, out double? ScaleY, out double? Rotate, out double? Brightness)
+    public bool Equals(Hyper.Frame? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.Frame? left, Hyper.Frame? right)
+    public static bool operator !=(Hyper.Frame? left, Hyper.Frame? right)
+```
+
 <a id="hyper-gridlayoutmodifiers"></a>
 
 ## Hyper.GridLayoutModifiers
@@ -928,6 +964,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddCss(string css)
     public Hyper.HyperOptions AddHeadElement(string html)
     public Hyper.HyperOptions AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver)
+    public Hyper.HyperOptions AddKeyframes(params Hyper.Keyframes[] animations)
     public Hyper.HyperOptions AddModule(string url)
     public Hyper.HyperOptions AddScript(string js)
     public Hyper.HyperOptions AddStylesheet(string url)
@@ -935,6 +972,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddTrustedOrigin(string origin)
     public static Hyper.HyperOptions For(Microsoft.AspNetCore.Http.HttpContext http)
     public Hyper.HyperOptions UseInteractiveViewer()
+    public Hyper.HyperOptions UseTransport()
 ```
 
 <a id="hyper-hyperserviceextensions"></a>
@@ -1114,6 +1152,16 @@ public sealed class Hyper.KeyboardEvent : Hyper.DomEvent
     public bool ShiftKey { get; }
 ```
 
+<a id="hyper-keyframes"></a>
+
+## Hyper.Keyframes
+
+```csharp
+public sealed class Hyper.Keyframes
+    public string Name { get; }
+    public static Hyper.Keyframes Of(string name, params Hyper.Frame[] frames)
+```
+
 <a id="hyper-keywordtoken"></a>
 
 ## Hyper.KeywordToken
@@ -1251,6 +1299,16 @@ public enum Hyper.LinkNavigation
 [System.AttributeUsageAttribute(System.AttributeTargets.Method, Inherited = false)]
 public sealed class Hyper.LoadAttribute : System.Attribute
     public LoadAttribute()
+```
+
+<a id="hyper-loopextensions"></a>
+
+## Hyper.LoopExtensions
+
+```csharp
+public static class Hyper.LoopExtensions
+    public static Hyper.SvgNode Loop(this Hyper.SvgNode node, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true)
+    public static Hyper.Widget Loop(this Hyper.Widget child, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true)
 ```
 
 <a id="hyper-mainaxisalignment"></a>
@@ -2009,6 +2067,45 @@ public sealed class Hyper.TemplateValues
     public void Widget(int index, Hyper.Widget? value)
 ```
 
+<a id="hyper-testing-patchcost"></a>
+
+## Hyper.Testing.PatchCost
+
+```csharp
+public sealed record Hyper.Testing.PatchCost : System.IEquatable<Hyper.Testing.PatchCost>
+    public PatchCost(int Events, int Bytes)
+    public int Bytes { get; init; }
+    public int Events { get; init; }
+    public Hyper.Testing.PatchCost <Clone>$()
+    public void Deconstruct(out int Events, out int Bytes)
+    public bool Equals(Hyper.Testing.PatchCost? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.Testing.PatchCost? left, Hyper.Testing.PatchCost? right)
+    public static bool operator !=(Hyper.Testing.PatchCost? left, Hyper.Testing.PatchCost? right)
+```
+
+<a id="hyper-testing-patchmirror"></a>
+
+## Hyper.Testing.PatchMirror
+
+```csharp
+public sealed class Hyper.Testing.PatchMirror
+    public System.Threading.Tasks.Task<Hyper.Testing.PatchCost> Apply(Hyper.Patch patch)
+    public System.Threading.Tasks.Task AssertMatchesFreshRender()
+    public static System.Threading.Tasks.Task<Hyper.Testing.PatchMirror> Open(System.IServiceProvider services, System.Func<Hyper.Page> page)
+```
+
+<a id="hyper-testing-patchmismatchexception"></a>
+
+## Hyper.Testing.PatchMismatchException
+
+```csharp
+public sealed class Hyper.Testing.PatchMismatchException : System.Exception
+    public PatchMismatchException(string message)
+```
+
 <a id="hyper-textalign"></a>
 
 ## Hyper.TextAlign
@@ -2197,6 +2294,40 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
 ```
 
+<a id="hyper-transport"></a>
+
+## Hyper.Transport
+
+```csharp
+public sealed record Hyper.Transport : System.IEquatable<Hyper.Transport>
+    public Transport(System.TimeSpan Step, int Length, System.DateTimeOffset Anchor, int? PausedAt = null)
+    public System.DateTimeOffset Anchor { get; init; }
+    public int Length { get; init; }
+    public int? PausedAt { get; init; }
+    public System.TimeSpan Step { get; init; }
+    public Hyper.Transport <Clone>$()
+    public void Deconstruct(out System.TimeSpan Step, out int Length, out System.DateTimeOffset Anchor, out int? PausedAt)
+    public bool Equals(Hyper.Transport? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public Hyper.Transport Pause(System.DateTimeOffset now)
+    public Hyper.Transport Resume(System.DateTimeOffset now)
+    public static Hyper.Transport Start(System.TimeProvider time, System.TimeSpan step, int length)
+    public int StepAt(System.DateTimeOffset now)
+    public override string ToString()
+    public static bool operator ==(Hyper.Transport? left, Hyper.Transport? right)
+    public static bool operator !=(Hyper.Transport? left, Hyper.Transport? right)
+```
+
+<a id="hyper-transportextensions"></a>
+
+## Hyper.TransportExtensions
+
+```csharp
+public static class Hyper.TransportExtensions
+    public static Hyper.Widget Clocked(this Hyper.Widget child, Hyper.Transport transport)
+```
+
 <a id="hyper-viewer"></a>
 
 ## Hyper.Viewer
@@ -2307,6 +2438,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget Style(this Hyper.Widget child, Hyper.Expr style)
     public static Hyper.Widget Style(this Hyper.Widget child, [ClientLambda] System.Func<Hyper.CssStyle> style)
     public static Hyper.Widget StyleFrom(this Hyper.Widget child, string property, Hyper.Expr value)
+    public static Hyper.Widget TouchTarget(this Hyper.Widget child, double pixels = 46)
     public static Hyper.Widget Var(this Hyper.Widget child, string property, string value)
     public static Hyper.Widget ViewTransition(this Hyper.Widget child, string name)
 ```
@@ -2343,7 +2475,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
     public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
     public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
-    public static Hyper.Widget InteractiveViewer(Hyper.Key key, string label, Hyper.Widget child, double minScale = 1, double maxScale = 4)
+    public static Hyper.Widget InteractiveViewer(Hyper.Key key, string label, Hyper.Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false)
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)

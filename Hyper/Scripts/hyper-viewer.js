@@ -11,7 +11,9 @@ action({ name: 'viewerFollow', apply: (_, id, target, scale) => get(id)?.follow(
 attribute({
   name: 'hyper-viewer',
   apply({ el }) {
-    const [min, max] = el.getAttribute('data-hyper-viewer').split(',').map(Number);
+    const [low, high, drag] = el.getAttribute('data-hyper-viewer').split(',');
+    const min = Number(low),
+      max = Number(high);
     const layer = el.firstElementChild;
     const pointers = new Map();
     const events = new AbortController();
@@ -40,7 +42,22 @@ attribute({
       if (pointers.size) return;
       if (active) emit('end');
       active = false;
+      rest();
       emit('settled');
+    }
+    // At rest: tell the stylesheet the zoom, for touch targets, and stop the loops that are out of view.
+    function rest() {
+      layer.style.setProperty('--hw-viewer-scale', scale);
+      const view = el.getBoundingClientRect();
+      for (const animation of layer.getAnimations?.({ subtree: true }) ?? []) {
+        const target = animation.effect?.target;
+        if (!target?.classList.contains('hw-loop')) continue;
+        const box = target.getBoundingClientRect();
+        const hidden =
+          box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom;
+        if (hidden) animation.pause();
+        else animation.play();
+      }
     }
     const bound = (v, size) => (scale < 1 ? (size * (1 - scale)) / 2 : clamp(v, size * (1 - scale), 0));
     function paint() {
@@ -111,14 +128,46 @@ attribute({
         Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
       ];
     }
+    // A press on a link or button stays a press until the finger moves, and then it pans.
+    let pressed = null,
+      dragged = false;
     on('pointerdown', (e) => {
-      if (e.button !== 0 || pointers.size >= 2 || e.target.closest('a,button,input,select,textarea')) return;
+      dragged = false;
+      if (e.button !== 0 || pointers.size >= 2) return;
+      if (e.target.closest('input,select,textarea')) return;
+      if (e.target.closest('a,button')) {
+        if (drag) pressed = e;
+        return;
+      }
       stop();
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, e);
       update();
     });
+    on('pointerup', () => (pressed = null));
+    on('pointercancel', () => (pressed = null));
+    el.addEventListener(
+      'click',
+      (e) => {
+        if (!dragged) return;
+        dragged = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      { signal: events.signal, capture: true },
+    );
     on('pointermove', (e) => {
+      if (
+        pressed?.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) > 8
+      ) {
+        stop();
+        el.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, pressed);
+        pressed = null;
+        dragged = true;
+        update();
+      }
       if (!pointers.has(e.pointerId)) return;
       const rect = el.getBoundingClientRect();
       const [ax, ay, before] = gesture(rect);
@@ -197,6 +246,7 @@ attribute({
       frame ||= requestAnimationFrame(paint);
     });
     observer.observe(el);
+    rest();
     return () => {
       stop();
       events.abort();

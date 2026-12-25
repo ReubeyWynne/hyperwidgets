@@ -60,6 +60,16 @@ public static class WidgetModifiers
 
     public static Widget QueryContainer(this Widget child) => child.Class("hw-cq");
 
+    /// <summary>
+    /// Keeps a control at least this many screen pixels wide and tall to a finger, however small it is drawn or far a
+    /// viewer is zoomed out. The control looks the same.
+    /// </summary>
+    public static Widget TouchTarget(this Widget child, double pixels = 46)
+    {
+        if (!(double.IsFinite(pixels) && pixels > 0)) throw new ArgumentOutOfRangeException(nameof(pixels));
+        return child.Var("--hw-target", Css.Px(pixels)).Class("hw-touch");
+    }
+
     public static Widget HideBelow(this Widget child, Breakpoint breakpoint)
     {
         if (breakpoint.MinWidthPx <= 0) throw new ArgumentOutOfRangeException(nameof(breakpoint));
