@@ -209,6 +209,15 @@ var button = Button("Fit").Styled(Plate);
 
 `Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `Inside` applies inside an ancestor with that class. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
 
+A `BoxStyle` also covers effects and layout: `Transitions`, `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. A transition only runs for a viewer who accepts motion.
+
+A `StyleClass` can also style what the app doesn't build one by one:
+
+- `Before` and `After` paint a box under or over the content, such as a backdrop or a vignette.
+- `Parts` styles the buttons, links, drawings or direct children inside the box.
+- `Touch` and `TouchAfter` apply on a touch screen.
+- `NarrowParts`, `NarrowWhen` and `InsideWhen` combine these with a narrow screen or an ancestor's class.
+
 ## Animate changes to a keyed element.
 
 ```csharp

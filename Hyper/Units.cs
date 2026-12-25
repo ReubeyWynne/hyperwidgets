@@ -57,6 +57,21 @@ public readonly record struct Length
     /// <summary>The sum of two lengths, with CSS <c>calc()</c>.</summary>
     public static Length operator +(Length a, Length b) => new($"calc({Inner(a)} + {Inner(b)})");
 
+    /// <summary>A length scaled by a factor, with CSS <c>calc()</c>.</summary>
+    public static Length operator *(Length a, double factor) => new($"calc(({Inner(a)}) * {Num(factor)})");
+
+    /// <summary>The negative of a length.</summary>
+    public static Length operator -(Length a) => new($"calc(-1 * {Inner(a)})");
+
+    /// <summary>The smaller of two lengths, with CSS <c>min()</c>.</summary>
+    public static Length Min(Length a, Length b) => new($"min({a.Css},{b.Css})");
+
+    /// <summary>A share of the viewport's height, allowing for a phone's browser bars. From 0 to 100.</summary>
+    public static Length ViewportHeight(double value) => new(Num(value) + "dvh");
+
+    /// <summary>A share of the viewport's width, from 0 to 100.</summary>
+    public static Length ViewportWidth(double value) => new(Num(value) + "vw");
+
     internal static Length FromCss(string css) => new(css);
 
     internal static Length Var(string css) => new(css);

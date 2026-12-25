@@ -330,14 +330,14 @@ public static partial class ClockworkScene
                 .Class("cw-atmos-svg")
                 .Attr("data-cw-heat", Math.Clamp(state.HeatLevel, 0, 3).ToString(CultureInfo.InvariantCulture))
                 .AriaHidden(),
-            Alignment.TopLeft, key: AtmosKey).Class("cw-layer-full cw-atmos");
+            Alignment.TopLeft, key: AtmosKey).Class("cw-layer-full cw-atmos").Styled(ClockworkLayout.Overlay);
     }
 
     /// <summary>Sky rain is plain CSS on an HTML layer, because an SVG element cannot carry the tiled pseudo-elements.</summary>
     public static Widget SkyRain(HouseSnapshot state) =>
         World.Place(0, 0,
             Container(SizedBox(width: 0, height: 0)).Attr("data-cw-rain", state.RainOn ? "1" : "0").AriaHidden(),
-            Alignment.TopLeft, key: "cw-skyrain").Class("cw-layer-full cw-skyrain");
+            Alignment.TopLeft, key: "cw-skyrain").Class("cw-layer-full cw-skyrain").Styled(ClockworkLayout.Overlay);
 
     /// <summary>Server-rendered ambience values that Clockwork.js turns into sound. They carry no text.</summary>
     public static string AmbienceFor(HouseSnapshot state) =>

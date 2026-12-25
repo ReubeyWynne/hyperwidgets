@@ -58,6 +58,28 @@ public enum BoxDisplay { None, Block, Flex, InlineFlex, Grid }
 public enum BoxPosition { Static, Relative, Absolute, Fixed }
 public enum FlexDirection { Row, Column, ColumnReverse }
 public enum Justify { Start, Center, SpaceBetween, End }
+public enum BoxOverflow { Visible, Hidden }
+
+/// <summary>Elements inside a styled box that the app doesn't build one by one, such as the buttons in a panel.</summary>
+public enum Part { Children, Buttons, FocusedButtons, PressedButtons, ButtonDrawings, Drawings, Links }
+
+/// <summary>A property that a <see cref="Transition"/> can ease.</summary>
+public enum Eased { Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, All }
+
+/// <summary>Eases a property over a time when it changes. It never runs for a viewer who asks for reduced motion.</summary>
+public readonly record struct Transition(Eased Property, TimeSpan Duration, Curve? Timing = null)
+{
+    internal string Css(string duration) =>
+        (Property switch
+        {
+            Eased.Background => "background-color",
+            Eased.BorderColor => "border-color",
+            Eased.Shadows => "box-shadow",
+            _ => Property.ToString().ToLowerInvariant(),
+        }) + " " + duration + " " + (Timing is { } curve ? Motion.Easing(curve) : "ease");
+
+    internal string Css() => Css(Duration.TotalMilliseconds.ToString(CultureInfo.InvariantCulture) + "ms");
+}
 
 /// <summary>The typed visual rules of one state of a <see cref="StyleClass"/>. A rule that is null is not written.</summary>
 public sealed record BoxStyle
@@ -76,6 +98,11 @@ public sealed record BoxStyle
     public Length? MinWidth { get; init; }
     public Length? MinHeight { get; init; }
     public Length? MaxWidth { get; init; }
+    public Length? MaxHeight { get; init; }
+    public EdgeInsets? Margin { get; init; }
+    /// <summary>Width divided by height.</summary>
+    public double? AspectRatio { get; init; }
+    public BoxOverflow? Overflow { get; init; }
     public BoxShadow[]? Shadows { get; init; }
 
     public string? FontFamily { get; init; }
@@ -87,6 +114,13 @@ public sealed record BoxStyle
     public bool? Italic { get; init; }
     public bool? NoWrap { get; init; }
     public bool? Tabular { get; init; }
+    public bool? CentreText { get; init; }
+    /// <summary>True takes the free room of a flex parent. False keeps the box at its own size.</summary>
+    public bool? Grow { get; init; }
+    /// <summary>Cuts text that doesn't fit and ends it with an ellipsis. Turn <see cref="NoWrap"/> on for one line.</summary>
+    public bool? Ellipsis { get; init; }
+    /// <summary>Shows at most this many lines of text, and ends the last one with an ellipsis.</summary>
+    public int? MaxLines { get; init; }
 
     public BoxDisplay? Display { get; init; }
     public FlexDirection? Direction { get; init; }
@@ -95,6 +129,10 @@ public sealed record BoxStyle
     public Length? Gap { get; init; }
     /// <summary>Lays a grid out in this many equal columns.</summary>
     public int? Columns { get; init; }
+    /// <summary>Puts a column of this width before the equal <see cref="Columns"/>, for a row's label.</summary>
+    public Length? LabelColumn { get; init; }
+    /// <summary>Puts each grid child in the middle of its cell.</summary>
+    public bool? PlaceCentre { get; init; }
 
     public BoxPosition? Position { get; init; }
     public Length? Top { get; init; }
@@ -109,6 +147,16 @@ public sealed record BoxStyle
     /// <summary>Blurs what is behind the box, in pixels.</summary>
     public double? BackdropBlur { get; init; }
     public bool? Clickable { get; init; }
+    /// <summary>Lets the children size themselves from this box's width, in <c>cqi</c> units.</summary>
+    public bool? SizeContainer { get; init; }
+    /// <summary>False lets clicks and touches pass through to what is behind.</summary>
+    public bool? HitTest { get; init; }
+    /// <summary>Moves the box from where layout put it. A percentage is of the box's own size.</summary>
+    public (Length X, Length Y)? Translate { get; init; }
+    public double? Saturation { get; init; }
+    /// <summary>A shadow that follows the painted shape, such as the outline of an icon.</summary>
+    public BoxShadow[]? Glow { get; init; }
+    public Transition[]? Transitions { get; init; }
 
     internal string Declarations()
     {
@@ -132,6 +180,10 @@ public sealed record BoxStyle
         Add("min-width", MinWidth?.Css);
         Add("min-height", MinHeight?.Css);
         Add("max-width", MaxWidth?.Css);
+        Add("max-height", MaxHeight?.Css);
+        Add("margin", Margin?.Css);
+        Add("aspect-ratio", AspectRatio is { } ratio ? Num(ratio) : null);
+        Add("overflow", Overflow switch { BoxOverflow.Visible => "visible", BoxOverflow.Hidden => "hidden", _ => null });
         Add("box-shadow", Shadows is null ? null : string.Join(",", Shadows.Select(s => s.Value)));
         Add("font-family", FontFamily is null ? null : Hyper.Css.Value(FontFamily));
         Add("font-size", FontSize?.Css);
@@ -142,7 +194,10 @@ public sealed record BoxStyle
         Add("font-style", Italic switch { true => "italic", false => "normal", _ => null });
         Add("white-space", NoWrap switch { true => "nowrap", false => "normal", _ => null });
         Add("font-variant-numeric", Tabular == true ? "tabular-nums" : null);
-        Add("display", Display switch
+        Add("flex", Grow switch { true => "1 1 auto", false => "none", _ => null });
+        Add("text-overflow", Ellipsis switch { true => "ellipsis", false => "clip", _ => null });
+        Add("text-align", CentreText == true ? "center" : null);
+        Add("display", MaxLines is not null ? null : Display switch
         {
             BoxDisplay.None => "none",
             BoxDisplay.Block => "block",
@@ -151,6 +206,9 @@ public sealed record BoxStyle
             BoxDisplay.Grid => "grid",
             _ => null,
         });
+        if (MaxLines is { } lines)
+            css.Append("display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:")
+                .Append(lines.ToString(CultureInfo.InvariantCulture)).Append(';');
         Add("flex-direction", Direction switch
         {
             FlexDirection.Row => "row",
@@ -166,9 +224,12 @@ public sealed record BoxStyle
             Hyper.Justify.End => "end",
             _ => null,
         });
-        Add("align-items", CenterItems == true ? "center" : null);
+        Add("align-items", CenterItems switch { true => "center", false => "flex-start", _ => null });
         Add("gap", Gap?.Css);
-        Add("grid-template-columns", Columns is { } columns ? $"repeat({columns.ToString(CultureInfo.InvariantCulture)},minmax(0,1fr))" : null);
+        Add("grid-template-columns", Columns is { } columns
+            ? (LabelColumn is { } label ? label.Css + " " : "") + $"repeat({columns.ToString(CultureInfo.InvariantCulture)},minmax(0,1fr))"
+            : null);
+        Add("place-items", PlaceCentre == true ? "center" : null);
         Add("position", Position switch
         {
             BoxPosition.Static => "static",
@@ -184,11 +245,22 @@ public sealed record BoxStyle
         Add("z-index", Layer?.ToString(CultureInfo.InvariantCulture));
         Add("opacity", Opacity is { } opacity ? Num(opacity) : null);
         Add("scale", Scale is { } scale ? Num(scale) : null);
-        Add("filter", Brightness is { } bright ? $"brightness({Num(bright)})" : null);
+        Add("container-type", SizeContainer == true ? "inline-size" : null);
+        Add("translate", Translate is { } move ? $"{move.X.Css} {move.Y.Css}" : null);
+        var filter = string.Join(' ', new[]
+        {
+            Saturation is { } saturation ? $"saturate({Num(saturation)})" : null,
+            Brightness is { } bright ? $"brightness({Num(bright)})" : null,
+            Glow is null ? null : string.Join(' ', Glow.Select(g => $"drop-shadow({g.Value})")),
+        }.Where(f => !string.IsNullOrEmpty(f)));
+        Add("filter", filter.Length > 0 ? filter : null);
+        Add("pointer-events", HitTest switch { true => "auto", false => "none", _ => null });
         Add("backdrop-filter", BackdropBlur is { } blur ? $"blur({Hyper.Css.Px(blur)})" : null);
         Add("cursor", Clickable == true ? "pointer" : null);
         return css.ToString();
     }
+
+    internal string? Motion => Transitions is { Length: > 0 } t ? "transition:" + string.Join(",", t.Select(x => x.Css())) + ";" : null;
 
     private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
 }
@@ -209,6 +281,37 @@ public sealed class StyleClass
     public BoxStyle? Pressed { get; init; }
     public BoxStyle? Focused { get; init; }
     public BoxStyle? Narrow { get; init; }
+    /// <summary>A box painted under the element's content, such as a backdrop that reaches outside it.</summary>
+    public BoxStyle? Before { get; init; }
+    /// <summary>A box painted over the element's content, such as a vignette or a larger touch area.</summary>
+    public BoxStyle? After { get; init; }
+    /// <summary>Rules for a touch screen, which has no precise pointer.</summary>
+    public BoxStyle? Touch { get; init; }
+    /// <summary>As <see cref="After"/>, on touch screens only.</summary>
+    public BoxStyle? TouchAfter { get; init; }
+
+    /// <summary>Rules for parts inside the box. A later class on such a part still overrides them.</summary>
+    public (Part Part, BoxStyle Style)[] Parts { get; init; } = [];
+
+    /// <summary>As <see cref="Parts"/>, on narrow screens only.</summary>
+    public (Part Part, BoxStyle Style)[] NarrowParts { get; init; } = [];
+
+    /// <summary>As <see cref="When"/>, on narrow screens only.</summary>
+    public (string Class, BoxStyle Style)[] NarrowWhen { get; init; } = [];
+
+    /// <summary>Rules for an element that has its own class while it is inside an element with another.</summary>
+    public (string Ancestor, string Class, BoxStyle Style)[] InsideWhen { get; init; } = [];
+
+    private static string Select(string self, Part part) => part switch
+    {
+        Part.Children => self + ">:where(*)",
+        Part.Buttons => self + " :where(button)",
+        Part.FocusedButtons => self + " :where(button:focus-visible)",
+        Part.PressedButtons => self + " :where(button:active)",
+        Part.ButtonDrawings => self + " :where(button svg)",
+        Part.Drawings => self + " :where(svg)",
+        _ => self + " :where(a)",
+    };
 
     /// <summary>Rules that apply while the element itself has a class, such as one that <c>ClassWhen</c> toggles.</summary>
     public (string Class, BoxStyle Style)[] When { get; init; } = [];
@@ -227,7 +330,8 @@ public sealed class StyleClass
         (Name, Rest) = (name, rest);
     }
 
-    internal string ClassName => "hw-s-" + Name;
+    /// <summary>The class that <c>Styled</c> adds. Use it in markup that Hyper doesn't build, such as an SVG drawing.</summary>
+    public string ClassName => "hw-s-" + Name;
 
     internal string ToCss()
     {
@@ -240,7 +344,14 @@ public sealed class StyleClass
                 to.Append(selector).Append('{').Append(declarations).Append('}');
         }
 
+        static void Pseudo(StringBuilder to, string selector, BoxStyle? style)
+        {
+            if (style is not null) to.Append(selector).Append("{content:'';").Append(style.Declarations()).Append('}');
+        }
+
         Rule(css, self, Rest);
+        Pseudo(css, self + "::before", Before);
+        Pseudo(css, self + "::after", After);
         Rule(css, self + ":hover", Hover);
         Rule(css, self + ":focus-visible", Focused);
         Rule(css, self + ":active", Pressed);
@@ -249,12 +360,35 @@ public sealed class StyleClass
         foreach (var (ancestor, style) in Inside)
             Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}", style);
 
+        foreach (var (part, style) in Parts)
+            Rule(css, Select(self, part), style);
+        foreach (var (ancestor, name, style) in InsideWhen)
+            Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}.{Hyper.Css.Ident(name)}", style);
+
+        var motion = new StringBuilder();
+        foreach (var (selector, style) in new[] { (self, Rest), (self + ":hover", Hover), (self + "::before", Before), (self + "::after", After) }.Concat(Parts.Select(p => (Select(self, p.Part), (BoxStyle?)p.Style))))
+            if (style?.Motion is { } transition) motion.Append(selector).Append('{').Append(transition).Append('}');
+        if (motion.Length > 0)
+            css.Append("@media (prefers-reduced-motion:no-preference){").Append(motion).Append('}');
+
+        var touch = new StringBuilder();
+        Rule(touch, self, Touch);
+        Pseudo(touch, self + "::after", TouchAfter);
+        if (touch.Length > 0) css.Append("@media (pointer:coarse){").Append(touch).Append('}');
+
         var narrow = new StringBuilder();
         Rule(narrow, self, Narrow);
+        foreach (var (part, style) in NarrowParts)
+            Rule(narrow, Select(self, part), style);
+        foreach (var (name, style) in NarrowWhen)
+            Rule(narrow, $"{self}.{Hyper.Css.Ident(name)}", style);
         foreach (var (ancestor, style) in NarrowInside)
             Rule(narrow, $".{Hyper.Css.Ident(ancestor)} {self}", style);
         if (narrow.Length > 0)
             css.Append("@media (max-width:").Append(NarrowPixels).Append("px){").Append(narrow).Append('}');
+        if (Narrow?.Motion is { } narrowMotion)
+            css.Append("@media (max-width:").Append(NarrowPixels).Append("px) and (prefers-reduced-motion:no-preference){")
+                .Append(self).Append('{').Append(narrowMotion).Append("}}");
         return css.ToString();
     }
 }

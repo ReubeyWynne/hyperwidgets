@@ -19,6 +19,15 @@ internal static class ClockworkLook
     private static Paint Star(double size, double x, double y, Color? colour = null) =>
         Paint.Radial(Px(size), Px(size), Percent(x), Percent(y), Speck(colour ?? Starlight), new(Color.Transparent, Percent(62)));
 
+    private static BoxStyle Press => new()
+    {
+        Transitions =
+        [
+            new(Eased.Background, TimeSpan.FromMilliseconds(140)), new(Eased.BorderColor, TimeSpan.FromMilliseconds(140)),
+            new(Eased.Color, TimeSpan.FromMilliseconds(140)), new(Eased.Scale, TimeSpan.FromMilliseconds(140)),
+        ],
+    };
+
     // ---------------------------------------------------------------- the night behind the house
 
     public static readonly StyleClass House = new("cw-look-house", new()
@@ -70,6 +79,7 @@ internal static class ClockworkLook
 
     public static readonly StyleClass DeckGrid = new("cw-look-deck", new()
     {
+        HitTest = true,
         Display = BoxDisplay.Flex,
         Direction = FlexDirection.Column,
         Justify = Hyper.Justify.Center,
@@ -113,6 +123,10 @@ internal static class ClockworkLook
 
     public static readonly StyleClass CatBubble = new("cw-look-bubble", new()
     {
+        Position = BoxPosition.Absolute,
+        Top = Cqi(-1.2),
+        Left = Percent(50),
+        Translate = (Percent(-50), Px(0)),
         Padding = EdgeInsets.Symmetric(Cqi(0.52), Cqi(0.14)),
         Radius = Corner,
         Background = Cream,
@@ -127,6 +141,8 @@ internal static class ClockworkLook
 
     public static readonly StyleClass Basket = new("cw-look-basket", new()
     {
+        CentreText = true,
+        HitTest = false,
         Padding = EdgeInsets.Symmetric(Cqi(0.42), Cqi(0.26)),
         Radius = Corner,
         Background = Faded(Soot, 92),
@@ -152,6 +168,12 @@ internal static class ClockworkLook
 
     public static readonly StyleClass Etching = new("cw-look-etching", new()
     {
+        Position = BoxPosition.Absolute,
+        Top = Percent(100),
+        Left = Percent(50),
+        Translate = (Percent(-50), Px(0)),
+        Margin = EdgeInsets.Only(top: Cqi(0.15)),
+        HitTest = false,
         Padding = EdgeInsets.Symmetric(Cqi(0.55), Cqi(0.14)),
         Radius = Corner,
         Background = Faded(Soot, 90),
@@ -161,7 +183,14 @@ internal static class ClockworkLook
         Italic = true,
         Weight = FontWeight.Bold,
         NoWrap = true,
-    });
+    })
+    {
+        When =
+        [
+            ("cw-etch-left", new() { Left = Px(0), Translate = (Px(0), Px(0)) }),
+            ("cw-etch-right", new() { Left = Auto, Right = Px(0), Translate = (Px(0), Px(0)) }),
+        ],
+    };
 
     // ---------------------------------------------------------------- the star's glass plate and the guide
 
@@ -340,6 +369,16 @@ internal static class ClockworkLook
                 Shadows = [new BoxShadow(Faded(Gold, 55), spread: 1, inset: true), Drop(Faded(Shade, 45), 2, 8)],
             }),
         ],
+        InsideWhen =
+        [
+            ("cw-overview", "cw-rail-active", new() { Background = Color.Transparent, Shadows = [], Color = Parchment }),
+            ("cw-overview", "cw-home", new()
+            {
+                Background = Fade(Umber, Loam),
+                Color = Cream,
+                Shadows = [new BoxShadow(Faded(Gold, 55), spread: 1, inset: true), Drop(Faded(Shade, 45), 2, 8)],
+            }),
+        ],
     };
 
     private static readonly BoxStyle AccentRest = RailRest with
@@ -372,6 +411,8 @@ internal static class ClockworkLook
         Hover = AccentHover,
         Pressed = new() { Scale = 0.96 },
         Narrow = Pill,
+        NarrowWhen = [("cw-away", new() { Display = BoxDisplay.None })],
+        NarrowInside = [("cw-overview", new() { Display = Pill.Display })],
     };
 
     public static readonly StyleClass ThumbButton = new("cw-look-thumb", AccentRest)
@@ -389,14 +430,18 @@ internal static class ClockworkLook
 
     public static readonly StyleClass TopBar = new("cw-look-top", new()
     {
+        Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(240))],
         Position = BoxPosition.Fixed,
         Top = Px(12),
         Left = Px(14),
         Layer = 20,
     })
     {
+        Parts = [(Part.Links, Press)],
+        NarrowParts = [(Part.Buttons, new() { HitTest = true }), (Part.Links, new() { HitTest = true })],
         Narrow = new()
         {
+            HitTest = false,
             Top = SafeArea("top", 10),
             Left = Px(12),
             Right = Px(12),
@@ -410,6 +455,8 @@ internal static class ClockworkLook
 
     public static readonly StyleClass Rail = new("cw-look-dock", new()
     {
+        Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(240))],
+        Margin = EdgeInsets.Symmetric(Auto, 0),
         Position = BoxPosition.Fixed,
         Bottom = Px(0),
         Left = Px(0),
@@ -423,6 +470,7 @@ internal static class ClockworkLook
         Shadows = [Drop(Faded(Shade, 65), -10, 30)],
     })
     {
+        Parts = [(Part.Buttons, Press), (Part.Children, new() { Margin = EdgeInsets.Symmetric(Auto, 0), Height = Auto, Grow = false })],
         Narrow = new()
         {
             Left = Px(10),
@@ -465,6 +513,7 @@ internal static class ClockworkLook
     {
         Narrow = new()
         {
+            CenterItems = false,
             Padding = EdgeInsets.Only(left: 14, top: 7, right: 14, bottom: 6),
             BorderTop = new BorderSide(Color.Transparent, Px(0)),
             BorderBottom = Line(Faded(Brass, 22)),
@@ -473,6 +522,9 @@ internal static class ClockworkLook
 
     public static readonly StyleClass Ticker = new("cw-look-ticker", new()
     {
+        Grow = true,
+        Overflow = BoxOverflow.Hidden,
+        Ellipsis = true,
         MinWidth = Px(0),
         Color = Linen,
         FontSize = ChromeText,
@@ -480,7 +532,7 @@ internal static class ClockworkLook
         NoWrap = true,
     })
     {
-        Narrow = new() { NoWrap = false, LineHeight = 1.3, MinHeight = Em(2.6) },
+        Narrow = new() { NoWrap = false, LineHeight = 1.3, MinHeight = Em(2.6), MaxLines = 2, Ellipsis = false },
     };
 
     public static readonly StyleClass ZoomReadout = new("cw-look-zoom", new()
@@ -514,8 +566,11 @@ internal static class ClockworkLook
             LetterSpacing = Em(0.02),
             NoWrap = true,
             Opacity = 0,
+            HitTest = false,
+            Translate = (Percent(-50), Px(0)),
+            Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(360))],
         },
-        NarrowInside = [("cw-overview", new() { Opacity = 1 })],
+        NarrowInside = [("cw-overview", new() { Opacity = 1 }), ("cw-moving", new() { Opacity = 0 })],
     };
 
     public static StyleClass[] All =>
