@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 148 types and 1364 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 148 types and 1370 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -21,6 +21,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
 - [`Hyper.Color`](#hyper-color) (15)
+- [`Hyper.ColorStop`](#hyper-colorstop) (12)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
@@ -77,7 +78,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
 - [`Hyper.LayoutContext`](#hyper-layoutcontext) (15)
 - [`Hyper.LayoutException`](#hyper-layoutexception) (3)
-- [`Hyper.Length`](#hyper-length) (22)
+- [`Hyper.Length`](#hyper-length) (25)
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
@@ -103,7 +104,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PictureSource`](#hyper-picturesource) (15)
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
-- [`Hyper.Radius`](#hyper-radius) (16)
+- [`Hyper.Radius`](#hyper-radius) (17)
 - [`Hyper.Region`](#hyper-region) (32)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
@@ -118,14 +119,13 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
 - [`Hyper.Signals`](#hyper-signals) (4)
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
-- [`Hyper.Space`](#hyper-space) (18)
+- [`Hyper.Space`](#hyper-space) (19)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
-- [`Hyper.Stop`](#hyper-stop) (12)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
-- [`Hyper.StyleClass`](#hyper-styleclass) (10)
+- [`Hyper.StyleClass`](#hyper-styleclass) (11)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (1)
 - [`Hyper.SvgNode`](#hyper-svgnode) (24)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
@@ -463,6 +463,26 @@ public readonly record struct Hyper.Color : System.IEquatable<Hyper.Color>
     public static Hyper.Color WithAlpha(Hyper.Color color, double alpha)
     public static bool operator ==(Hyper.Color left, Hyper.Color right)
     public static bool operator !=(Hyper.Color left, Hyper.Color right)
+```
+
+<a id="hyper-colorstop"></a>
+
+## Hyper.ColorStop
+
+```csharp
+public readonly struct Hyper.ColorStop : System.IEquatable<Hyper.ColorStop>
+    public ColorStop()
+    public ColorStop(Hyper.Color Color, Hyper.Length? At = null, Hyper.Length? To = null)
+    public Hyper.Length? At { get; init; }
+    public Hyper.Color Color { get; init; }
+    public Hyper.Length? To { get; init; }
+    public void Deconstruct(out Hyper.Color Color, out Hyper.Length? At, out Hyper.Length? To)
+    public bool Equals(Hyper.ColorStop other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.ColorStop left, Hyper.ColorStop right)
+    public static bool operator !=(Hyper.ColorStop left, Hyper.ColorStop right)
 ```
 
 <a id="hyper-colortoken"></a>
@@ -1355,6 +1375,7 @@ public sealed class Hyper.LayoutException : System.Exception
 ```csharp
 public readonly record struct Hyper.Length : System.IEquatable<Hyper.Length>
     public Length()
+    public static Hyper.Length Auto { get; }
     public string Css { get; }
     public static Hyper.Length Infinity { get; }
     public bool IsInfinity { get; }
@@ -1365,10 +1386,12 @@ public readonly record struct Hyper.Length : System.IEquatable<Hyper.Length>
     public static Hyper.Length Em(double value)
     public bool Equals(Hyper.Length other)
     public override bool Equals(object obj)
+    public static Hyper.Length FromViewport(double pixels)
     public override int GetHashCode()
     public static Hyper.Length Percent(double value)
     public static Hyper.Length Px(double value)
     public static Hyper.Length Rem(double value)
+    public static Hyper.Length SafeArea(string side, double atLeast)
     public override string ToString()
     public static Hyper.Length Vi(double value)
     public static Hyper.Length operator +(Hyper.Length a, Hyper.Length b)
@@ -1580,9 +1603,9 @@ public enum Hyper.PageScripts
 ```csharp
 public sealed class Hyper.Paint
     public static Hyper.Paint Layers(params Hyper.Paint[] layers)
-    public static Hyper.Paint Linear(double degrees, params Hyper.Stop[] stops)
-    public static Hyper.Paint Radial(Hyper.Length radiusX, Hyper.Length radiusY, Hyper.Length x, Hyper.Length y, params Hyper.Stop[] stops)
-    public static Hyper.Paint RepeatingLinear(double degrees, params Hyper.Stop[] stops)
+    public static Hyper.Paint Linear(double degrees, params Hyper.ColorStop[] stops)
+    public static Hyper.Paint Radial(Hyper.Length radiusX, Hyper.Length radiusY, Hyper.Length x, Hyper.Length y, params Hyper.ColorStop[] stops)
+    public static Hyper.Paint RepeatingLinear(double degrees, params Hyper.ColorStop[] stops)
     public static Hyper.Paint Solid(Hyper.Color color)
     public static implicit operator Hyper.Paint(Hyper.Color color)
 ```
@@ -1799,6 +1822,7 @@ public readonly record struct Hyper.Radius : System.IEquatable<Hyper.Radius>
     public static Hyper.Radius Px(double value)
     public override string ToString()
     public static bool operator ==(Hyper.Radius left, Hyper.Radius right)
+    public static implicit operator Hyper.Radius(Hyper.Length length)
     public static implicit operator Hyper.Radius(double px)
     public static implicit operator Hyper.Radius(int px)
     public static bool operator !=(Hyper.Radius left, Hyper.Radius right)
@@ -2060,6 +2084,7 @@ public readonly record struct Hyper.Space : System.IEquatable<Hyper.Space>
     public static Hyper.Space Px(double value)
     public override string ToString()
     public static bool operator ==(Hyper.Space left, Hyper.Space right)
+    public static implicit operator Hyper.Space(Hyper.Length length)
     public static implicit operator Hyper.Space(double px)
     public static implicit operator Hyper.Space(int px)
     public static bool operator !=(Hyper.Space left, Hyper.Space right)
@@ -2074,26 +2099,6 @@ public enum Hyper.StackFit
     public StackFit()
     Expand = 1
     Loose = 0
-```
-
-<a id="hyper-stop"></a>
-
-## Hyper.Stop
-
-```csharp
-public readonly struct Hyper.Stop : System.IEquatable<Hyper.Stop>
-    public Stop()
-    public Stop(Hyper.Color Color, Hyper.Length? At = null, Hyper.Length? To = null)
-    public Hyper.Length? At { get; init; }
-    public Hyper.Color Color { get; init; }
-    public Hyper.Length? To { get; init; }
-    public void Deconstruct(out Hyper.Color Color, out Hyper.Length? At, out Hyper.Length? To)
-    public bool Equals(Hyper.Stop other)
-    public override bool Equals(object obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.Stop left, Hyper.Stop right)
-    public static bool operator !=(Hyper.Stop left, Hyper.Stop right)
 ```
 
 <a id="hyper-streamrequest"></a>
@@ -2171,6 +2176,7 @@ public sealed class Hyper.StyleClass
     public (string Ancestor, Hyper.BoxStyle Style)[] NarrowInside { get; init; }
     public Hyper.BoxStyle? Pressed { get; init; }
     public Hyper.BoxStyle Rest { get; }
+    public (string Class, Hyper.BoxStyle Style)[] When { get; init; }
 ```
 
 <a id="hyper-styleclassextensions"></a>

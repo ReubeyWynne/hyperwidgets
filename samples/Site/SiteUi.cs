@@ -146,6 +146,7 @@ public static class SiteUi
     {
         options.UseHyperUI(AppTheme);
         options.AddKeyframes(Pages.ClockworkMotion.All);
+        options.AddStyles(Pages.ClockworkLook.All);
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
 

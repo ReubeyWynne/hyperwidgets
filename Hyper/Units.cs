@@ -32,6 +32,18 @@ public readonly record struct Length
     /// <summary>A length relative to the element's own font size.</summary>
     public static Length Em(double value) => new(Num(value) + "em");
 
+    /// <summary>The size that the content and its container give.</summary>
+    public static Length Auto { get; } = new("auto");
+
+    /// <summary>A pixel width that leaves 16 pixels free on each side of a narrow viewport.</summary>
+    public static Length FromViewport(double pixels) => new($"min({Num(pixels)}px,calc(100vw - 32px))");
+
+    /// <summary>At least <paramref name="atLeast"/> pixels, and more where a phone's notch or home bar needs it.</summary>
+    public static Length SafeArea(string side, double atLeast) =>
+        side is "top" or "right" or "bottom" or "left"
+            ? new($"max({Num(atLeast)}px,env(safe-area-inset-{side}))")
+            : throw new ArgumentException($"'{side}' isn't top, right, bottom or left.", nameof(side));
+
     public static Length Percent(double value) => new(Num(value) + "%");
 
     /// <summary>
@@ -95,6 +107,9 @@ public readonly record struct Space
     public static implicit operator Space(double px) => new(px);
     public static implicit operator Space(int px) => new(px);
 
+    /// <summary>Takes any length, such as one in container units.</summary>
+    public static implicit operator Space(Length length) => new(length.Css);
+
     public override string ToString() => Css;
 }
 
@@ -124,6 +139,8 @@ public readonly record struct Radius
 
     public static implicit operator Radius(double px) => new(px);
     public static implicit operator Radius(int px) => new(px);
+
+    public static implicit operator Radius(Length length) => new(length.Css);
 
     public override string ToString() => Css;
 }

@@ -187,6 +187,28 @@ var scene = map.Scene([SvgNode.Circle(400, 156, 7, stroke, ink)],
 
 The browser hides the label when the nearest inline-size container is narrower than 480 pixels. The marker keeps its key and padding. Register custom breakpoints with `AddBreakpoint`. Hidden content also leaves the accessibility tree, so keep essential information available elsewhere.
 
+## A `StyleClass` covers hover, pressed, focus and narrow screens.
+
+Inline styles cannot express a state or a screen width. Declare a `StyleClass` once, register it with `options.AddStyles` and apply it with `Styled`. Each state is a `BoxStyle`, which sets only the properties that it names.
+
+```csharp
+static readonly StyleClass Plate = new("plate", new()
+{
+    Background = Paint.Linear(180, new(Color.Hex("#3a2a16")), new(Color.Hex("#261b0e"))),
+    Border = new BorderSide(Color.Hex("#b88b43")),
+    Padding = EdgeInsets.Symmetric(12, 6),
+})
+{
+    Hover = new() { Color = Color.Hex("#fdf3d4") },
+    Narrow = new() { Display = BoxDisplay.None },
+    When = [("selected", new() { Color = Color.Hex("#f2d28a") })],
+};
+
+var button = Button("Fit").Styled(Plate);
+```
+
+`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `Inside` applies inside an ancestor with that class. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
+
 ## Animate changes to a keyed element.
 
 ```csharp

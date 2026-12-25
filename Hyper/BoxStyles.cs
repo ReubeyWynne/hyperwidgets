@@ -4,7 +4,7 @@ using System.Text;
 namespace Hyper;
 
 /// <summary>A colour at a point of a gradient. <paramref name="To"/> holds the colour as far as a second point.</summary>
-public readonly record struct Stop(Color Color, Length? At = null, Length? To = null)
+public readonly record struct ColorStop(Color Color, Length? At = null, Length? To = null)
 {
     internal string Css => Color.Css
         + (At is { } at ? " " + at.Css : "")
@@ -23,15 +23,15 @@ public sealed class Paint
     public static Paint Solid(Color color) => new(color.Css);
 
     /// <summary>A gradient along a line. 180 degrees runs from the top to the bottom.</summary>
-    public static Paint Linear(double degrees, params Stop[] stops) =>
+    public static Paint Linear(double degrees, params ColorStop[] stops) =>
         new($"linear-gradient({Num(degrees)}deg,{Join(stops)})");
 
     /// <summary>A linear gradient that starts again after its last stop.</summary>
-    public static Paint RepeatingLinear(double degrees, params Stop[] stops) =>
+    public static Paint RepeatingLinear(double degrees, params ColorStop[] stops) =>
         new($"repeating-linear-gradient({Num(degrees)}deg,{Join(stops)})");
 
     /// <summary>An ellipse of these two radii around a point.</summary>
-    public static Paint Radial(Length radiusX, Length radiusY, Length x, Length y, params Stop[] stops) =>
+    public static Paint Radial(Length radiusX, Length radiusY, Length x, Length y, params ColorStop[] stops) =>
         new($"radial-gradient({radiusX.Css} {radiusY.Css} at {x.Css} {y.Css},{Join(stops)})");
 
     /// <summary>Paints several backgrounds. The first one is on top.</summary>
@@ -42,7 +42,7 @@ public sealed class Paint
         return new(string.Join(",", layers.Select(l => l.Css)));
     }
 
-    private static string Join(Stop[] stops)
+    private static string Join(ColorStop[] stops)
     {
         ArgumentNullException.ThrowIfNull(stops);
         if (stops.Length < 2) throw new ArgumentException("A gradient needs two stops.", nameof(stops));
@@ -208,6 +208,9 @@ public sealed class StyleClass
     public BoxStyle? Focused { get; init; }
     public BoxStyle? Narrow { get; init; }
 
+    /// <summary>Rules that apply while the element itself has a class, such as one that <c>ClassWhen</c> toggles.</summary>
+    public (string Class, BoxStyle Style)[] When { get; init; } = [];
+
     /// <summary>Rules that apply inside an element with a class, such as <c>("app-muted", faded)</c>.</summary>
     public (string Ancestor, BoxStyle Style)[] Inside { get; init; } = [];
 
@@ -239,6 +242,8 @@ public sealed class StyleClass
         Rule(css, self + ":hover", Hover);
         Rule(css, self + ":focus-visible", Focused);
         Rule(css, self + ":active", Pressed);
+        foreach (var (name, style) in When)
+            Rule(css, $"{self}.{Hyper.Css.Ident(name)}", style);
         foreach (var (ancestor, style) in Inside)
             Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}", style);
 
