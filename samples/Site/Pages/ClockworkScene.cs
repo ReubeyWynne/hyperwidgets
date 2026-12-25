@@ -46,9 +46,10 @@ public static partial class ClockworkScene
             World.Scene([Backdrop], [
                 World.Place(720, 460, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-house-center")
                     .Class("cw-anchor").AriaHidden(),
-                World.Place(720, 250, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-attic-center")
+                World.Place(720, 480, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-attic-center")
                     .Class("cw-anchor").AriaHidden(),
                 Atmosphere(state),
+                SkyRain(state),
                 StarsLayer(state, visitorId),
                 AtticRoom(state, visitorId),
                 RadioRoom(state, visitorId),
@@ -59,7 +60,7 @@ public static partial class ClockworkScene
             ], key: "cw-world").Class("cw-world"),
             minScale: 1, maxScale: 5)
             .Class("cw-viewer")
-            .On(Viewer.Changed, e => Zoom.Value = e.Scale);
+            .On(Viewer.Settled, e => Zoom.Value = e.Scale);
 
     public static Widget AudioCueNode(HouseSnapshot state) =>
         Container(SizedBox(width: 0, height: 0), key: "cw-audio-cue")
@@ -69,6 +70,26 @@ public static partial class ClockworkScene
 
     public static Widget Ticker(AudioCue cue) =>
         Text(cue.Caption, key: "cw-ticker").Class("cw-ticker").AsStatus();
+
+    /// <summary>
+    /// The phone's thumb actions. Only the button for the room in view shows, chosen in CSS from the lit tab,
+    /// so the server renders every label and no script is needed.
+    /// </summary>
+    public static Widget ThumbActions(HouseSnapshot state, string visitorId)
+    {
+        Widget Pill(string room, string label, string sfx, Expr action) =>
+            RawButton(Text(label), action)
+                .Class("cw-rail-btn cw-rail-accent cw-thumb-btn")
+                .Attr("data-cw-for", room)
+                .Attr("data-cw-sfx", sfx);
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.End, spacing: 8, children: [
+            Pill("attic", state.DomeOpen ? "Shut dome" : "Open dome", "dome", Call(new ClockworkPage.ToggleDome(visitorId))),
+            Pill("radio", state.DeckPlaying ? "Pause tape" : "Play tape", "switch", Call(new ClockworkPage.ToggleDeck(visitorId))),
+            Pill("greenhouse", state.RainOn ? "Stop rain" : "Start rain", "lever", Call(new ClockworkPage.ToggleRain(visitorId))),
+            Pill("basement", "Crank boiler", "valve", Call(new ClockworkPage.CrankBoiler(visitorId))),
+        ], key: "cw-thumb").Class("cw-thumb");
+    }
 
     public static Widget RideButton(HouseSnapshot state, string visitorId)
     {
@@ -88,7 +109,7 @@ public static partial class ClockworkScene
                     Text("Follow mail"),
                 ]),
                 Js(() => Viewer.Follow(ViewId, targetId, 2.5)), key: "cw-ride-btn")
-                .Class("cw-rail-btn cw-rail-accent")
+                .Class("cw-rail-btn cw-rail-accent cw-ride-follow")
                 .Attr("data-cw-sfx", "focus")
                 .Attr("aria-label", "Follow moving pneumatic capsule");
         }
@@ -98,7 +119,7 @@ public static partial class ClockworkScene
                 Text("Send mail"),
             ]),
             Call(new ClockworkPage.SendCapsule(visitorId)), key: "cw-ride-btn")
-            .Class("cw-rail-btn cw-rail-accent")
+            .Class("cw-rail-btn cw-rail-accent cw-ride-send")
             .Attr("data-cw-sfx", "capsule")
             .Attr("aria-label", "Send pneumatic capsule from the attic");
     }
@@ -173,7 +194,7 @@ public static partial class ClockworkScene
 
         // The telescope reads an etched note aloud: the plate appears beside the star it is aimed at.
         Widget etching = scoped && etched
-            ? Text(star.Text).Class("cw-star-etching").AriaHidden()
+            ? Text(star.Text).Class(x < 400 ? "cw-star-etching cw-etch-left" : x > 1040 ? "cw-star-etching cw-etch-right" : "cw-star-etching").AriaHidden()
             : SizedBox(width: 0, height: 0);
 
         return World.Place(x, y,
@@ -194,8 +215,9 @@ public static partial class ClockworkScene
             SkyTarget.Saturn => -12.0,
             _ => 8.0,
         };
-        var domeSlideX = state.DomeOpen ? 86.0 : 0.0;
-        var domeRotate = state.DomeOpen ? 22.0 : 0.0;
+        // The shell rolls sideways along the roof like a real sliding dome, leaving a clear slot over the telescope.
+        var domeSlideX = state.DomeOpen ? 128.0 : 0.0;
+        var domeRotate = 0.0;
         var sendLabel = state.Capsules.Length >= ClockworkWorld.MaxCapsules
             ? "Tubes full"
             : state.Capsules.Length == 0 ? "Send mail" : $"Send {state.Capsules.Length}/{ClockworkWorld.MaxCapsules}";
@@ -269,7 +291,8 @@ public static partial class ClockworkScene
                     .Class(state.DomeOpen && state.RainOn ? "cw-scope-btn cw-scope-wet" : "cw-scope-btn")
                     .Attr("data-cw-sfx", "lever")
                     .Attr("aria-label", $"Slew telescope, currently aimed at {state.Telescope}"),
-                Text(state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
+                Text(state.DomeOpen ? "Dome open" : "Dome shut").Class("cw-brass-tag cw-dome-tag").AriaHidden(),
+                Text(state.ScopedStar >= 0 ? $"{state.Telescope} · star {state.ScopedStar + 1}" : state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
                 Text("Observatory").Class("cw-beam-plate cw-label-attic").AriaHidden(),
                 LampPull(RoomId.Attic, state.AtticMood, visitorId, "cw-lamp-attic", "Attic"),
                 // Pneumatic despatch plunger mounted into oak desk

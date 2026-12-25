@@ -52,9 +52,16 @@
   background: radial-gradient(ellipse at 50% 46%, transparent 56%, rgba(2, 4, 10, 0.5) 100%);
 }
 
+/* A permanent will-change makes Chrome keep one texture at the largest zoom it has seen.
+   With the painted sky and earth that texture outgrew a phone's tile memory and whole
+   rectangles of the scene went missing. The hint now lasts only while the camera moves,
+   and the layer is re-rasterised at its resting scale afterwards. */
 .cw-viewer > div {
-  will-change: transform;
   backface-visibility: hidden;
+}
+
+.cw-moving .cw-viewer > div {
+  will-change: transform;
 }
 
 .cw-viewer:focus-visible {
@@ -218,6 +225,8 @@
 .cw-label-attic {
   left: 42.5%;
   top: 3%;
+  /* The sign stays in front of the sliding dome shutter. */
+  z-index: 3;
 }
 
 .cw-label-radio {
@@ -435,6 +444,7 @@
 }
 
 .cw-step {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   max-height: 1.55cqw;
@@ -1240,8 +1250,7 @@
 .cw-ember,
 .cw-wisp,
 .cw-puff,
-.cw-shoot,
-.cw-skyrain-drop {
+.cw-shoot {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -1383,6 +1392,17 @@
   pointer-events: none;
 }
 
+.cw-star-etching.cw-etch-left {
+  left: 0;
+  transform: none;
+}
+
+.cw-star-etching.cw-etch-right {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 .cw-sight-svg {
   pointer-events: none;
 }
@@ -1398,10 +1418,6 @@
 
 .cw-shoot {
   opacity: 0;
-}
-
-.cw-skyrain-drop {
-  opacity: 0.4;
 }
 
 .cw-atmos-svg {
@@ -1615,15 +1631,6 @@
   }
 }
 
-@keyframes cw-skyrain {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(-22px, 62px);
-  }
-}
-
 @keyframes cw-mote {
   0%,
   100% {
@@ -1707,10 +1714,6 @@
 
   .cw-shoot {
     animation: cw-shoot 21s linear infinite;
-  }
-
-  .cw-skyrain-drop {
-    animation: cw-skyrain 0.62s linear infinite;
   }
 
   .cw-mote {
@@ -1805,11 +1808,6 @@
 .cw-capsule-btn:active {
   scale: 0.94;
   filter: brightness(1.3);
-}
-
-.cw-capsule-btn,
-.cw-step {
-  position: relative;
 }
 
 .cw-tag-btn:active,
@@ -1933,7 +1931,7 @@
 
 .cw-world::before {
   bottom: calc(100% - 1px);
-  height: 160%;
+  height: 120%;
   background:
     radial-gradient(1.5px 1.5px at 14% 82%, #dbeafe 60%, transparent 62%),
     radial-gradient(1px 1px at 33% 58%, #fef3c7 60%, transparent 62%),
@@ -1948,7 +1946,7 @@
 
 .cw-world::after {
   top: calc(100% - 1px);
-  height: 160%;
+  height: 120%;
   background:
     radial-gradient(48% 22% at 50% 12%, rgba(255, 128, 48, 0.11), transparent 72%),
     repeating-linear-gradient(
@@ -2009,4 +2007,152 @@
     min-height: 2.6em;
     text-overflow: clip;
   }
+}
+
+/* The tab that is lit follows the camera: at the overview the House tab is lit, whatever room was last entered. */
+.cw-overview .cw-rail-tabs-mobile .cw-rail-tab.cw-rail-active:not([data-cw-room='house']) {
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.cw-overview .cw-rail-tabs-mobile .cw-rail-tab[data-cw-room='house'] {
+  background: linear-gradient(180deg, #3a2a16 0%, #261b0e 100%);
+  color: #fdf3d4;
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 210, 138, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* On a phone only one room is on screen when the camera is zoomed in. The other rooms and
+   the sky stop animating, so the browser repaints a few animated elements instead of all of them. */
+@media (max-width: 760px) {
+  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active)
+    .cw-room:not(.cw-room-attic)
+    *,
+  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='radio'].cw-rail-active)
+    .cw-room:not(.cw-room-radio)
+    *,
+  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='greenhouse'].cw-rail-active)
+    .cw-room:not(.cw-room-greenhouse)
+    *,
+  .cw-house:not(.cw-overview):has(.cw-rail-tabs-mobile [data-cw-room='basement'].cw-rail-active)
+    .cw-room:not(.cw-room-basement)
+    *,
+  .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
+    .cw-atmos
+    *,
+  .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
+    .cw-skyrain::before,
+  .cw-house:not(.cw-overview):not(:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active))
+    .cw-skyrain::after {
+    animation-play-state: paused;
+  }
+}
+
+/* The zoom percentage shares the first line of the ticker instead of floating in the middle of a two-line box. */
+@media (max-width: 760px) {
+  .cw-ticker-row.cw-ticker-row {
+    align-items: flex-start;
+  }
+
+  .cw-zoom-readout {
+    line-height: 1.3;
+  }
+}
+
+/* Thumb actions: the floating pill follows the room in view. */
+.cw-thumb {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cw-thumb {
+    display: flex;
+  }
+
+  .cw-thumb-btn {
+    display: none;
+  }
+
+  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='attic'].cw-rail-active):not(.cw-overview)
+    .cw-thumb-btn[data-cw-for='attic'],
+  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='radio'].cw-rail-active):not(.cw-overview)
+    .cw-thumb-btn[data-cw-for='radio'],
+  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='greenhouse'].cw-rail-active):not(.cw-overview)
+    .cw-thumb-btn[data-cw-for='greenhouse'],
+  .cw-house:has(.cw-rail-tabs-mobile [data-cw-room='basement'].cw-rail-active):not(.cw-overview)
+    .cw-thumb-btn[data-cw-for='basement'] {
+    display: inline-flex;
+  }
+
+  /* Sending mail belongs to the house overview and the attic plunger. */
+  .cw-house:not(.cw-overview):has(
+      .cw-rail-tabs-mobile
+        :is([data-cw-room='radio'], [data-cw-room='greenhouse'], [data-cw-room='basement']).cw-rail-active
+    )
+    .cw-ride-send {
+    display: none;
+  }
+}
+
+/* Sky rain is two tiled textures that slide by exactly one tile. The browser moves each as one layer
+   on the compositor, so no script and no per-drop animation runs on the main thread. */
+.cw-skyrain {
+  --cw-rain-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 248' fill='none' stroke='%239fc7e6' stroke-width='1.2' stroke-linecap='round'%3E%3Cline x1='70' y1='8' x2='48' y2='70'/%3E%3Cline x1='26' y1='92' x2='4' y2='154'/%3E%3Cline x1='82' y1='120' x2='60' y2='182'/%3E%3Cline x1='44' y1='176' x2='22' y2='238'/%3E%3C/svg%3E");
+  --cw-rain-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 372' fill='none' stroke='%239fc7e6' stroke-width='1.2' stroke-linecap='round'%3E%3Cline x1='110' y1='14' x2='88' y2='76'/%3E%3Cline x1='40' y1='130' x2='18' y2='192'/%3E%3Cline x1='122' y1='210' x2='100' y2='272'/%3E%3Cline x1='70' y1='282' x2='48' y2='344'/%3E%3Cline x1='20' y1='40' x2='0' y2='96'/%3E%3C/svg%3E");
+}
+
+.cw-skyrain[data-cw-rain='1']::before,
+.cw-skyrain[data-cw-rain='1']::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+.cw-skyrain[data-cw-rain='1']::before {
+  left: 0;
+  top: -17.2cqw;
+  width: calc(100% + 6.1cqw);
+  height: calc(100% + 17.2cqw);
+  background: var(--cw-rain-a) 0 0 / 6.1cqw 17.2cqw repeat;
+}
+
+.cw-skyrain[data-cw-rain='1']::after {
+  left: 0;
+  top: -25.8cqw;
+  width: calc(100% + 9.2cqw);
+  height: calc(100% + 25.8cqw);
+  opacity: 0.3;
+  background: var(--cw-rain-b) 0 0 / 9.2cqw 25.8cqw repeat;
+}
+
+@keyframes cw-sky-rain-a {
+  to {
+    transform: translate(-6.1cqw, 17.2cqw);
+  }
+}
+
+@keyframes cw-sky-rain-b {
+  to {
+    transform: translate(-9.2cqw, 25.8cqw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cw-skyrain[data-cw-rain='1']::before {
+    animation: cw-sky-rain-a 0.7s linear infinite;
+  }
+
+  .cw-skyrain[data-cw-rain='1']::after {
+    animation: cw-sky-rain-b 1.05s linear infinite;
+  }
+}
+
+.cw-dome-tag {
+  position: absolute;
+  left: 9%;
+  top: 9%;
+  pointer-events: none;
 }
