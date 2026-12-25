@@ -146,8 +146,7 @@
     hiss(t, 0.03, 'bandpass', 3400, 1.4, 0.002, 0.05 * vel, tone);
   };
 
-  const tick = (vel = 1, pitch = 1) => {
-    const t = ctx.currentTime;
+  const tick = (vel = 1, pitch = 1, t = ctx.currentTime) => {
     hiss(t, 0.05, 'bandpass', 1900 * pitch, 7, 0.001, 0.12 * vel);
     osc('sine', 880 * pitch, 520 * pitch, t, 0.001, 0.05 * vel, 0.05);
   };
@@ -280,12 +279,11 @@
     },
   };
 
-  const voice = (index) => {
-    const t = ctx.currentTime;
+  const voice = (index, t = ctx.currentTime) => {
     if (index === 0) {
       bell(587.33, 0.55, 1.5, t);
     } else if (index === 1) {
-      tick(1, 1);
+      tick(1, 1, t);
     } else {
       const low = ctx.createBiquadFilter();
       low.type = 'lowpass';
@@ -401,6 +399,24 @@
     sounds[name]();
   };
 
+  // The server steps the sequencer every 0.35 s, but each step reaches a phone a little early or late.
+  // Playing on arrival makes the rhythm stumble, so steps snap to a steady grid that follows the server's clock.
+  const STEP = 0.35;
+  const LEAD = 0.09;
+  let gridAnchor = 0;
+  const stepTime = (ac) => {
+    const arrive = ac.currentTime + LEAD;
+    if (!gridAnchor || arrive - gridAnchor > 8) gridAnchor = arrive;
+    const n = Math.round((arrive - gridAnchor) / STEP);
+    const slot = gridAnchor + n * STEP;
+    if (Math.abs(slot - arrive) > 0.12 || slot < ac.currentTime + 0.01) {
+      gridAnchor = arrive;
+      return arrive;
+    }
+    gridAnchor += (arrive - slot) * 0.12;
+    return slot;
+  };
+
   const playCue = (raw) => {
     if (!raw || !house()) return;
     const colon = raw.indexOf(':');
@@ -414,7 +430,8 @@
     const ac = audio();
     if (!ac) return;
     if (token.startsWith('step:')) {
-      for (const v of token.slice(5).split(',')) voice(Number(v));
+      const at = stepTime(ac);
+      for (const v of token.slice(5).split(',')) voice(Number(v), at);
       return;
     }
     // The tab that pressed a control has already heard it. Other tabs and chain reactions play here.
@@ -496,10 +513,12 @@
   let lastZoom = 0;
   let calmTimer = 0;
   let frame = 0;
-  const setZoom = (scale) => {
+  const setZoom = (scale, settled) => {
     const el = house();
     if (!el) return;
-    if (Math.abs(scale - lastZoom) > 0.04) {
+    // The touch-target size reads --cw-z on every room button. Changing it for each frame of a pinch
+    // restyles the whole house, so it waits until the camera rests.
+    if (settled && Math.abs(scale - lastZoom) > 0.04) {
       lastZoom = scale;
       el.style.setProperty('--cw-z', scale.toFixed(2));
     }
@@ -514,14 +533,15 @@
       clearTimeout(calmTimer);
       house()?.classList.add('cw-moving');
     });
-    view.addEventListener('viewer-settled', () => {
+    view.addEventListener('viewer-settled', (e) => {
+      setZoom(e.scale, true);
       clearTimeout(calmTimer);
       calmTimer = setTimeout(() => house()?.classList.remove('cw-moving'), 450);
     });
     view.addEventListener('viewer-change', (e) => {
       const scale = e.scale;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setZoom(scale));
+      frame = requestAnimationFrame(() => setZoom(scale, false));
     });
   };
 

@@ -123,7 +123,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                         RailTabButton("Garden", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 3.15); MobileTab.Value = "greenhouse"; })),
                         RailTabButton("Cellar", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 2.05); MobileTab.Value = "basement"; })),
                     ]).Class("cw-rail-tabs cw-rail-tabs-mobile"),
-                    Container(RideButton(state, visitorId)).Class("cw-ride-wrap"),
+                    Column(crossAxisAlignment: CrossAxisAlignment.End, spacing: 8, children: [ThumbActions(state, visitorId), RideButton(state, visitorId)]).Class("cw-ride-wrap"),
                     RawButton(
                         Text(() => Muted.Value ? "Sound off" : "Sound on"),
                         Js(() => Muted.Value = !Muted.Value))
@@ -256,12 +256,21 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             || previous.RainOn != next.RainOn;
         if (atmosphereChanged)
             updates.Add(Atmosphere(next));
+        if (previous is null || previous.RainOn != next.RainOn)
+            updates.Add(SkyRain(next));
 
         bool rideChanged = previous is null
             || (previous.Capsules.Length > 0) != (next.Capsules.Length > 0)
             || (previous.Capsules.Length > 0 && next.Capsules.Length > 0 && previous.Capsules[0].Id != next.Capsules[0].Id);
         if (rideChanged)
             updates.Add(RideButton(next, visitor));
+
+        bool thumbChanged = previous is null
+            || previous.DomeOpen != next.DomeOpen
+            || previous.DeckPlaying != next.DeckPlaying
+            || previous.RainOn != next.RainOn;
+        if (thumbChanged)
+            updates.Add(ThumbActions(next, visitor));
 
         if (previous is null || previous.LastCue.Seq != next.LastCue.Seq || atmosphereChanged
             || previous.Blackout != next.Blackout || previous.Puddle != next.Puddle

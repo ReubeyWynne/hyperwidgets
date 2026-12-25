@@ -309,23 +309,6 @@ public static partial class ClockworkScene
         // A comet-bright streak crosses the sky now and then.
         nodes.Add(SvgNode.Line(330, 40, 262, 70, ("stroke", "#f6fbff"), ("stroke-width", "1.6"), ("stroke-linecap", "round"), Cls("cw-shoot")));
 
-        if (state.RainOn)
-        {
-            nodes.Add(SvgNode.El("defs", [], [
-                SvgNode.El("clipPath", [("id", "cw-outside-clip")], [
-                    SvgNode.Path("M-300 -300 H1740 V1200 H-300 Z M214 84 H1226 V840 H214 Z", ("clip-rule", "evenodd")),
-                ]),
-            ]));
-            var streaks = new List<SvgNode>();
-            for (int i = 0; i < 64; i++)
-            {
-                double x = -120 + (i * 97) % 1700;
-                double y = -60 + (i * 211) % 980;
-                streaks.Add(SvgNode.Line(x, y, x - 22, y + 62, ("stroke", "#9fc7e6"), ("stroke-width", "1.1"), ("stroke-linecap", "round"), Cls("cw-skyrain-drop"), Delay((i % 7) * 0.09)));
-            }
-            nodes.Add(SvgNode.Group(streaks, ("clip-path", "url(#cw-outside-clip)"), Cls("cw-skyrain")));
-        }
-
         return World.Place(0, 0,
             Svg(WorldWidth, WorldHeight, nodes, viewBox: $"0 0 {F(WorldWidth)} {F(WorldHeight)}")
                 .Class("cw-atmos-svg")
@@ -333,6 +316,12 @@ public static partial class ClockworkScene
                 .AriaHidden(),
             Alignment.TopLeft, key: AtmosKey).Class("cw-layer-full cw-atmos");
     }
+
+    /// <summary>Sky rain is plain CSS on an HTML layer, because an SVG element cannot carry the tiled pseudo-elements.</summary>
+    public static Widget SkyRain(HouseSnapshot state) =>
+        World.Place(0, 0,
+            Container(SizedBox(width: 0, height: 0)).Attr("data-cw-rain", state.RainOn ? "1" : "0").AriaHidden(),
+            Alignment.TopLeft, key: "cw-skyrain").Class("cw-layer-full cw-skyrain");
 
     /// <summary>Server-rendered ambience values that Clockwork.js turns into sound. They carry no text.</summary>
     public static string AmbienceFor(HouseSnapshot state) =>
