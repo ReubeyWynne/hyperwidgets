@@ -46,7 +46,7 @@ public static partial class ClockworkScene
             World.Scene([Backdrop], [
                 World.Place(720, 460, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-house-center")
                     .Class("cw-anchor").AriaHidden(),
-                World.Place(720, 250, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-attic-center")
+                World.Place(720, 480, SizedBox(width: 1, height: 1), Alignment.Center, key: "cw-attic-center")
                     .Class("cw-anchor").AriaHidden(),
                 Atmosphere(state),
                 StarsLayer(state, visitorId),
@@ -173,7 +173,7 @@ public static partial class ClockworkScene
 
         // The telescope reads an etched note aloud: the plate appears beside the star it is aimed at.
         Widget etching = scoped && etched
-            ? Text(star.Text).Class("cw-star-etching").AriaHidden()
+            ? Text(star.Text).Class(x < 400 ? "cw-star-etching cw-etch-left" : x > 1040 ? "cw-star-etching cw-etch-right" : "cw-star-etching").AriaHidden()
             : SizedBox(width: 0, height: 0);
 
         return World.Place(x, y,
@@ -269,7 +269,7 @@ public static partial class ClockworkScene
                     .Class(state.DomeOpen && state.RainOn ? "cw-scope-btn cw-scope-wet" : "cw-scope-btn")
                     .Attr("data-cw-sfx", "lever")
                     .Attr("aria-label", $"Slew telescope, currently aimed at {state.Telescope}"),
-                Text(state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
+                Text(state.ScopedStar >= 0 ? $"{state.Telescope} · star {state.ScopedStar + 1}" : state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
                 Text("Observatory").Class("cw-beam-plate cw-label-attic").AriaHidden(),
                 LampPull(RoomId.Attic, state.AtticMood, visitorId, "cw-lamp-attic", "Attic"),
                 // Pneumatic despatch plunger mounted into oak desk
