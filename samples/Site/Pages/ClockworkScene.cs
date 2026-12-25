@@ -39,6 +39,13 @@ public static partial class ClockworkScene
     private static readonly string[] VoiceNames = ["Chime", "Tick", "Hum"];
     private static readonly string[] VoiceClasses = ["cw-v-chime", "cw-v-tick", "cw-v-hum"];
 
+    // Each room lays out its contraptions in percentages of its own width and height.
+    private static readonly CoordinateSpace Room = new(100, 100);
+
+    private static Widget At(this Widget child, double x, double y, double? width = null, double? height = null,
+        Alignment? anchor = null) =>
+        Room.Place(x, y, child, anchor ?? Alignment.TopLeft, width: width, height: height);
+
     public static Key CapsuleKey(int id) => $"cw-cap-{id}";
     public static Key FireflyKey(string id) => $"cw-fly-{id}";
 
@@ -255,7 +262,7 @@ public static partial class ClockworkScene
                     .Transform(x: domeSlideX, rotation: domeRotate)
                     .Animate(Pivot)
                     .Attr("data-cw-sfx", "dome")
-                    .Attr("aria-label", state.DomeOpen ? "Close observatory dome" : "Open observatory dome"),
+                    .Attr("aria-label", state.DomeOpen ? "Close observatory dome" : "Open observatory dome").At(5.5, -28, 28.5),
                 // Sculpted brass refractor telescope on turned mahogany tripod
                 RawButton(
                     Svg(138, 98, [
@@ -291,11 +298,11 @@ public static partial class ClockworkScene
                     Call(new ClockworkPage.SlewTelescope(visitorId)))
                     .Class(state.DomeOpen && state.RainOn ? "cw-scope-btn cw-scope-wet" : "cw-scope-btn").TouchTarget(46)
                     .Attr("data-cw-sfx", "lever")
-                    .Attr("aria-label", $"Slew telescope, currently aimed at {state.Telescope}"),
-                Text(state.DomeOpen ? "Dome open" : "Dome shut").Class("cw-brass-tag cw-dome-tag").AriaHidden(),
-                Text(state.ScopedStar >= 0 ? $"{state.Telescope} · star {state.ScopedStar + 1}" : state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden(),
-                Text("Observatory").Class("cw-beam-plate cw-label-attic").AriaHidden(),
-                LampPull(RoomId.Attic, state.AtticMood, visitorId, "cw-lamp-attic", "Attic"),
+                    .Attr("aria-label", $"Slew telescope, currently aimed at {state.Telescope}").At(12.5, 38, 17),
+                Text(state.DomeOpen ? "Dome open" : "Dome shut").Class("cw-brass-tag cw-dome-tag").AriaHidden().At(9, 9),
+                Text(state.ScopedStar >= 0 ? $"{state.Telescope} · star {state.ScopedStar + 1}" : state.Telescope.ToString()).Class("cw-brass-tag cw-scope-plaque").AriaHidden().At(29, 78),
+                Text("Observatory").Class("cw-beam-plate cw-label-attic").AriaHidden().At(42.5, 3),
+                LampPull(RoomId.Attic, state.AtticMood, visitorId, 56.5, 3.4, "Attic"),
                 // Pneumatic despatch plunger mounted into oak desk
                 RawButton(
                     Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 2, children: [
@@ -318,9 +325,9 @@ public static partial class ClockworkScene
                     Call(new ClockworkPage.SendCapsule(visitorId)))
                     .Class("cw-plunger-btn").TouchTarget(46)
                     .Attr("data-cw-sfx", "capsule")
-                    .Attr("aria-label", "Send pneumatic mail capsule"),
+                    .Attr("aria-label", "Send pneumatic mail capsule").At(80.5, 37, 8),
             ]).Class("cw-room-inner"),
-            Alignment.TopLeft, key: "cw-room-attic").Class("cw-room cw-room-attic");
+            Alignment.TopLeft, key: "cw-room-attic", width: 920, height: 180).Class("cw-room cw-room-attic");
     }
 
     public static Widget RadioRoom(HouseSnapshot state, string visitorId)
@@ -331,8 +338,8 @@ public static partial class ClockworkScene
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-radio").Attr("data-cw-mood", mood).AriaHidden(),
                 RadioFx(state),
-                Text("Radio Booth").Class("cw-beam-plate cw-label-radio").AriaHidden(),
-                LampPull(RoomId.Radio, state.RadioMood, visitorId, "cw-lamp-radio", "Radio booth"),
+                Text("Radio Booth").Class("cw-beam-plate cw-label-radio").AriaHidden().At(9.5, 4),
+                LampPull(RoomId.Radio, state.RadioMood, visitorId, 84, 6.8, "Radio booth"),
                 // Reel-to-reel brass tape transport with magnetic tape thread
                 RawButton(
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -347,11 +354,11 @@ public static partial class ClockworkScene
                     .Class("cw-deck-transport").TouchTarget(46)
                     .Attr("data-cw-sfx", "switch")
                     .Attr("aria-pressed", state.DeckPlaying ? "true" : "false")
-                    .Attr("aria-label", state.DeckPlaying ? "Pause tape deck" : "Play tape deck"),
+                    .Attr("aria-label", state.DeckPlaying ? "Pause tape deck" : "Play tape deck").At(13.5, 20),
                 DeckVu(state),
                 DeckSteps(state, visitorId),
             ]).Class("cw-room-inner"),
-            Alignment.TopLeft, key: "cw-room-radio").Class("cw-room cw-room-radio");
+            Alignment.TopLeft, key: "cw-room-radio", width: 455, height: 250).Class("cw-room cw-room-radio");
     }
 
     public static Widget DeckVu(HouseSnapshot state)
@@ -385,7 +392,7 @@ public static partial class ClockworkScene
                 // Subtle diagonal glass reflection
                 SvgNode.Polygon([(8, 7), (34, 7), (14, 51), (7, 51)], ("fill", "rgba(255,255,255,0.22)")),
             ], viewBox: "0 0 100 58").Class("cw-vu-svg").AriaHidden(),
-            key: "cw-deck-vu").Class("cw-vu-meter");
+            key: "cw-deck-vu").Class("cw-vu-meter").At(63.5, 18, 21);
     }
 
     public static Widget DeckSteps(HouseSnapshot state, string visitorId)
@@ -415,7 +422,7 @@ public static partial class ClockworkScene
         }
         return Container(
             Column(crossAxisAlignment: CrossAxisAlignment.Start, children: rows).Class("cw-deck-rows"),
-            key: "cw-deck-steps").Class("cw-deck-grid").Clocked(state.Deck);
+            key: "cw-deck-steps").Class("cw-deck-grid").Clocked(state.Deck).At(11.5, 49, 79, 41);
     }
 
     public static Widget GreenhouseRoom(HouseSnapshot state, string visitorId)
@@ -435,10 +442,10 @@ public static partial class ClockworkScene
                             ]),
                         ]),
                         SvgNode.Group([.. RainStreaks()], ("clip-path", "url(#cw-rain-clip)")),
-                    ], viewBox: "0 0 410 178").Class("cw-rain-layer").AriaHidden().Loop(ClockworkMotion.Rain, TimeSpan.FromSeconds(0.58))
+                    ], viewBox: "0 0 410 178").Class("cw-rain-layer").AriaHidden().Loop(ClockworkMotion.Rain, TimeSpan.FromSeconds(0.58)).At(5, 6, 90, 62)
                     : SizedBox(width: 0, height: 0),
-                Text("Conservatory").Class("cw-beam-plate cw-label-greenhouse").AriaHidden(),
-                LampPull(RoomId.Greenhouse, state.GreenhouseMood, visitorId, "cw-lamp-greenhouse", "Greenhouse"),
+                Text("Conservatory").Class("cw-beam-plate cw-label-greenhouse").AriaHidden().At(6, 4),
+                LampPull(RoomId.Greenhouse, state.GreenhouseMood, visitorId, 72, 6.8, "Greenhouse"),
                 // Lush layered botanical ferns, terracotta pots, watering can & bioluminescent spores
                 Svg(232, 146, [
                     SvgNode.El("defs", [], [
@@ -479,7 +486,7 @@ public static partial class ClockworkScene
                     SvgNode.Circle(148, 50, 3.0, ("fill", "#f7d486"), ("opacity", "0.85")),
                     SvgNode.Circle(104, 42, 2.5, ("fill", "#6ee7b7"), ("opacity", "0.8")),
                     SvgNode.Circle(164, 92, 2.2, ("fill", "#fde68a"), ("opacity", "0.75")),
-                ], viewBox: "0 0 232 146").Class("cw-ferns-svg").AriaHidden(),
+                ], viewBox: "0 0 232 146").Class("cw-ferns-svg").AriaHidden().At(5, 82, 50, anchor: Alignment.BottomLeft),
                 // Tactile brass storm toggle on the left conservatory mullion
                 RawButton(
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
@@ -490,7 +497,7 @@ public static partial class ClockworkScene
                     .Class("cw-rain-btn").TouchTarget(46)
                     .Attr("data-cw-sfx", "lever")
                     .Attr("aria-pressed", state.RainOn ? "true" : "false")
-                    .Attr("aria-label", state.RainOn ? "Stop rain on glasshouse" : "Start rain on glasshouse"),
+                    .Attr("aria-label", state.RainOn ? "Stop rain on glasshouse" : "Start rain on glasshouse").At(8, 22),
                 // Graceful illustrated window cat
                 RawButton(
                     Stack([
@@ -541,9 +548,9 @@ public static partial class ClockworkScene
                     Call(new ClockworkPage.PetCat(visitorId)))
                     .Class("cw-cat-btn").TouchTarget(46)
                     .Attr("data-cw-sfx", "cat")
-                    .Attr("aria-label", state.CatAwake ? $"Window cat says {state.CatLine}" : "Wake the sleeping window cat"),
+                    .Attr("aria-label", state.CatAwake ? $"Window cat says {state.CatLine}" : "Wake the sleeping window cat").At(92, 76, 26, anchor: Alignment.BottomRight),
             ]).Class("cw-room-inner"),
-            Alignment.TopLeft, key: "cw-room-greenhouse").Class("cw-room cw-room-greenhouse");
+            Alignment.TopLeft, key: "cw-room-greenhouse", width: 455, height: 250).Class("cw-room cw-room-greenhouse");
     }
 
     public static Widget BasementRoom(HouseSnapshot state, string visitorId)
@@ -557,8 +564,8 @@ public static partial class ClockworkScene
             Stack([
                 Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash cw-wash-basement").Attr("data-cw-mood", mood).AriaHidden(),
                 BasementFx(state),
-                Text("Boiler Cellar").Class("cw-beam-plate cw-label-basement").AriaHidden(),
-                LampPull(RoomId.Basement, state.BasementMood, visitorId, "cw-lamp-basement", "Basement"),
+                Text("Boiler Cellar").Class("cw-beam-plate cw-label-basement").AriaHidden().At(6.5, 4),
+                LampPull(RoomId.Basement, state.BasementMood, visitorId, 64, 3.4, "Basement"),
                 // Slate fuse box & copper knife-switch breaker
                 RawButton(
                     Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 3, children: [
@@ -585,7 +592,7 @@ public static partial class ClockworkScene
                     .Class("cw-breaker-btn").TouchTarget(46)
                     .Attr("data-cw-sfx", "breaker")
                     .Attr("aria-pressed", state.Blackout ? "true" : "false")
-                    .Attr("aria-label", state.Blackout ? "Restore house power" : "Pull main breaker for blackout"),
+                    .Attr("aria-label", state.Blackout ? "Restore house power" : "Pull main breaker for blackout").At(6.5, 32, 9.5),
                 // Soft blurred relief steam cloud
                 state.SteamBurst
                     ? Svg(160, 128, [
@@ -600,7 +607,7 @@ public static partial class ClockworkScene
                             SvgNode.Circle(94, 58, 28, ("fill", "rgba(248,250,252,0.70)")),
                             SvgNode.Circle(76, 30, 24, ("fill", "rgba(241,245,249,0.48)")),
                         ], ("filter", "url(#cw-steam-blur)")),
-                    ], viewBox: "0 0 160 128").Class("cw-steam-plume").AriaHidden().Loop(ClockworkMotion.Steam, TimeSpan.FromSeconds(1.15), Curve.EaseOut)
+                    ], viewBox: "0 0 160 128").Class("cw-steam-plume").AriaHidden().Loop(ClockworkMotion.Steam, TimeSpan.FromSeconds(1.15), Curve.EaseOut).At(38.5, -20, 18)
                     : SizedBox(width: 0, height: 0),
                 // Cream backlit vintage pressure gauge
                 Container(
@@ -620,7 +627,7 @@ public static partial class ClockworkScene
                             SvgNode.Line(37, 37, 37, 13, new Stroke(hot ? Color.Rgb(0xb32d2e) : Color.Rgb(0x2b190d), 2.4, StrokeCap.Round)),
                         ], ("transform", $"rotate({Num(needleAngle)} 37 37)")),
                         SvgNode.Circle(37, 37, 4.5, ("fill", "#26190e"), ("stroke", "#c99b4f"), ("stroke-width", "1.2")),
-                    ], viewBox: "0 0 74 74").Class("cw-gauge-svg").AriaHidden()).Class("cw-gauge"),
+                    ], viewBox: "0 0 74 74").Class("cw-gauge-svg").AriaHidden()).Class("cw-gauge").At(36.2, 24, 8.2),
                 // Sculpted 6-spoke crimson cast-iron handwheel
                 RawButton(
                     Svg(78, 78, [
@@ -638,13 +645,13 @@ public static partial class ClockworkScene
                     .Transform(rotation: state.ValveAngle)
                     .Animate(Pivot)
                     .Attr("data-cw-sfx", "valve")
-                    .Attr("aria-label", $"Crank boiler valve, pressure {state.BoilerPressure} PSI"),
+                    .Attr("aria-label", $"Crank boiler valve, pressure {state.BoilerPressure} PSI").At(46.2, 39, 8.6),
                 // Riveted brass pressure tally mounted cleanly below the firebox
                 Text($"{state.BoilerPressure} PSI · {state.Blowoffs} pop{(state.Blowoffs == 1 ? "" : "s")}")
-                    .Class(hot ? "cw-brass-tag cw-boiler-plaque cw-hot" : "cw-brass-tag cw-boiler-plaque"),
+                    .Class(hot ? "cw-brass-tag cw-boiler-plaque cw-hot" : "cw-brass-tag cw-boiler-plaque").At(41.2, 89),
                 CatchBasket(state),
             ]).Class("cw-room-inner"),
-            Alignment.TopLeft, key: "cw-room-basement").Class("cw-room cw-room-basement");
+            Alignment.TopLeft, key: "cw-room-basement", width: 920, height: 214).Class("cw-room cw-room-basement");
     }
 
     public static Widget CatchBasket(HouseSnapshot state) =>
@@ -653,7 +660,7 @@ public static partial class ClockworkScene
                 Text("Mail basket").Class("cw-basket-title"),
                 Text($"{state.DeliveredCount} delivered").Class("cw-basket-count"),
             ]),
-            key: "cw-catch-basket").Class("cw-catch-basket");
+            key: "cw-catch-basket").Class("cw-catch-basket").At(92.6, 92, 13.6, anchor: Alignment.BottomRight);
 
     public static Widget CapsulesLayer(HouseSnapshot state) =>
         World.Place(0, 0,
@@ -775,7 +782,7 @@ public static partial class ClockworkScene
     public static Dictionary<string, string?> StateSignals(HouseSnapshot state) =>
         new() { ["blackout"] = state.Blackout ? "1" : "0" };
 
-    private static Widget LampPull(RoomId room, RoomMood mood, string visitorId, string cls, string roomLabel)
+    private static Widget LampPull(RoomId room, RoomMood mood, string visitorId, double left, double width, string roomLabel)
     {
         var shadeColor = mood switch
         {
@@ -800,9 +807,9 @@ public static partial class ClockworkScene
                 SvgNode.Circle(18, 51, 3.2, ("fill", "#d4a656"), ("stroke", "#1f140b"), ("stroke-width", "1")),
             ], viewBox: "0 0 36 58").Class("cw-lamp-svg").AriaHidden(),
             Call(new ClockworkPage.CycleLamp(room, visitorId)))
-            .Class("cw-lamp-btn " + cls).TouchTarget(46)
+            .Class("cw-lamp-btn").TouchTarget(46)
             .Attr("data-cw-sfx", "switch")
-            .Attr("aria-label", $"Cycle {roomLabel} lamp mood (currently {mood})");
+            .Attr("aria-label", $"Cycle {roomLabel} lamp mood (currently {mood})").At(left, 0, width);
     }
 
     private static Widget TapeReel(bool spinning) =>
