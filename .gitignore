@@ -9,3 +9,4 @@ samples/Site/wwwroot/datastar.js
 BenchmarkDotNet.Artifacts/
 .bdn/
 node_modules/
+TestResults/

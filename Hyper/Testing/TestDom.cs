@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace Hyper.Tests;
+namespace Hyper.Testing;
 
 /// <summary>
 /// A small stand-in for the browser in tests: it parses Hyper's HTML, applies Datastar's element and signals events the

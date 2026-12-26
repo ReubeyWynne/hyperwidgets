@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace Hyper;
 
-public enum Curve { Linear, EaseIn, EaseOut, EaseInOut }
+/// <summary>How a value moves between two states. <c>Hold</c> keeps each pose and then jumps to the next.</summary>
+public enum Curve { Linear, EaseIn, EaseOut, EaseInOut, Hold }
 
 /// <summary>A transition timing that the nearest theme supplies.</summary>
 public sealed class MotionRole
@@ -25,17 +26,20 @@ public sealed class Motion
     private Motion(int milliseconds, Curve curve, params string[] properties)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(milliseconds);
-        var easing = curve switch
-        {
-            Curve.Linear => "linear",
-            Curve.EaseIn => "ease-in",
-            Curve.EaseOut => "ease-out",
-            Curve.EaseInOut => "ease-in-out",
-            _ => throw new ArgumentOutOfRangeException(nameof(curve)),
-        };
+        var easing = Easing(curve);
         var timing = $" {milliseconds.ToString(CultureInfo.InvariantCulture)}ms {easing}";
         Transition = string.Join(",", properties.Select(p => p + timing));
     }
+
+    internal static string Easing(Curve curve) => curve switch
+    {
+        Curve.Linear => "linear",
+        Curve.EaseIn => "ease-in",
+        Curve.EaseOut => "ease-out",
+        Curve.EaseInOut => "ease-in-out",
+        Curve.Hold => "steps(1,end)",
+        _ => throw new ArgumentOutOfRangeException(nameof(curve)),
+    };
 
     private Motion(MotionRole role, params string[] properties)
     {

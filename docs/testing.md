@@ -54,6 +54,18 @@ Assert.Equal([
 
 See [Patches and streams](patches-and-streams.md#testing-page-patches) for details on step phases, `Patch.Combine`, `WithId`, and `WithViewTransition`.
 
+## A patch mirror compares a patched page with a fresh render
+
+`PatchMirror` renders a page, applies each patch to it and compares the result with a new render. It finds a widget that the app forgot to patch. It also finds an element that renders differently alone than in the page.
+
+```csharp
+var mirror = await PatchMirror.Open(services, () => new CountPage(store.Count));
+var cost = await mirror.Apply(store.Increment());
+await mirror.AssertMatchesFreshRender();
+```
+
+`Apply` returns the number of events and bytes that the patch sends. The mirror does not run browser bindings, so a style that `data-style` sets from a signal is not updated. It is in the `Hyper.Testing` namespace of the `Hyper` package.
+
 ## Rendering pages and regions in unit tests
 
 Build a `ServiceCollection` with `AddHyper`, execute a `Page` against `DefaultHttpContext`, and inspect both the HTTP status code and rendered UTF-8 HTML:

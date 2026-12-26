@@ -340,6 +340,40 @@ public sealed class HyperOptions
         return this;
     }
 
+    private ImmutableList<string> keyframes = [];
+
+    /// <summary>Writes an animation into the stylesheet, so that <c>Loop</c> can play it.</summary>
+    public HyperOptions AddKeyframes(params Keyframes[] animations)
+    {
+        Change();
+        ArgumentNullException.ThrowIfNull(animations);
+        foreach (var animation in animations)
+        {
+            if (keyframes.Contains(animation.Name))
+                throw new InvalidOperationException($"Keyframes named '{animation.Name}' are already registered.");
+            keyframes = keyframes.Add(animation.Name);
+            AddComponentCss(animation.Css);
+        }
+        return this;
+    }
+
+    private ImmutableList<string> styleNames = [];
+
+    /// <summary>Writes typed styles into the stylesheet, so that <c>Styled</c> can apply them.</summary>
+    public HyperOptions AddStyles(params StyleClass[] styles)
+    {
+        Change();
+        ArgumentNullException.ThrowIfNull(styles);
+        foreach (var style in styles)
+        {
+            if (styleNames.Contains(style.Name))
+                throw new InvalidOperationException($"A style named '{style.Name}' is already registered.");
+            styleNames = styleNames.Add(style.Name);
+            AddCss(style.ToCss());
+        }
+        return this;
+    }
+
     /// <summary>
     /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>, so that every page's stylesheet
     /// carries its <c>@container</c> rule.
@@ -427,6 +461,7 @@ public sealed class HyperOptions
 
     /// <summary>The script that adds the antiforgery token to the unsafe requests that Datastar sends.</summary>
     private string CsrfScript => Csrf != CsrfMode.Token ? "" : CsrfTemplate.Value.Replace("__HEADER__", HyperJson.String(CsrfHeaderName)).Replace("__URL__", HyperJson.String(CsrfTokenUrl));
+
 
     internal AssetFile ClientScriptAsset
     {

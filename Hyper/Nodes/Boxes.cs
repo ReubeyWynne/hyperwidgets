@@ -162,6 +162,8 @@ internal sealed record Positioned(Widget Child) : Widget
     public Length? Top { get; init; }
     public Length? Right { get; init; }
     public Length? Bottom { get; init; }
+    public Length? Width { get; init; }
+    public Length? Height { get; init; }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -185,6 +187,8 @@ internal sealed record Positioned(Widget Child) : Widget
         if (Top is { } t) next = next.WithRootStyle("top", t.Css);
         if (Right is { } r) next = next.WithRootStyle("right", r.Css);
         if (Bottom is { } b) next = next.WithRootStyle("bottom", b.Css);
+        if (Width is { } w) next = next.WithRootStyle("width", w.Css);
+        if (Height is { } h) next = next.WithRootStyle("height", h.Css);
         Child.Render(next);
     }
 }

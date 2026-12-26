@@ -399,24 +399,6 @@
     sounds[name]();
   };
 
-  // The server steps the sequencer every 0.35 s, but each step reaches a phone a little early or late.
-  // Playing on arrival makes the rhythm stumble, so steps snap to a steady grid that follows the server's clock.
-  const STEP = 0.35;
-  const LEAD = 0.09;
-  let gridAnchor = 0;
-  const stepTime = (ac) => {
-    const arrive = ac.currentTime + LEAD;
-    if (!gridAnchor || arrive - gridAnchor > 8) gridAnchor = arrive;
-    const n = Math.round((arrive - gridAnchor) / STEP);
-    const slot = gridAnchor + n * STEP;
-    if (Math.abs(slot - arrive) > 0.12 || slot < ac.currentTime + 0.01) {
-      gridAnchor = arrive;
-      return arrive;
-    }
-    gridAnchor += (arrive - slot) * 0.12;
-    return slot;
-  };
-
   const playCue = (raw) => {
     if (!raw || !house()) return;
     const colon = raw.indexOf(':');
@@ -429,14 +411,76 @@
     if (first || isMuted()) return;
     const ac = audio();
     if (!ac) return;
-    if (token.startsWith('step:')) {
-      const at = stepTime(ac);
-      for (const v of token.slice(5).split(',')) voice(Number(v), at);
-      return;
-    }
     // The tab that pressed a control has already heard it. Other tabs and chain reactions play here.
     if (token === recent.name && performance.now() - recent.at < 1400) return;
     play(token);
+  };
+
+  // The sequencer runs here. The server sends the pattern and the clock, and only when one of them changes.
+  const show = (step, voices) => {
+    for (const cell of document.querySelectorAll('#cw-deck-steps [data-step]')) {
+      cell.classList.toggle('cw-step-now', cell.dataset.step === String(step));
+    }
+    const radio = document.querySelector('.cw-fx-radio');
+    for (let n = 1; n <= 3; n++) radio?.classList.toggle(`cw-vu-${n}`, voices >= n);
+    document.querySelector('.cw-vu-needle')?.setAttribute('transform', `rotate(${-42 + voices * 28} 50 48)`);
+  };
+
+  const onStep = (step, delay) => {
+    const voices = [
+      ...document.querySelectorAll(`#cw-deck-steps [data-step="${step}"][aria-pressed="true"]`),
+    ].map((cell) => Number(cell.dataset.voice));
+    setTimeout(() => show(step, voices.length), delay * 1000);
+    if (isMuted()) return;
+    const ac = audio();
+    if (ac) for (const v of voices) voice(v, ac.currentTime + delay);
+  };
+
+  let offset = 0;
+  let synced;
+  // The server's clock minus this one, taken from the quickest of three requests.
+  const sync = () =>
+    (synced ??= (async () => {
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const sent = Date.now();
+        const response = await fetch('/clockwork/time', { cache: 'no-store' });
+        const server = response.ok ? Number(await response.text()) : NaN;
+        const received = Date.now();
+        if (Number.isFinite(server) && received - sent < best) {
+          best = received - sent;
+          offset = server - (sent + received) / 2;
+        }
+      }
+    })().catch(() => {}));
+
+  // Calls onStep a little before each step, so that audio can be scheduled exactly.
+  const follow = (onStep, lead = 120) => {
+    let last;
+    sync();
+    setInterval(() => {
+      const value = document.getElementById('cw-deck-steps')?.dataset.cwClock;
+      if (!value) return;
+      const [step, length, anchor, paused] = value.split(',');
+      if (paused !== '') {
+        last = undefined;
+        return;
+      }
+      const now = Date.now() + offset;
+      const count = Math.floor((now + lead - anchor) / step);
+      if (count === last) return;
+      last = count;
+      const delay = (Number(anchor) + count * step - now) / 1000;
+      // A step that is already well past, after a sleeping tab wakes, is left out.
+      if (delay > -0.05) onStep(((count % length) + Number(length)) % length, Math.max(0, delay));
+    }, 25);
+  };
+
+  let following = false;
+  const startDeck = () => {
+    if (following || !document.getElementById('cw-deck-steps')) return;
+    following = true;
+    follow(onStep);
   };
 
   const readCue = () => {
@@ -486,46 +530,16 @@
   });
 
   // ------------------------------------------------------------------ camera
-  // Glide the camera when jumping rooms from the rail, and cancel the glide the moment a finger lands.
-  let glideTimer = 0;
-  const stopGlide = () => {
-    clearTimeout(glideTimer);
-    document.getElementById('cw-view')?.classList.remove('cw-glide');
-  };
-  const startGlide = () => {
-    const view = document.getElementById('cw-view');
-    if (!view) return;
-    clearTimeout(glideTimer);
-    view.classList.add('cw-glide');
-    glideTimer = setTimeout(stopGlide, 520);
-  };
-
-  document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest?.('#cw-view')) stopGlide();
-  });
-
-  document.addEventListener('click', (e) => {
-    if (e.target.closest?.('.cw-rail-tab')) startGlide();
-  });
-
-  // The camera reports its zoom so that CSS can size touch targets and dim the chrome while it moves.
+  // The camera reports its zoom, so the chrome knows when the whole house is in view.
   let bound = null;
-  let lastZoom = 0;
   let calmTimer = 0;
   let frame = 0;
-  const setZoom = (scale, settled) => {
-    const el = house();
-    if (!el) return;
-    // The touch-target size reads --cw-z on every room button. Changing it for each frame of a pinch
-    // restyles the whole house, so it waits until the camera rests.
-    if (settled && Math.abs(scale - lastZoom) > 0.04) {
-      lastZoom = scale;
-      el.style.setProperty('--cw-z', scale.toFixed(2));
-    }
-    el.classList.toggle('cw-overview', compact() && scale < 1.5);
+  const setZoom = (scale) => {
+    house()?.classList.toggle('cw-overview', compact() && scale < 1.5);
   };
 
   const bindView = () => {
+    startDeck();
     const view = document.getElementById('cw-view');
     if (!view || view === bound) return;
     bound = view;
@@ -534,14 +548,14 @@
       house()?.classList.add('cw-moving');
     });
     view.addEventListener('viewer-settled', (e) => {
-      setZoom(e.scale, true);
+      setZoom(e.scale);
       clearTimeout(calmTimer);
       calmTimer = setTimeout(() => house()?.classList.remove('cw-moving'), 450);
     });
     view.addEventListener('viewer-change', (e) => {
       const scale = e.scale;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setZoom(scale, false));
+      frame = requestAnimationFrame(() => setZoom(scale));
     });
   };
 

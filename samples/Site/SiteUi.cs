@@ -24,7 +24,7 @@ public static class SiteUi
     public static ColorToken TokNum { get; } = new("site-tok-num");
     public static ColorToken TokAttr { get; } = new("site-tok-attr");
 
-    public static ThemeData AppTheme { get; } = Drafting.Theme
+    public static ThemeData AppTheme { get; } = Pages.ClockworkPalette.AddTo(Drafting.Theme)
         .With(TokKeyword, "#0b5c56", "#5eead4")
         .With(TokString, "#9a3412", "#fdba74")
         .With(TokComment, "#4b5563", "#9ca3af")
@@ -145,6 +145,8 @@ public static class SiteUi
     public static void Configure(HyperOptions options)
     {
         options.UseHyperUI(AppTheme);
+        options.AddKeyframes(Pages.ClockworkMotion.All);
+        options.AddStyles([.. Pages.ClockworkLayout.All, .. Pages.ClockworkLook.All, .. Pages.ClockworkEffects.All]);
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
 
@@ -155,7 +157,7 @@ public static class SiteUi
         options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
-            "Pages.Search.css", "Pages.Workbench.css", "Pages.Clockwork.css",
+            "Pages.Search.css", "Pages.Workbench.css", 
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
     }
 }

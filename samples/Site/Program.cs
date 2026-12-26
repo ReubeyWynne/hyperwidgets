@@ -76,6 +76,12 @@ var localDatastar = new[]
 
 app.MapHyperAssets(datastarFile: localDatastar);
 app.MapGet("/healthz", () => Results.NoContent());
+// Clockwork's sequencer reads the server's time, so that every tab plays the same step.
+app.MapGet("/clockwork/time", (HttpContext http) =>
+{
+    http.Response.Headers.CacheControl = "no-store";
+    return Results.Text(TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+});
 app.MapSiteDiscoveryEndpoints();
 app.MapThemeExport();
 

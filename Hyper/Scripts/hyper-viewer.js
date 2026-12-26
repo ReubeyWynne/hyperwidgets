@@ -11,7 +11,9 @@ action({ name: 'viewerFollow', apply: (_, id, target, scale) => get(id)?.follow(
 attribute({
   name: 'hyper-viewer',
   apply({ el }) {
-    const [min, max] = el.getAttribute('data-hyper-viewer').split(',').map(Number);
+    const [low, high, drag, glide] = el.getAttribute('data-hyper-viewer').split(',');
+    const min = Number(low),
+      max = Number(high);
     const layer = el.firstElementChild;
     const pointers = new Map();
     const events = new AbortController();
@@ -36,12 +38,46 @@ attribute({
           height: viewHeight / scale,
         }),
       );
+    // The layer is a compositor layer only while the camera moves. A permanent one keeps a texture at the
+    // largest zoom it has seen, which a large scene can't afford on a phone.
+    let calm = 0;
+    // A jump to a place glides there. A drag, a pinch, the wheel and the keys move at once.
+    function ease() {
+      if (Number(glide) > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        layer.style.transition = `transform ${Number(glide)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    }
     function finish() {
       if (pointers.size) return;
+      calm = setTimeout(() => (layer.style.willChange = ''), 450 + Number(glide || 0));
       if (active) emit('end');
       active = false;
+      rest();
       emit('settled');
     }
+    // At rest: tell the stylesheet the zoom, for touch targets, and stop the loops that are out of view.
+    function rest() {
+      layer.style.setProperty('--hw-viewer-scale', scale);
+      const view = el.getBoundingClientRect();
+      for (const animation of layer.getAnimations?.({ subtree: true }) ?? []) {
+        // Playing a finished animation would start it again.
+        if (animation.playState === 'finished') continue;
+        const target = animation.effect?.target;
+        if (!target?.classList.contains('hw-loop')) continue;
+        const box = target.getBoundingClientRect();
+        const hidden =
+          box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom;
+        if (hidden) animation.pause();
+        else animation.play();
+      }
+    }
+    // A glide ends after the camera has settled.
+    layer.addEventListener(
+      'transitionend',
+      (event) => {
+        if (event.target === layer && event.propertyName === 'transform') rest();
+      },
+      { signal: events.signal },
+    );
     const bound = (v, size) => (scale < 1 ? (size * (1 - scale)) / 2 : clamp(v, size * (1 - scale), 0));
     function paint() {
       frame = 0;
@@ -54,6 +90,8 @@ attribute({
     }
     function update() {
       clearTimeout(timer);
+      clearTimeout(calm);
+      layer.style.willChange = 'transform';
       if (!active) emit('start');
       active = true;
       frame ||= requestAnimationFrame(paint);
@@ -62,6 +100,7 @@ attribute({
     function stop() {
       cancelAnimationFrame(tracking);
       tracking = 0;
+      layer.style.transition = '';
     }
     function zoom(factor, cx = viewWidth / 2, cy = viewHeight / 2) {
       if (!Number.isFinite(factor) || factor <= 0) return;
@@ -111,14 +150,46 @@ attribute({
         Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
       ];
     }
+    // A press on a link or button stays a press until the finger moves, and then it pans.
+    let pressed = null,
+      dragged = false;
     on('pointerdown', (e) => {
-      if (e.button !== 0 || pointers.size >= 2 || e.target.closest('a,button,input,select,textarea')) return;
+      dragged = false;
+      if (e.button !== 0 || pointers.size >= 2) return;
+      if (e.target.closest('input,select,textarea')) return;
+      if (e.target.closest('a,button')) {
+        if (drag) pressed = e;
+        return;
+      }
       stop();
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, e);
       update();
     });
+    on('pointerup', () => (pressed = null));
+    on('pointercancel', () => (pressed = null));
+    el.addEventListener(
+      'click',
+      (e) => {
+        if (!dragged) return;
+        dragged = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      { signal: events.signal, capture: true },
+    );
     on('pointermove', (e) => {
+      if (
+        pressed?.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) > 8
+      ) {
+        stop();
+        el.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, pressed);
+        pressed = null;
+        dragged = true;
+        update();
+      }
       if (!pointers.has(e.pointerId)) return;
       const rect = el.getBoundingClientRect();
       const [ax, ay, before] = gesture(rect);
@@ -177,6 +248,7 @@ attribute({
       follow,
       focus(id, next) {
         stop();
+        ease();
         focus(id, next);
       },
     });
@@ -197,12 +269,14 @@ attribute({
       frame ||= requestAnimationFrame(paint);
     });
     observer.observe(el);
+    rest();
     return () => {
       stop();
       events.abort();
       observer.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(timer);
+      clearTimeout(calm);
       viewers.delete(el);
     };
   },
