@@ -1,5 +1,3 @@
-using Hyper;
-
 namespace Clockwork;
 
 /// <summary>Thread-safe, TimeProvider-driven simulation for No. 7 Clockwork House.</summary>

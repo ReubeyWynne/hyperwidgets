@@ -1,5 +1,3 @@
-using Hyper;
-
 namespace Clockwork;
 
 public enum RoomId

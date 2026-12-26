@@ -420,7 +420,7 @@ public static partial class ClockworkScene
         }
         return Container(
             Column(crossAxisAlignment: CrossAxisAlignment.Start, children: rows).Class("cw-deck-rows").Styled(ClockworkLayout.DeckRows)
-            ).Class("cw-deck-grid").Styled(ClockworkLook.DeckGrid).Clocked(state.Deck).At(11.5, 49, 79, 41, key: "cw-deck-steps");
+            ).Class("cw-deck-grid").Styled(ClockworkLook.DeckGrid).Attr("data-cw-clock", state.Deck.Wire).At(11.5, 49, 79, 41, key: "cw-deck-steps");
     }
 
     public static Widget GreenhouseRoom(HouseSnapshot state, string visitorId)

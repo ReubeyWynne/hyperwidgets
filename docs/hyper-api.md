@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 154 types and 1451 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 152 types and 1432 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -63,7 +63,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (38)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
@@ -150,8 +150,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.Transition`](#hyper-transition) (12)
-- [`Hyper.Transport`](#hyper-transport) (17)
-- [`Hyper.TransportExtensions`](#hyper-transportextensions) (1)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
@@ -1181,7 +1179,6 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddTrustedOrigin(string origin)
     public static Hyper.HyperOptions For(Microsoft.AspNetCore.Http.HttpContext http)
     public Hyper.HyperOptions UseInteractiveViewer()
-    public Hyper.HyperOptions UseTransport()
 ```
 
 <a id="hyper-hyperserviceextensions"></a>
@@ -2615,40 +2612,6 @@ public readonly struct Hyper.Transition : System.IEquatable<Hyper.Transition>
     public override string ToString()
     public static bool operator ==(Hyper.Transition left, Hyper.Transition right)
     public static bool operator !=(Hyper.Transition left, Hyper.Transition right)
-```
-
-<a id="hyper-transport"></a>
-
-## Hyper.Transport
-
-```csharp
-public sealed record Hyper.Transport : System.IEquatable<Hyper.Transport>
-    public Transport(System.TimeSpan Step, int Length, System.DateTimeOffset Anchor, int? PausedAt = null)
-    public System.DateTimeOffset Anchor { get; init; }
-    public int Length { get; init; }
-    public int? PausedAt { get; init; }
-    public System.TimeSpan Step { get; init; }
-    public Hyper.Transport <Clone>$()
-    public void Deconstruct(out System.TimeSpan Step, out int Length, out System.DateTimeOffset Anchor, out int? PausedAt)
-    public bool Equals(Hyper.Transport? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public Hyper.Transport Pause(System.DateTimeOffset now)
-    public Hyper.Transport Resume(System.DateTimeOffset now)
-    public static Hyper.Transport Start(System.TimeProvider time, System.TimeSpan step, int length)
-    public int StepAt(System.DateTimeOffset now)
-    public override string ToString()
-    public static bool operator ==(Hyper.Transport? left, Hyper.Transport? right)
-    public static bool operator !=(Hyper.Transport? left, Hyper.Transport? right)
-```
-
-<a id="hyper-transportextensions"></a>
-
-## Hyper.TransportExtensions
-
-```csharp
-public static class Hyper.TransportExtensions
-    public static Hyper.Widget Clocked(this Hyper.Widget child, Hyper.Transport transport)
 ```
 
 <a id="hyper-viewer"></a>

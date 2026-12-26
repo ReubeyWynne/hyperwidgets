@@ -368,7 +368,6 @@ public sealed class ClockworkTests
         {
             SiteUi.Configure(options);
             options.UseInteractiveViewer();
-            options.UseTransport();
             options.AddJsonTypes(SiteJson.Default);
         });
         await using var provider = services.BuildServiceProvider();
@@ -389,5 +388,27 @@ public sealed class ClockworkTests
             shown = next;
             await mirror.AssertMatchesFreshRender();
         }
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(349, 0)]
+    [InlineData(350, 1)]
+    [InlineData(2800, 0)]
+    [InlineData(-1, 7)]
+    public void TheDeckStepFollowsFromTheAnchor(int milliseconds, int step)
+    {
+        var zero = DateTimeOffset.FromUnixTimeSeconds(100);
+        var deck = new Clockwork.Transport(TimeSpan.FromMilliseconds(350), 8, zero);
+        Assert.Equal(step, deck.StepAt(zero.AddMilliseconds(milliseconds)));
+    }
+
+    [Fact]
+    public void APausedDeckResumesOnTheSameStep()
+    {
+        var zero = DateTimeOffset.FromUnixTimeSeconds(100);
+        var paused = new Clockwork.Transport(TimeSpan.FromMilliseconds(350), 8, zero).Pause(zero.AddMilliseconds(1100));
+        Assert.Equal(3, paused.StepAt(zero.AddHours(1)));
+        Assert.Equal(3, paused.Resume(zero.AddHours(1)).StepAt(zero.AddHours(1)));
     }
 }

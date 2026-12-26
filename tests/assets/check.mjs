@@ -37,7 +37,7 @@ const eslint = new ESLint({
   overrideConfig: [
     js.configs.recommended,
     {
-      files: ['Hyper/Scripts/hyper-csrf.js', 'Hyper/Scripts/hyper-transport.js'],
+      files: ['Hyper/Scripts/hyper-csrf.js'],
       languageOptions: { globals: { __HEADER__: 'readonly', __URL__: 'readonly' } },
     },
     {

@@ -374,21 +374,6 @@ public sealed class HyperOptions
         return this;
     }
 
-    internal bool TransportEnabled { get; private set; }
-
-    /// <summary>
-    /// Loads <c>hyperTransport</c>, which tells the browser which step a <see cref="Transport"/> is on.
-    /// <see cref="HyperEndpointExtensions.MapHyperAssets"/> also serves the server's time, so that tabs agree.
-    /// </summary>
-    public HyperOptions UseTransport()
-    {
-        Change();
-        if (TransportEnabled) return this;
-        TransportEnabled = true;
-        lock (gate) clientScriptAsset = null;
-        return this;
-    }
-
     /// <summary>
     /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>, so that every page's stylesheet
     /// carries its <c>@container</c> rule.
@@ -477,9 +462,6 @@ public sealed class HyperOptions
     /// <summary>The script that adds the antiforgery token to the unsafe requests that Datastar sends.</summary>
     private string CsrfScript => Csrf != CsrfMode.Token ? "" : CsrfTemplate.Value.Replace("__HEADER__", HyperJson.String(CsrfHeaderName)).Replace("__URL__", HyperJson.String(CsrfTokenUrl));
 
-    private static readonly Lazy<string> TransportTemplate = new(() => EmbeddedAsset.Read("Scripts.hyper-transport.js"));
-
-    private string TransportScript => !TransportEnabled ? "" : TransportTemplate.Value.Replace("__URL__", HyperJson.String((AssetPrefix ?? "/_hyper") + "/time"));
 
     internal AssetFile ClientScriptAsset
     {
@@ -487,7 +469,7 @@ public sealed class HyperOptions
         {
             if (clientScriptAsset is { } asset) return asset;
             lock (gate)
-                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + StorageScript.Value + CsrfScript + TransportScript + extraScript, "text/javascript; charset=utf-8");
+                return clientScriptAsset ??= AssetFile.Create(DocumentHead.ClientScript + StorageScript.Value + CsrfScript + extraScript, "text/javascript; charset=utf-8");
         }
     }
 
