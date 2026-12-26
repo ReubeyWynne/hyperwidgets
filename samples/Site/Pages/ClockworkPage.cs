@@ -87,12 +87,12 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 SvgNode.Path("M14.8 4.6 Q17.9 9 14.8 13.4",
                     ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.3"),
                     ("stroke-linecap", "round")),
-            ], ("class", "cw-sound-wave")),
+            ], ("class", ClockworkEffects.SoundWave.ClassName)),
             SvgNode.Line(12.5, 6.2, 16.5, 11.8,
-                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
                 ("stroke-linecap", "round")),
             SvgNode.Line(16.5, 6.2, 12.5, 11.8,
-                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
                 ("stroke-linecap", "round")),
         ], viewBox: "0 0 18 18").Class("cw-mob-icon").Styled(ClockworkLayout.PhoneIcon).AriaHidden();
 

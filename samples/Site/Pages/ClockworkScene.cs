@@ -65,7 +65,7 @@ public static partial class ClockworkScene
                 CapsulesLayer(state),
                 FirefliesLayer(state),
             ], key: "cw-world").Class("cw-world").Styled(ClockworkLayout.World),
-            minScale: 1, maxScale: 5, panFromControls: true)
+            minScale: 1, maxScale: 5, panFromControls: true, glide: TimeSpan.FromMilliseconds(380))
             .Class("cw-viewer").Styled(ClockworkLayout.Viewer)
             .On(Viewer.Settled, e => Zoom.Value = e.Scale);
 
@@ -149,8 +149,8 @@ public static partial class ClockworkScene
         return World.Place(0, 0,
             Svg(WorldWidth, WorldHeight, [
                 SvgNode.Line(ClockworkWorld.DomeX, ClockworkWorld.DomeY - 20, sx, sy,
-                    ("stroke", "#f2d28a"), ("stroke-width", "1.4"), ("stroke-dasharray", "2 7"), ("stroke-linecap", "round"), ("class", "cw-sight")),
-            ], viewBox: $"0 0 {Num(WorldWidth)} {Num(WorldHeight)}").Class("cw-sight-svg").AriaHidden(),
+                    ("stroke", "#f2d28a"), ("stroke-width", "1.4"), ("stroke-dasharray", "2 7"), ("stroke-linecap", "round"), ("class", "cw-sight")).Loop(ClockworkMotion.Sight, TimeSpan.FromSeconds(1.4)),
+            ], viewBox: $"0 0 {Num(WorldWidth)} {Num(WorldHeight)}").Class("cw-sight-svg").Styled(ClockworkLayout.Inert).AriaHidden(),
             Alignment.TopLeft, key: "cw-sightline").Class("cw-layer-full").Styled(ClockworkLayout.Overlay);
     }
 
@@ -175,7 +175,7 @@ public static partial class ClockworkScene
             ], Alignment.Center),
             command: Command.TogglePopover(popKey))
             .Class(scoped ? "cw-star-btn cw-star-scoped" : "cw-star-btn").Styled(ClockworkLayout.Star).TouchTarget(46)
-            .Var("--cw-anchor", $"--cw-star-{index}")
+            .Anchor(popKey)
             .Attr("data-cw-sfx", "star")
             .Attr("aria-label", etched ? $"Star {index + 1}: {star.Text}" : $"Star {index + 1}: empty, click to etch a note");
 
@@ -199,7 +199,7 @@ public static partial class ClockworkScene
             ]), key: popKey)
             .Popover(PopoverMode.Auto)
             .Class("cw-star-popover").Styled(ClockworkLook.GlassPlate)
-            .Var("--cw-anchor", $"--cw-star-{index}");
+            .AnchoredTo(popKey, gap: 12);
 
         // The telescope reads an etched note aloud: the plate appears beside the star it is aimed at.
         Widget etching = scoped && etched
@@ -646,7 +646,8 @@ public static partial class ClockworkScene
                 Text($"{state.BoilerPressure} PSI · {state.Blowoffs} pop{(state.Blowoffs == 1 ? "" : "s")}")
                     .Class(hot ? "cw-boiler-plaque cw-hot" : "cw-boiler-plaque").Styled(ClockworkLook.BrassTag).At(41.2, 89),
                 CatchBasket(state),
-            ]).Class("cw-room-inner").Styled(ClockworkLayout.RoomBody),
+            ]).Class("cw-room-inner").Styled(ClockworkLayout.RoomBody)
+                .Loop(ClockworkMotion.Rumble, TimeSpan.FromSeconds(0.12), times: 14, running: state.SteamBurst),
             Alignment.TopLeft, key: "cw-room-basement", width: 920, height: 214).Class("cw-room cw-room-basement").Styled(ClockworkLayout.Room);
     }
 

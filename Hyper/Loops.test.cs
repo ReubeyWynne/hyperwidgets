@@ -28,6 +28,14 @@ public sealed class LoopTests
     }
 
     [Fact]
+    public void ALineCanDrawItselfAndALoopCanStopAfterSomePlays()
+    {
+        var march = Keyframes.Of("march", new Frame(DashOffset: 0), new Frame(DashOffset: -18));
+        Assert.Contains("0%{stroke-dashoffset:0;}100%{stroke-dashoffset:-18;}", Style(march));
+        Assert.Contains("hw-k-march 100ms linear 0ms 14", KitRendering.Html(Text("x").Loop(march, TimeSpan.FromMilliseconds(100), times: 14)));
+    }
+
+    [Fact]
     public void ALoopThatIsNotRunningAddsNothing() =>
         Assert.DoesNotContain("hw-loop", KitRendering.Html(Text("x").Loop(Flicker, TimeSpan.FromSeconds(1), running: false)));
 

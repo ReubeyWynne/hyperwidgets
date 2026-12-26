@@ -7,16 +7,18 @@ namespace Hyper;
 /// </summary>
 public static class Widgets
 {
-    public static Widget InteractiveViewer(Key key, string label, Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false)
+    public static Widget InteractiveViewer(Key key, string label, Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false, TimeSpan glide = default)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         if (!double.IsFinite(minScale) || minScale <= 0 || minScale > 1) throw new ArgumentOutOfRangeException(nameof(minScale));
         if (!double.IsFinite(maxScale) || maxScale < 1) throw new ArgumentOutOfRangeException(nameof(maxScale));
+        ArgumentOutOfRangeException.ThrowIfLessThan(glide, TimeSpan.Zero);
         // The plugin owns the layer's transform, so a morph that carries server HTML must not clear it.
         return Container(Container(child).Class("hw-viewer-layer").Attr("data-preserve-attr", "style"), key: key)
             .Attr("role", "region").Attr("aria-label", label).Attr("tabindex", "0")
-            .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}") + (panFromControls ? ",drag" : ""));
+            .Attr("data-hyper-viewer", FormattableString.Invariant($"{minScale},{maxScale}") + (panFromControls ? ",drag" : glide > TimeSpan.Zero ? "," : "")
+                + (glide > TimeSpan.Zero ? FormattableString.Invariant($",{glide.TotalMilliseconds}") : ""));
     }
 
     /// <summary>Builds an inert placeholder from a widget tree. Components build once during projection.</summary>

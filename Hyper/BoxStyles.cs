@@ -24,6 +24,15 @@ public sealed class Paint
 
     public static Paint Solid(Color color) => new(color.Css);
 
+    /// <summary>A picture repeated in tiles of this size, such as a drawing in a <c>data:</c> address.</summary>
+    public static Paint Image(string url, Length tileWidth, Length tileHeight)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(url);
+        if (url.AsSpan().IndexOfAny("\"\\\n\r<") >= 0)
+            throw new ArgumentException("Encode quotes, backslashes, line breaks and '<' in the address.", nameof(url));
+        return new($"url(\"{url}\") 0 0 / {tileWidth.Css} {tileHeight.Css} repeat");
+    }
+
     /// <summary>A gradient along a line. 180 degrees runs from the top to the bottom.</summary>
     public static Paint Linear(double degrees, params ColorStop[] stops) =>
         new($"linear-gradient({Num(degrees)}deg,{Join(stops)})");
@@ -64,7 +73,7 @@ public enum BoxOverflow { Visible, Hidden }
 public enum Part { Children, Buttons, FocusedButtons, PressedButtons, ButtonDrawings, Drawings, Links }
 
 /// <summary>A property that a <see cref="Transition"/> can ease.</summary>
-public enum Eased { Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, All }
+public enum Eased { Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, All, Fill, Stroke, StopColor }
 
 /// <summary>Eases a property over a time when it changes. It never runs for a viewer who asks for reduced motion.</summary>
 public readonly record struct Transition(Eased Property, TimeSpan Duration, Curve? Timing = null)
@@ -75,6 +84,7 @@ public readonly record struct Transition(Eased Property, TimeSpan Duration, Curv
             Eased.Background => "background-color",
             Eased.BorderColor => "border-color",
             Eased.Shadows => "box-shadow",
+            Eased.StopColor => "stop-color",
             _ => Property.ToString().ToLowerInvariant(),
         }) + " " + duration + " " + (Timing is { } curve ? Motion.Easing(curve) : "ease");
 
@@ -154,6 +164,14 @@ public sealed record BoxStyle
     /// <summary>Moves the box from where layout put it. A percentage is of the box's own size.</summary>
     public (Length X, Length Y)? Translate { get; init; }
     public double? Saturation { get; init; }
+    /// <summary>The colour inside an SVG shape.</summary>
+    public Color? Fill { get; init; }
+    /// <summary>The colour of an SVG shape's outline.</summary>
+    public Color? Stroke { get; init; }
+    /// <summary>The width of the outline, in the drawing's units.</summary>
+    public double? StrokeWidth { get; init; }
+    /// <summary>The colour of a gradient's <c>stop</c>.</summary>
+    public Color? StopColor { get; init; }
     /// <summary>A shadow that follows the painted shape, such as the outline of an icon.</summary>
     public BoxShadow[]? Glow { get; init; }
     public Transition[]? Transitions { get; init; }
@@ -245,6 +263,10 @@ public sealed record BoxStyle
         Add("z-index", Layer?.ToString(CultureInfo.InvariantCulture));
         Add("opacity", Opacity is { } opacity ? Num(opacity) : null);
         Add("scale", Scale is { } scale ? Num(scale) : null);
+        Add("fill", Fill?.Css);
+        Add("stroke", Stroke?.Css);
+        Add("stroke-width", StrokeWidth is { } thick ? Num(thick) : null);
+        Add("stop-color", StopColor?.Css);
         Add("container-type", SizeContainer == true ? "inline-size" : null);
         Add("translate", Translate is { } move ? $"{move.X.Css} {move.Y.Css}" : null);
         var filter = string.Join(' ', new[]
@@ -395,6 +417,13 @@ public sealed class StyleClass
 
 public static class StyleClassExtensions
 {
+    /// <summary>Styles a shape inside an SVG drawing.</summary>
+    public static SvgNode Styled(this SvgNode node, params StyleClass[] styles)
+    {
+        ArgumentNullException.ThrowIfNull(styles);
+        return node.WithAttribute("class", string.Join(' ', styles.Select(s => s.ClassName)), ' ');
+    }
+
     public static Widget Styled(this Widget child, params StyleClass[] styles)
     {
         ArgumentNullException.ThrowIfNull(styles);

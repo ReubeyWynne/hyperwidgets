@@ -196,6 +196,7 @@ internal static class ClockworkLook
 
     public static readonly StyleClass GlassPlate = new("cw-look-glass", new()
     {
+        HitTest = true,
         MaxWidth = FromViewport(296),
         Padding = EdgeInsets.Symmetric(14, 12),
         Radius = 3,

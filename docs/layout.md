@@ -169,6 +169,8 @@ static readonly Keyframes Twinkle = Keyframes.Of("twinkle",
 var star = SvgNode.Circle(40, 40, 2).Loop(Twinkle, TimeSpan.FromSeconds(3), Curve.EaseInOut);
 ```
 
+A `Frame` can also set `DashOffset`, which makes a dashed line march. Pass `times` to stop after that many plays.
+
 Pass a negative `delay` to start a copy part of the way through. Pass `running: false` to leave the element still. An `InteractiveViewer` pauses the loops that are outside its view.
 
 ## Typed styles apply to the existing element.
@@ -217,6 +219,12 @@ A `StyleClass` can also style what the app doesn't build one by one:
 - `Parts` styles the buttons, links, drawings or direct children inside the box.
 - `Touch` and `TouchAfter` apply on a touch screen.
 - `NarrowParts`, `NarrowWhen` and `InsideWhen` combine these with a narrow screen or an ancestor's class.
+
+A `StyleClass` styles SVG shapes too. Call `Styled` on the `SvgNode`, and set `Fill`, `Stroke`, `StrokeWidth` or `StopColor`. `Paint.Image` tiles a picture, such as a sheet of rain.
+
+## Open a popover beside its control with `Anchor`.
+
+Call `.Anchor(key)` on the control and `.AnchoredTo(key)` on the popover. Pick a side with `AnchorSide` and set the `gap` in pixels. The popover flips to the other side when there is no room. A browser without CSS anchor positioning centres it on the screen.
 
 ## Animate changes to a keyed element.
 

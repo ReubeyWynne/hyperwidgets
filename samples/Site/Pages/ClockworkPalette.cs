@@ -3,8 +3,7 @@ using Hyper;
 namespace Site.Pages;
 
 /// <summary>
-/// Clockwork House's colours and repeated sizes. Each one is a CSS variable, which the typed styles and
-/// Clockwork.css both read, so a value changes in one place.
+/// Clockwork House's colours and repeated sizes. Each one is a CSS variable, which the typed styles read, so a value changes in one place.
 /// </summary>
 public static class ClockworkPalette
 {
@@ -37,7 +36,7 @@ public static class ClockworkPalette
     public static readonly ColorToken Go = new("cw-go");
     public static readonly ColorToken Cool = new("cw-cool");
     public static readonly ColorToken Ember = new("cw-ember");
-    public static readonly ColorToken Lamplight = new("cw-lamplight");
+    public static readonly ColorToken Lamplight = new("cw-lamp");
     public static readonly ColorToken Steel = new("cw-steel");
     public static readonly ColorToken Fern = new("cw-fern");
     public static readonly ColorToken Danger = new("cw-danger");

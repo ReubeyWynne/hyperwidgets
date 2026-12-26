@@ -23,6 +23,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
 | `Hyper/Motion.cs` | Typed transitions, transforms and opacity |
 | `Hyper/Loops.cs` | `Keyframes`, `Frame` and `.Loop(...)` for repeating animations without app CSS |
+| `Hyper/Anchoring.cs` | `.Anchor(...)` and `.AnchoredTo(...)`, which open a popover beside its control |
 | `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |
 | `Hyper/Transport.cs`, `Hyper/Scripts/hyper-transport.js` | A clock of repeating steps that the server describes and the browser follows |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |

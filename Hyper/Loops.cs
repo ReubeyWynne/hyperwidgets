@@ -17,7 +17,8 @@ public sealed record Frame(
     double? ScaleX = null,
     double? ScaleY = null,
     double? Rotate = null,
-    double? Brightness = null);
+    double? Brightness = null,
+    double? DashOffset = null);
 
 /// <summary>
 /// A repeating animation that C# declares and Hyper writes into the stylesheet. Register it with
@@ -45,6 +46,8 @@ public sealed class Keyframes
         var rotate = Any(f => f.Rotate is not null);
         var brightness = Any(f => f.Brightness is not null);
 
+        var dash = Any(f => f.DashOffset is not null);
+
         var css = new StringBuilder("@media (prefers-reduced-motion:no-preference){@keyframes hw-k-").Append(name).Append('{');
         for (var i = 0; i < frames.Length; i++)
         {
@@ -57,6 +60,7 @@ public sealed class Keyframes
             if (scale) css.Append("scale:").Append(Num(f.ScaleX ?? f.Scale ?? 1)).Append(' ').Append(Num(f.ScaleY ?? f.Scale ?? 1)).Append(';');
             if (rotate) css.Append("rotate:").Append(Num(f.Rotate ?? 0)).Append("deg;");
             if (brightness) css.Append("filter:brightness(").Append(Num(f.Brightness ?? 1)).Append(");");
+            if (dash) css.Append("stroke-dashoffset:").Append(Num(f.DashOffset ?? 0)).Append(';');
             css.Append('}');
         }
         return new Keyframes(name, css.Append("}}").ToString());
@@ -64,12 +68,13 @@ public sealed class Keyframes
 
     private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
 
-    internal string Value(TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate)
+    internal string Value(TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(every, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfNegative(steps);
+        ArgumentOutOfRangeException.ThrowIfNegative(times);
         var easing = steps > 0 ? $"steps({steps.ToString(CultureInfo.InvariantCulture)},end)" : Motion.Easing(curve);
-        return $"hw-k-{Name} {Num(every.TotalMilliseconds)}ms {easing} {Num(delay.TotalMilliseconds)}ms infinite{(alternate ? " alternate" : "")}";
+        return $"hw-k-{Name} {Num(every.TotalMilliseconds)}ms {easing} {Num(delay.TotalMilliseconds)}ms {(times == 0 ? "infinite" : times.ToString(CultureInfo.InvariantCulture))}{(alternate ? " alternate" : "")}";
     }
 }
 
@@ -77,31 +82,23 @@ public sealed class Keyframes
 public static class LoopExtensions
 {
     /// <summary>Repeats the animation while <paramref name="running"/> is true.</summary>
+    /// <param name="times">How often it plays. 0 repeats for as long as it runs.</param>
     /// <param name="steps">Splits the time between frames into this many jumps, as a ticking clock hand moves.</param>
     public static Widget Loop(this Widget child, Keyframes keyframes, TimeSpan every, Curve curve = Curve.Linear,
-        int steps = 0, TimeSpan delay = default, bool alternate = false, bool running = true)
+        int steps = 0, TimeSpan delay = default, bool alternate = false, bool running = true, int times = 0)
     {
         ArgumentNullException.ThrowIfNull(keyframes);
-        return running ? child.Var("--hw-loop", keyframes.Value(every, curve, steps, delay, alternate)).Class("hw-loop") : child;
+        return running ? child.Var("--hw-loop", keyframes.Value(every, curve, steps, delay, alternate, times)).Class("hw-loop") : child;
     }
 
-    /// <inheritdoc cref="Loop(Widget, Keyframes, TimeSpan, Curve, int, TimeSpan, bool, bool)"/>
+    /// <inheritdoc cref="Loop(Widget, Keyframes, TimeSpan, Curve, int, TimeSpan, bool, bool, int)"/>
     public static SvgNode Loop(this SvgNode node, Keyframes keyframes, TimeSpan every, Curve curve = Curve.Linear,
-        int steps = 0, TimeSpan delay = default, bool alternate = false, bool running = true)
+        int steps = 0, TimeSpan delay = default, bool alternate = false, bool running = true, int times = 0)
     {
         ArgumentNullException.ThrowIfNull(keyframes);
         if (!running) return node;
         if (node is not SvgElement element) throw new ArgumentException("A frozen drawing can't be animated.", nameof(node));
-        var attrs = element.Attrs.ToList();
-        Append(attrs, "class", "hw-loop", ' ');
-        Append(attrs, "style", "--hw-loop:" + keyframes.Value(every, curve, steps, delay, alternate), ';');
-        return element with { Attrs = attrs };
-    }
-
-    private static void Append(List<(string Name, string Value)> attrs, string name, string value, char separator)
-    {
-        var at = attrs.FindIndex(a => a.Name == name);
-        if (at < 0) attrs.Add((name, value));
-        else attrs[at] = (name, attrs[at].Value.TrimEnd(separator) + separator + value);
+        return element.WithAttribute("class", "hw-loop", ' ')
+            .WithAttribute("style", "--hw-loop:" + keyframes.Value(every, curve, steps, delay, alternate, times), ';');
     }
 }

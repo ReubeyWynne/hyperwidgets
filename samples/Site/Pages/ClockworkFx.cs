@@ -7,7 +7,7 @@ namespace Site.Pages;
 
 /// <summary>
 /// Lighting and weather for No. 7 Clockwork House. Every effect here is server-rendered SVG that a
-/// room (or the atmosphere layer) re-renders when the state behind it changes. Clockwork.css animates it.
+/// room (or the atmosphere layer) re-renders when the state behind it changes. ClockworkEffects and ClockworkMotion style and animate it.
 /// </summary>
 public static partial class ClockworkScene
 {
@@ -30,15 +30,15 @@ public static partial class ClockworkScene
     /// <summary>A lamp gradient whose colour comes from the room's mood through CSS.</summary>
     private static SvgNode ConeGradient(string id) =>
         SvgNode.El("linearGradient", [("id", id), ("x1", "0"), ("y1", "0"), ("x2", "0"), ("y2", "1")], [
-            SvgNode.El("stop", [("offset", "0%"), Cls("cw-cs"), ("stop-opacity", "0.5")]),
-            SvgNode.El("stop", [("offset", "55%"), Cls("cw-cs"), ("stop-opacity", "0.17")]),
-            SvgNode.El("stop", [("offset", "100%"), Cls("cw-cs"), ("stop-opacity", "0.07")]),
+            SvgNode.El("stop", [("offset", "0%"), Cls(ClockworkEffects.LampStop.ClassName), ("stop-opacity", "0.5")]),
+            SvgNode.El("stop", [("offset", "55%"), Cls(ClockworkEffects.LampStop.ClassName), ("stop-opacity", "0.17")]),
+            SvgNode.El("stop", [("offset", "100%"), Cls(ClockworkEffects.LampStop.ClassName), ("stop-opacity", "0.07")]),
         ]);
 
     private static SvgNode PoolGradient(string id) =>
         SvgNode.El("radialGradient", [("id", id), ("cx", "50%"), ("cy", "50%"), ("r", "50%")], [
-            SvgNode.El("stop", [("offset", "0%"), Cls("cw-cs"), ("stop-opacity", "0.55")]),
-            SvgNode.El("stop", [("offset", "100%"), Cls("cw-cs"), ("stop-opacity", "0")]),
+            SvgNode.El("stop", [("offset", "0%"), Cls(ClockworkEffects.LampStop.ClassName), ("stop-opacity", "0.55")]),
+            SvgNode.El("stop", [("offset", "100%"), Cls(ClockworkEffects.LampStop.ClassName), ("stop-opacity", "0")]),
         ]);
 
     /// <summary>A soft lamp cone, a brighter core and a pool of light on the furniture beneath it.</summary>
@@ -61,7 +61,7 @@ public static partial class ClockworkScene
             ], ("filter", $"url(#cw-soft-{room})")),
             Ell(lampX, floorY + 1, poolRx, 8, ("fill", $"url(#{pool})")),
             .. Motes(lampX, topY, floorY, spread),
-        ], Cls("cw-lamplight"), Opacity(lit ? 1 : 0));
+        ], Cls(ClockworkEffects.Lamps.ClassName), Opacity(lit ? 1 : 0));
     }
 
     private static IEnumerable<SvgNode> Motes(double lampX, double topY, double floorY, double spread)
@@ -79,7 +79,7 @@ public static partial class ClockworkScene
     private static Widget FxLayer(string cls, double w, double h, RoomMood mood, IEnumerable<SvgNode> nodes, params (string Name, string Value)[] data)
     {
         var svg = Svg(w, h, [.. nodes], viewBox: $"0 0 {F(w)} {F(h)}", key: cls)
-            .Class("cw-fx " + cls)
+            .Class("cw-fx " + cls).Styled(ClockworkEffects.Layer)
             .AriaHidden();
         if (mood == RoomMood.Alt) svg = svg.Var("--cw-lamp", AltLamp(cls));
         foreach (var (name, value) in data)
@@ -165,10 +165,10 @@ public static partial class ClockworkScene
         for (int i = 0; i < tubeX.Length; i++)
         {
             nodes.Add(SvgNode.Group([
-                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls("cw-tube-halo")),
-                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls("cw-tube-filament")),
+                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls(ClockworkEffects.Tubes[i].ClassName)),
+                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls(ClockworkEffects.Tubes[i].ClassName)),
                 SvgNode.Path($"M{F(tubeX[i] - 3.5)} 22 Q{F(tubeX[i] - 4)} 18 {F(tubeX[i])} 17", ("fill", "none"), ("stroke", "rgba(255,255,255,0.55)"), ("stroke-width", "1.1"), ("stroke-linecap", "round")),
-            ], Cls("cw-tube"), ("data-cw-tube", i.ToString(CultureInfo.InvariantCulture))));
+            ], Cls("cw-tube")));
         }
 
         if (state.Dripping)
@@ -182,7 +182,6 @@ public static partial class ClockworkScene
         }
 
         return FxLayer("cw-fx-radio", 455, 250, state.RadioMood, nodes,
-            ("data-cw-vu", "0"),
             ("data-cw-sputter", state.Dripping ? "1" : "0"));
     }
 
@@ -206,13 +205,13 @@ public static partial class ClockworkScene
         // Warm boiler steam condenses on the cold glass. More pressure means thicker fog.
         var glass = new List<SvgNode>
         {
-            SvgNode.Path(GlassArch, ("fill", "url(#cw-fog-grad)"), Cls("cw-mist"), Opacity(Level(state.FogLevel, 0, 0.26, 0.46, 0.72))),
+            SvgNode.Path(GlassArch, ("fill", "url(#cw-fog-grad)"), Cls(ClockworkEffects.Mist.ClassName), Opacity(Level(state.FogLevel, 0, 0.26, 0.46, 0.72))),
         };
         for (int i = 0; i < 26; i++)
         {
             double x = 40 + (i * 47) % 380;
             double y = 76 + (i * 31) % 86;
-            glass.Add(SvgNode.Circle(x, y, 1.1 + (i % 3) * 0.5, ("fill", "rgba(240,248,250,0.9)"), Cls("cw-mist"), Opacity(Level(state.FogLevel, 0, 0.35, 0.7, 0.7))));
+            glass.Add(SvgNode.Circle(x, y, 1.1 + (i % 3) * 0.5, ("fill", "rgba(240,248,250,0.9)"), Cls(ClockworkEffects.Mist.ClassName), Opacity(Level(state.FogLevel, 0, 0.35, 0.7, 0.7))));
         }
         if (state.RainOn)
         {
@@ -256,16 +255,16 @@ public static partial class ClockworkScene
         // Firebox: the pool of light, glowing coals and flames all follow boiler pressure.
         var fire = new List<SvgNode>
         {
-            Ell(426, 168, 170, 44, ("fill", "url(#cw-furnace-pool)"), Cls("cw-glow"), Opacity(Level(state.HeatLevel, 0.5, 0.7, 0.88, 1))),
-            SvgNode.Rect(364, 165, 124, 16, ("rx", "4"), ("fill", "#ff7a2a"), Cls("cw-glow"), Opacity(Level(state.HeatLevel, 0.55, 0.75, 0.95, 0.95))),
-            SvgNode.Rect(382, 169, 88, 9, ("rx", "3"), ("fill", "#ffe28a"), Cls("cw-glow"), Opacity(Level(state.HeatLevel, 0.35, 0.6, 0.95, 0.95))).Loop(CoalGlow, TimeSpan.FromSeconds(state.HeatLevel >= 3 ? 0.7 : 1.9), Curve.EaseInOut),
+            Ell(426, 168, 170, 44, ("fill", "url(#cw-furnace-pool)"), Cls(ClockworkEffects.Glow.ClassName), Opacity(Level(state.HeatLevel, 0.5, 0.7, 0.88, 1))),
+            SvgNode.Rect(364, 165, 124, 16, ("rx", "4"), ("fill", "#ff7a2a"), Cls(ClockworkEffects.Glow.ClassName), Opacity(Level(state.HeatLevel, 0.55, 0.75, 0.95, 0.95))),
+            SvgNode.Rect(382, 169, 88, 9, ("rx", "3"), ("fill", "#ffe28a"), Cls(ClockworkEffects.Glow.ClassName), Opacity(Level(state.HeatLevel, 0.35, 0.6, 0.95, 0.95))).Loop(CoalGlow, TimeSpan.FromSeconds(state.HeatLevel >= 3 ? 0.7 : 1.9), Curve.EaseInOut),
         };
         double[] flameX = [384, 400, 416, 432, 448, 464];
         for (int i = 0; i < flameX.Length; i++)
         {
             double h = 22 + (i % 3) * 8;
             fire.Add(SvgNode.Path($"M{F(flameX[i] - 6)} 168 Q{F(flameX[i] - 5)} {F(168 - h * 0.55)} {F(flameX[i])} {F(168 - h)} Q{F(flameX[i] + 5)} {F(168 - h * 0.55)} {F(flameX[i] + 6)} 168 Z",
-                ("fill", "url(#cw-flame-grad)"), Cls("cw-glow cw-flame"), Opacity(Level(state.HeatLevel, 0.35, 0.6, 0.85, 1)))
+                ("fill", "url(#cw-flame-grad)"), Cls(ClockworkEffects.Glow.ClassName), Opacity(Level(state.HeatLevel, 0.35, 0.6, 0.85, 1)))
                 .Loop(Flame, TimeSpan.FromSeconds(state.HeatLevel switch { >= 3 => 0.42, 2 => 0.6, _ => 0.8 }), Curve.Hold, delay: TimeSpan.FromSeconds(-i * 0.31)));
         }
         if (state.HeatLevel >= 2)
@@ -288,7 +287,7 @@ public static partial class ClockworkScene
         nodes.Add(SvgNode.Group([
             SvgNode.Circle(104, 44, 14, ("fill", "rgba(255,60,48,0.34)"), Cls("cw-emerg-halo")).Loop(Emergency, TimeSpan.FromSeconds(1.2), Curve.EaseInOut, running: state.Blackout),
             SvgNode.Circle(104, 44, 3.6, ("fill", "#ff5a4a")),
-        ], Cls("cw-emerg"), Opacity(state.Blackout ? 1 : 0)));
+        ], Cls(ClockworkEffects.Emergency.ClassName), Opacity(state.Blackout ? 1 : 0)));
 
         return FxLayer("cw-fx-basement", 920, 214, state.BasementMood, nodes,
             ("data-cw-heat", Math.Clamp(state.HeatLevel, 0, 3).ToString(CultureInfo.InvariantCulture)));
@@ -301,7 +300,7 @@ public static partial class ClockworkScene
         double x = 1103 + (i % 3) * 3 - 3;
         double r = 8 + (i % 4) * 2.2;
         var every = heat switch { >= 3 => 3.0, 2 => 3.8, 1 => 4.6, _ => 5.2 };
-        return SvgNode.Circle(x, 36, r * 1.5, Cls("cw-puff"), ("fill", heat >= 3 ? "url(#cw-puff-hot)" : "url(#cw-puff-cool)"))
+        return SvgNode.Circle(x, 36, r * 1.5, Cls(ClockworkEffects.Puff.ClassName), ("fill", heat >= 3 ? "url(#cw-puff-hot)" : "url(#cw-puff-cool)"))
             .Loop(Puffs[i % 3], TimeSpan.FromSeconds(every), Curve.EaseOut, delay: TimeSpan.FromSeconds(-i * (3.6 / (4 + heat))));
     }
 
@@ -323,20 +322,27 @@ public static partial class ClockworkScene
             nodes.Add(ChimneyPuff(i, state.HeatLevel));
 
         // A comet-bright streak crosses the sky now and then.
-        nodes.Add(SvgNode.Line(330, 40, 262, 70, ("stroke", "#f6fbff"), ("stroke-width", "1.6"), ("stroke-linecap", "round"), Cls("cw-shoot")).Loop(Shoot, TimeSpan.FromSeconds(21)));
+        nodes.Add(SvgNode.Line(330, 40, 262, 70, ("stroke", "#f6fbff"), ("stroke-width", "1.6"), ("stroke-linecap", "round"), Cls(ClockworkEffects.Shoot.ClassName)).Loop(Shoot, TimeSpan.FromSeconds(21)));
 
         return World.Place(0, 0,
             Svg(WorldWidth, WorldHeight, nodes, viewBox: $"0 0 {F(WorldWidth)} {F(WorldHeight)}")
-                .Class("cw-atmos-svg")
+                .Class("cw-atmos-svg").Styled(ClockworkEffects.Sky)
                 .Attr("data-cw-heat", Math.Clamp(state.HeatLevel, 0, 3).ToString(CultureInfo.InvariantCulture))
                 .AriaHidden(),
             Alignment.TopLeft, key: AtmosKey).Class("cw-layer-full cw-atmos").Styled(ClockworkLayout.Overlay);
     }
 
-    /// <summary>Sky rain is plain CSS on an HTML layer, because an SVG element cannot carry the tiled pseudo-elements.</summary>
+    /// <summary>Two sheets of falling drops. The browser moves each as one layer, so no drop animates alone.</summary>
     public static Widget SkyRain(HouseSnapshot state) =>
         World.Place(0, 0,
-            Container(SizedBox(width: 0, height: 0)).Attr("data-cw-rain", state.RainOn ? "1" : "0").AriaHidden(),
+            Stack(children: state.RainOn
+                ? [
+                    Container(SizedBox(width: 0, height: 0)).Styled(ClockworkEffects.NearRain)
+                        .Loop(RainNear, TimeSpan.FromSeconds(0.7)),
+                    Container(SizedBox(width: 0, height: 0)).Styled(ClockworkEffects.FarRain)
+                        .Loop(RainFar, TimeSpan.FromSeconds(1.05)),
+                ]
+                : []).AriaHidden(),
             Alignment.TopLeft, key: "cw-skyrain").Class("cw-layer-full cw-skyrain").Styled(ClockworkLayout.Overlay);
 
     /// <summary>Server-rendered ambience values that Clockwork.js turns into sound. They carry no text.</summary>

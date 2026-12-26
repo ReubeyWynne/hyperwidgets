@@ -1,5 +1,6 @@
 using Hyper;
 using static Hyper.Length;
+using static Site.Pages.ClockworkPalette;
 
 namespace Site.Pages;
 
@@ -49,6 +50,16 @@ internal static class ClockworkMotion
     public static readonly Keyframes Emergency = Keyframes.Of("cw-emerg",
         new Frame(Opacity: 0.35), new Frame(Opacity: 1), new Frame(Opacity: 0.35));
 
+    public static readonly Keyframes Sight = Keyframes.Of("cw-sight", new Frame(DashOffset: 0), new Frame(DashOffset: -18));
+    public static readonly Keyframes Rumble = Keyframes.Of("cw-rumble",
+        new Frame(X: Px(0), Y: Px(0)), new Frame(X: Px(0.6), Y: Px(-0.5)), new Frame(X: Px(-0.5), Y: Px(0.4)),
+        new Frame(X: Px(0.4), Y: Px(0.5)), new Frame(X: Px(-0.6), Y: Px(-0.3)), new Frame(X: Px(0), Y: Px(0)));
+    // Each sheet of rain slides by exactly one tile, so the repeat doesn't show.
+    public static readonly Keyframes RainNear = Keyframes.Of("cw-sky-rain-near",
+        new Frame(X: Px(0), Y: Px(0)), new Frame(X: -(Length)RainNearX, Y: RainNearY));
+    public static readonly Keyframes RainFar = Keyframes.Of("cw-sky-rain-far",
+        new Frame(X: Px(0), Y: Px(0)), new Frame(X: -(Length)RainFarX, Y: RainFarY));
+
     /// <summary>Chimney smoke leans three ways, so neighbouring puffs don't move together.</summary>
     public static readonly Keyframes[] Puffs = [.. Enumerable.Range(0, 3).Select(i => Keyframes.Of($"cw-puff-{i}",
         new Frame(0, 0, Px(0), Px(0), Scale: 0.5), new Frame(14, 1),
@@ -57,6 +68,6 @@ internal static class ClockworkMotion
     public static Keyframes[] All =>
     [
         Spin, Rain, Steam, Twinkle, Breathe, Drift, Gas, Shoot, Mote, Flame, CoalGlow, Ember, Wisp, Leak, Ripple,
-        Drip, Spark, Bead, Emergency, .. Puffs,
+        Drip, Spark, Bead, Emergency, Sight, Rumble, RainNear, RainFar, .. Puffs,
     ];
 }

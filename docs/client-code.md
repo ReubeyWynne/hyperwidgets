@@ -168,6 +168,8 @@ Call `Viewer.Follow("network", "train-42", 3)` in a translated button handler to
 
 `.TouchTarget(46)` gives a control a tap area of at least 46 screen pixels on touch devices, at any zoom. `panFromControls: true` lets a drag that starts on a button or link pan the view. A drag of more than 8 pixels does not press the control.
 
+`glide: TimeSpan.FromMilliseconds(380)` eases a jump that `Viewer.Focus` makes. A drag, a pinch, the wheel and the keys still move at once. The view does not glide for a viewer who asks for reduced motion.
+
 ## Local preferences can persist across visits.
 
 Bind a browser-local signal or `ClientSignals` group to local storage on the parent of the controls that use it. The initial value applies when storage is unavailable or empty. For a group, stored properties merge over the initial values so newly added properties keep their defaults. Prefix the signal or group name with an underscore to keep it out of requests.

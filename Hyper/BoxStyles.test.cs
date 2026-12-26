@@ -63,4 +63,34 @@ public sealed class BoxStyleTests
             + ".hw-s-room.hw-s-room :where(button){pointer-events:auto;}",
             style.ToCss());
     }
+
+    [Fact]
+    public void ShapesInADrawingTakeStylesAndPicturesTile()
+    {
+        var ink = new StyleClass("ink", new() { Fill = Color.Hex("#111111"), StrokeWidth = 2 });
+        var html = KitRendering.Html(Widgets.Svg(10, 10, [SvgNode.Circle(5, 5, 2, ("class", "dot")).Styled(ink)]));
+
+        Assert.Contains("class=\"dot hw-s-ink\"", html);
+        Assert.Contains("fill:#111111;stroke-width:2;", ink.ToCss());
+        Assert.Contains("background:url(\"data:x\") 0 0 / 8px 6px repeat;",
+            new StyleClass("tile", new() { Background = Paint.Image("data:x", 8, 6) }).ToCss());
+        Assert.Throws<ArgumentException>(() => Paint.Image("a\"b", 1, 1));
+    }
+
+    [Fact]
+    public void APopoverNamesTheControlThatItOpensBeside()
+    {
+        var button = KitRendering.Html(Widgets.Text("Open").Anchor("star-1"));
+        var popover = KitRendering.Html(Widgets.Text("Note").AnchoredTo("star-1", AnchorSide.Above, gap: 12));
+
+        Assert.Contains("--hw-anchor-name:--hw-a-star-1", button);
+        Assert.Contains("--hw-anchor-to:--hw-a-star-1", popover);
+        Assert.Contains("--hw-anchor-area:block-start", popover);
+        Assert.Contains("--hw-anchor-gap:0 0 12px", popover);
+    }
+
+    [Fact]
+    public void AViewerSaysHowLongAJumpGlides() =>
+        Assert.Contains("data-hyper-viewer=\"1,4,,380\"",
+            KitRendering.Html(Widgets.InteractiveViewer("v", "Map", Widgets.Text("x"), glide: TimeSpan.FromMilliseconds(380))));
 }

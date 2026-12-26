@@ -421,7 +421,8 @@
     for (const cell of document.querySelectorAll('#cw-deck-steps [data-step]')) {
       cell.classList.toggle('cw-step-now', cell.dataset.step === String(step));
     }
-    document.querySelector('.cw-fx-radio')?.setAttribute('data-cw-vu', String(voices));
+    const radio = document.querySelector('.cw-fx-radio');
+    for (let n = 1; n <= 3; n++) radio?.classList.toggle(`cw-vu-${n}`, voices >= n);
     document.querySelector('.cw-vu-needle')?.setAttribute('transform', `rotate(${-42 + voices * 28} 50 48)`);
   };
 
@@ -489,28 +490,6 @@
   });
 
   // ------------------------------------------------------------------ camera
-  // Glide the camera when jumping rooms from the rail, and cancel the glide the moment a finger lands.
-  let glideTimer = 0;
-  const stopGlide = () => {
-    clearTimeout(glideTimer);
-    document.getElementById('cw-view')?.classList.remove('cw-glide');
-  };
-  const startGlide = () => {
-    const view = document.getElementById('cw-view');
-    if (!view) return;
-    clearTimeout(glideTimer);
-    view.classList.add('cw-glide');
-    glideTimer = setTimeout(stopGlide, 520);
-  };
-
-  document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest?.('#cw-view')) stopGlide();
-  });
-
-  document.addEventListener('click', (e) => {
-    if (e.target.closest?.('.cw-rail-tab')) startGlide();
-  });
-
   // The camera reports its zoom, so the chrome knows when the whole house is in view.
   let bound = null;
   let calmTimer = 0;

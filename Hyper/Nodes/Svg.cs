@@ -74,6 +74,17 @@ public abstract record SvgNode
 {
     internal abstract void Write(HtmlBuffer o, RenderShared? shared);
 
+    /// <summary>Adds to an attribute's value, such as another class name.</summary>
+    internal SvgNode WithAttribute(string name, string value, char separator)
+    {
+        if (this is not SvgElement element) throw new ArgumentException("A frozen drawing can't be changed.");
+        var attrs = element.Attrs.ToList();
+        var at = attrs.FindIndex(a => a.Name == name);
+        if (at < 0) attrs.Add((name, value));
+        else attrs[at] = (name, attrs[at].Value.TrimEnd(separator) + separator + value);
+        return element with { Attrs = attrs };
+    }
+
     internal static string Num(double value) =>
         Math.Round(value, 2).ToString(CultureInfo.InvariantCulture);
 

@@ -1,10 +1,12 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 152 types and 1434 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 154 types and 1451 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
 - [`Hyper.Alignment`](#hyper-alignment) (20)
+- [`Hyper.AnchorExtensions`](#hyper-anchorextensions) (2)
+- [`Hyper.AnchorSide`](#hyper-anchorside) (5)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
 - [`Hyper.BoxDecoration`](#hyper-boxdecoration) (8)
@@ -12,7 +14,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
 - [`Hyper.BoxShadow`](#hyper-boxshadow) (7)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (65)
+- [`Hyper.BoxStyle`](#hyper-boxstyle) (69)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -43,7 +45,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.DomEvent`](#hyper-domevent) (5)
 - [`Hyper.DomObject`](#hyper-domobject) (1)
 - [`Hyper.DomStringMap`](#hyper-domstringmap) (2)
-- [`Hyper.Eased`](#hyper-eased) (10)
+- [`Hyper.Eased`](#hyper-eased) (13)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
@@ -55,7 +57,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
 - [`Hyper.FontToken`](#hyper-fonttoken) (12)
 - [`Hyper.FontWeight`](#hyper-fontweight) (19)
-- [`Hyper.Frame`](#hyper-frame) (18)
+- [`Hyper.Frame`](#hyper-frame) (19)
 - [`Hyper.GridLayoutModifiers`](#hyper-gridlayoutmodifiers) (3)
 - [`Hyper.GridTrack`](#hyper-gridtrack) (9)
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
@@ -94,7 +96,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
-- [`Hyper.Paint`](#hyper-paint) (7)
+- [`Hyper.Paint`](#hyper-paint) (8)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
 - [`Hyper.Patch`](#hyper-patch) (31)
@@ -129,7 +131,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
 - [`Hyper.StyleClass`](#hyper-styleclass) (20)
-- [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (1)
+- [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
 - [`Hyper.SvgNode`](#hyper-svgnode) (24)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
@@ -183,6 +185,29 @@ public readonly record struct Hyper.Alignment : System.IEquatable<Hyper.Alignmen
     public override string ToString()
     public static bool operator ==(Hyper.Alignment left, Hyper.Alignment right)
     public static bool operator !=(Hyper.Alignment left, Hyper.Alignment right)
+```
+
+<a id="hyper-anchorextensions"></a>
+
+## Hyper.AnchorExtensions
+
+```csharp
+public static class Hyper.AnchorExtensions
+    public static Hyper.Widget Anchor(this Hyper.Widget child, Hyper.Key name)
+    public static Hyper.Widget AnchoredTo(this Hyper.Widget popover, Hyper.Key name, Hyper.AnchorSide side = Below, double gap = 8)
+```
+
+<a id="hyper-anchorside"></a>
+
+## Hyper.AnchorSide
+
+```csharp
+public enum Hyper.AnchorSide
+    public AnchorSide()
+    Above = 1
+    Below = 0
+    End = 3
+    Start = 2
 ```
 
 <a id="hyper-axis"></a>
@@ -308,6 +333,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.FlexDirection? Direction { get; init; }
     public Hyper.BoxDisplay? Display { get; init; }
     public bool? Ellipsis { get; init; }
+    public Hyper.Color? Fill { get; init; }
     public string? FontFamily { get; init; }
     public Hyper.Length? FontSize { get; init; }
     public Hyper.Length? Gap { get; init; }
@@ -342,6 +368,9 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public double? Scale { get; init; }
     public Hyper.BoxShadow[]? Shadows { get; init; }
     public bool? SizeContainer { get; init; }
+    public Hyper.Color? StopColor { get; init; }
+    public Hyper.Color? Stroke { get; init; }
+    public double? StrokeWidth { get; init; }
     public bool? Tabular { get; init; }
     public Hyper.Length? Top { get; init; }
     public Hyper.Transition[]? Transitions { get; init; }
@@ -815,10 +844,13 @@ public enum Hyper.Eased
     Background = 0
     BorderColor = 1
     Color = 2
+    Fill = 9
     Filter = 7
     Opacity = 4
     Scale = 5
     Shadows = 3
+    StopColor = 11
+    Stroke = 10
     Translate = 6
 ```
 
@@ -1022,9 +1054,10 @@ public readonly record struct Hyper.FontWeight : System.IEquatable<Hyper.FontWei
 
 ```csharp
 public sealed record Hyper.Frame : System.IEquatable<Hyper.Frame>
-    public Frame(double? At = null, double? Opacity = null, Hyper.Length? X = null, Hyper.Length? Y = null, double? Scale = null, double? ScaleX = null, double? ScaleY = null, double? Rotate = null, double? Brightness = null)
+    public Frame(double? At = null, double? Opacity = null, Hyper.Length? X = null, Hyper.Length? Y = null, double? Scale = null, double? ScaleX = null, double? ScaleY = null, double? Rotate = null, double? Brightness = null, double? DashOffset = null)
     public double? At { get; init; }
     public double? Brightness { get; init; }
+    public double? DashOffset { get; init; }
     public double? Opacity { get; init; }
     public double? Rotate { get; init; }
     public double? Scale { get; init; }
@@ -1033,7 +1066,7 @@ public sealed record Hyper.Frame : System.IEquatable<Hyper.Frame>
     public Hyper.Length? X { get; init; }
     public Hyper.Length? Y { get; init; }
     public Hyper.Frame <Clone>$()
-    public void Deconstruct(out double? At, out double? Opacity, out Hyper.Length? X, out Hyper.Length? Y, out double? Scale, out double? ScaleX, out double? ScaleY, out double? Rotate, out double? Brightness)
+    public void Deconstruct(out double? At, out double? Opacity, out Hyper.Length? X, out Hyper.Length? Y, out double? Scale, out double? ScaleX, out double? ScaleY, out double? Rotate, out double? Brightness, out double? DashOffset)
     public bool Equals(Hyper.Frame? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
@@ -1505,8 +1538,8 @@ public sealed class Hyper.LoadAttribute : System.Attribute
 
 ```csharp
 public static class Hyper.LoopExtensions
-    public static Hyper.SvgNode Loop(this Hyper.SvgNode node, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true)
-    public static Hyper.Widget Loop(this Hyper.Widget child, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true)
+    public static Hyper.SvgNode Loop(this Hyper.SvgNode node, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true, int times = 0)
+    public static Hyper.Widget Loop(this Hyper.Widget child, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true, int times = 0)
 ```
 
 <a id="hyper-mainaxisalignment"></a>
@@ -1656,6 +1689,7 @@ public enum Hyper.PageScripts
 
 ```csharp
 public sealed class Hyper.Paint
+    public static Hyper.Paint Image(string url, Hyper.Length tileWidth, Hyper.Length tileHeight)
     public static Hyper.Paint Layers(params Hyper.Paint[] layers)
     public static Hyper.Paint Linear(double degrees, params Hyper.ColorStop[] stops)
     public static Hyper.Paint Radial(Hyper.Length radiusX, Hyper.Length radiusY, Hyper.Length x, Hyper.Length y, params Hyper.ColorStop[] stops)
@@ -2265,6 +2299,7 @@ public sealed class Hyper.StyleClass
 
 ```csharp
 public static class Hyper.StyleClassExtensions
+    public static Hyper.SvgNode Styled(this Hyper.SvgNode node, params Hyper.StyleClass[] styles)
     public static Hyper.Widget Styled(this Hyper.Widget child, params Hyper.StyleClass[] styles)
 ```
 
@@ -2763,7 +2798,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Image(Hyper.ImageSource source, string alt, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
     public static Hyper.TextSpan InlineLink(Hyper.IRoute route, string label, Hyper.TextStyle? style = null)
     public static Hyper.TextSpan InlineLink(string href, string label, Hyper.TextStyle? style = null)
-    public static Hyper.Widget InteractiveViewer(Hyper.Key key, string label, Hyper.Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false)
+    public static Hyper.Widget InteractiveViewer(Hyper.Key key, string label, Hyper.Widget child, double minScale = 1, double maxScale = 4, bool panFromControls = false, System.TimeSpan glide = default(System.TimeSpan))
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)

@@ -11,7 +11,7 @@ action({ name: 'viewerFollow', apply: (_, id, target, scale) => get(id)?.follow(
 attribute({
   name: 'hyper-viewer',
   apply({ el }) {
-    const [low, high, drag] = el.getAttribute('data-hyper-viewer').split(',');
+    const [low, high, drag, glide] = el.getAttribute('data-hyper-viewer').split(',');
     const min = Number(low),
       max = Number(high);
     const layer = el.firstElementChild;
@@ -38,8 +38,17 @@ attribute({
           height: viewHeight / scale,
         }),
       );
+    // The layer is a compositor layer only while the camera moves. A permanent one keeps a texture at the
+    // largest zoom it has seen, which a large scene can't afford on a phone.
+    let calm = 0;
+    // A jump to a place glides there. A drag, a pinch, the wheel and the keys move at once.
+    function ease() {
+      if (Number(glide) > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        layer.style.transition = `transform ${Number(glide)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    }
     function finish() {
       if (pointers.size) return;
+      calm = setTimeout(() => (layer.style.willChange = ''), 450 + Number(glide || 0));
       if (active) emit('end');
       active = false;
       rest();
@@ -50,6 +59,8 @@ attribute({
       layer.style.setProperty('--hw-viewer-scale', scale);
       const view = el.getBoundingClientRect();
       for (const animation of layer.getAnimations?.({ subtree: true }) ?? []) {
+        // Playing a finished animation would start it again.
+        if (animation.playState === 'finished') continue;
         const target = animation.effect?.target;
         if (!target?.classList.contains('hw-loop')) continue;
         const box = target.getBoundingClientRect();
@@ -59,7 +70,7 @@ attribute({
         else animation.play();
       }
     }
-    // A page may glide the layer with a CSS transition, which ends after the camera has settled.
+    // A glide ends after the camera has settled.
     layer.addEventListener(
       'transitionend',
       (event) => {
@@ -79,6 +90,8 @@ attribute({
     }
     function update() {
       clearTimeout(timer);
+      clearTimeout(calm);
+      layer.style.willChange = 'transform';
       if (!active) emit('start');
       active = true;
       frame ||= requestAnimationFrame(paint);
@@ -87,6 +100,7 @@ attribute({
     function stop() {
       cancelAnimationFrame(tracking);
       tracking = 0;
+      layer.style.transition = '';
     }
     function zoom(factor, cx = viewWidth / 2, cy = viewHeight / 2) {
       if (!Number.isFinite(factor) || factor <= 0) return;
@@ -234,6 +248,7 @@ attribute({
       follow,
       focus(id, next) {
         stop();
+        ease();
         focus(id, next);
       },
     });
@@ -261,6 +276,7 @@ attribute({
       observer.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(timer);
+      clearTimeout(calm);
       viewers.delete(el);
     };
   },

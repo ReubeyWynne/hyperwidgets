@@ -139,6 +139,24 @@
 .hw-abs {
   position: absolute !important;
 }
+[popover].hw-anchored {
+  margin: auto;
+}
+@supports (position-area: block-end) {
+  .hw-anchor {
+    anchor-name: var(--hw-anchor-name);
+  }
+  [popover].hw-anchored {
+    position-anchor: var(--hw-anchor-to);
+    position-area: var(--hw-anchor-area);
+    inset: auto;
+    margin: var(--hw-anchor-gap);
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+.hw-viewer-layer {
+  backface-visibility: hidden;
+}
 @media (prefers-reduced-motion: no-preference) {
   .hw-loop {
     animation: var(--hw-loop);
