@@ -312,7 +312,7 @@ public sealed class StyleClass
     /// <summary>As <see cref="After"/>, on touch screens only.</summary>
     public BoxStyle? TouchAfter { get; init; }
 
-    /// <summary>Rules for parts inside the box. A later class on such a part still overrides them.</summary>
+    /// <summary>Rules for parts inside the box. A style on a part itself overrides them.</summary>
     public (Part Part, BoxStyle Style)[] Parts { get; init; } = [];
 
     /// <summary>As <see cref="Parts"/>, on narrow screens only.</summary>
@@ -324,15 +324,16 @@ public sealed class StyleClass
     /// <summary>Rules for an element that has its own class while it is inside an element with another.</summary>
     public (string Ancestor, string Class, BoxStyle Style)[] InsideWhen { get; init; } = [];
 
-    private static string Select(string self, Part part) => part switch
+    // A part is matched less strongly than a class of its own, so that a style on the part wins wherever it was declared.
+    private static string Select(string owner, Part part) => part switch
     {
-        Part.Children => self + ">:where(*)",
-        Part.Buttons => self + " :where(button)",
-        Part.FocusedButtons => self + " :where(button:focus-visible)",
-        Part.PressedButtons => self + " :where(button:active)",
-        Part.ButtonDrawings => self + " :where(button svg)",
-        Part.Drawings => self + " :where(svg)",
-        _ => self + " :where(a)",
+        Part.Children => owner + ">:where(*)",
+        Part.Buttons => owner + " :where(button)",
+        Part.FocusedButtons => owner + " :where(button:focus-visible)",
+        Part.PressedButtons => owner + " :where(button:active)",
+        Part.ButtonDrawings => owner + " :where(button svg)",
+        Part.Drawings => owner + " :where(svg)",
+        _ => owner + " :where(a)",
     };
 
     /// <summary>Rules that apply while the element itself has a class, such as one that <c>ClassWhen</c> toggles.</summary>
@@ -359,6 +360,7 @@ public sealed class StyleClass
     {
         // The class is written twice, so that a rule such as ".panel button" in app CSS doesn't win.
         var self = $".{ClassName}.{ClassName}";
+        var owner = $".{ClassName}";
         var css = new StringBuilder();
         static void Rule(StringBuilder to, string selector, BoxStyle? style)
         {
@@ -383,12 +385,12 @@ public sealed class StyleClass
             Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}", style);
 
         foreach (var (part, style) in Parts)
-            Rule(css, Select(self, part), style);
+            Rule(css, Select(owner, part), style);
         foreach (var (ancestor, name, style) in InsideWhen)
             Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}.{Hyper.Css.Ident(name)}", style);
 
         var motion = new StringBuilder();
-        foreach (var (selector, style) in new[] { (self, Rest), (self + ":hover", Hover), (self + "::before", Before), (self + "::after", After) }.Concat(Parts.Select(p => (Select(self, p.Part), (BoxStyle?)p.Style))))
+        foreach (var (selector, style) in new[] { (self, Rest), (self + ":hover", Hover), (self + "::before", Before), (self + "::after", After) }.Concat(Parts.Select(p => (Select(owner, p.Part), (BoxStyle?)p.Style))))
             if (style?.Motion is { } transition) motion.Append(selector).Append('{').Append(transition).Append('}');
         if (motion.Length > 0)
             css.Append("@media (prefers-reduced-motion:no-preference){").Append(motion).Append('}');
@@ -401,7 +403,7 @@ public sealed class StyleClass
         var narrow = new StringBuilder();
         Rule(narrow, self, Narrow);
         foreach (var (part, style) in NarrowParts)
-            Rule(narrow, Select(self, part), style);
+            Rule(narrow, Select(owner, part), style);
         foreach (var (name, style) in NarrowWhen)
             Rule(narrow, $"{self}.{Hyper.Css.Ident(name)}", style);
         foreach (var (ancestor, style) in NarrowInside)
