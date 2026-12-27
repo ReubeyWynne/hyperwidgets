@@ -9,10 +9,10 @@ public static partial class DropHouseScene
 
     private static readonly string[] RoomWallColors =
     [
-        "#fbf4e4",
-        "#e9f1e4",
-        "#faf0d2",
-        "#e6eff4",
+        "var(--dh-room-0)",
+        "var(--dh-room-1)",
+        "var(--dh-room-2)",
+        "var(--dh-room-3)",
     ];
 
     private static readonly (string Base, string Stripe)[] MarblePalette =
@@ -103,41 +103,41 @@ public static partial class DropHouseScene
         nodes.Add(SvgNode.Rect(0, 0, w, h, ("fill", roomBg)));
         nodes.Add(SvgNode.Path(
             "M48 70 H62 M55 63 V77 M328 70 H342 M335 63 V77 M188 134 H202 M195 127 V141 M48 205 H62 M55 198 V212 M328 205 H342 M335 198 V212",
-            ("stroke", "#c7bea8"), ("stroke-width", "1.4"), ("stroke-linecap", "round"), ("opacity", "0.75")));
+            ("stroke", "var(--dh-grid-cross)"), ("stroke-width", "1.4"), ("stroke-linecap", "round"), ("opacity", "0.75")));
 
         nodes.Add(SvgNode.Rect(wall, wall, 6, h - wall * 2, ("fill", Ink), ("opacity", "0.08")));
         nodes.Add(SvgNode.Rect(w - wall - 6, wall, 6, h - wall * 2, ("fill", Ink), ("opacity", "0.08")));
 
         nodes.Add(SvgNode.Path(
             $"M{N(floor.ExitX)} {N(h - 38)} L{N(floor.ExitX)} {N(h - 19)} M{N(floor.ExitX - 6)} {N(h - 25)} L{N(floor.ExitX)} {N(h - 19)} L{N(floor.ExitX + 6)} {N(h - 25)}",
-            ("fill", "none"), ("stroke", "#7d6f5d"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), ("stroke-linejoin", "round"), ("opacity", "0.7")));
+            ("fill", "none"), ("stroke", "var(--dh-grid-cross)"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), ("stroke-linejoin", "round"), ("opacity", "0.85")));
 
-        nodes.Add(SvgNode.Rect(0, 0, wall, h, ("fill", "#c89456"), ("stroke", Ink), ("stroke-width", "2.4")));
-        nodes.Add(SvgNode.Rect(w - wall, 0, wall, h, ("fill", "#c89456"), ("stroke", Ink), ("stroke-width", "2.4")));
+        nodes.Add(SvgNode.Rect(0, 0, wall, h, ("fill", "var(--dh-wood)"), ("stroke", Ink), ("stroke-width", "2.4")));
+        nodes.Add(SvgNode.Rect(w - wall, 0, wall, h, ("fill", "var(--dh-wood)"), ("stroke", Ink), ("stroke-width", "2.4")));
 
         var entryL = floor.EntryX - halfChute;
         var entryR = floor.EntryX + halfChute;
-        nodes.Add(SvgNode.Rect(0, 0, entryL, wall, ("fill", "#c89456"), ("stroke", Ink), ("stroke-width", "2.4")));
-        nodes.Add(SvgNode.Rect(entryR, 0, w - entryR, wall, ("fill", "#c89456"), ("stroke", Ink), ("stroke-width", "2.4")));
-        nodes.Add(SvgNode.Rect(entryL - 4, 0, 8, wall + 8, ("rx", "2"), ("fill", "#e8b948"), ("stroke", Ink), ("stroke-width", "2.2")));
-        nodes.Add(SvgNode.Rect(entryR - 4, 0, 8, wall + 8, ("rx", "2"), ("fill", "#e8b948"), ("stroke", Ink), ("stroke-width", "2.2")));
+        nodes.Add(SvgNode.Rect(0, 0, entryL, wall, ("fill", "var(--dh-wood)"), ("stroke", Ink), ("stroke-width", "2.4")));
+        nodes.Add(SvgNode.Rect(entryR, 0, w - entryR, wall, ("fill", "var(--dh-wood)"), ("stroke", Ink), ("stroke-width", "2.4")));
+        nodes.Add(SvgNode.Rect(entryL - 4, 0, 8, wall + 8, ("rx", "2"), ("fill", "var(--dh-yellow)"), ("stroke", Ink), ("stroke-width", "2.2")));
+        nodes.Add(SvgNode.Rect(entryR - 4, 0, 8, wall + 8, ("rx", "2"), ("fill", "var(--dh-yellow)"), ("stroke", Ink), ("stroke-width", "2.2")));
 
         var exitL = floor.ExitX - halfChute;
         var exitR = floor.ExitX + halfChute;
         nodes.Add(SvgNode.Group([
-            SvgNode.Rect(0, h - wall, exitL, wall, ("fill", "#a67139"), ("stroke", Ink), ("stroke-width", "2.4")),
-            SvgNode.Rect(exitR, h - wall, w - exitR, wall, ("fill", "#a67139"), ("stroke", Ink), ("stroke-width", "2.4")),
+            SvgNode.Rect(0, h - wall, exitL, wall, ("fill", "var(--dh-wood-dark)"), ("stroke", Ink), ("stroke-width", "2.4")),
+            SvgNode.Rect(exitR, h - wall, w - exitR, wall, ("fill", "var(--dh-wood-dark)"), ("stroke", Ink), ("stroke-width", "2.4")),
         ], ("class", "dh-floor-slab-solid")).Styled(DropHouseLook.FloorSlab));
         nodes.Add(SvgNode.Line(wall, h - wall + 2, w - wall, h - wall + 2,
-            ("class", "dh-trapdoor"), ("stroke", "#b83223"), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
+            ("class", "dh-trapdoor"), ("stroke", "var(--dh-red)"), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
             .Styled(DropHouseLook.Trapdoor));
 
         if (isLast)
         {
             nodes.Add(SvgNode.Rect(exitL - 2, h - 22, halfChute * 2 + 4, 16,
-                ("rx", "3"), ("fill", "#f4c438"), ("stroke", Ink), ("stroke-width", "2")));
+                ("rx", "3"), ("fill", "var(--dh-yellow)"), ("stroke", Ink), ("stroke-width", "2")));
             nodes.Add(SvgNode.Text(floor.ExitX, h - 10, "GOAL",
-                ("text-anchor", "middle"), ("font-size", "10"), ("font-weight", "900"), ("fill", Ink)));
+                ("text-anchor", "middle"), ("font-size", "10"), ("font-weight", "900"), ("fill", "var(--dh-on-yellow)")));
         }
 
         var bellLit = nowMs < floor.BellLitUntilMs;
@@ -150,11 +150,11 @@ public static partial class DropHouseScene
                 SvgNode.Line(0, -24, 0, -31, ("stroke", Ink), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
             ], ("class", "dh-bell-rays")).Styled(DropHouseLook.BellRays),
             SvgNode.Path("M-12 10 Q-14 -12 2 -14 Q16 -12 18 10 Z", ("fill", Ink), ("opacity", "0.18")),
-            SvgNode.Rect(-4, -20, 8, 7, ("rx", "2"), ("fill", "#8c5b28"), ("stroke", Ink), ("stroke-width", "2.2")),
+            SvgNode.Rect(-4, -20, 8, 7, ("rx", "2"), ("fill", "var(--dh-wood-dark)"), ("stroke", Ink), ("stroke-width", "2.2")),
             SvgNode.Path("M-16 10 C-15 -10 -7 -16 0 -16 C7 -16 15 -10 16 10 L18 13 L-18 13 Z",
-                ("class", "dh-bell-dome"), ("fill", "#f2b938"), ("stroke", Ink), ("stroke-width", "2.6"), ("stroke-linejoin", "round")),
-            SvgNode.Path("M-8 -5 C-7 -10 -3 -12 0 -12", ("fill", "none"), ("stroke", "#fff4bd"), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
-            SvgNode.Circle(0, 15, 4.2, ("fill", "#b87a1c"), ("stroke", Ink), ("stroke-width", "2.2")),
+                ("class", "dh-bell-dome"), ("fill", "var(--dh-yellow)"), ("stroke", Ink), ("stroke-width", "2.6"), ("stroke-linejoin", "round")),
+            SvgNode.Path("M-8 -5 C-7 -10 -3 -12 0 -12", ("fill", "none"), ("stroke", "var(--dh-wood-highlight)"), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
+            SvgNode.Circle(0, 15, 4.2, ("fill", "var(--dh-wood-dark)"), ("stroke", Ink), ("stroke-width", "2.2")),
         ], ("class", bellLit ? "dh-bell dh-lit" : "dh-bell"), ("transform", $"translate({N(floor.BellX)} {N(floor.BellY)})")));
 
         foreach (var part in floor.Parts)
@@ -180,15 +180,15 @@ public static partial class DropHouseScene
                         (-38, -14), (-20, -10), (-14, -24), (-2, -12), (14, -22),
                         (18, -10), (38, -14), (24, 0), (36, 12), (16, 10),
                         (8, 22), (-4, 11), (-20, 20), (-22, 9), (-40, 12), (-26, -1),
-                    ], ("fill", "#ffe46b"), ("stroke", Ink), ("stroke-width", "2.6"), ("stroke-linejoin", "round")),
-                    SvgNode.Text(0, 5, "BOING!", ("class", "dh-burst-word dh-w-boing"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", Ink)),
-                    SvgNode.Text(0, 5, "KRONK!", ("class", "dh-burst-word dh-w-kronk"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", Ink)),
-                    SvgNode.Text(0, 5, "FWOOSH!", ("class", "dh-burst-word dh-w-fwoosh"), ("text-anchor", "middle"), ("font-size", "10.5"), ("font-weight", "900"), ("fill", Ink)),
-                    SvgNode.Text(0, 5, "DING!", ("class", "dh-burst-word dh-w-ding"), ("text-anchor", "middle"), ("font-size", "13"), ("font-weight", "900"), ("fill", Ink)),
-                    SvgNode.Text(0, 5, "TIRED!", ("class", "dh-burst-word dh-w-tired"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", "#8d2216")),
-                    SvgNode.Text(0, 5, "JAMMED!", ("class", "dh-burst-word dh-w-jammed"), ("text-anchor", "middle"), ("font-size", "11"), ("font-weight", "900"), ("fill", "#8d2216")),
-                    SvgNode.Text(0, 5, "GOAL!", ("class", "dh-burst-word dh-w-goal"), ("text-anchor", "middle"), ("font-size", "13"), ("font-weight", "900"), ("fill", "#175e2c")),
-                ]),
+                    ], ("fill", "var(--dh-burst-bg)"), ("stroke", Ink), ("stroke-width", "2.6"), ("stroke-linejoin", "round")),
+                    SvgNode.Text(0, 5, "BOING!", ("class", "dh-burst-word dh-w-boing"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", "var(--dh-burst-ink)")),
+                    SvgNode.Text(0, 5, "KRONK!", ("class", "dh-burst-word dh-w-kronk"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", "var(--dh-burst-ink)")),
+                    SvgNode.Text(0, 5, "FWOOSH!", ("class", "dh-burst-word dh-w-fwoosh"), ("text-anchor", "middle"), ("font-size", "10.5"), ("font-weight", "900"), ("fill", "var(--dh-burst-ink)")),
+                    SvgNode.Text(0, 5, "DING!", ("class", "dh-burst-word dh-w-ding"), ("text-anchor", "middle"), ("font-size", "13"), ("font-weight", "900"), ("fill", "var(--dh-burst-ink)")),
+                    SvgNode.Text(0, 5, "TIRED!", ("class", "dh-burst-word dh-w-tired"), ("text-anchor", "middle"), ("font-size", "12"), ("font-weight", "900"), ("fill", "var(--dh-red)")),
+                    SvgNode.Text(0, 5, "JAMMED!", ("class", "dh-burst-word dh-w-jammed"), ("text-anchor", "middle"), ("font-size", "11"), ("font-weight", "900"), ("fill", "var(--dh-red)")),
+                    SvgNode.Text(0, 5, "GOAL!", ("class", "dh-burst-word dh-w-goal"), ("text-anchor", "middle"), ("font-size", "13"), ("font-weight", "900"), ("fill", "var(--dh-burst-ink)")),
+                ], ("class", "dh-burst-inner")),
             ], ("class", "dh-burst"), ("data-slot", s.ToString(CultureInfo.InvariantCulture)), ("data-word", "BOING!"), ("hidden", "hidden")));
         }
 
