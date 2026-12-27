@@ -14,15 +14,15 @@ for (const name of selected) {
   try {
     const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
     await page.goto(base + '/kit');
-    await page.getByRole('columnheader', { name: 'Version', exact: true }).waitFor();
 
     // The data list is native table markup that CSS lays out as a grid. Each engine must still expose the table roles.
     const list = page.locator('#kit-releases table.ui-dl');
+    await list.getByRole('columnheader', { name: 'Version', exact: true }).waitFor();
     assert.equal(await list.evaluate(element => element.tagName), 'TABLE');
     assert.equal(await list.locator('> thead > tr > th[scope="col"]').count() > 0, true);
     assert.equal(await list.locator('> tbody > tr > td').count() > 0, true);
     assert.match(await list.evaluate(element => getComputedStyle(element).display), /grid/);
-    const roleTable = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Version', exact: true }) });
+    const roleTable = page.locator('#kit-releases').getByRole('table');
     assert.equal(await roleTable.count(), 1);
     assert.ok(await roleTable.getByRole('rowgroup').count() >= 2);
     assert.ok(await roleTable.getByRole('row').count() >= 2);

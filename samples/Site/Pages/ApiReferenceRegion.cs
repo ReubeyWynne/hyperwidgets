@@ -127,6 +127,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
 
             var sidebar = RenderSidebar(api, filtered);
             mainContent = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+                Text("Members load as you scroll. Use Open full details to load a type directly.", style: TextStyle.Muted),
                 new CompactOutline($"Types ({filtered.Count})", SidebarGroups(api, filtered)),
                 Split(Breakpoint.Md, primary: typeList, secondary: sidebar, secondaryWidth: Length.Rem(15), spacing: Space.Xl),
             ]);
@@ -220,8 +221,7 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     /// same details without JavaScript, and it retries a request that failed.
     /// </summary>
     private Widget RenderPlaceholder(ApiTypeDoc type, bool showBoilerplate) =>
-        Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-            Text("Members load when this section comes into view.", style: TextStyle.Muted),
+        Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Link(TypeUrl(type, DetailsKey(type).Value), Text("Open full details"), navigation: LinkNavigation.Document)
                 .Class("site-anchor"),
         ])
