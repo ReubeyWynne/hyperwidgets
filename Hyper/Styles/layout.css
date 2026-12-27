@@ -163,6 +163,15 @@
     transform-box: fill-box;
     transform-origin: center;
   }
+  @supports (animation-timeline: view()) {
+    .hw-scrolled {
+      animation: var(--hw-loop);
+      animation-timeline: var(--hw-timeline);
+      animation-range: var(--hw-range);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  }
 }
 @media (pointer: coarse) {
   :where(.hw-touch) {

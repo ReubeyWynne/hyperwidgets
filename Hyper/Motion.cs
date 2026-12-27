@@ -24,6 +24,19 @@ public sealed class MotionRole
 /// <summary>A property that <c>Eases</c> can move smoothly from its old value to its new one.</summary>
 public enum Eased { All, Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform }
 
+/// <summary>The scrolling that moves a motion on, in place of a clock.</summary>
+public enum ScrollTimeline
+{
+    /// <summary>Plays while the element comes into view.</summary>
+    Entering,
+    /// <summary>Plays while the element goes out of view.</summary>
+    Leaving,
+    /// <summary>Plays from the moment the element shows until it has gone.</summary>
+    Crossing,
+    /// <summary>Plays as the nearest scrolling box moves from its start to its end.</summary>
+    Scroller,
+}
+
 /// <summary>Durations that read as they are written, such as <c>280.Ms()</c>.</summary>
 public static class DurationExtensions
 {
@@ -117,6 +130,9 @@ public sealed class Motion
     };
 
     private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
+
+    // A scroll timeline ignores the time, but Firefox runs nothing without one.
+    internal string Scrubbed => $"{Name} 1ms linear both";
 
     internal string Value(TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
     {
@@ -212,6 +228,38 @@ public static class MotionExtensions
             child = child.Var($"--hw-{end}-{property}", value);
         return child.Var("--hw-" + phase, timing).Class("hw-motion hw-" + phase);
     }
+
+    /// <summary>
+    /// Plays a motion as the reader scrolls, forwards and back. It never runs for a viewer who asks for reduced
+    /// motion. A browser without scroll timelines shows the element as it is.
+    /// </summary>
+    /// <param name="when">False leaves the element still.</param>
+    public static Widget Plays(this Widget child, Motion motion, ScrollTimeline over, bool when = true)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        if (!when) return child;
+        var (timeline, range) = Scrolled(over);
+        return child.Var("--hw-loop", motion.Scrubbed).Var("--hw-timeline", timeline).Var("--hw-range", range).Class("hw-scrolled");
+    }
+
+    /// <inheritdoc cref="Plays(Widget, Motion, ScrollTimeline, bool)"/>
+    public static SvgNode Plays(this SvgNode node, Motion motion, ScrollTimeline over, bool when = true)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        if (!when) return node;
+        var (timeline, range) = Scrolled(over);
+        return Element(node).WithAttribute("class", "hw-scrolled", ' ')
+            .WithAttribute("style", $"--hw-loop:{motion.Scrubbed};--hw-timeline:{timeline};--hw-range:{range}", ';');
+    }
+
+    private static (string Timeline, string Range) Scrolled(ScrollTimeline over) => over switch
+    {
+        ScrollTimeline.Entering => ("view()", "entry"),
+        ScrollTimeline.Leaving => ("view()", "exit"),
+        ScrollTimeline.Crossing => ("view()", "cover"),
+        ScrollTimeline.Scroller => ("scroll()", "normal"),
+        _ => throw new ArgumentOutOfRangeException(nameof(over)),
+    };
 
     private static SvgElement Element(SvgNode node) =>
         node as SvgElement ?? throw new ArgumentException("A frozen drawing can't be animated.", nameof(node));

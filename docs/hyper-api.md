@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1418 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 151 types and 1425 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -89,7 +89,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.Motion`](#hyper-motion) (1)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (12)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (14)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (18)
@@ -117,6 +117,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ResponsiveLength`](#hyper-responsivelength) (3)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
+- [`Hyper.ScrollTimeline`](#hyper-scrolltimeline) (5)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (27)
 - [`Hyper.Signal<T>`](#hyper-signal-1) (14)
 - [`Hyper.SignalFilter`](#hyper-signalfilter) (3)
@@ -1577,7 +1578,9 @@ public static class Hyper.MotionExtensions
     public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, System.TimeSpan duration, Hyper.Curve? curve = null)
     public static Hyper.Widget MovesAs(this Hyper.Widget child, string name)
     public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
+    public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, Hyper.ScrollTimeline over, bool when = true)
     public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
+    public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, Hyper.ScrollTimeline over, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
     public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
 ```
@@ -2052,6 +2055,19 @@ public static class Hyper.ScriptNonce
     public static string? GetScriptNonce(this Microsoft.AspNetCore.Http.HttpContext http)
     public static void SetScriptNonce(this Microsoft.AspNetCore.Http.HttpContext http, string nonce)
     public static Microsoft.AspNetCore.Builder.IApplicationBuilder UseScriptNonces(this Microsoft.AspNetCore.Builder.IApplicationBuilder app, System.Func<string, string>? policy = null)
+```
+
+<a id="hyper-scrolltimeline"></a>
+
+## Hyper.ScrollTimeline
+
+```csharp
+public enum Hyper.ScrollTimeline
+    public ScrollTimeline()
+    Crossing = 2
+    Entering = 0
+    Leaving = 1
+    Scroller = 3
 ```
 
 <a id="hyper-semantictag"></a>

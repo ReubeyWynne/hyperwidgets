@@ -177,6 +177,14 @@ A `Frame` can also set `DashOffset`, which makes a dashed line march. Pass `time
 
 Pass a negative `delay` to start a copy part of the way through. Pass `when: false` to leave the element still. An `InteractiveViewer` pauses the motions that are outside its view.
 
+Pass a `ScrollTimeline` in place of a time, and the scroll moves the motion on. `Entering`, `Leaving` and `Crossing` follow the element through the view. `Scroller` follows the nearest scrolling box. A browser without scroll timelines shows the element as it is.
+
+```csharp
+static readonly Motion Reveal = Motion.Frames(new Frame(Opacity: 0, Y: Length.Px(24)), new Frame(Opacity: 1));
+
+var card = Card(title).Plays(Reveal, ScrollTimeline.Entering);
+```
+
 ## Typed styles apply to the existing element.
 
 Use `Decorate` to add a background, outline, radius, minimum width, padding or bottom border without adding a wrapper element. Use `TextStyle` for unitless line height, letter spacing, tabular figures and single-line labels.
