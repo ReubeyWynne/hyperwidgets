@@ -99,7 +99,11 @@ attribute({
       const before = previous.get(marble.id);
       if (before && before.floorIndex === marble.floorIndex) {
         const mix = (a, b) => a + (b - a) * alpha;
-        return { x: mix(before.x, marble.x), y: mix(before.y, marble.y), spin: mix(before.spin, marble.spin) };
+        return {
+          x: mix(before.x, marble.x),
+          y: mix(before.y, marble.y),
+          spin: mix(before.spin, marble.spin),
+        };
       }
       // A new marble has no earlier place, so it moves on at its own speed.
       const seconds = Math.min(sinceFrame, MAX_INTERVAL_MS) / 1000;
@@ -126,7 +130,10 @@ attribute({
       if (!svg) return;
       const box = svg.getBoundingClientRect();
       const top =
-        box.top + window.scrollY + (first.y / options.roomHeight) * box.height - window.innerHeight * FOLLOW_VIEW_FRACTION;
+        box.top +
+        window.scrollY +
+        (first.y / options.roomHeight) * box.height -
+        window.innerHeight * FOLLOW_VIEW_FRACTION;
       if (Math.abs(top - window.scrollY) > FOLLOW_MIN_DISTANCE) {
         window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       }
@@ -163,7 +170,11 @@ attribute({
           if (!marble) return setSlot(slot, false, '');
           const at = place(marble, alpha, sinceFrame);
           shownAny = true;
-          setSlot(slot, true, `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.spin.toFixed(1)})`);
+          setSlot(
+            slot,
+            true,
+            `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.spin.toFixed(1)})`,
+          );
         });
       }
 

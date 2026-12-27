@@ -1,10 +1,11 @@
 // Loads the Drop House plugins only on a page that has the house, so other pages do not download them.
-const load = () => Promise.all([
-  import('/drophouse-fx.js'),
-  import('/drophouse-interp.js'),
-  import('/drophouse-drag.js'),
-  import('/drophouse-sfx.js'),
-]);
+const load = () =>
+  Promise.all([
+    import('/drophouse-fx.js'),
+    import('/drophouse-interp.js'),
+    import('/drophouse-drag.js'),
+    import('/drophouse-sfx.js'),
+  ]);
 
 const hasHouse = () => document.getElementById('dh-house') !== null;
 

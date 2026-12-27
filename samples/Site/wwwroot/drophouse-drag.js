@@ -31,12 +31,16 @@ attribute({
     // The part's own transform is the one place that holds where it is, so the plugin asks the drawing for it.
     const poseOf = (part) => {
       const matrix = part.transform.baseVal.consolidate()?.matrix;
-      if (!matrix) return { x: (options.minX + options.maxX) / 2, y: (options.minY + options.maxY) / 2, a: 0 };
+      if (!matrix)
+        return { x: (options.minX + options.maxX) / 2, y: (options.minY + options.maxY) / 2, a: 0 };
       return { x: matrix.e, y: matrix.f, a: (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI };
     };
 
     const draw = (part, pose) =>
-      part.setAttribute('transform', `translate(${pose.x.toFixed(1)} ${pose.y.toFixed(1)}) rotate(${pose.a.toFixed(1)})`);
+      part.setAttribute(
+        'transform',
+        `translate(${pose.x.toFixed(1)} ${pose.y.toFixed(1)}) rotate(${pose.a.toFixed(1)})`,
+      );
 
     const select = (part) =>
       el.dispatchEvent(
