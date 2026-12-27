@@ -175,7 +175,7 @@ var star = SvgNode.Circle(40, 40, 2).Plays(Twinkle, every: TimeSpan.FromSeconds(
 
 A `Frame` can also set `DashOffset`, which makes a dashed line march. Pass `times` to stop after that many plays.
 
-Pass a negative `delay` to start a copy part of the way through. Pass `when: false` to leave the element still. An `InteractiveViewer` pauses the motions that are outside its view.
+Pass a negative `delay` to start a copy part of the way through. Pass `when: false` to leave the element still. An `InteractiveViewer` pauses every motion while its camera moves. At rest, it also leaves paused those outside its view, and those on parts of a drawing that are under 6 pixels on screen. Motions on elements inside an `svg` repaint the drawing on every frame, so prefer to move a whole layer on phones.
 
 Pass a `ScrollTimeline` in place of a time, and the scroll moves the motion on. `Entering`, `Leaving` and `Crossing` follow the element through the view. `Scroller` follows the nearest scrolling box. A browser without scroll timelines shows the element as it is.
 
