@@ -132,9 +132,9 @@ public sealed record BoxStyle
     public Length? Left { get; init; }
     public int? Layer { get; init; }
 
-    public double? Opacity { get; init; }
-    public double? Scale { get; init; }
-    public double? Brightness { get; init; }
+    public Number? Opacity { get; init; }
+    public Number? Scale { get; init; }
+    public Number? Brightness { get; init; }
     /// <summary>Blurs what is behind the box, in pixels.</summary>
     public double? BackdropBlur { get; init; }
     public bool? Clickable { get; init; }
@@ -144,7 +144,7 @@ public sealed record BoxStyle
     public bool? HitTest { get; init; }
     /// <summary>Moves the box from where layout put it. A percentage is of the box's own size.</summary>
     public (Length X, Length Y)? Translate { get; init; }
-    public double? Saturation { get; init; }
+    public Number? Saturation { get; init; }
     /// <summary>The colour inside an SVG shape.</summary>
     public Color? Fill { get; init; }
     /// <summary>The colour of an SVG shape's outline.</summary>
@@ -241,8 +241,8 @@ public sealed record BoxStyle
         Add("bottom", Bottom?.Css);
         Add("left", Left?.Css);
         Add("z-index", Layer?.ToString(CultureInfo.InvariantCulture));
-        Add("opacity", Opacity is { } opacity ? Num(opacity) : null);
-        Add("scale", Scale is { } scale ? Num(scale) : null);
+        Add("opacity", Opacity is { } opacity ? opacity.Css : null);
+        Add("scale", Scale is { } scale ? scale.Css : null);
         Add("fill", Fill?.Css);
         Add("stroke", Stroke?.Css);
         Add("stroke-width", StrokeWidth is { } thick ? Num(thick) : null);
@@ -251,8 +251,8 @@ public sealed record BoxStyle
         Add("translate", Translate is { } move ? $"{move.X.Css} {move.Y.Css}" : null);
         var filter = string.Join(' ', new[]
         {
-            Saturation is { } saturation ? $"saturate({Num(saturation)})" : null,
-            Brightness is { } bright ? $"brightness({Num(bright)})" : null,
+            Saturation is { } saturation ? $"saturate({saturation.Css})" : null,
+            Brightness is { } bright ? $"brightness({bright.Css})" : null,
             Glow is null ? null : string.Join(' ', Glow.Select(g => g.DropShadow)),
         }.Where(f => !string.IsNullOrEmpty(f)));
         Add("filter", filter.Length > 0 ? filter : null);

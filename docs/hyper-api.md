@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 151 types and 1425 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 155 types and 1457 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -45,7 +45,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.DomEvent`](#hyper-domevent) (5)
 - [`Hyper.DomObject`](#hyper-domobject) (1)
 - [`Hyper.DomStringMap`](#hyper-domstringmap) (2)
+- [`Hyper.Duration`](#hyper-duration) (3)
 - [`Hyper.DurationExtensions`](#hyper-durationextensions) (1)
+- [`Hyper.DurationToken`](#hyper-durationtoken) (12)
 - [`Hyper.Eased`](#hyper-eased) (15)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
@@ -92,6 +94,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MotionExtensions`](#hyper-motionextensions) (14)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
+- [`Hyper.Number`](#hyper-number) (3)
+- [`Hyper.NumberToken`](#hyper-numbertoken) (12)
 - [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
@@ -146,7 +150,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
 - [`Hyper.TextStyle`](#hyper-textstyle) (20)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
-- [`Hyper.ThemeData`](#hyper-themedata) (23)
+- [`Hyper.ThemeData`](#hyper-themedata) (25)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
@@ -321,7 +325,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.BorderSide? BorderBottom { get; init; }
     public Hyper.BorderSide? BorderTop { get; init; }
     public Hyper.Length? Bottom { get; init; }
-    public double? Brightness { get; init; }
+    public Hyper.Number? Brightness { get; init; }
     public bool? CenterItems { get; init; }
     public bool? CentreText { get; init; }
     public bool? Clickable { get; init; }
@@ -352,7 +356,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.Length? MinHeight { get; init; }
     public Hyper.Length? MinWidth { get; init; }
     public bool? NoWrap { get; init; }
-    public double? Opacity { get; init; }
+    public Hyper.Number? Opacity { get; init; }
     public Hyper.BorderSide? Outline { get; init; }
     public double? OutlineOffset { get; init; }
     public Hyper.BoxOverflow? Overflow { get; init; }
@@ -361,8 +365,8 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.BoxPosition? Position { get; init; }
     public Hyper.Radius? Radius { get; init; }
     public Hyper.Length? Right { get; init; }
-    public double? Saturation { get; init; }
-    public double? Scale { get; init; }
+    public Hyper.Number? Saturation { get; init; }
+    public Hyper.Number? Scale { get; init; }
     public Hyper.BoxShadow[]? Shadows { get; init; }
     public bool? SizeContainer { get; init; }
     public Hyper.Color? StopColor { get; init; }
@@ -829,6 +833,17 @@ public sealed class Hyper.DomStringMap : Hyper.DomObject
     public string? this[string key] { get; }
 ```
 
+<a id="hyper-duration"></a>
+
+## Hyper.Duration
+
+```csharp
+public readonly struct Hyper.Duration
+    public Duration()
+    public static implicit operator Hyper.Duration(Hyper.DurationToken token)
+    public static implicit operator Hyper.Duration(System.TimeSpan time)
+```
+
 <a id="hyper-durationextensions"></a>
 
 ## Hyper.DurationExtensions
@@ -836,6 +851,26 @@ public sealed class Hyper.DomStringMap : Hyper.DomObject
 ```csharp
 public static class Hyper.DurationExtensions
     public static System.TimeSpan Ms(this int milliseconds)
+```
+
+<a id="hyper-durationtoken"></a>
+
+## Hyper.DurationToken
+
+```csharp
+public sealed record Hyper.DurationToken : Hyper.Token, System.IEquatable<Hyper.DurationToken>
+    public DurationToken(string Name)
+    protected override System.Type EqualityContract { get; }
+    public override Hyper.DurationToken <Clone>$()
+    public void Deconstruct(out string Name)
+    public bool Equals(Hyper.DurationToken? other)
+    public override bool Equals(object? obj)
+    public override sealed bool Equals(Hyper.Token? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Hyper.DurationToken? left, Hyper.DurationToken? right)
+    public static bool operator !=(Hyper.DurationToken? left, Hyper.DurationToken? right)
 ```
 
 <a id="hyper-eased"></a>
@@ -1061,19 +1096,19 @@ public readonly record struct Hyper.FontWeight : System.IEquatable<Hyper.FontWei
 
 ```csharp
 public sealed record Hyper.Frame : System.IEquatable<Hyper.Frame>
-    public Frame(double? At = null, double? Opacity = null, Hyper.Length? X = null, Hyper.Length? Y = null, double? Scale = null, double? ScaleX = null, double? ScaleY = null, double? Rotate = null, double? Brightness = null, double? DashOffset = null)
+    public Frame(double? At = null, Hyper.Number? Opacity = null, Hyper.Length? X = null, Hyper.Length? Y = null, Hyper.Number? Scale = null, Hyper.Number? ScaleX = null, Hyper.Number? ScaleY = null, Hyper.Number? Rotate = null, double? Brightness = null, double? DashOffset = null)
     public double? At { get; init; }
     public double? Brightness { get; init; }
     public double? DashOffset { get; init; }
-    public double? Opacity { get; init; }
-    public double? Rotate { get; init; }
-    public double? Scale { get; init; }
-    public double? ScaleX { get; init; }
-    public double? ScaleY { get; init; }
+    public Hyper.Number? Opacity { get; init; }
+    public Hyper.Number? Rotate { get; init; }
+    public Hyper.Number? Scale { get; init; }
+    public Hyper.Number? ScaleX { get; init; }
+    public Hyper.Number? ScaleY { get; init; }
     public Hyper.Length? X { get; init; }
     public Hyper.Length? Y { get; init; }
     public Hyper.Frame <Clone>$()
-    public void Deconstruct(out double? At, out double? Opacity, out Hyper.Length? X, out Hyper.Length? Y, out double? Scale, out double? ScaleX, out double? ScaleY, out double? Rotate, out double? Brightness, out double? DashOffset)
+    public void Deconstruct(out double? At, out Hyper.Number? Opacity, out Hyper.Length? X, out Hyper.Length? Y, out Hyper.Number? Scale, out Hyper.Number? ScaleX, out Hyper.Number? ScaleY, out Hyper.Number? Rotate, out double? Brightness, out double? DashOffset)
     public bool Equals(Hyper.Frame? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
@@ -1569,13 +1604,13 @@ public sealed class Hyper.Motion
 
 ```csharp
 public static class Hyper.MotionExtensions
-    public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, Hyper.Duration duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.Duration duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.MotionRole role)
-    public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, Hyper.Duration duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, Hyper.MotionRole? role = null)
-    public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, Hyper.Duration duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, Hyper.MotionRole? role = null)
-    public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, System.TimeSpan duration, Hyper.Curve? curve = null)
     public static Hyper.Widget MovesAs(this Hyper.Widget child, string name)
     public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
     public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, Hyper.ScrollTimeline over, bool when = true)
@@ -1614,6 +1649,37 @@ public class Hyper.MouseEvent : Hyper.DomEvent
     public bool CtrlKey { get; }
     public bool MetaKey { get; }
     public bool ShiftKey { get; }
+```
+
+<a id="hyper-number"></a>
+
+## Hyper.Number
+
+```csharp
+public readonly struct Hyper.Number
+    public Number()
+    public static implicit operator Hyper.Number(Hyper.NumberToken token)
+    public static implicit operator Hyper.Number(double value)
+```
+
+<a id="hyper-numbertoken"></a>
+
+## Hyper.NumberToken
+
+```csharp
+public sealed record Hyper.NumberToken : Hyper.Token, System.IEquatable<Hyper.NumberToken>
+    public NumberToken(string Name)
+    protected override System.Type EqualityContract { get; }
+    public override Hyper.NumberToken <Clone>$()
+    public void Deconstruct(out string Name)
+    public bool Equals(Hyper.NumberToken? other)
+    public override bool Equals(object? obj)
+    public override sealed bool Equals(Hyper.Token? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Hyper.NumberToken? left, Hyper.NumberToken? right)
+    public static bool operator !=(Hyper.NumberToken? left, Hyper.NumberToken? right)
 ```
 
 <a id="hyper-page"></a>
@@ -2552,11 +2618,13 @@ public sealed record Hyper.ThemeData : System.IEquatable<Hyper.ThemeData>
     public override string ToString()
     public Hyper.ThemeData With(Hyper.ColorToken token, string both)
     public Hyper.ThemeData With(Hyper.ColorToken token, string light, string dark)
+    public Hyper.ThemeData With(Hyper.DurationToken token, System.TimeSpan value)
     public Hyper.ThemeData With(Hyper.FontToken token, string family)
     public Hyper.ThemeData With(Hyper.ImageToken token, string both)
     public Hyper.ThemeData With(Hyper.ImageToken token, string light, string dark)
     public Hyper.ThemeData With(Hyper.KeywordToken token, string value)
     public Hyper.ThemeData With(Hyper.LengthToken token, Hyper.Length value)
+    public Hyper.ThemeData With(Hyper.NumberToken token, double value)
     public Hyper.ThemeData With(Hyper.TextRole role, Hyper.Length size, Hyper.FontWeight weight)
     public Hyper.ThemeData With(Hyper.ThemeData other)
     public static bool operator ==(Hyper.ThemeData? left, Hyper.ThemeData? right)

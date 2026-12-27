@@ -21,6 +21,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Scripts/hyper-storage.js` | Browser-local signal persistence with an in-memory fallback |
 | `Hyper/Scripts/hyper-clipboard.js` | Optional copy actions and accessibility feedback |
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
+| `Hyper/Values.cs` | `Number` and `Duration`: a value from C# or from a theme token |
 | `Hyper/Motion.cs` | `Motion.Frames`, the `Eases` and `Plays` verbs, motion roles, transforms and opacity |
 | `Hyper/Anchoring.cs` | `.Anchor(...)` and `.AnchoredTo(...)`, which open a popover beside its control |
 | `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |

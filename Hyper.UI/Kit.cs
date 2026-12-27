@@ -655,6 +655,9 @@ public static partial class Kit
 
     // Overlays
 
+    // Popovers, menus and dialogs fade in from the size that the theme's motion style gives.
+    private static readonly Frame PopoverPose = new(Opacity: 0, Scale: MotionStyles.EntryScale);
+
     /// <summary>
     /// A button that toggles a popover anchored below it. The browser positions the popover with CSS anchor
     /// positioning and closes it on a click outside or on Escape. <paramref name="openOnHover"/> also opens it while a mouse
@@ -665,7 +668,8 @@ public static partial class Kit
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
             Container(key: key, child: content).Popover()
-                .Class("ui-popover").Attr("data-hw", "popover").Var("--ui-anchor", AnchorName(key)),
+                .Class("ui-popover").Attr("data-hw", "popover").Var("--ui-anchor", AnchorName(key))
+                .Enters(PopoverPose).Leaves(PopoverPose),
         ]));
 
     private static Widget OpenOnHover(bool enabled, Widget overlay) => enabled ? overlay.Attr("data-ui-hover", "") : overlay;
@@ -710,7 +714,8 @@ public static partial class Kit
                 .Popover()
                 .Class("ui-popover")
                 .Attr("data-hw", "menu")
-                .Var("--ui-anchor", AnchorName(key)),
+                .Var("--ui-anchor", AnchorName(key))
+                .Enters(PopoverPose).Leaves(PopoverPose),
         ]));
 
     /// <summary>
@@ -743,7 +748,7 @@ public static partial class Kit
             OverlayHead(key, title, "dialog"),
             Container(child: body).Class("ui-overlay-body").Part("dialog-body"),
             actions is { Count: > 0 } ? Row(children: actions).Class("ui-overlay-actions").Part("dialog-actions") : null,
-        ])).Attr("data-hw", "dialog").Attr("aria-labelledby", key + "-title").Class(compact ? "ui-dialog ui-dialog-compact" : "ui-dialog");
+        ])).Attr("data-hw", "dialog").Attr("aria-labelledby", key + "-title").Class(compact ? "ui-dialog ui-dialog-compact" : "ui-dialog").Enters(PopoverPose);
 
     /// <summary>
     /// A bottom sheet on a narrow viewport and a centred dialog on a wide one. On a phone the sheet is a native
