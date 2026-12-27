@@ -361,32 +361,9 @@
     translate: var(--ui-press-offset, none);
     scale: var(--ui-press-scale, none);
   }
-  .ui-popover:not(.hw-motion) {
-    opacity: 0;
-    scale: var(--ui-entry-scale, none);
-    transition:
-      opacity var(--hw-motion-exit, 0ms),
-      scale var(--hw-motion-exit, 0ms),
-      display var(--hw-motion-exit, 0ms),
-      overlay var(--hw-motion-exit, 0ms);
-    transition-behavior: allow-discrete;
-  }
-  .ui-popover:not(:popover-open) {
-    pointer-events: none;
-  }
-  :is(.ui-dialog[open], .ui-popover:popover-open):not(.hw-motion) {
-    opacity: 1;
-    scale: none;
-    transition:
-      opacity var(--hw-motion-enter, 0ms),
-      scale var(--hw-motion-enter, 0ms);
-  }
-  @starting-style {
-    :is(.ui-dialog[open], .ui-popover:popover-open):not(.hw-motion) {
-      opacity: 0;
-      scale: var(--ui-entry-scale, none);
-    }
-  }
+}
+.ui-popover:not(:popover-open) {
+  pointer-events: none;
 }
 .ui-btn.ui-accent {
   --hw-bg: var(--ui-accent);

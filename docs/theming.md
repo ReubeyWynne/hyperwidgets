@@ -163,7 +163,7 @@ var train = Text("Express").Eases(Eased.Position, 500.Ms());
 
 The marker follows the profile. The train always takes 500 ms to move when motion is enabled. Both respect the browser’s reduced motion setting.
 
-Each role exposes a timing token. For example, `soft.With(MotionRole.Hover.Timing, "140ms ease-out")` changes the hover timing. The other roles are `Press`, `Release`, `Enter`, `Exit` and `Reposition`. Use `MotionStyles.PressScale`, `PressOffset` and `EntryScale` to adjust the shape and displacement.
+Each role exposes a timing token. For example, `soft.With(MotionRole.Hover.Timing, "140ms ease-out")` changes the hover timing. The other roles are `Press`, `Release`, `Enter`, `Exit` and `Reposition`. Use `MotionStyles.PressScale`, `PressOffset` and `EntryScale` to adjust the shape and displacement. `EntryScale` is a number, such as `0.94`.
 
 Open Settings and select Motion to try a profile with the current theme. Reset the profile to restore the preset’s timing.
 

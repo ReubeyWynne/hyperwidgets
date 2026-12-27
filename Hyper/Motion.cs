@@ -50,25 +50,24 @@ public static class DurationExtensions
 /// <param name="At">Where the pose falls, from 0 to 100. Frames without it are spaced evenly.</param>
 public sealed record Frame(
     double? At = null,
-    double? Opacity = null,
+    Number? Opacity = null,
     Length? X = null,
     Length? Y = null,
-    double? Scale = null,
-    double? ScaleX = null,
-    double? ScaleY = null,
-    double? Rotate = null,
+    Number? Scale = null,
+    Number? ScaleX = null,
+    Number? ScaleY = null,
+    Number? Rotate = null,
     double? Brightness = null,
     double? DashOffset = null)
 {
     /// <summary>The properties that the pose names, as CSS.</summary>
     internal IEnumerable<(string Property, string Value)> Poses()
     {
-        static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
-        if (Opacity is { } opacity) yield return ("opacity", Num(opacity));
+        if (Opacity is { } opacity) yield return ("opacity", opacity.Css);
         if (X is not null || Y is not null) yield return ("translate", $"{(X ?? Length.Zero).Css} {(Y ?? Length.Zero).Css}");
         if (Scale is not null || ScaleX is not null || ScaleY is not null)
-            yield return ("scale", $"{Num(ScaleX ?? Scale ?? 1)} {Num(ScaleY ?? Scale ?? 1)}");
-        if (Rotate is { } turn) yield return ("rotate", Num(turn) + "deg");
+            yield return ("scale", $"{(ScaleX ?? Scale ?? 1).Css} {(ScaleY ?? Scale ?? 1).Css}");
+        if (Rotate is { } turn) yield return ("rotate", turn.Degrees);
     }
 }
 
@@ -106,10 +105,10 @@ public sealed class Motion
             var at = f.At ?? (frames.Length == 1 ? 100 : i * 100.0 / (frames.Length - 1));
             if (!(at >= 0 && at <= 100)) throw new ArgumentException("A frame's At runs from 0 to 100.", nameof(frames));
             css.Append(Num(at)).Append("%{");
-            if (opacity) css.Append("opacity:").Append(Num(f.Opacity ?? 1)).Append(';');
+            if (opacity) css.Append("opacity:").Append((f.Opacity ?? 1).Css).Append(';');
             if (move) css.Append("translate:").Append((f.X ?? Length.Zero).Css).Append(' ').Append((f.Y ?? Length.Zero).Css).Append(';');
-            if (scale) css.Append("scale:").Append(Num(f.ScaleX ?? f.Scale ?? 1)).Append(' ').Append(Num(f.ScaleY ?? f.Scale ?? 1)).Append(';');
-            if (rotate) css.Append("rotate:").Append(Num(f.Rotate ?? 0)).Append("deg;");
+            if (scale) css.Append("scale:").Append((f.ScaleX ?? f.Scale ?? 1).Css).Append(' ').Append((f.ScaleY ?? f.Scale ?? 1).Css).Append(';');
+            if (rotate) css.Append("rotate:").Append((f.Rotate ?? 0).Degrees).Append(';');
             if (brightness) css.Append("filter:brightness(").Append(Num(f.Brightness ?? 1)).Append(");");
             if (dash) css.Append("stroke-dashoffset:").Append(Num(f.DashOffset ?? 0)).Append(';');
             css.Append('}');
@@ -151,14 +150,14 @@ public static class MotionExtensions
     /// Eases a property over a time when it changes, such as after a patch or on hover. Call it once for each
     /// property. It never runs for a viewer who asks for reduced motion.
     /// </summary>
-    public static Widget Eases(this Widget child, Eased property, TimeSpan duration, Curve? curve = null) =>
+    public static Widget Eases(this Widget child, Eased property, Duration duration, Curve? curve = null) =>
         Ease(child, property, Timing(duration, curve));
 
-    /// <summary>As <see cref="Eases(Widget, Eased, TimeSpan, Curve?)"/>, with the time that the nearest theme gives the role.</summary>
+    /// <summary>As <see cref="Eases(Widget, Eased, Duration, Curve?)"/>, with the time that the nearest theme gives the role.</summary>
     public static Widget Eases(this Widget child, Eased property, MotionRole role) => Ease(child, property, Timing(role));
 
-    /// <inheritdoc cref="Eases(Widget, Eased, TimeSpan, Curve?)"/>
-    public static SvgNode Eases(this SvgNode node, Eased property, TimeSpan duration, Curve? curve = null)
+    /// <inheritdoc cref="Eases(Widget, Eased, Duration, Curve?)"/>
+    public static SvgNode Eases(this SvgNode node, Eased property, Duration duration, Curve? curve = null)
     {
         var timing = Timing(duration, curve);
         SvgNode element = Element(node);
@@ -193,10 +192,10 @@ public static class MotionExtensions
     /// Starts the element from a pose when it appears, such as a popover that opens or an element that a patch adds.
     /// It never runs for a viewer who asks for reduced motion.
     /// </summary>
-    public static Widget Enters(this Widget child, Frame from, TimeSpan duration, Curve? curve = null) =>
+    public static Widget Enters(this Widget child, Frame from, Duration duration, Curve? curve = null) =>
         Pose(child, "enter", "from", from, Timing(duration, curve));
 
-    /// <summary>As <see cref="Enters(Widget, Frame, TimeSpan, Curve?)"/>, with the time that the theme gives the role.</summary>
+    /// <summary>As <see cref="Enters(Widget, Frame, Duration, Curve?)"/>, with the time that the theme gives the role.</summary>
     public static Widget Enters(this Widget child, Frame from, MotionRole? role = null) =>
         Pose(child, "enter", "from", from, Timing(role ?? MotionRole.Enter));
 
@@ -204,10 +203,10 @@ public static class MotionExtensions
     /// Ends the element in a pose when it hides: a popover or dialog that closes, or an element that <c>Show</c>
     /// hides. An element that a patch removes goes at once.
     /// </summary>
-    public static Widget Leaves(this Widget child, Frame to, TimeSpan duration, Curve? curve = null) =>
+    public static Widget Leaves(this Widget child, Frame to, Duration duration, Curve? curve = null) =>
         Pose(child, "exit", "to", to, Timing(duration, curve));
 
-    /// <summary>As <see cref="Leaves(Widget, Frame, TimeSpan, Curve?)"/>, with the time that the theme gives the role.</summary>
+    /// <summary>As <see cref="Leaves(Widget, Frame, Duration, Curve?)"/>, with the time that the theme gives the role.</summary>
     public static Widget Leaves(this Widget child, Frame to, MotionRole? role = null) =>
         Pose(child, "exit", "to", to, Timing(role ?? MotionRole.Exit));
 
@@ -271,12 +270,8 @@ public static class MotionExtensions
         return child.Class("hw-motion");
     }
 
-    private static string Timing(TimeSpan duration, Curve? curve)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(duration, TimeSpan.Zero);
-        var milliseconds = duration.TotalMilliseconds.ToString(CultureInfo.InvariantCulture);
-        return $"{milliseconds}ms {(curve is { } c ? Motion.Easing(c) : "ease")}";
-    }
+    private static string Timing(Duration duration, Curve? curve) =>
+        $"{duration.Css} {(curve is { } c ? Motion.Easing(c) : "ease")}";
 
     private static string Timing(MotionRole role)
     {

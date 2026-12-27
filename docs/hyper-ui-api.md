@@ -936,7 +936,7 @@ public sealed record Hyper.UI.MenuItem : System.IEquatable<Hyper.UI.MenuItem>
 
 ```csharp
 public static class Hyper.UI.MotionStyles
-    public static Hyper.KeywordToken EntryScale { get; }
+    public static Hyper.NumberToken EntryScale { get; }
     public static Hyper.ThemeData Fluid { get; }
     public static Hyper.ThemeData Gentle { get; }
     public static Hyper.ThemeData Instant { get; }

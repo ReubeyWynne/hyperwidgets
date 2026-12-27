@@ -125,6 +125,12 @@ public sealed record LengthToken(string Name) : Token(Name)
     public static implicit operator Radius(LengthToken token) => Radius.FromCss(token.Var);
 }
 
+/// <summary>A plain number, such as a scale or an opacity. Pass it as a <see cref="Number"/>.</summary>
+public sealed record NumberToken(string Name) : Token(Name);
+
+/// <summary>A length of time, such as how long a panel takes to open. Pass it as a <see cref="Duration"/>.</summary>
+public sealed record DurationToken(string Name) : Token(Name);
+
 /// <summary>A font family token.</summary>
 public sealed record FontToken(string Name) : Token(Name);
 
@@ -267,6 +273,14 @@ public sealed partial record ThemeData
         this with { Colors = Colors.SetItem(token, (both, null)) };
 
     public ThemeData With(LengthToken token, Length value) => this with { Values = Values.SetItem(token, value.Css) };
+
+    public ThemeData With(NumberToken token, double value) => double.IsFinite(value)
+        ? this with { Values = Values.SetItem(token, value.ToString(CultureInfo.InvariantCulture)) }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public ThemeData With(DurationToken token, TimeSpan value) => value >= TimeSpan.Zero
+        ? this with { Values = Values.SetItem(token, value.TotalMilliseconds.ToString(CultureInfo.InvariantCulture) + "ms") }
+        : throw new ArgumentOutOfRangeException(nameof(value));
 
     public ThemeData With(FontToken token, string family) => this with { Values = Values.SetItem(token, family) };
 

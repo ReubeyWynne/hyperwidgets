@@ -91,6 +91,26 @@ public sealed class MotionVerbTests
     }
 
     [Fact]
+    public void APoseAndATimeCanComeFromTheTheme()
+    {
+        var scale = new NumberToken("app-scale");
+        var turn = new NumberToken("app-turn");
+        var quick = new DurationToken("app-quick");
+        var html = KitRendering.Html(Text("x")
+            .Enters(new Frame(Scale: scale, Rotate: turn), quick)
+            .Eases(Eased.Opacity, quick));
+
+        Assert.Contains("--hw-from-scale:var(--app-scale) var(--app-scale)", html);
+        Assert.Contains("--hw-from-rotate:calc(var(--app-turn) * 1deg)", html);
+        Assert.Contains("--hw-enter:var(--app-quick) ease", html);
+        Assert.Contains("--hw-ease-opacity:var(--app-quick) ease", html);
+
+        var theme = Hosts.Services(o => o.Theme = ThemeData.Default.With(scale, 0.94).With(quick, 180.Ms())).Options().Stylesheet;
+        Assert.Contains("--app-scale:0.94;", theme);
+        Assert.Contains("--app-quick:180ms;", theme);
+    }
+
+    [Fact]
     public void EveryEasedPropertyIsInTheStylesheetRule()
     {
         var css = Style(Flicker);

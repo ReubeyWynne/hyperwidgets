@@ -263,7 +263,19 @@ note.Popover()
 
 `Enters` runs when a popover or dialog opens, and when a patch adds the element. `Leaves` runs when a popover or dialog closes, and when `Show` hides the element. An element that a patch removes goes at once, so use `MovesAs` with `Patch.WithViewTransition` for that. A `StyleClass` that sets the same property overrides the pose. A browser without `@starting-style` shows the element at once.
 
-On a kit popover or dialog, these replace the theme's own motion.
+The kit's popovers, menus and dialogs use these verbs, so calling one of them again replaces the kit's pose or time.
+
+### A pose and a time can come from the theme.
+
+`Opacity`, `Scale` and `Rotate` take a number or a `NumberToken`. `X` and `Y` take a length or a `LengthToken`. A time takes a `TimeSpan` or a `DurationToken`. The theme sets the value, and the browser reads it.
+
+```csharp
+static readonly NumberToken EntryScale = new("app-entry-scale");
+static readonly DurationToken Quick = new("app-quick");
+
+var theme = Drafting.Theme.With(EntryScale, 0.94).With(Quick, 180.Ms());
+panel.Enters(new Frame(Opacity: 0, Scale: EntryScale), Quick);
+```
 
 ## `MovesAs` moves an element from its old place to its new one.
 
