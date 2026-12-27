@@ -7,9 +7,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'kill "${server:-}" 2>/dev/null || true; rm -rf "$work"' EXIT
-feed="$work/feed"
+feed="${PACKAGE_OUTPUT:-$work/feed}"
+mkdir -p "$feed"
+feed="$(cd "$feed" && pwd)"
 app="$work/app"
-version="0.1.0-smoke.$(date +%s)"
+version="${PACKAGE_VERSION:-0.1.0-smoke.$(date +%s)}"
 max_generator_kb="${MAX_GENERATOR_KB:-4096}"
 
 echo "== Pack version $version"
@@ -57,9 +59,15 @@ cat > "$app/nuget.config" <<NUGET
     <add key="smoke" value="$feed" />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
+  <packageSourceMapping>
+    <packageSource key="smoke"><package pattern="HyperWidgets" /><package pattern="HyperWidgets.*" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
 </configuration>
 NUGET
 cd "$app"
+# A retry must exercise the local packages even if NuGet already has this version.
+export NUGET_PACKAGES="$work/packages"
 dotnet build -c Release -p:HyperVersion="$version" -p:PublishAot=false --nologo -v:q -warnaserror
 test -f obj/Release/net11.0/Hyper.Routes/Hyper.GeneratedRoutes.g.cs || { echo "the route tool did not run"; exit 1; }
 

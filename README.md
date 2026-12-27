@@ -14,9 +14,11 @@ Flutter-style declarative widget trees in C#, rendered on the server to semantic
 
 ![hyperwidgets showcase: docs site, Skirmish game, and adaptive mobile layout](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/showcase.png)
 
-> **Preview release (`0.1.0-preview.2`)**
+> **Preview release (`0.1.0-preview.5`)**
 >
 > All packages target `net11.0` only because the source generators and route prebuild tool run on the .NET 11 compiler and Roslyn 5.12. Expect breaking API changes across preview releases while the surface settles.
+
+[Preview 5 changes and migration guide](https://github.com/ReubeyWynne/hyperwidgets/blob/main/releases/0.1.0-preview.5.md)
 
 ## Why hyperwidgets
 
@@ -30,8 +32,8 @@ Flutter-style declarative widget trees in C#, rendered on the server to semantic
 Install the core package and the optional UI kit:
 
 ```sh
-dotnet add package HyperWidgets --prerelease
-dotnet add package HyperWidgets.UI --prerelease
+dotnet add package HyperWidgets --version 0.1.0-preview.5
+dotnet add package HyperWidgets.UI --version 0.1.0-preview.5
 ```
 
 `HyperWidgets` depends on `HyperWidgets.Generators`, so one reference wires up templates, browser lambdas, typed routes, and regions.
@@ -278,9 +280,9 @@ See [docs/templates.md](https://github.com/ReubeyWynne/hyperwidgets/blob/main/do
 
 | Package | Version | Purpose |
 |---|---|---|
-| [`HyperWidgets`](https://www.nuget.org/packages/HyperWidgets) | `0.1.0-preview.2` | Core widgets, Flutter constraint layout, rendering, SSE `Patch` API, streams, CSRF, CSP nonces, HTTP/2 helpers |
-| [`HyperWidgets.UI`](https://www.nuget.org/packages/HyperWidgets.UI) | `0.1.0-preview.2` | `Drafting.Theme`, design tokens, forms, native invoker overlays, `AppShell`, `DataList`, and public-site kit |
-| [`HyperWidgets.Generators`](https://www.nuget.org/packages/HyperWidgets.Generators) | `0.1.0-preview.2` | Source generators and prebuild tool for UTF-8 templates, browser lambdas, `[Route]` records, and `[Region]` components (pulled automatically by `HyperWidgets`) |
+| [`HyperWidgets`](https://www.nuget.org/packages/HyperWidgets) | `0.1.0-preview.5` | Core widgets, Flutter constraint layout, rendering, SSE `Patch` API, streams, CSRF, CSP nonces, HTTP/2 helpers |
+| [`HyperWidgets.UI`](https://www.nuget.org/packages/HyperWidgets.UI) | `0.1.0-preview.5` | `Drafting.Theme`, design tokens, forms, native invoker overlays, `AppShell`, `DataList`, and public-site kit |
+| [`HyperWidgets.Generators`](https://www.nuget.org/packages/HyperWidgets.Generators) | `0.1.0-preview.5` | Source generators and prebuild tool for UTF-8 templates, browser lambdas, `[Route]` records, and `[Region]` components (pulled automatically by `HyperWidgets`) |
 
 All packages use the MIT licence in [LICENSE](https://github.com/ReubeyWynne/hyperwidgets/blob/main/LICENSE).
 
