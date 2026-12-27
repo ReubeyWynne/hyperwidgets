@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 155 types and 1457 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 155 types and 1458 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -113,7 +113,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PointerEvent`](#hyper-pointerevent) (2)
 - [`Hyper.PopoverMode`](#hyper-popovermode) (4)
 - [`Hyper.Radius`](#hyper-radius) (17)
-- [`Hyper.Region`](#hyper-region) (32)
+- [`Hyper.Region`](#hyper-region) (33)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
 - [`Hyper.RenderContext`](#hyper-rendercontext) (14)
@@ -2008,6 +2008,7 @@ public abstract record Hyper.Region : Hyper.Widget, System.IEquatable<Hyper.Regi
     protected static System.Threading.Tasks.Task<bool> AuthorizeAsync(Microsoft.AspNetCore.Http.HttpContext http, System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Authorization.IAuthorizeData> policies)
     protected virtual System.Threading.Tasks.Task<bool> AuthorizeInRequestAsync(Microsoft.AspNetCore.Http.HttpContext http)
     protected Hyper.Expr CommandExpr(Hyper.IRoute route)
+    protected Hyper.Expr CommandExpr(Hyper.IRoute route, params Hyper.INamedSignal[] signals)
     public override bool Equals(object? obj)
     public override sealed bool Equals(Hyper.Widget? other)
     public virtual bool Equals(Hyper.Region? other)

@@ -144,14 +144,19 @@ public abstract record Region : Widget
     /// <summary>Sends a write and cancels any pending refresh of this region.</summary>
     protected Expr CommandExpr(IRoute route) => RequestExpr(route, write: true);
 
-    private Expr RequestExpr(IRoute route, bool write, bool history = false)
+    /// <summary>Sends a write with only the declared, non-local signals selected by the command.</summary>
+    protected Expr CommandExpr(IRoute route, params INamedSignal[] signals) =>
+        RequestExpr(route, write: true, signals: SignalFilter.Only(signals.Where(s => !s.Name.StartsWith('_')).ToArray()));
+
+    private Expr RequestExpr(IRoute route, bool write, bool history = false, SignalFilter? signals = null)
     {
         ArgumentNullException.ThrowIfNull(route);
         ArgumentException.ThrowIfNullOrWhiteSpace(route.Url);
         var verb = ClientCode.VerbName(route);
         if ((verb == "get") == write)
             throw new ArgumentException(write ? "A command needs a write route." : "A refresh needs a GET route.", nameof(route));
-        return new($"@hyperRegion({ClientJson.String(EffectiveKey)}, {ClientJson.String(verb)}, {ClientJson.String(route.Url)}, {(write ? "true" : "false")}{(history ? ", true" : "")})");
+        var options = signals?.Option is { } filter ? $", false, {{{filter}}}" : history ? ", true" : "";
+        return new($"@hyperRegion({ClientJson.String(EffectiveKey)}, {ClientJson.String(verb)}, {ClientJson.String(route.Url)}, {(write ? "true" : "false")}{options})");
     }
 
     protected static async Task<bool> AuthorizeAsync(HttpContext http, IReadOnlyList<IAuthorizeData> policies)

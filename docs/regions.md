@@ -82,6 +82,10 @@ The generator lowers each command to a route relative to the region's template (
 
 ### Signal parameters
 
+Refreshes and retries send no signals. A command sends only the static signals bound to its parameters. A command taking `Signals` receives all static `Signal<T>` fields and properties declared on its region, including private members. Names starting with `_` stay in the browser. A command with no signal inputs sends an empty object.
+
+When upgrading, move any shared signal a command reads through `Signals` onto the region or expose it there as a static property. Rebuild the app so generated actions and the browser runtime use the same request format.
+
 A command parameter that has the same name as a static `Signal<T>` member of the region (ignoring case) receives that signal's value. The generator reads it from the request's signals, so the command takes plain values and a unit test calls it with plain arguments:
 
 ```csharp
@@ -131,7 +135,7 @@ During SSR and streamed loading, Hyper checks the `[Load]` policies via `Authori
 When `MapHyperAssets()` is active, Hyper serves `/_hyper/hyper-regions.js` (and preloads Datastar) with the browser's region coordinator:
 
 - **Reads abort earlier reads:** triggering `Actions.Refresh()` aborts any earlier in-flight read on the same DOM element.
-- **Writes supersede reads and queue strictly:** triggering `Actions.<Command>(...)` aborts any pending read, snapshots non-local signals without creating reactive subscriptions, sets `aria-busy="true"` on the region element, and chains behind any earlier in-flight write with no retries.
+- **Writes supersede reads and queue strictly:** triggering `Actions.<Command>(...)` aborts any pending read, snapshots the selected signals without creating reactive subscriptions, sets `aria-busy="true"` on the region element, and chains behind any earlier in-flight write with no retries.
 - **No stale overwrite:** while any write is pending, subsequent reads for that region are dropped so an older snapshot cannot overwrite a mutation.
 - **Cleanup on unmount:** removing the `[data-hyper-region]` element aborts pending reads.
 

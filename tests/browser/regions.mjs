@@ -34,9 +34,21 @@ const todosHostOk = await page.evaluate(() => {
 });
 check('todos region host mounted', todosHostOk);
 
+// A similarly named page signal must stay out of the region's requests.
+await page.evaluate(() => {
+  const marker = document.createElement('span');
+  marker.setAttribute('data-signals', '{newTitleExtra: "unrelated"}');
+  marker.setAttribute('data-text', '$newTitleExtra');
+  marker.id = 'signal-marker';
+  marker.hidden = true;
+  document.body.append(marker);
+});
+await page.waitForFunction(() => document.getElementById('signal-marker').textContent === 'unrelated');
 const refreshWait = page.waitForResponse(r => isUrl(r.url(), '/regions/todos') && r.request().method() === 'GET');
 await page.click('button:has-text("Refresh")');
 const refreshResp = await refreshWait;
+const query = new URL(refreshResp.url()).searchParams;
+check('refresh sends no signals', !query.has('datastar') || query.get('datastar') === '{}');
 check('refresh requests GET /regions/todos', refreshResp.status() === 200, String(refreshResp.status()));
 await page.waitForTimeout(200);
 check('refresh keeps outer region element mounted', await page.evaluate(() => document.getElementById('regions-todos') === window.__todosHost));
@@ -70,7 +82,9 @@ await page.focus('input.ui-field');
 await page.fill('input.ui-field', 'Abort test item');
 const addAfterRefresh = page.waitForResponse(r => isUrl(r.url(), '/regions/todos') && r.request().method() === 'POST');
 await page.press('input.ui-field', 'Enter');
-await addAfterRefresh;
+const added = (await addAfterRefresh).request().postDataJSON();
+check('Add sends only the signals declared on TodosRegion',
+  added.newTitle === 'Abort test item' && Object.keys(added).every(key => ['newTitle', 'showDone'].includes(key)));
 await page.waitForTimeout(150);
 releaseRefresh();
 await page.waitForTimeout(300);
@@ -114,6 +128,7 @@ await page.route(deleteMatcher, async route => {
 const deleteResponses = [];
 const deleteListener = r => {
   if (deleteMatcher(new URL(r.url())) && r.request().method() === 'POST') {
+    check('Delete sends no signals', Object.keys(r.request().postDataJSON()).length === 0);
     deleteResponses.push(r.finished().then(() => r.status()));
   }
 };
