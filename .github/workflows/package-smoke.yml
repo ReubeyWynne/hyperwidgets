@@ -21,4 +21,5 @@ jobs:
         with:
           global-json-file: global.json
       - run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - run: tests/package-smoke/run.sh
+      - name: Test the version in Directory.Build.props
+        run: PACKAGE_VERSION="$(dotnet msbuild Hyper/Hyper.csproj -getProperty:Version)" tests/package-smoke/run.sh

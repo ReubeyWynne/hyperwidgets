@@ -1,66 +1,94 @@
 name: Publish to NuGet
 
-# Push a tag such as v0.1.0 or v1.0.0-preview.1 to publish. The tag, without its v, becomes the package version.
-# To publish again from a tag that already exists, for example after fixing this workflow, run it by hand and name the tag.
-# The push skips packages that nuget.org already has, so a second run publishes only what is missing.
 on:
+  pull_request:
+    branches: [main]
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
     inputs:
-      tag:
-        description: The existing tag to publish, such as v0.1.0-preview.1
+      version:
+        description: Exact package version on main to publish or retry
         required: true
         type: string
-
-env:
-  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: read
 
 jobs:
-  publish:
-    name: Pack and push the three packages
+  plan:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      id-token: write
-    # Matches the Environment field in the nuget.org Trusted Publishing policy, holds NUGET_USER, and can require a reviewer before the push.
-    environment: nuget
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s .github/scripts
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: python3 .github/scripts/release.py
+
+  verify:
+    needs: plan
+    if: github.event_name != 'pull_request' && needs.plan.outputs.publish == 'true'
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: [plan, verify]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: hyperwidgets-nuget
+    permissions:
+      contents: write
+      id-token: write
+    environment: nuget
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: v${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - name: Test the code that the tag points at
+      - name: Pack and test the exact packages with a clean Native AOT consumer
+        run: PACKAGE_VERSION="$VERSION" PACKAGE_OUTPUT="$RUNNER_TEMP/feed" tests/package-smoke/run.sh
+      - name: Reserve the version on this verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          dotnet build HyperWidgets.slnx --configuration Release
-          dotnet test --solution HyperWidgets.slnx --configuration Release --no-build
-      - name: Pack and consume the packages
-        run: tests/package-smoke/run.sh
-      - name: Pack
-        run: |
-          version="${TAG#v}"
-          for project in Hyper.Generators Hyper Hyper.UI; do
-            dotnet pack "$project" --configuration Release --output artifacts -p:Version="$version" --nologo
-          done
+          refs="repos/$GITHUB_REPOSITORY/git"
+          if ! gh api --method POST "$refs/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent; then
+            # A partial release can only resume on the original commit.
+            test "$(gh api "$refs/ref/tags/$TAG" --jq .object.sha)" = "$GITHUB_SHA"
+          fi
       - name: Log in to NuGet with Trusted Publishing
         id: nuget-login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ secrets.NUGET_USER || vars.NUGET_USER }}
-      - name: Push the packages and their symbols
+      - name: Publish dependencies first, including available symbols
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
-          version="${TAG#v}"
-          # The generator package goes first, because HyperWidgets depends on it.
-          dotnet nuget push "artifacts/HyperWidgets.Generators.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          dotnet nuget push "artifacts/HyperWidgets.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          dotnet nuget push "artifacts/HyperWidgets.UI.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          for package in HyperWidgets.Generators HyperWidgets HyperWidgets.UI; do
+            dotnet nuget push "$RUNNER_TEMP/feed/$package.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+      - name: Publish the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            flags=()
+            if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$TAG" --verify-tag --title "HyperWidgets $VERSION" --notes-file "releases/$VERSION.md" "${flags[@]}"
+          fi

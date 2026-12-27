@@ -15,7 +15,7 @@ public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : P
                 Heading(HeadingLevel.H1, "hyperwidgets", style: TextStyle.Display).Class("ui-heading"),
                 Text("Flutter-style declarative widget trees in C#, rendered on the server to semantic HTML5 with Datastar for interaction.",
                     style: TextStyle.Title).Class("site-lead"),
-                new CodeBlock("dotnet add package HyperWidgets --prerelease\ndotnet add package HyperWidgets.UI --prerelease", "sh"),
+                new CodeBlock($"dotnet add package HyperWidgets --version {AppVersion}\ndotnet add package HyperWidgets.UI --version {AppVersion}", "sh"),
             ]),
 
             Rule(),
