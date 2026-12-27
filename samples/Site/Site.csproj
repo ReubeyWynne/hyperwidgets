@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Clockwork/Clockwork.csproj" />
+    <ProjectReference Include="../DropHouse/DropHouse.csproj" />
     <ProjectReference Include="../HyperRail/HyperRail.csproj" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />

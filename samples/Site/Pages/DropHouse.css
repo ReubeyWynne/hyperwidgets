@@ -1,0 +1,56 @@
+@layer hw.app {
+  /* Rules Hyper BoxStyle can't express: full-height graph backdrop, auto margin centring, SVG drag cursors/touch-action, data-attr selectors, and one-shot bursts. */
+  html:has(#dh-house), body:has(#dh-house) { background-color: #f4ebd4; }
+  .hw-s-dh-house { height: auto !important; min-height: 100dvh; }
+  .hw-s-dh-column { margin-inline: auto; }
+  .dh-floor-scene svg { width: 100%; height: auto; display: block; touch-action: pan-y; user-select: none; }
+  .dh-part-owned { cursor: grab; touch-action: none; }
+  .dh-part-owned:active { cursor: grabbing; }
+  .dh-part-owned:hover .hw-s-dh-rot-handle,
+  .dh-part-owned.dh-selected .hw-s-dh-rot-handle { opacity: 1; }
+  .dh-part-owned.dh-selected .hw-s-dh-sel-ring { opacity: 1; }
+
+  .dh-part.dh-tired .hw-s-dh-bumper-sweat,
+  .dh-part.dh-tired .hw-s-dh-eye-shut,
+  .dh-part.dh-active .hw-s-dh-eye-shut,
+  .dh-bell.dh-lit .hw-s-dh-bell-rays,
+  .dh-floor-bypass .hw-s-dh-trapdoor { opacity: 1; }
+  .dh-part.dh-tired .hw-s-dh-eye-open,
+  .dh-part.dh-active .hw-s-dh-eye-open { opacity: 0; }
+  .dh-part.dh-tired .dh-bumper-cap { fill: #c9b896; }
+  .dh-bell.dh-lit .dh-bell-dome { fill: #ffe875; }
+  .dh-floor-bypass .hw-s-dh-floor-slab-solid { opacity: 0.25; }
+
+  .dh-part-bumper .dh-bumper-body { transform-box: fill-box; transform-origin: center bottom; transition: transform 90ms ease-out; }
+  .dh-part-bumper.dh-active .dh-bumper-body { transform: scale(1.18, 0.84); }
+  .dh-part-flipper .dh-flipper-arm { transform-origin: -24px 0; transition: transform 85ms cubic-bezier(0.2, 0.9, 0.2, 1.3); }
+  .dh-part-flipper.dh-active .dh-flipper-arm { transform: rotate(-34deg); }
+
+  .dh-m-slot[hidden], .dh-burst[hidden], .dh-burst-word { display: none; }
+  .dh-m-base { fill: #e04f3e; } .dh-m-stripe { fill: #fff3cf; }
+  .dh-m-slot[data-style='1'] .dh-m-base { fill: #2f6fde; } .dh-m-slot[data-style='1'] .dh-m-stripe { fill: #a9e2ff; }
+  .dh-m-slot[data-style='2'] .dh-m-base { fill: #2d9e5f; } .dh-m-slot[data-style='2'] .dh-m-stripe { fill: #d6ffd6; }
+  .dh-m-slot[data-style='3'] .dh-m-base { fill: #f2a922; } .dh-m-slot[data-style='3'] .dh-m-stripe { fill: #fff6cc; }
+  .dh-m-slot[data-style='4'] .dh-m-base { fill: #7c4fd6; } .dh-m-slot[data-style='4'] .dh-m-stripe { fill: #eedbff; }
+  .dh-m-slot[data-style='5'] .dh-m-base { fill: #e86c9a; } .dh-m-slot[data-style='5'] .dh-m-stripe { fill: #ffe6f0; }
+  .dh-m-slot[data-style='6'] .dh-m-base { fill: #2697a8; } .dh-m-slot[data-style='6'] .dh-m-stripe { fill: #e0fbff; }
+  .dh-m-slot[data-style='7'] .dh-m-base { fill: #2e2a27; } .dh-m-slot[data-style='7'] .dh-m-stripe { fill: #f7c93e; }
+
+  .dh-burst { pointer-events: none; }
+  .dh-burst[data-word='BOING!'] .dh-w-boing, .dh-burst[data-word='KRONK!'] .dh-w-kronk,
+  .dh-burst[data-word='FWOOSH!'] .dh-w-fwoosh, .dh-burst[data-word='DING!'] .dh-w-ding,
+  .dh-burst[data-word='TIRED!'] .dh-w-tired, .dh-burst[data-word='JAMMED!'] .dh-w-jammed,
+  .dh-burst[data-word='GOAL!'] .dh-w-goal { display: inline; }
+  .dh-burst.dh-pop { animation: dh-pop 0.58s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards; }
+
+  @keyframes dh-pop {
+    0% { transform: scale(0.35) rotate(-8deg); opacity: 0; }
+    22% { transform: scale(1.16) rotate(4deg); opacity: 1; }
+    72% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    100% { transform: scale(0.92) translateY(-14px); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dh-burst.dh-pop { animation: none; }
+    .dh-part-bumper .dh-bumper-body, .dh-part-flipper .dh-flipper-arm { transition: none; }
+  }
+}
