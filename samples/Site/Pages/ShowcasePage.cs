@@ -26,6 +26,12 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
             ]),
 
             ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                Heading(HeadingLevel.H2, "Drop House", style: TextStyle.Headline).Class("ui-heading"),
+                Text("Shared vertical Rube Goldberg marble tower. Claim a floor, drag chunky hand-drawn parts straight into the live room, poke fans and flippers mid-flight, and follow the credits down the tower."),
+                Link(new DropHousePage.Show(), Text("Open Drop House"), navigation: LinkNavigation.Document).Class("ui-btn ui-outline"),
+            ])),
+
+            ShowcaseCard(Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
                 Heading(HeadingLevel.H2, "No. 7 Clockwork House", style: TextStyle.Headline).Class("ui-heading"),
                 Text("Full-viewport Victorian clockpunk cutaway inspired by classic Flash worlds. Fire pneumatic mail capsules, spin the tape deck switchboard, wake the greenhouse cat, throw the main breaker and leave notes in the stars."),
                 Link(new ClockworkPage.Show(), Text("Open Clockwork House"), navigation: LinkNavigation.Document).Class("ui-btn ui-outline"),

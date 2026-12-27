@@ -2,6 +2,7 @@
   <Project Path="Benchmarks/Benchmarks.csproj" />
   <Project Path="samples/Demo/Demo.csproj" />
   <Project Path="samples/Clockwork/Clockwork.csproj" />
+  <Project Path="samples/DropHouse/DropHouse.csproj" />
   <Project Path="samples/HyperRail/HyperRail.csproj" />
   <Project Path="tests/HyperRail.Tests/HyperRail.Tests.csproj" />
   <Project Path="samples/Site/Site.csproj" />
