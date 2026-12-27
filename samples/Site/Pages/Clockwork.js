@@ -2,6 +2,8 @@
   'use strict';
 
   const house = () => document.getElementById('cw-house');
+  // The page holds this state in signals, and each element declares what it does with them.
+  const tell = (name, detail) => house()?.dispatchEvent(Object.assign(new Event(name), detail));
   const isMuted = () => {
     const el = house();
     return !el || el.classList.contains('cw-muted');
@@ -421,8 +423,7 @@
     for (const cell of document.querySelectorAll('#cw-deck-steps [data-step]')) {
       cell.classList.toggle('cw-step-now', cell.dataset.step === String(step));
     }
-    const radio = document.querySelector('.cw-fx-radio');
-    for (let n = 1; n <= 3; n++) radio?.classList.toggle(`cw-vu-${n}`, voices >= n);
+    tell('cw-voices', { voices });
     document.querySelector('.cw-vu-needle')?.setAttribute('transform', `rotate(${-42 + voices * 28} 50 48)`);
   };
 
@@ -532,10 +533,12 @@
   // ------------------------------------------------------------------ camera
   // The camera reports its zoom, so the chrome knows when the whole house is in view.
   let bound = null;
+  let wholeHouse = false;
   let calmTimer = 0;
   let frame = 0;
   const setZoom = (scale) => {
-    house()?.classList.toggle('cw-overview', compact() && scale < 1.5);
+    wholeHouse = compact() && scale < 1.5;
+    tell('cw-overview', { overview: wholeHouse });
   };
 
   const bindView = () => {
@@ -545,12 +548,12 @@
     bound = view;
     view.addEventListener('viewer-start', () => {
       clearTimeout(calmTimer);
-      house()?.classList.add('cw-moving');
+      tell('cw-moving', { moving: true });
     });
     view.addEventListener('viewer-settled', (e) => {
       setZoom(e.scale);
       clearTimeout(calmTimer);
-      calmTimer = setTimeout(() => house()?.classList.remove('cw-moving'), 450);
+      calmTimer = setTimeout(() => tell('cw-moving', { moving: false }), 450);
     });
     view.addEventListener('viewer-change', (e) => {
       const scale = e.scale;
@@ -570,7 +573,7 @@
     tab.click();
     return true;
   };
-  const overview = () => house()?.classList.contains('cw-overview');
+  const overview = () => wholeHouse;
 
   document.addEventListener(
     'click',

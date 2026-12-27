@@ -22,7 +22,9 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     .AriaHidden(),
                 TopOverlay(),
                 Text("Tap a room to step inside.", key: "cw-overview-hint").Class("cw-overview-hint").Styled(ClockworkLook.Hint).AriaHidden()
-                    .Eases(Eased.Opacity, 360.Ms()),
+                    .Eases(Eased.Opacity, 360.Ms())
+                    .ClassWhen("cw-overview", () => Overview.Value)
+                    .ClassWhen("cw-moving", () => Moving.Value),
                 BottomRail(State, VisitorId),
                 GuideDialog(),
                 AudioCueNode(State),
@@ -36,7 +38,13 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             .Signals(MobileTab, "house", ifMissing: true)
             .Signals(StarDraft, "", ifMissing: true)
             .Signals("_cwState", StateSignals(State), ifMissing: true)
-            .ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1")
+            .Signals(Overview, false, ifMissing: true)
+            .Signals(Moving, false, ifMissing: true)
+            .Signals(Voices, 0, ifMissing: true)
+            .On(ClockworkEvent.CameraMoved, e => Overview.Value = e.Overview)
+            .On(ClockworkEvent.CameraBusy, e => Moving.Value = e.Moving)
+            .On(ClockworkEvent.Sounded, e => Voices.Value = e.Voices)
+            // Clockwork.js reads this class to hold the synth quiet.
             .ClassWhen("cw-muted", () => Muted.Value);
 
     private static Widget TopOverlay() =>
@@ -68,7 +76,8 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     .Attr("aria-label", "Open House key guide"),
             ]).Class("cw-top-right").Styled(ClockworkLayout.TopRight),
         ]).Class("cw-top-overlay").Styled(ClockworkLook.TopBar)
-            .Eases(Eased.Opacity, 240.Ms());
+            .Eases(Eased.Opacity, 240.Ms())
+            .ClassWhen("cw-moving", () => Moving.Value);
 
     private static Widget BackChevronIcon() =>
         Svg(16, 16, [
@@ -89,13 +98,13 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 SvgNode.Path("M14.8 4.6 Q17.9 9 14.8 13.4",
                     ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.3"),
                     ("stroke-linecap", "round")),
-            ], ("class", ClockworkEffects.SoundWave.ClassName)),
+            ], ("class", ClockworkEffects.SoundWave.ClassName)).ClassWhen("cw-muted", () => Muted.Value),
             SvgNode.Line(12.5, 6.2, 16.5, 11.8,
                 ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
-                ("stroke-linecap", "round")),
+                ("stroke-linecap", "round")).ClassWhen("cw-muted", () => Muted.Value),
             SvgNode.Line(16.5, 6.2, 12.5, 11.8,
                 ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
-                ("stroke-linecap", "round")),
+                ("stroke-linecap", "round")).ClassWhen("cw-muted", () => Muted.Value),
         ], viewBox: "0 0 18 18").Class("cw-mob-icon").Styled(ClockworkLayout.PhoneIcon).AriaHidden();
 
     private static Widget KeyGlyphIcon() =>
@@ -139,12 +148,14 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 ]).Class("cw-ticker-row").Styled(ClockworkLook.TickerRow),
             ]).Styled(ClockworkLook.RailBody),
             key: "cw-rail").Class("cw-rail").Styled(ClockworkLook.Rail)
-            .Eases(Eased.Opacity, 240.Ms());
+            .Eases(Eased.Opacity, 240.Ms())
+            .ClassWhen("cw-moving", () => Moving.Value);
 
     private static Widget RailTabButton(StyleClass look, string label, string tab, Expr action) =>
         RawButton(Text(label), action)
             .Class(tab == "house" ? "cw-rail-tab cw-home" : "cw-rail-tab").Styled(look).Tints()
-            .ClassWhen("cw-rail-active", () => MobileTab.Value == tab)
+            // With the whole house in view, only the House tab is lit.
+            .ClassWhen("cw-rail-active", () => Overview.Value ? tab == "house" : MobileTab.Value == tab)
             .Attr("data-cw-sfx", "focus")
             .Attr("data-cw-room", tab);
 

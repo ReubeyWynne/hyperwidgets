@@ -18,6 +18,11 @@ public static partial class ClockworkScene
     public static readonly Signal<string> MobileTab = new("_cwTab");
     public static readonly Signal<string> StarDraft = new("cwStarNote");
 
+    // What Clockwork.js sees in the browser: the camera and the sequencer.
+    public static readonly Signal<bool> Overview = new("_cwOverview");
+    public static readonly Signal<bool> Moving = new("_cwMoving");
+    public static readonly Signal<int> Voices = new("_cwVoices");
+
     // Shared blown-glass pneumatic tube routed cleanly along floor joists and the left shaft.
     public static readonly PathGeometry TubePath = PathGeometry.Begin(1048, 250)
         .LineTo(1118, 250)
@@ -84,6 +89,7 @@ public static partial class ClockworkScene
         Widget Pill(string room, string label, string sfx, Expr action) =>
             RawButton(Text(label), action)
                 .Class("cw-thumb-btn").Styled(ClockworkLook.ThumbButton).Tints()
+                .ClassWhen("cw-overview", () => Overview.Value)
                 .Show(() => MobileTab.Value == room)
                 .Attr("data-cw-sfx", sfx);
 
@@ -114,6 +120,7 @@ public static partial class ClockworkScene
                 ]),
                 Js(() => Viewer.Follow(ViewId, targetId, 2.5)), key: "cw-ride-btn")
                 .Class("cw-ride-follow").Styled(ClockworkLook.RideButton).Tints()
+                .ClassWhen("cw-overview", () => Overview.Value)
                 .Attr("data-cw-sfx", "focus")
                 .Attr("aria-label", "Follow moving pneumatic capsule");
         }
@@ -124,6 +131,7 @@ public static partial class ClockworkScene
             ]),
             Call(new ClockworkPage.SendCapsule(visitorId)), key: "cw-ride-btn")
             .Class("cw-ride-send").Styled(ClockworkLook.RideButton).Tints()
+                .ClassWhen("cw-overview", () => Overview.Value)
                 .ClassWhen("cw-away", () => MobileTab.Value == "radio" || MobileTab.Value == "greenhouse"
                     || MobileTab.Value == "basement")
             .Attr("data-cw-sfx", "capsule")
@@ -391,7 +399,7 @@ public static partial class ClockworkScene
                 // Subtle diagonal glass reflection
                 SvgNode.Polygon([(8, 7), (34, 7), (14, 51), (7, 51)], ("fill", "rgba(255,255,255,0.22)")),
             ], viewBox: "0 0 100 58").Class("cw-vu-svg").AriaHidden()
-            ).Class("cw-vu-meter").Styled(ClockworkLayout.VuMeter).At(63.5, 18, 21, key: "cw-deck-vu");
+            ).Class("cw-vu-meter").Styled(ClockworkLayout.VuMeter).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").At(63.5, 18, 21, key: "cw-deck-vu");
     }
 
     public static Widget DeckSteps(HouseSnapshot state, string visitorId)
@@ -486,7 +494,7 @@ public static partial class ClockworkScene
                     SvgNode.Circle(148, 50, 3.0, ("fill", "#f7d486"), ("opacity", "0.85")),
                     SvgNode.Circle(104, 42, 2.5, ("fill", "#6ee7b7"), ("opacity", "0.8")),
                     SvgNode.Circle(164, 92, 2.2, ("fill", "#fde68a"), ("opacity", "0.75")),
-                ], viewBox: "0 0 232 146").Class("cw-ferns-svg").Styled(ClockworkLayout.Ferns).AriaHidden().Eases(Eased.Filter, 280.Ms()).At(5, 82, 50, anchor: Alignment.BottomLeft),
+                ], viewBox: "0 0 232 146").Class("cw-ferns-svg").Styled(ClockworkLayout.Ferns).AriaHidden().Eases(Eased.Filter, 280.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").At(5, 82, 50, anchor: Alignment.BottomLeft),
                 // Tactile brass storm toggle on the left conservatory mullion
                 RawButton(
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
@@ -547,6 +555,7 @@ public static partial class ClockworkScene
                     ], Alignment.TopCenter),
                     Call(new ClockworkPage.PetCat(visitorId)))
                     .Class("cw-cat-btn").Styled(ClockworkLayout.Cat).TouchTarget(46)
+                    .ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1")
                     .Eases(Eased.Filter, 280.Ms())
                     .Eases(Eased.Scale, 90.Ms())
                     .Attr("data-cw-sfx", "cat")
@@ -591,6 +600,7 @@ public static partial class ClockworkScene
                     ]),
                     Call(new ClockworkPage.ToggleBreaker(visitorId)))
                     .Class("cw-breaker-btn").Styled(ClockworkLayout.Breaker).TouchTarget(46).Presses()
+                    .ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1")
                     .Attr("data-cw-sfx", "breaker")
                     .Attr("aria-pressed", state.Blackout ? "true" : "false")
                     .Attr("aria-label", state.Blackout ? "Restore house power" : "Pull main breaker for blackout").At(6.5, 32, 9.5),
@@ -628,7 +638,7 @@ public static partial class ClockworkScene
                             SvgNode.Line(37, 37, 37, 13, new Stroke(hot ? Color.Rgb(0xb32d2e) : Color.Rgb(0x2b190d), 2.4, StrokeCap.Round)),
                         ], ("transform", $"rotate({Num(needleAngle)} 37 37)")),
                         SvgNode.Circle(37, 37, 4.5, ("fill", "#26190e"), ("stroke", "#c99b4f"), ("stroke-width", "1.2")),
-                    ], viewBox: "0 0 74 74").Class("cw-gauge-svg").AriaHidden()).Class("cw-gauge").Styled(ClockworkLayout.Gauge).At(36.2, 24, 8.2),
+                    ], viewBox: "0 0 74 74").Class("cw-gauge-svg").AriaHidden()).Class("cw-gauge").Styled(ClockworkLayout.Gauge).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").At(36.2, 24, 8.2),
                 // Sculpted 6-spoke crimson cast-iron handwheel
                 RawButton(
                     Svg(78, 78, [

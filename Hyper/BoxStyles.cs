@@ -253,7 +253,7 @@ public sealed record BoxStyle
         {
             Saturation is { } saturation ? $"saturate({Num(saturation)})" : null,
             Brightness is { } bright ? $"brightness({Num(bright)})" : null,
-            Glow is null ? null : string.Join(' ', Glow.Select(g => $"drop-shadow({g.Value})")),
+            Glow is null ? null : string.Join(' ', Glow.Select(g => g.DropShadow)),
         }.Where(f => !string.IsNullOrEmpty(f)));
         Add("filter", filter.Length > 0 ? filter : null);
         Add("pointer-events", HitTest switch { true => "auto", false => "none", _ => null });
@@ -299,9 +299,6 @@ public sealed class StyleClass
     /// <summary>As <see cref="When"/>, on narrow screens only.</summary>
     public (string Class, BoxStyle Style)[] NarrowWhen { get; init; } = [];
 
-    /// <summary>Rules for an element that has its own class while it is inside an element with another.</summary>
-    public (string Ancestor, string Class, BoxStyle Style)[] InsideWhen { get; init; } = [];
-
     // A part is matched less strongly than a class of its own, so that a style on the part wins wherever it was declared.
     private static string Select(string owner, Part part) => part switch
     {
@@ -316,12 +313,6 @@ public sealed class StyleClass
 
     /// <summary>Rules that apply while the element itself has a class, such as one that <c>ClassWhen</c> toggles.</summary>
     public (string Class, BoxStyle Style)[] When { get; init; } = [];
-
-    /// <summary>Rules that apply inside an element with a class, such as <c>("app-muted", faded)</c>.</summary>
-    public (string Ancestor, BoxStyle Style)[] Inside { get; init; } = [];
-
-    /// <summary>As <see cref="Inside"/>, on narrow screens only.</summary>
-    public (string Ancestor, BoxStyle Style)[] NarrowInside { get; init; } = [];
 
     public StyleClass(string name, BoxStyle rest)
     {
@@ -359,13 +350,9 @@ public sealed class StyleClass
         Rule(css, self + ":active", Pressed);
         foreach (var (name, style) in When)
             Rule(css, $"{self}.{Hyper.Css.Ident(name)}", style);
-        foreach (var (ancestor, style) in Inside)
-            Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}", style);
 
         foreach (var (part, style) in Parts)
             Rule(css, Select(owner, part), style);
-        foreach (var (ancestor, name, style) in InsideWhen)
-            Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}.{Hyper.Css.Ident(name)}", style);
 
         var touch = new StringBuilder();
         Rule(touch, self, Touch);
@@ -378,8 +365,6 @@ public sealed class StyleClass
             Rule(narrow, Select(owner, part), style);
         foreach (var (name, style) in NarrowWhen)
             Rule(narrow, $"{self}.{Hyper.Css.Ident(name)}", style);
-        foreach (var (ancestor, style) in NarrowInside)
-            Rule(narrow, $".{Hyper.Css.Ident(ancestor)} {self}", style);
         if (narrow.Length > 0)
             css.Append("@media (max-width:").Append(NarrowPixels).Append("px){").Append(narrow).Append('}');
         return css.ToString();

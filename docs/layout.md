@@ -213,7 +213,7 @@ static readonly StyleClass Plate = new("plate", new()
 var button = Button("Fit").Styled(Plate);
 ```
 
-`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `Inside` applies inside an ancestor with that class. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
+`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `NarrowWhen` does the same on a narrow screen. No rule depends on a class of an ancestor, so declare the state on each element that changes, with `ClassWhen`. `ClassWhen` works on SVG shapes too. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
 
 A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`.
 
@@ -222,7 +222,7 @@ A `StyleClass` can also style what the app doesn't build one by one:
 - `Before` and `After` paint a box under or over the content, such as a backdrop or a vignette.
 - `Parts` styles the buttons, links, drawings or direct children inside the box.
 - `Touch` and `TouchAfter` apply on a touch screen.
-- `NarrowParts`, `NarrowWhen` and `InsideWhen` combine these with a narrow screen or an ancestor's class.
+- `NarrowParts` applies `Parts` on a narrow screen.
 
 A `StyleClass` styles SVG shapes too. Call `Styled` on the `SvgNode`, and set `Fill`, `Stroke`, `StrokeWidth` or `StopColor`. `Paint.Image` tiles a picture, such as a sheet of rain.
 

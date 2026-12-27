@@ -170,6 +170,13 @@ public static class WidgetModifiers
     public static Widget ClassWhen(this Widget child, string className, Expr when) =>
         Node(child).Add("data-class:" + className, when.Code);
 
+    /// <summary>Adds a class to a shape inside an SVG while an expression is true: <c>data-class:name</c>.</summary>
+    public static SvgNode ClassWhen(this SvgNode node, string className, Expr when) =>
+        node.WithAttribute("data-class:" + className, when.Code, ' ');
+
+    /// <inheritdoc cref="ClassWhen(SvgNode, string, Expr)"/>
+    public static SvgNode ClassWhen(this SvgNode node, string className, [ClientLambda] Func<bool> when) => throw ClientCode.NotTranslated();
+
     /// <summary>Keeps one CSS property equal to an expression: <c>data-style:property</c>.</summary>
     public static Widget StyleFrom(this Widget child, string property, Expr value) =>
         Node(child).Add("data-style:" + property, value.Code);

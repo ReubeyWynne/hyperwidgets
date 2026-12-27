@@ -361,16 +361,6 @@ internal static class ClockworkLook
                 Shadows = [new BoxShadow(Faded(Gold, 55), spread: 1, inset: true), Drop(Faded(Shade, 45), 2, 8)],
             }),
         ],
-        InsideWhen =
-        [
-            ("cw-overview", "cw-rail-active", new() { Background = Color.Transparent, Shadows = [], Color = Parchment }),
-            ("cw-overview", "cw-home", new()
-            {
-                Background = Fade(Umber, Loam),
-                Color = Cream,
-                Shadows = [new BoxShadow(Faded(Gold, 55), spread: 1, inset: true), Drop(Faded(Shade, 45), 2, 8)],
-            }),
-        ],
     };
 
     private static readonly BoxStyle AccentRest = RailRest with
@@ -403,8 +393,7 @@ internal static class ClockworkLook
         Hover = AccentHover,
         Pressed = new() { Scale = 0.96 },
         Narrow = Pill,
-        NarrowWhen = [("cw-away", new() { Display = BoxDisplay.None })],
-        NarrowInside = [("cw-overview", new() { Display = Pill.Display })],
+        NarrowWhen = [("cw-away", new() { Display = BoxDisplay.None }), ("cw-overview", new() { Display = Pill.Display })],
     };
 
     public static readonly StyleClass ThumbButton = new("cw-look-thumb", AccentRest)
@@ -412,7 +401,7 @@ internal static class ClockworkLook
         Hover = AccentHover,
         Pressed = new() { Scale = 0.96, Background = Faded(Oak, 88) },
         Narrow = Pill,
-        NarrowInside = [("cw-overview", new() { Display = BoxDisplay.None })],
+        NarrowWhen = [("cw-overview", new() { Display = BoxDisplay.None })],
     };
 
     public static readonly StyleClass Thumb = new("cw-look-thumbs", new() { Display = BoxDisplay.None })
@@ -440,7 +429,7 @@ internal static class ClockworkLook
             Justify = Hyper.Justify.SpaceBetween,
             CenterItems = true,
         },
-        Inside = [("cw-moving", new() { Opacity = 0.32 })],
+        When = [("cw-moving", new() { Opacity = 0.32 })],
     };
 
     public static readonly StyleClass Rail = new("cw-look-dock", new()
@@ -474,7 +463,7 @@ internal static class ClockworkLook
             Border = Line(Faded(Amber, 52)),
             Shadows = [Drop(Faded(Shade, 70), 12, 34), Glint(Faded(Gold, 20))],
         },
-        Inside = [("cw-moving", new() { Opacity = 0.32 })],
+        When = [("cw-moving", new() { Opacity = 0.32 })],
     };
 
     public static readonly StyleClass RailBody = new("cw-look-dock-body", new()
@@ -558,6 +547,6 @@ internal static class ClockworkLook
             HitTest = false,
             Translate = (Percent(-50), Px(0)),
         },
-        NarrowInside = [("cw-overview", new() { Opacity = 1 }), ("cw-moving", new() { Opacity = 0 })],
+        NarrowWhen = [("cw-overview", new() { Opacity = 1 }), ("cw-moving", new() { Opacity = 0 })],
     };
 }
