@@ -1,5 +1,5 @@
 @layer hw.app {
-  /* Rules Hyper BoxStyle can't express: full-height graph backdrop, auto margin centring, SVG drag cursors/touch-action, data-attr selectors, and one-shot bursts. */
+  /* Remaining rules Hyper cannot express yet: #app height override, SVG drag cursors/touch-action, ancestor states, and one-shot bursts. */
   html:has(#dh-house),
   body:has(#dh-house) {
     background-color: #f4ebd4;
@@ -7,9 +7,6 @@
   #dh-house {
     height: auto;
     min-height: 100dvh;
-  }
-  .dh-column {
-    margin-inline: auto;
   }
   .dh-floor-scene svg {
     width: 100%;
@@ -25,9 +22,7 @@
   .dh-part-owned:active {
     cursor: grabbing;
   }
-  .dh-part-owned:hover .dh-rot-handle,
-  .dh-part-owned.dh-selected .dh-rot-handle,
-  .dh-part-owned.dh-selected .dh-sel-ring {
+  .dh-part-owned:hover .dh-rot-handle {
     opacity: 1;
   }
 
@@ -73,55 +68,6 @@
   .dh-burst-word {
     display: none;
   }
-  .dh-m-base {
-    fill: #e04f3e;
-  }
-  .dh-m-stripe {
-    fill: #fff3cf;
-  }
-  .dh-m-slot[data-style='1'] .dh-m-base {
-    fill: #2f6fde;
-  }
-  .dh-m-slot[data-style='1'] .dh-m-stripe {
-    fill: #a9e2ff;
-  }
-  .dh-m-slot[data-style='2'] .dh-m-base {
-    fill: #2d9e5f;
-  }
-  .dh-m-slot[data-style='2'] .dh-m-stripe {
-    fill: #d6ffd6;
-  }
-  .dh-m-slot[data-style='3'] .dh-m-base {
-    fill: #f2a922;
-  }
-  .dh-m-slot[data-style='3'] .dh-m-stripe {
-    fill: #fff6cc;
-  }
-  .dh-m-slot[data-style='4'] .dh-m-base {
-    fill: #7c4fd6;
-  }
-  .dh-m-slot[data-style='4'] .dh-m-stripe {
-    fill: #eedbff;
-  }
-  .dh-m-slot[data-style='5'] .dh-m-base {
-    fill: #e86c9a;
-  }
-  .dh-m-slot[data-style='5'] .dh-m-stripe {
-    fill: #ffe6f0;
-  }
-  .dh-m-slot[data-style='6'] .dh-m-base {
-    fill: #2697a8;
-  }
-  .dh-m-slot[data-style='6'] .dh-m-stripe {
-    fill: #e0fbff;
-  }
-  .dh-m-slot[data-style='7'] .dh-m-base {
-    fill: #2e2a27;
-  }
-  .dh-m-slot[data-style='7'] .dh-m-stripe {
-    fill: #f7c93e;
-  }
-
   .dh-burst {
     pointer-events: none;
   }

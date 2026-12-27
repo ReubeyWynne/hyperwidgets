@@ -10,6 +10,12 @@ public sealed record SiteOrigin(Uri Value)
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(System.Text.Json.JsonElement))]
+[JsonSerializable(typeof(Pages.DropHouseFrame))]
+[JsonSerializable(typeof(Pages.DropHouseDrag))]
+[JsonSerializable(typeof(Pages.MarbleDto[]))]
+[JsonSerializable(typeof(Pages.PartStateDto[]))]
+[JsonSerializable(typeof(Pages.FloorStateDto[]))]
+[JsonSerializable(typeof(Pages.HitDto[]))]
 public sealed partial class SiteJson : JsonSerializerContext;
 
 public sealed record ReleaseRow(string Version, string Channel, string Summary, Status Status, string StatusText, int SizeKb);
