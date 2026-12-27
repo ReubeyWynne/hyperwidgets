@@ -23,20 +23,14 @@ internal static class ClockworkEffects
 
     // ---------------------------------------------------------------- the radio's tubes
 
-    private static (string, BoxStyle) Lit(string ancestor, double opacity) => (ancestor, new() { Opacity = opacity });
+    // The first tube is always warm. Every other one is dim until as many voices play, or the power fails.
+    private static BoxStyle Glows(double opacity) => new() { Opacity = opacity };
 
-    // Tube n glows fully once n voices play. The first one is always warm. Later rules win.
-    private static StyleClass Tube(int index) => new($"cw-tube-{index}", new()
+    private static StyleClass Tube(int index) => new($"cw-tube-{index}", Glows(index == 0 ? 0.4 : 0.12))
     {
-        Opacity = 0.12,
-    })
-    {
-        Inside =
-        [
-            Lit("cw-blackout", 0.72),
-            .. index == 0 ? [Lit("cw-fx-radio", 0.4)] : Array.Empty<(string, BoxStyle)>(),
-            .. Enumerable.Range(Math.Max(index, 1), 4 - Math.Max(index, 1)).Select(vu => Lit($"cw-vu-{vu}", 0.95)),
-        ],
+        When = index == 0
+            ? [("cw-lit", Glows(0.95))]
+            : [("cw-blackout", Glows(0.72)), ("cw-lit", Glows(0.95))],
     };
 
     public static readonly StyleClass[] Tubes = [Tube(0), Tube(1), Tube(2), Tube(3)];
@@ -70,11 +64,11 @@ internal static class ClockworkEffects
 
     public static readonly StyleClass SoundSlash = new("cw-sound-slash", new() { Opacity = 0 })
     {
-        Inside = [("cw-muted", new() { Opacity = 1 })],
+        When = [("cw-muted", new() { Opacity = 1 })],
     };
 
     public static readonly StyleClass SoundWave = new("cw-sound-wave", new())
     {
-        Inside = [("cw-muted", new() { Opacity = 0.25 })],
+        When = [("cw-muted", new() { Opacity = 0.25 })],
     };
 }

@@ -19,6 +19,11 @@ public sealed class BoxShadow
     }
 
     internal string Value => (Inset ? "inset " : "") + $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}";
+
+    // drop-shadow() takes no spread and no inset, and the browser drops the whole filter if it gets one.
+    internal string DropShadow => Inset || Spread != 0
+        ? throw new ArgumentException("A glow takes no spread and can't be inset.")
+        : $"drop-shadow({Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Color.Css})";
 }
 
 /// <summary>Typed visual properties applied to a widget's root element.</summary>

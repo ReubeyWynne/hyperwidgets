@@ -128,29 +128,29 @@ internal static class ClockworkLayout
         HitTest = false,
     })
     {
-        Inside = [("cw-blackout", new() { Glow = [new(Faded(Fern, 85), blur: 11)] })],
+        When = [("cw-blackout", new() { Glow = [new(Faded(Fern, 85), blur: 11)] })],
     };
 
     public static readonly StyleClass Gauge = new("cw-gauge", PassThrough)
     {
         Parts = [(Part.Drawings, Fit)],
-        Inside = [("cw-blackout", new() { Glow = [new(Faded(Gold, 82), blur: 9)] })],
+        When = [("cw-blackout", new() { Glow = [new(Faded(Gold, 82), blur: 9)] })],
     };
 
     public static readonly StyleClass VuMeter = new("cw-vu", new())
     {
         Parts = [(Part.Drawings, Fit)],
-        Inside = [("cw-blackout", new() { Glow = [new(Faded(Gold, 82), blur: 9)] })],
+        When = [("cw-blackout", new() { Glow = [new(Faded(Gold, 82), blur: 9)] })],
     };
 
     public static readonly StyleClass Breaker = new("cw-breaker", new())
     {
-        Inside = [("cw-blackout", new() { Glow = [new(Faded(Danger, 90), blur: 12)] })],
+        When = [("cw-blackout", new() { Glow = [new(Faded(Danger, 90), blur: 12)] })],
     };
 
     public static readonly StyleClass Cat = new("cw-cat", new())
     {
-        Inside = [("cw-blackout", new() { Glow = [new(Faded(AmberLit, 65), blur: 6)] })],
+        When = [("cw-blackout", new() { Glow = [new(Faded(AmberLit, 65), blur: 6)] })],
     };
 
     public static readonly StyleClass TransportRow = new("cw-transport-row", new() { Gap = Cqi(0.65) });

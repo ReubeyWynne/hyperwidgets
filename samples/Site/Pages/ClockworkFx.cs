@@ -164,9 +164,10 @@ public static partial class ClockworkScene
         double[] tubeX = [186, 214, 242, 270];
         for (int i = 0; i < tubeX.Length; i++)
         {
+            var lights = Math.Max(i, 1);
             nodes.Add(SvgNode.Group([
-                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls(ClockworkEffects.Tubes[i].ClassName)).Eases(Eased.Opacity, 180.Ms()),
-                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls(ClockworkEffects.Tubes[i].ClassName)).Eases(Eased.Opacity, 180.Ms()),
+                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls(ClockworkEffects.Tubes[i].ClassName)).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
+                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls(ClockworkEffects.Tubes[i].ClassName)).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
                 SvgNode.Path($"M{F(tubeX[i] - 3.5)} 22 Q{F(tubeX[i] - 4)} 18 {F(tubeX[i])} 17", ("fill", "none"), ("stroke", "rgba(255,255,255,0.55)"), ("stroke-width", "1.1"), ("stroke-linecap", "round")),
             ], Cls("cw-tube")));
         }

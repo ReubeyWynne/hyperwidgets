@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1415 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1414 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -129,7 +129,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
-- [`Hyper.StyleClass`](#hyper-styleclass) (20)
+- [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
 - [`Hyper.SvgNode`](#hyper-svgnode) (24)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
@@ -152,7 +152,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (37)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (39)
 - [`Hyper.Widgets`](#hyper-widgets) (79)
 
 <a id="hyper-alignment"></a>
@@ -2260,11 +2260,8 @@ public sealed class Hyper.StyleClass
     public string ClassName { get; }
     public Hyper.BoxStyle? Focused { get; init; }
     public Hyper.BoxStyle? Hover { get; init; }
-    public (string Ancestor, Hyper.BoxStyle Style)[] Inside { get; init; }
-    public (string Ancestor, string Class, Hyper.BoxStyle Style)[] InsideWhen { get; init; }
     public string Name { get; }
     public Hyper.BoxStyle? Narrow { get; init; }
-    public (string Ancestor, Hyper.BoxStyle Style)[] NarrowInside { get; init; }
     public (Hyper.Part Part, Hyper.BoxStyle Style)[] NarrowParts { get; init; }
     public (string Class, Hyper.BoxStyle Style)[] NarrowWhen { get; init; }
     public (Hyper.Part Part, Hyper.BoxStyle Style)[] Parts { get; init; }
@@ -2662,6 +2659,8 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget AttrFrom(this Hyper.Widget child, string name, Hyper.Expr value)
     public static Hyper.Widget AttrFrom<T>(this Hyper.Widget child, string name, [ClientLambda] System.Func<T> value)
     public static Hyper.Widget Class(this Hyper.Widget child, string names)
+    public static Hyper.SvgNode ClassWhen(this Hyper.SvgNode node, string className, Hyper.Expr when)
+    public static Hyper.SvgNode ClassWhen(this Hyper.SvgNode node, string className, [ClientLambda] System.Func<bool> when)
     public static Hyper.Widget ClassWhen(this Hyper.Widget child, string className, Hyper.Expr when)
     public static Hyper.Widget ClassWhen(this Hyper.Widget child, string className, [ClientLambda] System.Func<bool> when)
     public static Hyper.Widget Every(this Hyper.Widget child, System.TimeSpan interval, Hyper.Expr action)
