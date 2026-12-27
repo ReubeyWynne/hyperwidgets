@@ -225,7 +225,7 @@ var button = Button("Fit").Styled(Plate);
 
 `Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `NarrowWhen` does the same on a narrow screen. No rule depends on a class of an ancestor, so declare the state on each element that changes, with `ClassWhen`. `ClassWhen` works on SVG shapes too. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
 
-A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`.
+A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. `Cursor` sets a grab or grabbing hand, `TouchAction` hands touch gestures to the page (`BoxTouch.None`) or keeps vertical scrolling (`BoxTouch.PanY`), and `SelectText = false` stops a drag from selecting what it crosses.
 
 A `StyleClass` can also style what the app doesn't build one by one:
 
@@ -235,6 +235,13 @@ A `StyleClass` can also style what the app doesn't build one by one:
 - `NarrowParts` applies `Parts` on a narrow screen.
 
 A `StyleClass` styles SVG shapes too. Call `Styled` on the `SvgNode`, and set `Fill`, `Stroke`, `StrokeWidth` or `StopColor`. `Paint.Image` tiles a picture, such as a sheet of rain.
+
+A shape that needs its own outline takes a typed `Stroke` and a fill, so that a drawing holds colour tokens and no repeated attribute strings. `SvgNode.Circle`, `Line`, `Path`, `Polygon` and `Rect` all have that form, and `Rect` also takes a `radius`. Pass a `ColorToken` as the colour, and the shape writes `var(--token)`.
+
+```csharp
+var wheel = SvgNode.Circle(0, 0, 9, new Stroke(Ink, 2.4), Cream);
+var plate = SvgNode.Rect(0, 0, 40, 12, new Stroke(Ink, 2, StrokeCap.Round, StrokeJoin.Round), Cream, radius: 4);
+```
 
 ## Open a popover beside its control with `Anchor`.
 

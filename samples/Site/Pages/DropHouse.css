@@ -1,50 +1,45 @@
 @layer hw.app {
-  /* Remaining rules Hyper cannot express yet: #app height override, SVG drag cursors/touch-action, ancestor states, and one-shot bursts. */
+  /*
+   * What stays here has no typed Hyper form yet: rules that read the state class of an ancestor
+   * (a part that is tired, a bell that is lit), the squash and flip of two parts, and the one-shot
+   * burst. A page script toggles those state classes, and every default sits next to its state.
+   */
   html:has(#dh-house),
   body:has(#dh-house) {
-    background-color: #f4ebd4;
-  }
-  #dh-house {
-    height: auto;
-    min-height: 100dvh;
-  }
-  .dh-floor-scene svg {
-    width: 100%;
-    height: auto;
-    display: block;
-    touch-action: pan-y;
-    user-select: none;
-  }
-  .dh-part-owned {
-    cursor: grab;
-    touch-action: none;
-  }
-  .dh-part-owned:active {
-    cursor: grabbing;
-  }
-  .dh-part-owned:hover .dh-rot-handle {
-    opacity: 1;
+    background-color: var(--dh-paper);
   }
 
-  .dh-part.dh-tired .dh-bumper-sweat,
-  .dh-part.dh-tired .dh-eye-shut,
-  .dh-part.dh-active .dh-eye-shut,
-  .dh-bell.dh-lit .dh-bell-rays,
-  .dh-floor-scene svg.dh-floor-bypass .dh-trapdoor {
-    opacity: 1;
-  }
-  .dh-part.dh-tired .dh-eye-open,
-  .dh-part.dh-active .dh-eye-open {
+  .dh-eye-shut,
+  .dh-bumper-sweat,
+  .dh-bell-rays,
+  .dh-trapdoor {
     opacity: 0;
   }
-  .dh-part.dh-tired .dh-bumper-cap {
-    fill: #c9b896;
+  .dh-rot-handle {
+    opacity: 0.35;
   }
-  .dh-bell.dh-lit .dh-bell-dome {
-    fill: #ffe875;
+
+  .dh-rot-handle.dh-selected,
+  [data-dh-owned]:hover .dh-rot-handle,
+  .dh-tired .dh-bumper-sweat,
+  .dh-tired .dh-eye-shut,
+  .dh-active .dh-eye-shut,
+  .dh-lit .dh-bell-rays,
+  .dh-floor-bypass .dh-trapdoor {
+    opacity: 1;
   }
-  .dh-floor-scene svg.dh-floor-bypass .dh-floor-slab-solid {
+  .dh-tired .dh-eye-open,
+  .dh-active .dh-eye-open {
+    opacity: 0;
+  }
+  .dh-floor-bypass .dh-floor-slab-solid {
     opacity: 0.25;
+  }
+  .dh-tired .dh-bumper-cap {
+    fill: var(--dh-tired-cap);
+  }
+  .dh-lit .dh-bell-dome {
+    fill: var(--dh-bell-lit);
   }
 
   .dh-part-bumper .dh-bumper-body {
@@ -64,21 +59,11 @@
   }
 
   .dh-m-slot[hidden],
-  .dh-burst[hidden],
-  .dh-burst-word {
+  .dh-burst[hidden] {
     display: none;
   }
   .dh-burst {
     pointer-events: none;
-  }
-  .dh-burst[data-word='BOING!'] .dh-w-boing,
-  .dh-burst[data-word='KRONK!'] .dh-w-kronk,
-  .dh-burst[data-word='FWOOSH!'] .dh-w-fwoosh,
-  .dh-burst[data-word='DING!'] .dh-w-ding,
-  .dh-burst[data-word='TIRED!'] .dh-w-tired,
-  .dh-burst[data-word='JAMMED!'] .dh-w-jammed,
-  .dh-burst[data-word='GOAL!'] .dh-w-goal {
-    display: inline;
   }
   .dh-burst.dh-pop {
     animation: dh-pop 0.58s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;

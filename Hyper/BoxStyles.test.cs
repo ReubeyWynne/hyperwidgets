@@ -90,4 +90,32 @@ public sealed class BoxStyleTests
     public void AViewerSaysHowLongAJumpGlides() =>
         Assert.Contains("data-hyper-viewer=\"1,4,,380\"",
             KitRendering.Html(Widgets.InteractiveViewer("v", "Map", Widgets.Text("x"), glide: TimeSpan.FromMilliseconds(380))));
+
+    [Fact]
+    public void ADragHandleSetsItsPointerTouchAndSelection()
+    {
+        var css = new StyleClass("grip", new() { Cursor = BoxCursor.Grab, TouchAction = BoxTouch.None, SelectText = false })
+        {
+            Pressed = new() { Cursor = BoxCursor.Grabbing },
+        }.ToCss();
+
+        Assert.Contains(".hw-s-grip.hw-s-grip{cursor:grab;touch-action:none;user-select:none;}", css);
+        Assert.Contains(".hw-s-grip.hw-s-grip:active{cursor:grabbing;}", css);
+        Assert.Contains("touch-action:pan-y;", new StyleClass("pan", new() { TouchAction = BoxTouch.PanY }).ToCss());
+        Assert.Contains("cursor:pointer;", new StyleClass("tap", new() { Clickable = true }).ToCss());
+    }
+
+    [Fact]
+    public void StrokedRectanglesAndPolygonsTakeATypedStroke()
+    {
+        var ink = Color.Hex("#111111");
+        var html = KitRendering.Html(Widgets.Svg(20, 20,
+        [
+            SvgNode.Rect(1, 2, 8, 6, new Stroke(ink, 2, StrokeCap.Round, StrokeJoin.Round), Color.Hex("#eeeeee"), radius: 3),
+            SvgNode.Polygon([(0, 0), (4, 0), (2, 3)], new Stroke(ink, 1.5)),
+        ]));
+
+        Assert.Contains("<rect x=\"1\" y=\"2\" width=\"8\" height=\"6\" rx=\"3\" stroke=\"#111111\" stroke-width=\"2\" fill=\"#eeeeee\" stroke-linecap=\"round\" stroke-linejoin=\"round\"", html);
+        Assert.Contains("<polygon points=\"0,0 4,0 2,3\" stroke=\"#111111\" stroke-width=\"1.5\"", html);
+    }
 }

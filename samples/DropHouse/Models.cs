@@ -91,3 +91,31 @@ public sealed record TowerSnapshot(
     ImmutableArray<Marble> Marbles,
     ImmutableArray<HitEvent> RecentHits,
     ImmutableArray<LiveDragOverride> LiveDragOverrides);
+
+/// <summary>The comic words that a hit shows. The page draws one text for each, so a new word needs both a constant here and a place in <see cref="All"/>.</summary>
+public static class HitWord
+{
+    public const string Boing = "BOING!";
+    public const string Kronk = "KRONK!";
+    public const string Fwoosh = "FWOOSH!";
+    public const string Ding = "DING!";
+    public const string Tired = "TIRED!";
+    public const string Jammed = "JAMMED!";
+    public const string Goal = "GOAL!";
+
+    public static readonly string[] All = [Boing, Kronk, Fwoosh, Ding, Tired, Jammed, Goal];
+}
+
+/// <summary>The sound names that a hit sends. <c>drophouse-sfx.js</c> has one voice for each, and a test keeps both lists equal.</summary>
+public static class HitSfx
+{
+    public const string Boing = "boing";
+    public const string Kronk = "kronk";
+    public const string Whoosh = "whoosh";
+    public const string Ding = "ding";
+    public const string Tired = "tired";
+    public const string Jam = "jam";
+    public const string Goal = "goal";
+
+    public static readonly string[] All = [Boing, Kronk, Whoosh, Ding, Tired, Jam, Goal];
+}

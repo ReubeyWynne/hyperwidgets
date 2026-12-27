@@ -68,10 +68,10 @@ try {
   check(true, 'tab 2 received Floor 4 live over SSE');
 
   // Tab 1 adds a Bumper (which also selects it via signals).
-  const initialCount = await page1.locator('#dh-floor-4 .dh-part').count();
+  const initialCount = await page1.locator('#dh-floor-4 [data-dh-part]').count();
   await page1.getByRole('button', { name: 'Add Bumper to your floor' }).click();
   await page1.waitForFunction(
-    (expected) => document.querySelectorAll('#dh-floor-4 .dh-part').length === expected,
+    (expected) => document.querySelectorAll('#dh-floor-4 [data-dh-part]').length === expected,
     initialCount + 1,
     { timeout: 5000 },
   );
@@ -79,7 +79,7 @@ try {
 
   // Tab 2 receives the new Bumper live over SSE!
   await page2.waitForFunction(
-    (expected) => document.querySelectorAll('#dh-floor-4 .dh-part').length === expected,
+    (expected) => document.querySelectorAll('#dh-floor-4 [data-dh-part]').length === expected,
     initialCount + 1,
     { timeout: 5000 },
   );
@@ -88,20 +88,20 @@ try {
   // Tab 1 clicks Hyper's +15° button on the selected Bumper.
   const rotBtn = page1.getByRole('button', { name: 'Rotate selected part right 15 degrees' });
   await rotBtn.waitFor({ state: 'visible', timeout: 5000 });
-  const beforeRot = await page1.locator('#dh-floor-4 .dh-part').last().getAttribute('transform');
+  const beforeRot = await page1.locator('#dh-floor-4 [data-dh-part]').last().getAttribute('transform');
   await rotBtn.click();
   await page1.waitForTimeout(300);
-  const afterRot = await page1.locator('#dh-floor-4 .dh-part').last().getAttribute('transform');
+  const afterRot = await page1.locator('#dh-floor-4 [data-dh-part]').last().getAttribute('transform');
   check(beforeRot !== afterRot, 'Hyper +15° button rotates selected part', `${beforeRot} -> ${afterRot}`);
 
   // Tab 1 adds a Flipper and drags it slightly on the SVG canvas.
   await page1.getByRole('button', { name: 'Add Flipper to your floor' }).click();
   await page1.waitForFunction(
-    (expected) => document.querySelectorAll('#dh-floor-4 .dh-part').length === expected,
+    (expected) => document.querySelectorAll('#dh-floor-4 [data-dh-part]').length === expected,
     initialCount + 2,
     { timeout: 5000 },
   );
-  const dragTarget = page1.locator('#dh-floor-4 .dh-part').last();
+  const dragTarget = page1.locator('#dh-floor-4 [data-dh-part]').last();
   const box = await dragTarget.boundingBox();
   if (box) {
     const beforeDrag = await dragTarget.getAttribute('transform');

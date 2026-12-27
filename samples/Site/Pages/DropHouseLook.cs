@@ -22,6 +22,7 @@ internal static class DropHouseLook
         Direction = FlexDirection.Column,
         CenterItems = true,
         Width = Percent(100),
+        Height = Length.Auto,
         MinHeight = ViewportHeight(100),
         Padding = EdgeInsets.Only(bottom: 48),
         Color = Ink,
@@ -450,14 +451,29 @@ internal static class DropHouseLook
         When = [("dh-selected", new() { Opacity = 1 })],
     };
 
-    public static readonly StyleClass RotHandle = new("dh-rot-handle", new() { Opacity = 0.35 })
+    /// <summary>The drawing in a floor's frame. It fills the frame, keeps vertical swipes for page scroll and never selects shapes.</summary>
+    public static readonly StyleClass FloorScene = new("dh-floor-scene", new())
     {
-        When = [("dh-selected", new() { Opacity = 1 })],
+        Parts =
+        [
+            (Part.Drawings, new()
+            {
+                Display = BoxDisplay.Block,
+                Width = Percent(100),
+                Height = Length.Auto,
+                TouchAction = BoxTouch.PanY,
+                SelectText = false,
+            }),
+        ],
     };
-    public static readonly StyleClass BumperSweat = new("dh-bumper-sweat", new() { Opacity = 0 });
-    public static readonly StyleClass EyeOpen = new("dh-eye-open", new() { Opacity = 1 });
-    public static readonly StyleClass EyeShut = new("dh-eye-shut", new() { Opacity = 0 });
-    public static readonly StyleClass BellRays = new("dh-bell-rays", new() { Opacity = 0 });
-    public static readonly StyleClass Trapdoor = new("dh-trapdoor", new() { Opacity = 0 });
-    public static readonly StyleClass FloorSlab = new("dh-floor-slab-solid", new() { Opacity = 1 });
+
+    /// <summary>A part that its owner can drag. Touch gestures go to the drag, and the hand closes while it is held.</summary>
+    public static readonly StyleClass PartOwned = new("dh-part-owned", new()
+    {
+        Cursor = BoxCursor.Grab,
+        TouchAction = BoxTouch.None,
+    })
+    {
+        Pressed = new() { Cursor = BoxCursor.Grabbing },
+    };
 }

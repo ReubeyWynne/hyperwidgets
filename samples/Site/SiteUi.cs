@@ -159,9 +159,7 @@ public static class SiteUi
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
             "Pages.Search.css", "Pages.Workbench.css", "Pages.DropHouse.css",
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
-        options.AddModule("/ds-sfx.js");
-        options.AddModule("/ds-interp.js");
-        options.AddModule("/ds-svg-drag.js");
+        // A small loader. It imports the Drop House plugins only on a page that has the house.
         options.AddModule("/drophouse.js");
     }
 }

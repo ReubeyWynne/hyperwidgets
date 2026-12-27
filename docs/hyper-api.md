@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 155 types and 1458 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1470 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -9,12 +9,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.AnchorSide`](#hyper-anchorside) (5)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
+- [`Hyper.BoxCursor`](#hyper-boxcursor) (4)
 - [`Hyper.BoxDecoration`](#hyper-boxdecoration) (8)
 - [`Hyper.BoxDisplay`](#hyper-boxdisplay) (6)
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
 - [`Hyper.BoxShadow`](#hyper-boxshadow) (7)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (68)
+- [`Hyper.BoxStyle`](#hyper-boxstyle) (71)
+- [`Hyper.BoxTouch`](#hyper-boxtouch) (3)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -136,7 +138,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
-- [`Hyper.SvgNode`](#hyper-svgnode) (24)
+- [`Hyper.SvgNode`](#hyper-svgnode) (26)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
@@ -242,6 +244,18 @@ public sealed record Hyper.BorderSide : System.IEquatable<Hyper.BorderSide>
     public static bool operator !=(Hyper.BorderSide? left, Hyper.BorderSide? right)
 ```
 
+<a id="hyper-boxcursor"></a>
+
+## Hyper.BoxCursor
+
+```csharp
+public enum Hyper.BoxCursor
+    public BoxCursor()
+    Grab = 1
+    Grabbing = 2
+    Pointer = 0
+```
+
 <a id="hyper-boxdecoration"></a>
 
 ## Hyper.BoxDecoration
@@ -331,6 +345,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public bool? Clickable { get; init; }
     public Hyper.Color? Color { get; init; }
     public int? Columns { get; init; }
+    public Hyper.BoxCursor? Cursor { get; init; }
     public Hyper.FlexDirection? Direction { get; init; }
     public Hyper.BoxDisplay? Display { get; init; }
     public bool? Ellipsis { get; init; }
@@ -367,6 +382,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.Length? Right { get; init; }
     public Hyper.Number? Saturation { get; init; }
     public Hyper.Number? Scale { get; init; }
+    public bool? SelectText { get; init; }
     public Hyper.BoxShadow[]? Shadows { get; init; }
     public bool? SizeContainer { get; init; }
     public Hyper.Color? StopColor { get; init; }
@@ -374,6 +390,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public double? StrokeWidth { get; init; }
     public bool? Tabular { get; init; }
     public Hyper.Length? Top { get; init; }
+    public Hyper.BoxTouch? TouchAction { get; init; }
     public (Hyper.Length X, Hyper.Length Y)? Translate { get; init; }
     public bool? Uppercase { get; init; }
     public Hyper.FontWeight? Weight { get; init; }
@@ -385,6 +402,17 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public override string ToString()
     public static bool operator ==(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
     public static bool operator !=(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
+```
+
+<a id="hyper-boxtouch"></a>
+
+## Hyper.BoxTouch
+
+```csharp
+public enum Hyper.BoxTouch
+    public BoxTouch()
+    None = 0
+    PanY = 1
 ```
 
 <a id="hyper-breakpoint"></a>
@@ -2393,8 +2421,10 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     public static Hyper.SvgNode Path(string d, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Path(string d, params (string Name, string Value)[] attrs)
     public static string Points(System.Collections.Generic.IEnumerable<(double X, double Y)> points)
+    public static Hyper.SvgNode Polygon(System.Collections.Generic.IEnumerable<(double X, double Y)> points, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Polygon(System.Collections.Generic.IEnumerable<(double X, double Y)> points, params (string Name, string Value)[] attrs)
     protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    public static Hyper.SvgNode Rect(double x, double y, double width, double height, Hyper.Stroke stroke, Hyper.Color? fill = null, double radius = 0)
     public static Hyper.SvgNode Rect(double x, double y, double width, double height, params (string Name, string Value)[] attrs)
     public static Hyper.SvgNode Text(double x, double y, string text, params (string Name, string Value)[] attrs)
     public override string ToString()

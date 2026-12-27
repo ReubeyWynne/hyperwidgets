@@ -1,5 +1,6 @@
 using System.Globalization;
 using DropHouse;
+using static Site.Pages.DropHousePalette;
 
 namespace Site.Pages;
 
@@ -9,6 +10,8 @@ public static partial class DropHouseScene
     public const string FloorsKey = "dh-floors";
     public const string CreditsKey = "dh-credits";
     public const string CtaKey = "dh-cta";
+    /// <summary>Bursts that one floor can show at once. The page script rotates through them.</summary>
+    public const int BurstSlots = 3;
 
     public static readonly Signal<bool> Muted = new("_dhMuted");
     public static readonly Signal<bool> Following = new("_dhFollow");
@@ -19,7 +22,7 @@ public static partial class DropHouseScene
     public static readonly DropHouseFrame FrameSignal = new();
     public static readonly DropHouseDrag DragSignal = new();
 
-    private const string Ink = "#1a1612";
+    private static string K(ColorToken token) => token.Color.Css;
 
     private static string N(double value) =>
         Math.Round(value, 1).ToString(CultureInfo.InvariantCulture);
@@ -84,16 +87,16 @@ public static partial class DropHouseScene
     private static Widget SoundIcon() =>
         Svg(16, 16, [
             SvgNode.Path("M2.5 6 L5.5 6 L9 3 L9 13 L5.5 10 L2.5 10 Z",
-                ("fill", "currentColor"), ("stroke", Ink), ("stroke-width", "1.4"), ("stroke-linejoin", "round")),
+                ("fill", "currentColor"), ("stroke", K(Ink)), ("stroke-width", "1.4"), ("stroke-linejoin", "round")),
             SvgNode.Group([
                 SvgNode.Path("M11.3 5.5 Q13.4 8 11.3 10.5",
-                    ("fill", "none"), ("stroke", Ink), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
+                    ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
                 SvgNode.Path("M13.2 3.8 Q15.9 8 13.2 12.2",
-                    ("fill", "none"), ("stroke", Ink), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
+                    ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
             ]).Styled(DropHouseLook.SoundWave).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(11, 5.2, 15, 10.8, ("stroke", "#b83223"), ("stroke-width", "2"), ("stroke-linecap", "round"))
+            SvgNode.Line(11, 5.2, 15, 10.8, new Stroke(Red, 2, StrokeCap.Round))
                 .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(15, 5.2, 11, 10.8, ("stroke", "#b83223"), ("stroke-width", "2"), ("stroke-linecap", "round"))
+            SvgNode.Line(15, 5.2, 11, 10.8, new Stroke(Red, 2, StrokeCap.Round))
                 .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
         ], viewBox: "0 0 16 16").AriaHidden();
 
@@ -117,17 +120,17 @@ public static partial class DropHouseScene
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                         RawButton(
                             Text("−15°"),
-                            Call(new DropHousePage.RotateSelected(visitorId, -15), SignalFilter.Only(SelectedFloor, SelectedPart)))
+                            Call(new DropHousePage.RotateSelected(-15), SignalFilter.Only(SelectedFloor, SelectedPart)))
                             .Styled(DropHouseLook.WoodBtn).Snaps()
                             .Attr("aria-label", "Rotate selected part left 15 degrees"),
                         RawButton(
                             Text("+15°"),
-                            Call(new DropHousePage.RotateSelected(visitorId, 15), SignalFilter.Only(SelectedFloor, SelectedPart)))
+                            Call(new DropHousePage.RotateSelected(15), SignalFilter.Only(SelectedFloor, SelectedPart)))
                             .Styled(DropHouseLook.WoodBtn).Snaps()
                             .Attr("aria-label", "Rotate selected part right 15 degrees"),
                         RawButton(
                             Text("Remove"),
-                            Call(new DropHousePage.DeleteSelected(visitorId), SignalFilter.Only(SelectedFloor, SelectedPart)))
+                            Call(new DropHousePage.DeleteSelected(), SignalFilter.Only(SelectedFloor, SelectedPart)))
                             .Styled(DropHouseLook.WoodBtn, DropHouseLook.DangerBtn).Snaps(),
                     ]),
                 ], key: "dh-sel-bar")
@@ -137,11 +140,11 @@ public static partial class DropHouseScene
                     Text("Name").Styled(DropHouseLook.ScrapTitle),
                     Expanded(TextField(HandleDraft,
                         placeholder: floor.OwnerLabel.TrimStart('@'),
-                        onSubmit: Call(new DropHousePage.SetHandle(visitorId), SignalFilter.Only(HandleDraft)))
+                        onSubmit: Call(new DropHousePage.SetHandle(), SignalFilter.Only(HandleDraft)))
                         .Styled(DropHouseLook.HandleInput)
                         .Attr("aria-label", "Builder name")
                         .Attr("maxlength", "14")),
-                    RawButton(Text("Save"), Call(new DropHousePage.SetHandle(visitorId), SignalFilter.Only(HandleDraft)))
+                    RawButton(Text("Save"), Call(new DropHousePage.SetHandle(), SignalFilter.Only(HandleDraft)))
                         .Styled(DropHouseLook.WoodBtn).Snaps(),
                 ]).Styled(DropHouseLook.HandleRow),
             ]))
@@ -154,7 +157,7 @@ public static partial class DropHouseScene
                 MiniPartIcon(kind),
                 Text(label),
             ]),
-            disabled ? null : Call(new DropHousePage.AddPart(floorId, kind, visitorId)))
+            disabled ? null : Call(new DropHousePage.AddPart(floorId, kind)))
             .Styled(DropHouseLook.PartBtn).Snaps()
             .Attr("aria-label", $"Add {label} to your floor");
 
@@ -168,7 +171,7 @@ public static partial class DropHouseScene
                             Text(snap.Floors.Length >= TowerConstants.MaxFloors
                                 ? "Claim an open floor"
                                 : $"Bolt on Floor {snap.Floors.Length + 1}"),
-                            Call(new DropHousePage.ClaimFloor(visitorId)))
+                            Call(new DropHousePage.ClaimFloor()))
                             .Styled(DropHouseLook.CtaBtn).Snaps(),
                     }
                     : Array.Empty<Widget>()),
