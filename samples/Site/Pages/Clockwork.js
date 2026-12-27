@@ -11,19 +11,23 @@
   const compact = () => window.matchMedia('(max-width: 760px)').matches;
 
   // ------------------------------------------------------------------ Web Audio foley
-  // Everything is synthesised: no audio files. All voices share one bus with a short room reverb,
-  // and the master gain drops to silence within a few milliseconds when sound is switched off.
+  // Everything is synthesised: no audio files. Each sound is rendered once, with its room reverb, into a
+  // buffer, so that playing it costs a phone one node. The master gain drops to silence within a few
+  // milliseconds when sound is switched off.
   let ctx = null;
   let master = null;
   let bus = null;
   let white = null;
   let pink = null;
   let lastSeq = 0;
+  let ir = null;
+  const rendered = new Map();
 
   const build = () => {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return false;
-    ctx = new Ctor();
+    // A larger output buffer than the default, which crackles on phones when the page is busy.
+    ctx = new Ctor({ latencyHint: 'balanced' });
     master = ctx.createGain();
     master.gain.value = 0;
     const squash = ctx.createDynamicsCompressor();
@@ -34,24 +38,14 @@
     master.connect(squash);
     squash.connect(ctx.destination);
 
-    bus = ctx.createGain();
-    const dry = ctx.createGain();
-    dry.gain.value = 0.82;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.3;
-    const room = ctx.createConvolver();
     const length = Math.floor(ctx.sampleRate * 1.7);
-    const ir = ctx.createBuffer(2, length, ctx.sampleRate);
+    ir = ctx.createBuffer(2, length, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const data = ir.getChannelData(c);
       for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.7);
     }
-    room.buffer = ir;
-    bus.connect(dry);
-    dry.connect(master);
-    bus.connect(room);
-    room.connect(wet);
-    wet.connect(master);
+    // The ambience loops are noise and a drone, which need no reverb.
+    bus = master;
 
     const frames = ctx.sampleRate * 2;
     white = ctx.createBuffer(1, frames, ctx.sampleRate);
@@ -69,7 +63,80 @@
       b2 = 0.57 * b2 + r * 1.0526913;
       p[i] = (b0 + b1 + b2 + r * 0.1848) * 0.22;
     }
+    prerender();
     return true;
+  };
+
+  /** The dry and reverberant paths that a sound is rendered through. */
+  const roomInto = (destination) => {
+    const input = ctx.createGain();
+    const dry = ctx.createGain();
+    dry.gain.value = 0.82;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.3;
+    const room = ctx.createConvolver();
+    room.buffer = ir;
+    input.connect(dry);
+    dry.connect(destination);
+    input.connect(room);
+    room.connect(wet);
+    wet.connect(destination);
+    return input;
+  };
+
+  /** Cuts the silence off the end of a rendered sound. */
+  const trim = (buffer) => {
+    let end = 1;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      let i = data.length;
+      while (i > end && Math.abs(data[i - 1]) < 0.0004) i--;
+      end = i;
+    }
+    const short = ctx.createBuffer(buffer.numberOfChannels, end, buffer.sampleRate);
+    for (let c = 0; c < buffer.numberOfChannels; c++)
+      short.copyToChannel(buffer.getChannelData(c).subarray(0, end), c);
+    return short;
+  };
+
+  // The synthesis below writes to `ctx` and `bus` without waiting, so both point at an offline
+  // context while a sound is scheduled, and then back.
+  const render = (key, synth) => {
+    const live = [ctx, bus];
+    const offline = new OfflineAudioContext(2, Math.ceil(live[0].sampleRate * 5), live[0].sampleRate);
+    ctx = offline;
+    try {
+      bus = roomInto(offline.destination);
+      synth();
+    } finally {
+      [ctx, bus] = live;
+    }
+    return offline.startRendering().then((buffer) => rendered.set(key, trim(buffer)));
+  };
+
+  // One at a time, so that rendering never competes with itself on a small phone.
+  const prerender = async () => {
+    const all = [...[0, 1, 2].map((v) => ['voice' + v, () => voice(v, 0)]), ...Object.entries(sounds)];
+    for (const [key, synth] of all) await render(key, synth).catch(() => {});
+  };
+
+  /** Plays the rendered sound, or synthesises it through the room if it isn't ready yet. */
+  const sound = (key, synth, t = ctx.currentTime) => {
+    const buffer = rendered.get(key);
+    if (buffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(master);
+      src.start(t);
+      return src;
+    }
+    const dryBus = bus;
+    bus = roomInto(master);
+    try {
+      synth();
+    } finally {
+      bus = dryBus;
+    }
   };
 
   const audio = () => {
@@ -398,7 +465,7 @@
   const play = (name) => {
     const ac = audio();
     if (!ac || !sounds[name]) return;
-    sounds[name]();
+    sound(name, sounds[name]);
   };
 
   const playCue = (raw) => {
@@ -427,14 +494,32 @@
     document.querySelector('.cw-vu-needle')?.setAttribute('transform', `rotate(${-42 + voices * 28} 50 48)`);
   };
 
+  // Steps that are scheduled but not yet heard, so that pausing can take them back.
+  const queued = new Set();
+  const unqueue = () => {
+    for (const q of queued) {
+      clearTimeout(q.timer);
+      for (const src of q.sources) src.stop();
+    }
+    queued.clear();
+  };
   const onStep = (step, delay) => {
     const voices = [
       ...document.querySelectorAll(`#cw-deck-steps [data-step="${step}"][aria-pressed="true"]`),
     ].map((cell) => Number(cell.dataset.voice));
-    setTimeout(() => show(step, voices.length), delay * 1000);
-    if (isMuted()) return;
+    const q = { sources: [] };
+    q.timer = setTimeout(() => {
+      queued.delete(q);
+      show(step, voices.length);
+    }, delay * 1000);
+    queued.add(q);
     const ac = audio();
-    if (ac) for (const v of voices) voice(v, ac.currentTime + delay);
+    if (!ac) return;
+    for (const v of voices) {
+      const at = ac.currentTime + delay;
+      const src = sound('voice' + v, () => voice(v, at), at);
+      if (src) q.sources.push(src);
+    }
   };
 
   let offset = 0;
@@ -455,8 +540,9 @@
       }
     })().catch(() => {}));
 
-  // Calls onStep a little before each step, so that audio can be scheduled exactly.
-  const follow = (onStep, lead = 120) => {
+  // Calls onStep before each step, so that audio can be scheduled exactly. The lead is longer than the
+  // worst stall seen while the camera zooms on a slow phone, so that a busy page doesn't drop beats.
+  const follow = (onStep, lead = 450) => {
     let last;
     sync();
     setInterval(() => {
@@ -464,16 +550,21 @@
       if (!value) return;
       const [step, length, anchor, paused] = value.split(',');
       if (paused !== '') {
+        if (last !== undefined) unqueue();
         last = undefined;
         return;
       }
       const now = Date.now() + offset;
       const count = Math.floor((now + lead - anchor) / step);
       if (count === last) return;
+      // Every step since the last look, so that a stall shorter than the lead loses none.
+      let next = last === undefined || count - last > 8 ? count : Math.min(last + 1, count);
       last = count;
-      const delay = (Number(anchor) + count * step - now) / 1000;
-      // A step that is already well past, after a sleeping tab wakes, is left out.
-      if (delay > -0.05) onStep(((count % length) + Number(length)) % length, Math.max(0, delay));
+      for (; next <= count; next++) {
+        const delay = (Number(anchor) + next * step - now) / 1000;
+        // A step that is already well past, after a sleeping tab wakes, is left out.
+        if (delay > -0.05) onStep(((next % length) + Number(length)) % length, Math.max(0, delay));
+      }
     }, 25);
   };
 
