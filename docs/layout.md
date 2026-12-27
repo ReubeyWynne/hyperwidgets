@@ -158,9 +158,13 @@ var scene = map.Scene([], [panel]).QueryContainer();
 
 App CSS cannot override the `position` of a placed widget. A rule such as `position: relative` on a button therefore no longer moves it out of its place.
 
+## The generator registers every static style and animation.
+
+Call `options.AddDeclaredStyles()` once in `AddHyper`. The source generator writes that method, and it registers each static `StyleClass` and `Keyframes` that the assembly declares, including arrays of them. A declaration must be at least `internal`, or the build warns with `HWD001`. `AddStyles` and `AddKeyframes` still register a value that is built at startup.
+
 ## Loops repeat an animation without app CSS.
 
-Declare `Keyframes` once, register them with `options.AddKeyframes` and play them with `Loop` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
+Declare `Keyframes` as a static field and play them with `Loop` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
 
 ```csharp
 static readonly Keyframes Twinkle = Keyframes.Of("twinkle",
@@ -191,7 +195,7 @@ The browser hides the label when the nearest inline-size container is narrower t
 
 ## A `StyleClass` covers hover, pressed, focus and narrow screens.
 
-Inline styles cannot express a state or a screen width. Declare a `StyleClass` once, register it with `options.AddStyles` and apply it with `Styled`. Each state is a `BoxStyle`, which sets only the properties that it names.
+Inline styles cannot express a state or a screen width. Declare a `StyleClass` as a static field beside the widget that uses it, and apply it with `Styled`. Each state is a `BoxStyle`, which sets only the properties that it names.
 
 ```csharp
 static readonly StyleClass Plate = new("plate", new()

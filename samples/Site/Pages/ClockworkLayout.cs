@@ -116,7 +116,7 @@ internal static class ClockworkLayout
     private static readonly BoxStyle Down = new() { Scale = 0.94, Brightness = 1.3 };
     private static readonly BoxStyle Fit = new() { Display = BoxDisplay.Block, Width = Full, Height = Auto };
 
-    // Rooms come before the contraptions in <see cref="All"/>, so a contraption's own style wins over these.
+    // A contraption's own style wins over these, because a part is matched less strongly.
     public static readonly StyleClass Room = new("cw-room", PassThrough)
     {
         Parts = [(Part.Buttons, Bare), (Part.FocusedButtons, Ring), (Part.PressedButtons, Down), (Part.ButtonDrawings, Fit)],
@@ -288,11 +288,4 @@ internal static class ClockworkLayout
     };
 
     public static readonly StyleClass RideIcon = new("cw-ride-icon", new() { Width = Px(17), Height = Auto });
-
-    public static StyleClass[] All =>
-    [
-        House, Stage, Frame, Viewer, World, PointLike, Overlay, ScreenReaderOnly, Room, Drawing, Inert, Ferns, Gauge,
-        VuMeter, Breaker, Cat, RoomBody, AtticLabel, TransportRow, TransportColumn, Reel, Led, DeckRows, SeqRow, Step, RainOnGlass, Star, StarDot,
-        PopInput, Capsule, Firefly, Wash, Scope, Plunger, TubeSpeed, DesktopOnly, PhoneIcon, DesktopTabs, PhoneTabs, TopRight, RailControls, RideWrap, RideIcon,
-    ];
 }

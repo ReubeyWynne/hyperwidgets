@@ -86,10 +86,4 @@ internal static class ClockworkEffects
     {
         Inside = [("cw-muted", new() { Opacity = 0.25 })],
     };
-
-    public static StyleClass[] All =>
-    [
-        Layer, LampStop, Lamps, Mist, Glow, Emergency, .. Tubes, Twinkle, Puff, Shoot, Sky, NearRain, FarRain,
-        SoundSlash, SoundWave,
-    ];
 }

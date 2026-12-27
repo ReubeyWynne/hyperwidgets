@@ -573,12 +573,4 @@ internal static class ClockworkLook
         },
         NarrowInside = [("cw-overview", new() { Opacity = 1 }), ("cw-moving", new() { Opacity = 0 })],
     };
-
-    public static StyleClass[] All =>
-    [
-        House, BeamPlate, BrassTag, SmallTag, DeckGrid, SeqLabel, .. Cells, CatBubble, Basket, BasketTitle,
-        BasketCount, Etching, GlassPlate, PlateTitle, PlateNote, PlateEmpty, PopButton, PopPrimary, Guide, GuideBody,
-        TagButton, PhoneButton, RailButton, SoundButton, PhoneTab, RideButton, ThumbButton, Thumb, TopBar, Rail, RailBody,
-        TickerRow, Ticker, ZoomReadout, Hint,
-    ];
 }

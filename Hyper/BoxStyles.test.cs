@@ -60,7 +60,7 @@ public sealed class BoxStyleTests
         Assert.Equal(
             ".hw-s-room.hw-s-room{pointer-events:none;}"
             + ".hw-s-room.hw-s-room::after{content:'';position:absolute;}"
-            + ".hw-s-room.hw-s-room :where(button){pointer-events:auto;}",
+            + ".hw-s-room :where(button){pointer-events:auto;}",
             style.ToCss());
     }
 

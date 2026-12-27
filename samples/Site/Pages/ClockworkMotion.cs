@@ -64,10 +64,4 @@ internal static class ClockworkMotion
     public static readonly Keyframes[] Puffs = [.. Enumerable.Range(0, 3).Select(i => Keyframes.Of($"cw-puff-{i}",
         new Frame(0, 0, Px(0), Px(0), Scale: 0.5), new Frame(14, 1),
         new Frame(100, 0, Px(18 + i * 14), Px(-140), Scale: 2.6)))];
-
-    public static Keyframes[] All =>
-    [
-        Spin, Rain, Steam, Twinkle, Breathe, Drift, Gas, Shoot, Mote, Flame, CoalGlow, Ember, Wisp, Leak, Ripple,
-        Drip, Spark, Bead, Emergency, Sight, Rumble, RainNear, RainFar, .. Puffs,
-    ];
 }

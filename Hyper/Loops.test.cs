@@ -1,3 +1,4 @@
+using Hyper.Generated;
 using Microsoft.Extensions.DependencyInjection;
 using static Hyper.Widgets;
 
@@ -5,7 +6,7 @@ namespace Hyper.Tests;
 
 public sealed class LoopTests
 {
-    private static readonly Keyframes Flicker = Keyframes.Of("flicker", new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8));
+    internal static readonly Keyframes Flicker = Keyframes.Of("flicker", new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8));
 
     private static string Style(params Keyframes[] frames)
     {
@@ -16,6 +17,14 @@ public sealed class LoopTests
     [Fact]
     public void KeyframesAreWrittenOnceAndOnlyRunWithoutReducedMotion() =>
         Assert.Contains("@media (prefers-reduced-motion:no-preference){@keyframes hw-k-flicker{0%{scale:1 0.8;}50%{scale:1 1.2;}100%{scale:1 0.8;}}}", Style(Flicker));
+
+    [Fact]
+    public void TheGeneratorRegistersStaticDeclarations()
+    {
+        var services = new ServiceCollection().AddHyper(o => o.AddDeclaredStyles()).BuildServiceProvider();
+
+        Assert.Contains("@keyframes hw-k-flicker", services.GetRequiredService<HyperOptions>().Stylesheet);
+    }
 
     [Fact]
     public void ALoopOnAShapeKeepsItsClassAndStyle()
