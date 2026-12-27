@@ -220,6 +220,11 @@ public sealed class DropHouseTests
         Assert.Contains("data-svg-drag=", html);
         Assert.Contains("data-drop-house-fx=", html);
         Assert.Contains("data-signals:_dh-frame", html);
+        Assert.Contains("data-signals:_dh-theme__ifmissing", html);
+        Assert.Contains("dh-burst-inner", html);
+        Assert.Contains("hw-t-dh-blueprint", html);
+        Assert.Contains("hw-t-dh-arcade", html);
+        Assert.Contains("hw-t-dh-greenhouse", html);
         Assert.Contains("Bolt on Floor 4", html);
         Assert.DoesNotContain("id=\"dh-frame\"", html);
         Assert.DoesNotContain("id=\"site-nav\"", html);

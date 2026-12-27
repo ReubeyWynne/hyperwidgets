@@ -33,6 +33,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             .Attr("data-dh-visitor", VisitorId)
             .Signals(Muted, false, ifMissing: true)
             .Signals(Following, false, ifMissing: true)
+            .PersistedSignals(ActiveTheme, "scrapbook", "dh-theme")
             .Signals(HandleDraft, "", ifMissing: true)
             .Signals(SelectedFloor, 0, ifMissing: true)
             .Signals(SelectedPart, 0, ifMissing: true)
@@ -48,6 +49,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 SelectedPart.Value = e.PartId;
             })
             .On(DropHouseEvent.PartMoved, () => Call(new MovePart(VisitorId), SignalFilter.Only(DragSignal)))
+            .AttrFrom("data-dh-theme", () => ActiveTheme.Value)
+            .ClassWhen("hw-t-dh-blueprint", () => ActiveTheme.Value == "blueprint")
+            .ClassWhen("hw-t-dh-arcade", () => ActiveTheme.Value == "arcade")
+            .ClassWhen("hw-t-dh-greenhouse", () => ActiveTheme.Value == "greenhouse")
             .ClassWhen("dh-muted", () => Muted.Value)
             .ClassWhen("dh-following", () => Following.Value);
     }

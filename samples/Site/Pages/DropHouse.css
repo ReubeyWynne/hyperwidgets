@@ -4,6 +4,18 @@
   body:has(#dh-house) {
     background-color: #f4ebd4;
   }
+  html:has(#dh-house[data-dh-theme='blueprint']),
+  body:has(#dh-house[data-dh-theme='blueprint']) {
+    background-color: #0e2747;
+  }
+  html:has(#dh-house[data-dh-theme='arcade']),
+  body:has(#dh-house[data-dh-theme='arcade']) {
+    background-color: #121024;
+  }
+  html:has(#dh-house[data-dh-theme='greenhouse']),
+  body:has(#dh-house[data-dh-theme='greenhouse']) {
+    background-color: #e7efe6;
+  }
   #dh-house {
     height: auto;
     min-height: 100dvh;
@@ -38,10 +50,10 @@
     opacity: 0;
   }
   .dh-part.dh-tired .dh-bumper-cap {
-    fill: #c9b896;
+    fill: var(--dh-tired-cap);
   }
   .dh-bell.dh-lit .dh-bell-dome {
-    fill: #ffe875;
+    fill: var(--dh-bell-lit);
   }
   .dh-floor-scene svg.dh-floor-bypass .dh-floor-slab-solid {
     opacity: 0.25;
@@ -80,7 +92,7 @@
   .dh-burst[data-word='GOAL!'] .dh-w-goal {
     display: inline;
   }
-  .dh-burst.dh-pop {
+  .dh-burst.dh-pop .dh-burst-inner {
     animation: dh-pop 0.58s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
   }
 
@@ -103,7 +115,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .dh-burst.dh-pop {
+    .dh-burst.dh-pop .dh-burst-inner {
       animation: none;
     }
     .dh-part-bumper .dh-bumper-body,
