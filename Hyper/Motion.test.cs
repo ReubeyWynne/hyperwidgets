@@ -79,6 +79,18 @@ public sealed class MotionVerbTests
     }
 
     [Fact]
+    public void AMotionCanFollowTheScrollInPlaceOfAClock()
+    {
+        var html = KitRendering.Html(Text("x").Plays(Flicker, ScrollTimeline.Entering));
+        Assert.Contains($"--hw-loop:{Flicker.Name} 1ms linear both", html);
+        Assert.Contains("--hw-timeline:view()", html);
+        Assert.Contains("--hw-range:entry", html);
+        Assert.Contains("hw-scrolled", html);
+        Assert.DoesNotContain("hw-scrolled", KitRendering.Html(Text("x").Plays(Flicker, ScrollTimeline.Scroller, when: false)));
+        Assert.Contains("@supports (animation-timeline: view())", Style(Flicker));
+    }
+
+    [Fact]
     public void EveryEasedPropertyIsInTheStylesheetRule()
     {
         var css = Style(Flicker);
