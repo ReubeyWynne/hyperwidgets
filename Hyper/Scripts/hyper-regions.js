@@ -3,7 +3,7 @@ const regions = new WeakMap();
 
 action({
   name: 'hyperRegion',
-  async apply(ctx, id, method, url, write, remember) {
+  async apply(ctx, id, method, url, write, remember, options) {
     const el = document.getElementById(id);
     if (!el?.hasAttribute('data-hyper-region')) return;
     const state = region(el);
@@ -16,7 +16,11 @@ action({
       startPeeking();
       let payload;
       try {
-        payload = JSON.parse(JSON.stringify(filtered({ include: /.*/, exclude: /(^|\.)_/ })));
+        payload = JSON.parse(
+          JSON.stringify(
+            filtered({ include: options?.filterSignals?.include ?? /(?!)/, exclude: /(^|\.)_/ }),
+          ),
+        );
       } finally {
         stopPeeking();
       }
@@ -55,7 +59,12 @@ action({
     };
     document.addEventListener?.('datastar-fetch', onFetch);
     try {
-      await actions[method](ctx, url, { requestCancellation: controller, retry: 'never', retryMaxCount: 0 });
+      await actions[method](ctx, url, {
+        filterSignals: { include: /(?!)/ },
+        requestCancellation: controller,
+        retry: 'never',
+        retryMaxCount: 0,
+      });
     } catch {
       failed = true;
     } finally {

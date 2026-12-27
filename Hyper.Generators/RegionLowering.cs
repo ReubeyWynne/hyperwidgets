@@ -38,7 +38,7 @@ internal static class RegionLowering
         {
             var memberType = member switch
             {
-                IFieldSymbol { IsStatic: true } f => f.Type,
+                IFieldSymbol { IsStatic: true, IsImplicitlyDeclared: false } f => f.Type,
                 IPropertySymbol { IsStatic: true, GetMethod: not null } p => p.Type,
                 _ => null,
             };
@@ -351,6 +351,13 @@ internal static class RegionLowering
         var thisLoadArgs = string.Join(", ", orderedLoadRouteParams.Select(p => "this." + Identifier(p.Name)));
         sb.AppendLine($"private __LoadRoute __LoadRouteFor() => new({thisLoadArgs});");
 
+        // Use the same parameter selection for the browser payload and the server binder.
+        var declaredSignals = SignalMembers(type);
+        IParameterSymbol[] BoundSignals(CommandOp command) => command.Method.Parameters
+            .Where(p => !command.RouteParameters.Contains(p, SymbolEqualityComparer.Default)
+                && declaredSignals.ContainsKey(p.Name) && p.GetAttributes().Length == 0)
+            .ToArray();
+
         // Actions struct
         sb.AppendLine($"private readonly record struct RegionActions({regionName} __region) {{");
         sb.AppendLine("public global::Hyper.Expr Refresh(bool history = false) => __region.RefreshExpr(__region.__LoadRouteFor(), history);");
@@ -367,7 +374,11 @@ internal static class RegionLowering
             var paramDecls = string.Join(", ", cmd.RouteParameters.Select(p => $"{Type(p.Type)} {Identifier(p.Name)}"));
             var routeArgs = string.Join(", ", orderedCmdParams.Select(p =>
                 cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default) ? Identifier(p.Name) : "this.__region." + Identifier(p.Name)));
-            sb.AppendLine($"public global::Hyper.Expr {Identifier(cmd.Method.Name)}({paramDecls}) => this.__region.CommandExpr(new __{cmd.Method.Name}Route({routeArgs}));");
+            var sent = cmd.Method.Parameters.Any(p => p.Type.ToDisplayString() == "Hyper.Signals")
+                ? declaredSignals.Values.Select(s => s.Member)
+                : BoundSignals(cmd).Select(p => declaredSignals[p.Name].Member);
+            var signalArgs = string.Concat(sent.Select(member => $", {regionName}.{Identifier(member.Name)}"));
+            sb.AppendLine($"public global::Hyper.Expr {Identifier(cmd.Method.Name)}({paramDecls}) => this.__region.CommandExpr(new __{cmd.Method.Name}Route({routeArgs}){signalArgs});");
         }
         sb.AppendLine("}");
         sb.AppendLine("private RegionActions Actions => new(this);");
@@ -456,10 +467,7 @@ internal static class RegionLowering
             var orderedCmdParams = OrderRouteParameters(pathParameters, cmd.RouteParameters, queryParameters);
             var cmdUsedNames = cmd.Method.Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
             var cmdRouteVar = Unique("__route", cmdUsedNames);
-            var signalMembers = SignalMembers(type);
-            var signalParams = cmd.Method.Parameters
-                .Where(p => !cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default) && signalMembers.ContainsKey(p.Name) && p.GetAttributes().Length == 0)
-                .ToArray();
+            var signalParams = BoundSignals(cmd);
             var signalsParam = cmd.Method.Parameters.FirstOrDefault(p => p.Type.ToDisplayString() == "Hyper.Signals");
             var signalsVar = signalsParam is not null ? Identifier(signalsParam.Name) : Unique("__signals", cmdUsedNames);
             var injected = signalsParam is null && signalParams.Length > 0;
@@ -471,7 +479,7 @@ internal static class RegionLowering
                 cmd.RouteParameters.Contains(p, SymbolEqualityComparer.Default)
                     ? cmdRouteVar + "." + Identifier(p.Name)
                     : signalParams.Contains(p, SymbolEqualityComparer.Default)
-                        ? ReadSignal(signalsVar, regionName, signalMembers[p.Name].Member, p)
+                        ? ReadSignal(signalsVar, regionName, declaredSignals[p.Name].Member, p)
                         : Identifier(p.Name)));
             var cmdAttrs = cmd.Method.GetAttributes().Where(a => a.AttributeClass?.ToDisplayString() != CommandAttributeName).ToArray();
             var cmdEndpointAttrs = Attributes(EndpointAttributes(regionAttributes, cmdAttrs));

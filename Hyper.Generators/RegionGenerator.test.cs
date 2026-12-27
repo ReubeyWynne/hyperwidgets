@@ -487,7 +487,14 @@ public sealed class RegionGeneratorTests
             public sealed partial record WidgetRegion(int Id, string? Filter = null) : Region
             {
                 public string ExposeKey => Key!.Value;
+                private static readonly Signal<string> Title = new("draftTitle");
+                private static Signal<bool> Extra { get; } = new("extra");
+                private static readonly Signal<string> Local = new("_secret");
                 public Expr PingExpr => Actions.Ping();
+                public Expr SaveExpr => Actions.Save();
+                public Expr ReadExpr => Actions.Read();
+                [Command("POST /save")] public Patch Save(string title) => Patch.None;
+                [Command("POST /read")] public Patch Read(Signals signals) => Patch.None;
                 protected override Widget Placeholder() => Text("...");
                 [Load] public Widget Load() => Text("ok");
                 [Command("POST /ping")] public Patch Ping() => Replace(Text("pong"));
@@ -508,6 +515,11 @@ public sealed class RegionGeneratorTests
         Assert.Equal("regions-widget-7", type.GetProperty("ExposeKey")!.GetValue(instance));
         var ping = (Expr)type.GetProperty("PingExpr")!.GetValue(instance)!;
         Assert.Equal("@hyperRegion(\"regions-widget-7\", \"post\", \"/regions/widget/7/ping?filter=new\", true)", ping.Code);
+
+        var save = (Expr)type.GetProperty("SaveExpr")!.GetValue(instance)!;
+        Assert.Contains(@"filterSignals: {include: /^(draftTitle)(\.|$)/}", save.Code);
+        var read = (Expr)type.GetProperty("ReadExpr")!.GetValue(instance)!;
+        Assert.Contains(@"filterSignals: {include: /^(draftTitle|extra)(\.|$)/}", read.Code);
 
         // With DesignTimeBuild=true and no prebuild: adds MapRoutes stub.
         var (dtResult, dtOutput) = RunDesignTime(source, designTimeBuild: true);

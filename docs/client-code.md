@@ -58,7 +58,7 @@ Call(new Save(), SignalFilter.None)                     // nothing
 
 `SignalFilter.Only` takes `Signal<T>` values and `ClientSignals` groups, so a rename can't leave a stale name behind. The filter is a server value, so a translated lambda can use it too. Signals whose names start with `_` never leave the browser, and naming one throws. A filter limits what a request sends, but the value still sits in the page. A password therefore stays out of signals altogether.
 
-`Submit(route)` sends form fields and no signals. A region's `Actions` still send every signal.
+`Submit(route)` sends form fields and no signals. Region refreshes send no signals. [Region commands](regions.md#signal-parameters) send the signals bound to their parameters. A command taking `Signals` sends the non-local signals declared on that region.
 
 ## `InstanceKey` gives each repeated group its own name
 
