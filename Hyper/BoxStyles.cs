@@ -72,25 +72,6 @@ public enum BoxOverflow { Visible, Hidden }
 /// <summary>Elements inside a styled box that the app doesn't build one by one, such as the buttons in a panel.</summary>
 public enum Part { Children, Buttons, FocusedButtons, PressedButtons, ButtonDrawings, Drawings, Links }
 
-/// <summary>A property that a <see cref="Transition"/> can ease.</summary>
-public enum Eased { Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, All, Fill, Stroke, StopColor }
-
-/// <summary>Eases a property over a time when it changes. It never runs for a viewer who asks for reduced motion.</summary>
-public readonly record struct Transition(Eased Property, TimeSpan Duration, Curve? Timing = null)
-{
-    internal string Css(string duration) =>
-        (Property switch
-        {
-            Eased.Background => "background-color",
-            Eased.BorderColor => "border-color",
-            Eased.Shadows => "box-shadow",
-            Eased.StopColor => "stop-color",
-            _ => Property.ToString().ToLowerInvariant(),
-        }) + " " + duration + " " + (Timing is { } curve ? Motion.Easing(curve) : "ease");
-
-    internal string Css() => Css(Duration.TotalMilliseconds.ToString(CultureInfo.InvariantCulture) + "ms");
-}
-
 /// <summary>The typed visual rules of one state of a <see cref="StyleClass"/>. A rule that is null is not written.</summary>
 public sealed record BoxStyle
 {
@@ -174,7 +155,6 @@ public sealed record BoxStyle
     public Color? StopColor { get; init; }
     /// <summary>A shadow that follows the painted shape, such as the outline of an icon.</summary>
     public BoxShadow[]? Glow { get; init; }
-    public Transition[]? Transitions { get; init; }
 
     internal string Declarations()
     {
@@ -282,8 +262,6 @@ public sealed record BoxStyle
         return css.ToString();
     }
 
-    internal string? Motion => Transitions is { Length: > 0 } t ? "transition:" + string.Join(",", t.Select(x => x.Css())) + ";" : null;
-
     private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
 }
 
@@ -389,12 +367,6 @@ public sealed class StyleClass
         foreach (var (ancestor, name, style) in InsideWhen)
             Rule(css, $".{Hyper.Css.Ident(ancestor)} {self}.{Hyper.Css.Ident(name)}", style);
 
-        var motion = new StringBuilder();
-        foreach (var (selector, style) in new[] { (self, Rest), (self + ":hover", Hover), (self + "::before", Before), (self + "::after", After) }.Concat(Parts.Select(p => (Select(owner, p.Part), (BoxStyle?)p.Style))))
-            if (style?.Motion is { } transition) motion.Append(selector).Append('{').Append(transition).Append('}');
-        if (motion.Length > 0)
-            css.Append("@media (prefers-reduced-motion:no-preference){").Append(motion).Append('}');
-
         var touch = new StringBuilder();
         Rule(touch, self, Touch);
         Pseudo(touch, self + "::after", TouchAfter);
@@ -410,9 +382,6 @@ public sealed class StyleClass
             Rule(narrow, $".{Hyper.Css.Ident(ancestor)} {self}", style);
         if (narrow.Length > 0)
             css.Append("@media (max-width:").Append(NarrowPixels).Append("px){").Append(narrow).Append('}');
-        if (Narrow?.Motion is { } narrowMotion)
-            css.Append("@media (max-width:").Append(NarrowPixels).Append("px) and (prefers-reduced-motion:no-preference){")
-                .Append(self).Append('{').Append(narrowMotion).Append("}}");
         return css.ToString();
     }
 }

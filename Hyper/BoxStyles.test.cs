@@ -36,19 +36,6 @@ public sealed class BoxStyleTests
         }).Options());
 
     [Fact]
-    public void TransitionsWaitForAViewerWhoAcceptsMotion()
-    {
-        var fade = new BoxStyle { Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(360))] };
-
-        Assert.Equal(
-            "@media (prefers-reduced-motion:no-preference){.hw-s-hint.hw-s-hint{transition:opacity 360ms ease;}}",
-            new StyleClass("hint", fade).ToCss());
-        Assert.Equal(
-            "@media (max-width:760px) and (prefers-reduced-motion:no-preference){.hw-s-hint.hw-s-hint{transition:opacity 360ms ease;}}",
-            new StyleClass("hint", new()) { Narrow = fade }.ToCss());
-    }
-
-    [Fact]
     public void PartsAndPaintedBoxesStayInsideTheStyledElement()
     {
         var style = new StyleClass("room", new() { HitTest = false })

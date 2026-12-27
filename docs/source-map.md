@@ -21,8 +21,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Scripts/hyper-storage.js` | Browser-local signal persistence with an in-memory fallback |
 | `Hyper/Scripts/hyper-clipboard.js` | Optional copy actions and accessibility feedback |
 | `Hyper.UI/Scripts/search.js` | Keyboard navigation for search dialogs |
-| `Hyper/Motion.cs` | Typed transitions, transforms and opacity |
-| `Hyper/Loops.cs` | `Keyframes`, `Frame` and `.Loop(...)` for repeating animations without app CSS |
+| `Hyper/Motion.cs` | `Motion.Frames`, the `Eases` and `Plays` verbs, motion roles, transforms and opacity |
 | `Hyper/Anchoring.cs` | `.Anchor(...)` and `.AnchoredTo(...)`, which open a popover beside its control |
 | `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
@@ -52,7 +51,7 @@ This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators`
 | `Hyper/Client.cs` | `Expr`, typed `Signal<T>` and the `Signals` request binder |
 | `Hyper/SignalFilter.cs` | `SignalFilter`, which chooses the signals that a request sends |
 | `Hyper/SignalFilter.test.cs` | The signals that `GET`, write and stream requests send |
-| `Hyper/Loops.test.cs` | Keyframe CSS, the loop class and placement sizes |
+| `Hyper/Motion.test.cs` | Frame CSS, the `Eases` and `Plays` verbs and placement sizes |
 | `Hyper/BoxStyles.test.cs` | The CSS that typed styles write |
 | `Hyper/PatchMirror.test.cs` | A patched page matches a fresh render, and a mismatch is reported |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |

@@ -7,10 +7,6 @@ namespace Site.Pages;
 /// <summary>Clockwork House's lamps, weather and drawn details, as typed styles for widgets and SVG shapes.</summary>
 internal static class ClockworkEffects
 {
-    private static Transition Ease(Eased property, int milliseconds, Curve? curve = null) =>
-        new(property, TimeSpan.FromMilliseconds(milliseconds), curve);
-    private static BoxStyle Fades(int milliseconds) => new() { Transitions = [Ease(Eased.Opacity, milliseconds)] };
-
     // ---------------------------------------------------------------- lamps, heat and fog
 
     public static readonly StyleClass Layer = new("cw-fx", new()
@@ -19,16 +15,11 @@ internal static class ClockworkEffects
         Width = Percent(100), Height = Percent(100), HitTest = false, Overflow = BoxOverflow.Visible,
     });
 
-    /// <summary>A lamp's colour. A room's mood overrides the variable, and the colour fades to it.</summary>
+    /// <summary>A lamp's colour. A room's mood overrides the variable, and a stop that eases it fades to it.</summary>
     public static readonly StyleClass LampStop = new("cw-cs", new()
     {
-        StopColor = Lamplight, Transitions = [Ease(Eased.StopColor, 600, Curve.EaseOut)],
+        StopColor = Lamplight,
     });
-
-    public static readonly StyleClass Lamps = new("cw-lamplight", Fades(360));
-    public static readonly StyleClass Mist = new("cw-mist", Fades(2400));
-    public static readonly StyleClass Glow = new("cw-glow", Fades(700));
-    public static readonly StyleClass Emergency = new("cw-emerg", Fades(240));
 
     // ---------------------------------------------------------------- the radio's tubes
 
@@ -37,7 +28,7 @@ internal static class ClockworkEffects
     // Tube n glows fully once n voices play. The first one is always warm. Later rules win.
     private static StyleClass Tube(int index) => new($"cw-tube-{index}", new()
     {
-        Opacity = 0.12, Transitions = [Ease(Eased.Opacity, 180)],
+        Opacity = 0.12,
     })
     {
         Inside =

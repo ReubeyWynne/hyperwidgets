@@ -14,17 +14,16 @@ public sealed class MotionTests
         Assert.Equal("110ms ease", original.Values[MotionRole.Release.Timing]);
         Assert.StartsWith("380ms linear(", scoped.Values[MotionRole.Release.Timing]);
         Assert.Equal("0ms", scoped.With(MotionStyles.Instant).Values[MotionRole.Release.Timing]);
-        Assert.Contains("left var(--hw-motion-reposition,0ms)", Motion.Position(MotionRole.Reposition).Transition);
-        Assert.Equal("left 500ms linear,top 500ms linear", Motion.Position(500).Transition);
+        var html = KitRendering.Html(Widgets.Text("x").Eases(Eased.Position, MotionRole.Reposition));
+        Assert.Contains("--hw-ease-left:var(--hw-motion-reposition,0ms)", html);
     }
 
     [Fact]
-    public void MotionIsOptionalAndPreservesThePatchTarget()
+    public void MotionPreservesThePatchTarget()
     {
         var marker = new CoordinateSpace(100, 100).Place(10, 20, Widgets.Text("A"), key: "a");
-        Assert.Same(marker, marker.Animate());
-        Assert.Equal("a", marker.Transform(rotation: 90).Opacity(.5).Animate(Motion.Position(250), Motion.Transform(150)).ElementId);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Motion.Position(-1));
+        Assert.Equal("a", marker.Transform(rotation: 90).Opacity(.5).Eases(Eased.Transform, 150.Ms()).ElementId);
+        Assert.Throws<ArgumentOutOfRangeException>(() => marker.Eases(Eased.Position, (-1).Ms()));
         Assert.Throws<ArgumentOutOfRangeException>(() => marker.Opacity(double.NaN));
     }
 }

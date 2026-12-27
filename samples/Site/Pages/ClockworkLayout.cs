@@ -8,8 +8,6 @@ namespace Site.Pages;
 internal static class ClockworkLayout
 {
     private static Color Faded(ColorToken colour, int percent) => Color.Mix(colour, Color.Transparent, percent);
-    private static Transition Ease(Eased property, int milliseconds, Curve? curve = null) =>
-        new(property, TimeSpan.FromMilliseconds(milliseconds), curve);
 
     private static readonly BoxStyle PassThrough = new() { HitTest = false };
     private static readonly Length Full = Percent(100);
@@ -106,11 +104,9 @@ internal static class ClockworkLayout
 
     // ---------------------------------------------------------------- the rooms and what stands in them
 
-    private static readonly Transition[] PressMotion = [Ease(Eased.Scale, 90, Curve.EaseOut), Ease(Eased.Filter, 140, Curve.EaseOut)];
     private static readonly BoxStyle Bare = new()
     {
         HitTest = true, Background = Color.Transparent, Border = NoBorder, Padding = EdgeInsets.All(0), Clickable = true,
-        Transitions = PressMotion,
     };
     private static readonly BoxStyle Ring = new() { Outline = new(Gold, Px(2)), OutlineOffset = 2, Radius = 2 };
     private static readonly BoxStyle Down = new() { Scale = 0.94, Brightness = 1.3 };
@@ -129,7 +125,7 @@ internal static class ClockworkLayout
 
     public static readonly StyleClass Ferns = new("cw-ferns", Fit with
     {
-        HitTest = false, Transitions = [Ease(Eased.Filter, 280)],
+        HitTest = false,
     })
     {
         Inside = [("cw-blackout", new() { Glow = [new(Faded(Fern, 85), blur: 11)] })],
@@ -152,7 +148,7 @@ internal static class ClockworkLayout
         Inside = [("cw-blackout", new() { Glow = [new(Faded(Danger, 90), blur: 12)] })],
     };
 
-    public static readonly StyleClass Cat = new("cw-cat", new() { Transitions = [Ease(Eased.Filter, 280), Ease(Eased.Scale, 90)] })
+    public static readonly StyleClass Cat = new("cw-cat", new())
     {
         Inside = [("cw-blackout", new() { Glow = [new(Faded(AmberLit, 65), blur: 6)] })],
     };
@@ -186,7 +182,6 @@ internal static class ClockworkLayout
     public static readonly StyleClass Step = new("cw-step", new()
     {
         Position = BoxPosition.Relative, AspectRatio = 1, MaxHeight = Cqi(1.55),
-        Transitions = [Ease(Eased.Background, 140), Ease(Eased.BorderColor, 140), Ease(Eased.Shadows, 140)],
     })
     {
         TouchAfter = new()
@@ -200,7 +195,6 @@ internal static class ClockworkLayout
     public static readonly StyleClass Star = new("cw-star", Bare with
     {
         Position = BoxPosition.Relative, Width = Control, Height = Control,
-        Transitions = [Ease(Eased.Scale, 90, Curve.EaseOut), Ease(Eased.Filter, 240)],
     })
     {
         Focused = Ring,
@@ -223,7 +217,7 @@ internal static class ClockworkLayout
 
     public static readonly StyleClass Capsule = new("cw-capsule", Bare with
     {
-        Width = Control, Transitions = [Ease(Eased.Scale, 150), Ease(Eased.Filter, 140)],
+        Width = Control,
     })
     {
         Hover = new() { Scale = 1.18 },
@@ -243,7 +237,7 @@ internal static class ClockworkLayout
     public static readonly StyleClass Wash = new("cw-wash", new()
     {
         Position = BoxPosition.Absolute, Top = Px(0), Right = Px(0), Bottom = Px(0), Left = Px(0), Width = Full, Height = Full,
-        HitTest = false, Transitions = [Ease(Eased.Background, 340)],
+        HitTest = false,
     });
 
     public static readonly StyleClass Scope = new("cw-scope", new())

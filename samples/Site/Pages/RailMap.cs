@@ -18,7 +18,6 @@ internal static partial class RailMap
     private static readonly CoordinateSpace Map = new(1000, 800);
     private static readonly TextStyle Caption = new(Length.Clamp(Length.Rem(.8125), Length.Cqi(2.05), Length.Rem(1.1)),
         FontWeight.W600, Ink) { NoWrap = true, LineHeight = 1.1 };
-    private static readonly Motion Movement = Motion.Position(500);
     private sealed record SitePoint(string Name, string Code, int X, int Y, int LabelX, int LabelY);
 
     private static readonly Dictionary<Station, SitePoint> Points = new()
@@ -173,7 +172,10 @@ internal static partial class RailMap
         };
         var reserved = frame.Routes.ContainsKey(junction);
         var lamp = Container(width: 8, height: 8, radius: Radius.Full, color: reserved ? Red : Mint,
-            border: new BorderSide(Surface)).Animate(Motion.Color(160));
+            border: new BorderSide(Surface))
+            .Eases(Eased.Color, 160.Ms(), Curve.EaseOut)
+            .Eases(Eased.Background, 160.Ms(), Curve.EaseOut)
+            .Eases(Eased.BorderColor, 160.Ms(), Curve.EaseOut);
         return Map.Place(x, y, lamp.AriaHidden(), key: $"rail-junction-{junction}");
     }
 
@@ -248,6 +250,6 @@ internal static partial class RailMap
         return Map.Place(x, y, marker, key: MarkerId(train.Service.Id))
             .Signals("_fleet", position)
             .Style(() => new() { Left = left.Value, Top = top.Value })
-            .Animate(Movement);
+            .Eases(Eased.Position, 500.Ms(), Curve.Linear);
     }
 }
