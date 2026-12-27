@@ -256,7 +256,7 @@ public sealed partial record DemoTodoItem(DemoTodo Todo, Expr Toggle, Expr Delet
                     variant: Todo.Done ? ButtonVariant.Outline : ButtonVariant.Primary),
                 Button("Delete", onPressed: Delete, variant: ButtonVariant.Danger),
             ]),
-        ])).ViewTransition(KeyFor(Todo.Id));
+        ])).MovesAs(KeyFor(Todo.Id));
 
         return Todo.Done ? card.Show(TodosDemoRegion.ShowDone) : card;
     }

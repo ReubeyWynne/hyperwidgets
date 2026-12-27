@@ -115,7 +115,7 @@ A whole chain becomes one wrapper widget, and the element gets the attributes in
 | `Signals(signal, initial, ifMissing)` | `data-signals:name` for one typed `Signal<T>` |
 | `Signals(group, ifMissing)` | `data-signals:name`, so one element can declare several groups |
 | `ClassWhen(name, when)`, `Style(() => new() { ... })`, `StyleFrom(prop, expr)`, `AttrFrom(name, value)` | `data-class:name`, `data-style`, `data-style:prop`, `data-attr:name` |
-| `Popover(mode)`, `Var(property, value)`, `ViewTransition(name)` | `popover`, `--property` inline style, `view-transition-name: hw-...` |
+| `Popover(mode)`, `Var(property, value)`, `MovesAs(name)` | `popover`, `--property` inline style, `view-transition-name: hw-...` |
 | `Class(names)`, `Attr(name, value)` | A CSS class, or any other attribute |
 
 ## Typed events, modifiers and `CssStyle`

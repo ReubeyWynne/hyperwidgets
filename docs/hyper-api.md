@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1414 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1418 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -89,7 +89,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.Motion`](#hyper-motion) (1)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (7)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (12)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (18)
@@ -152,7 +152,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (39)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
 - [`Hyper.Widgets`](#hyper-widgets) (79)
 
 <a id="hyper-alignment"></a>
@@ -1571,6 +1571,11 @@ public static class Hyper.MotionExtensions
     public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.MotionRole role)
     public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, Hyper.MotionRole? role = null)
+    public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, Hyper.MotionRole? role = null)
+    public static Hyper.Widget Leaves(this Hyper.Widget child, Hyper.Frame to, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget MovesAs(this Hyper.Widget child, string name)
     public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
     public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
@@ -2690,7 +2695,6 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget StyleFrom(this Hyper.Widget child, string property, Hyper.Expr value)
     public static Hyper.Widget TouchTarget(this Hyper.Widget child, double pixels = 46)
     public static Hyper.Widget Var(this Hyper.Widget child, string property, string value)
-    public static Hyper.Widget ViewTransition(this Hyper.Widget child, string name)
 ```
 
 <a id="hyper-widgets"></a>

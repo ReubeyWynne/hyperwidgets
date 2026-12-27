@@ -106,7 +106,7 @@ public sealed partial record TodoItem(Todo Todo, Expr Toggle, Expr Delete) : Com
                 variant: Todo.Done ? ButtonVariant.Outline : ButtonVariant.Primary),
             Expanded(Text(Todo.Title, style: Todo.Done ? new TextStyle(Color: Colors.InkMuted, Decoration: TextDecoration.LineThrough) : null)),
             Button("Delete", onPressed: Delete, variant: ButtonVariant.Danger),
-        ])).ViewTransition(KeyFor(Todo.Id));
+        ])).MovesAs(KeyFor(Todo.Id));
 
         return Todo.Done ? card.Show(TodosRegion.ShowDone) : card;
     }

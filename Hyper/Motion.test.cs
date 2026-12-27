@@ -62,6 +62,23 @@ public sealed class MotionVerbTests
     }
 
     [Fact]
+    public void APoseIsDeclaredForEnteringAndLeaving()
+    {
+        var html = KitRendering.Html(Text("x")
+            .Enters(new Frame(Opacity: 0, Y: Length.Px(8)), 200.Ms())
+            .Leaves(new Frame(Scale: 0.9))
+            .MovesAs("row-1"));
+        Assert.Contains("--hw-from-opacity:0", html);
+        Assert.Matches("--hw-from-translate:0(px)? 8px", html);
+        Assert.Contains("--hw-enter:200ms ease", html);
+        Assert.Contains("--hw-to-scale:0.9 0.9", html);
+        Assert.Contains("--hw-exit:var(--hw-motion-exit,0ms)", html);
+        Assert.Contains("view-transition-name:hw-row-1", html);
+        Assert.Contains("@starting-style", Style(Flicker));
+        Assert.Throws<ArgumentException>(() => Text("x").Enters(new Frame(Brightness: 2)));
+    }
+
+    [Fact]
     public void EveryEasedPropertyIsInTheStylesheetRule()
     {
         var css = Style(Flicker);

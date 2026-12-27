@@ -148,7 +148,7 @@ public sealed class OverlayAndKitTests
     [InlineData("todo-5", "view-transition-name:hw-todo-5")]
     [InlineData("a b;c}", "view-transition-name:hw-a-b-c-")]
     public void ViewTransitionNamesAreCssIdentifiers(string name, string expected) =>
-        Assert.Contains(expected, Html(Container(key: "k", child: Text("x")).ViewTransition(name)));
+        Assert.Contains(expected, Html(Container(key: "k", child: Text("x")).MovesAs(name)));
 
     [Theory]
     [InlineData("color")]
@@ -834,7 +834,7 @@ public sealed partial record TransitionPage(string Label) : Page
     public override string Title => "Transition";
 
     protected override Widget Scaffold() =>
-        Container(key: "row", child: Text(Label)).ViewTransition(Label);
+        Container(key: "row", child: Text(Label)).MovesAs(Label);
 }
 
 internal sealed partial record SiteHeaderExample : Component

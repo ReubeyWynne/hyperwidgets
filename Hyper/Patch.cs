@@ -382,7 +382,7 @@ public sealed partial class Patch : IResult
 
     /// <summary>
     /// Returns a copy that asks Datastar to apply the page-element steps inside one view transition. Elements that
-    /// carry a <see cref="WidgetModifiers.ViewTransition"/> name animate from their old box to their new one. Browsers
+    /// carry a <see cref="MotionExtensions.MovesAs"/> name animate from their old box to their new one. Browsers
     /// without view transitions, and users who prefer reduced motion, get the patch without animation.
     /// </summary>
     /// <remarks>

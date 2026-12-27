@@ -243,6 +243,28 @@ Keep the same key when patching. The browser then moves the marker to its new le
 
 `Eases` works on SVG shapes too, such as a gradient's stop with `Eased.StopColor`. It replaces every other transition on that element.
 
+## `Enters` and `Leaves` animate an element that appears or hides.
+
+Give `Enters` the pose that the element starts from, and `Leaves` the pose that it ends in. A pose is a `Frame` with opacity, place, scale or rotation. Without a time, the theme's `Enter` and `Exit` roles set it.
+
+```csharp
+note.Popover()
+    .Enters(new Frame(Opacity: 0, Scale: 0.94), 180.Ms())
+    .Leaves(new Frame(Opacity: 0), 120.Ms());
+```
+
+`Enters` runs when a popover or dialog opens, and when a patch adds the element. `Leaves` runs when a popover or dialog closes, and when `Show` hides the element. An element that a patch removes goes at once, so use `MovesAs` with `Patch.WithViewTransition` for that. A `StyleClass` that sets the same property overrides the pose. A browser without `@starting-style` shows the element at once.
+
+On a kit popover or dialog, these replace the theme's own motion.
+
+## `MovesAs` moves an element from its old place to its new one.
+
+Give the element a name that is unique on the page, and send the patch with `WithViewTransition`.
+
+```csharp
+Row(todo).MovesAs($"todo-{todo.Id}");
+```
+
 ## Use one path for a track and its markers.
 
 ```csharp
