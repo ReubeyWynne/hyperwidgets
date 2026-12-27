@@ -232,8 +232,6 @@
     translate: var(--hw-to-translate, revert-layer);
     scale: var(--hw-to-scale, revert-layer);
     rotate: var(--hw-to-rotate, revert-layer);
-  }
-  .hw-exit:is([popover]:not(:popover-open), dialog:not([open]), [style*='display: none']) {
     transition:
       all var(--hw-ease-all, 0s),
       background-color var(--hw-ease-background-color, 0s),
