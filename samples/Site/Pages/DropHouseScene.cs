@@ -12,6 +12,7 @@ public static partial class DropHouseScene
 
     public static readonly Signal<bool> Muted = new("_dhMuted");
     public static readonly Signal<bool> Following = new("_dhFollow");
+    public static readonly Signal<string> ActiveTheme = new("_dhTheme");
     public static readonly Signal<string> HandleDraft = new("dhHandle");
     // Without leading underscore so Datastar sends them to RotateSelected / DeleteSelected routes.
     public static readonly Signal<int> SelectedFloor = new("dhSelFloor");
@@ -19,7 +20,7 @@ public static partial class DropHouseScene
     public static readonly DropHouseFrame FrameSignal = new();
     public static readonly DropHouseDrag DragSignal = new();
 
-    private const string Ink = "#1a1612";
+    private const string Ink = "var(--dh-ink)";
 
     private static string N(double value) =>
         Math.Round(value, 1).ToString(CultureInfo.InvariantCulture);
@@ -65,9 +66,26 @@ public static partial class DropHouseScene
                             : Array.Empty<Widget>()),
                     ]),
                 ]),
+                ThemeStrip(),
             ]),
             key: "dh-header")
             .Styled(DropHouseLook.Beam);
+
+    private static Widget ThemeStrip() =>
+        Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+            ThemeButton("scrapbook", "Scrapbook", Js(() => ActiveTheme.Value = "scrapbook")),
+            ThemeButton("blueprint", "Blueprint", Js(() => ActiveTheme.Value = "blueprint")),
+            ThemeButton("arcade", "Arcade", Js(() => ActiveTheme.Value = "arcade")),
+            ThemeButton("greenhouse", "Greenhouse", Js(() => ActiveTheme.Value = "greenhouse")),
+        ])
+            .Attr("role", "group")
+            .Attr("aria-label", "Theme");
+
+    private static Widget ThemeButton(string id, string label, Expr action) =>
+        RawButton(Text(label), action)
+            .Styled(DropHouseLook.ThemeBtn).Snaps()
+            .ClassWhen("dh-on", () => ActiveTheme.Value == id)
+            .AttrFrom("aria-pressed", () => ActiveTheme.Value == id ? "true" : "false");
 
     private static Widget StatsCluster(TowerSnapshot snap) =>
         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
@@ -91,9 +109,9 @@ public static partial class DropHouseScene
                 SvgNode.Path("M13.2 3.8 Q15.9 8 13.2 12.2",
                     ("fill", "none"), ("stroke", Ink), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
             ]).Styled(DropHouseLook.SoundWave).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(11, 5.2, 15, 10.8, ("stroke", "#b83223"), ("stroke-width", "2"), ("stroke-linecap", "round"))
+            SvgNode.Line(11, 5.2, 15, 10.8, ("stroke", "var(--dh-red)"), ("stroke-width", "2"), ("stroke-linecap", "round"))
                 .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(15, 5.2, 11, 10.8, ("stroke", "#b83223"), ("stroke-width", "2"), ("stroke-linecap", "round"))
+            SvgNode.Line(15, 5.2, 11, 10.8, ("stroke", "var(--dh-red)"), ("stroke-width", "2"), ("stroke-linecap", "round"))
                 .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
         ], viewBox: "0 0 16 16").AriaHidden();
 
