@@ -419,9 +419,9 @@ public static partial class DropHouseScene
         nodes.Add(SvgNode.Group([
             SvgNode.Rect(0, h - wall, exitL, wall, ("fill", "#a67139"), ("stroke", Ink), ("stroke-width", "2.4")),
             SvgNode.Rect(exitR, h - wall, w - exitR, wall, ("fill", "#a67139"), ("stroke", Ink), ("stroke-width", "2.4")),
-        ]).Styled(DropHouseLook.FloorSlab));
+        ], ("class", "dh-floor-slab-solid")).Styled(DropHouseLook.FloorSlab));
         nodes.Add(SvgNode.Line(wall, h - wall + 2, w - wall, h - wall + 2,
-            ("stroke", "#b83223"), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
+            ("class", "dh-trapdoor"), ("stroke", "#b83223"), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
             .Styled(DropHouseLook.Trapdoor));
 
         if (isLast)
@@ -440,7 +440,7 @@ public static partial class DropHouseScene
                 SvgNode.Line(-24, 0, -32, 0, ("stroke", Ink), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
                 SvgNode.Line(24, 0, 32, 0, ("stroke", Ink), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
                 SvgNode.Line(0, -24, 0, -31, ("stroke", Ink), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
-            ]).Styled(DropHouseLook.BellRays),
+            ], ("class", "dh-bell-rays")).Styled(DropHouseLook.BellRays),
             SvgNode.Path("M-12 10 Q-14 -12 2 -14 Q16 -12 18 10 Z", ("fill", Ink), ("opacity", "0.18")),
             SvgNode.Rect(-4, -20, 8, 7, ("rx", "2"), ("fill", "#8c5b28"), ("stroke", Ink), ("stroke-width", "2.2")),
             SvgNode.Path("M-16 10 C-15 -10 -7 -16 0 -16 C7 -16 15 -10 16 10 L18 13 L-18 13 Z",
@@ -509,7 +509,7 @@ public static partial class DropHouseScene
         {
             case PartKind.Ramp:
                 children.Add(SvgNode.Rect(-half - 5, -11, part.Length + 10, 22, ("rx", "8"),
-                    ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
                     .Styled(DropHouseLook.SelRing));
                 children.Add(SvgNode.Rect(-half + 2, -3.5, part.Length, 12, ("rx", "5"), ("fill", Ink), ("opacity", "0.22")));
                 children.Add(SvgNode.Rect(-half, -6, part.Length, 12, ("rx", "5"), ("fill", "#d99a4e"), ("stroke", Ink), ("stroke-width", "2.6")));
@@ -523,7 +523,7 @@ public static partial class DropHouseScene
                 rotX = 28;
                 rotY = -24;
                 children.Add(SvgNode.Circle(0, 0, TowerConstants.BumperRadius + 5,
-                    ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
                     .Styled(DropHouseLook.SelRing));
                 children.Add(SvgNode.Group([
                     SvgNode.Circle(2, 3, TowerConstants.BumperRadius, ("fill", Ink), ("opacity", "0.18")),
@@ -536,15 +536,15 @@ public static partial class DropHouseScene
                     SvgNode.Group([
                         SvgNode.Circle(-6, -1, 2.4, ("fill", Ink)),
                         SvgNode.Circle(6, -1, 2.4, ("fill", Ink)),
-                    ]).Styled(DropHouseLook.EyeOpen),
+                    ], ("class", "dh-eye-open")).Styled(DropHouseLook.EyeOpen),
                     SvgNode.Group([
                         SvgNode.Path("M-9 -1 L-3 -1 M3 -1 L9 -1", ("stroke", Ink), ("stroke-width", "2.3"), ("stroke-linecap", "round")),
-                    ]).Styled(DropHouseLook.EyeShut),
+                    ], ("class", "dh-eye-shut")).Styled(DropHouseLook.EyeShut),
                     SvgNode.Path("M-6 4 Q0 9 6 4", ("fill", "none"), ("stroke", Ink), ("stroke-width", "2.1"), ("stroke-linecap", "round")),
                     SvgNode.Group([
                         SvgNode.Path("M18 -14 Q23 -6 18 -3 Q13 -6 18 -14 Z", ("fill", "#5bc0eb"), ("stroke", Ink), ("stroke-width", "1.5")),
                         SvgNode.Path("M-18 -12 Q-22 -5 -18 -2 Q-14 -5 -18 -12 Z", ("fill", "#5bc0eb"), ("stroke", Ink), ("stroke-width", "1.5")),
-                    ]).Styled(DropHouseLook.BumperSweat),
+                    ], ("class", "dh-bumper-sweat")).Styled(DropHouseLook.BumperSweat),
                 ], ("class", "dh-bumper-body")));
                 break;
 
@@ -552,7 +552,7 @@ public static partial class DropHouseScene
                 rotX = 28;
                 rotY = -22;
                 children.Add(SvgNode.Circle(0, 0, TowerConstants.FanRadius + 6,
-                    ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
                     .Styled(DropHouseLook.SelRing));
                 children.Add(SvgNode.Group([
                     SvgNode.Path("M22 -12 Q42 -18 64 -10 Q78 -6 92 -12", ("fill", "none"), ("stroke", "#2c8c9c"), ("stroke-width", "2.5"), ("stroke-linecap", "round")),
@@ -577,7 +577,7 @@ public static partial class DropHouseScene
                 rotX = half + 14;
                 rotY = 0;
                 children.Add(SvgNode.Rect(-half - 5, -12, part.Length + 10, 24, ("rx", "10"),
-                    ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
                     .Styled(DropHouseLook.SelRing));
                 children.Add(SvgNode.Path("M-12 7 L-6 14 L0 8 L6 15 L12 8", ("fill", "none"), ("stroke", "#4f5659"), ("stroke-width", "2.6"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")));
                 children.Add(SvgNode.Group([
@@ -597,7 +597,7 @@ public static partial class DropHouseScene
                 SvgNode.Circle(rotX, rotY, 9.5, ("fill", "#f4c438"), ("stroke", Ink), ("stroke-width", "2.2")),
                 SvgNode.Path($"M{N(rotX - 3.5)} {N(rotY)} A3.5 3.5 0 1 1 {N(rotX + 1.5)} {N(rotY + 3)}",
                     ("fill", "none"), ("stroke", Ink), ("stroke-width", "1.8"), ("stroke-linecap", "round")),
-            ]).Styled(DropHouseLook.RotHandle));
+            ], ("class", "dh-rot-handle")).Styled(DropHouseLook.RotHandle));
         }
 
         List<(string Name, string Value)> attrs =

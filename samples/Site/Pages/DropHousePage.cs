@@ -27,7 +27,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 FrameNode(State),
                 SizedBox(height: 0, key: "dh-subscription")
                     .Init(Listen(new Live(VisitorId), reopen: true)),
-            ]).Styled(DropHouseLook.Column),
+            ]).Styled(DropHouseLook.Column).Class("dh-column"),
             key: HouseId)
             .Styled(DropHouseLook.House)
             .Attr("data-dh-visitor", VisitorId)
