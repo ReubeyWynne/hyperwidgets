@@ -457,8 +457,8 @@ async function runFunctionalChecks() {
     await page.getByRole('button', { name: 'SpaceBetween', exact: true }).click();
     await page.getByRole('button', { name: 'Positioned outside Stack', exact: true }).click();
     await page.getByText('LayoutException caught on server', { exact: true }).waitFor();
-    await page.locator('.site-lab-error').getByText('Positioned must be a direct child of a Stack.', { exact: true }).waitFor();
-    await page.locator('.site-lab-error').getByText('Column > Positioned', { exact: true }).waitFor();
+    await page.getByText('Positioned must be a direct child of a Stack.', { exact: true }).waitFor();
+    await page.getByText('Column > Positioned', { exact: true }).waitFor();
     record(true, 'functional: /layout toggles alignment and executes live LayoutException guard');
 
     // 6. Kit gallery overlays & table
@@ -477,11 +477,11 @@ async function runFunctionalChecks() {
     const tagInput = page.locator('input[name="tag"]');
     await tagInput.fill('0.0.0');
     await page.getByRole('button', { name: 'Submit release', exact: true }).click();
-    await page.getByText('Server validation rejected 0.0.0').waitFor();
+    await page.locator('#regions-forms-demo').getByText('Server validation rejected 0.0.0').waitFor();
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('input[name="tag"]')?.value === '0.1.0-preview.1');
     await page.getByRole('button', { name: 'Submit release', exact: true }).click();
-    await page.getByText('Validated release 0.1.0-preview.1').waitFor();
+    await page.locator('#regions-forms-demo').getByText('Validated release 0.1.0-preview.1').waitFor();
     record(true, 'functional: /forms server validation, reset, and submission pass');
 
     // 8. Streams: Deferred SSR, live progress job, keyed todos

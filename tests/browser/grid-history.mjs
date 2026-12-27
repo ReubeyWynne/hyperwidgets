@@ -297,3 +297,49 @@ describe('local grid history with sort, filter and page', () => {
 
   it('raises no console errors', () => assert.deepEqual(errors, []));
 });
+
+for (const width of [1280, 390]) {
+  it(`filtered history works during a live import at ${width}px`, async t => {
+    const { context, page, errors } = await open({ width, height: 844 });
+    t.after(() => context.close());
+    const grid = grids.local;
+
+    // Mount the Demo's own panel outside the shell so grid navigation can
+    // replace the shell without removing the owner of the progress stream.
+    await page.evaluate(async () => {
+      const html = await (await fetch('/import')).text();
+      const panel = new DOMParser().parseFromString(html, 'text/html').querySelector('#import-panel');
+      document.body.append(panel);
+    });
+    const panel = page.locator('#import-panel');
+    const progress = panel.locator('#import-percent');
+    if (!await progress.count()) await panel.getByRole('button', { name: /import/i }).click();
+    await progress.waitFor();
+    await sortLink(page, grid, 1).click();
+    await pushed(page, grid, 'sort=Summary (Ascending)', /sort=Summary/);
+    const sorted = await snapshot(page, grid);
+    await page.getByRole('button', { name: 'Page 2 (filtered)' }).click();
+    await pushed(page, grid, 'page=2, filter=e', /filter=e/);
+    const filtered = await snapshot(page, grid);
+    const verify = async expected => {
+      await page.waitForURL(base + expected.url);
+      await settled(page, grid, expected.meta);
+      assert.deepEqual((await snapshot(page, grid)).rows, expected.rows);
+    };
+    await page.goBack();
+    await verify(sorted);
+    await page.goForward();
+    await verify(filtered);
+    // A subsequent server patch proves navigation left the stream running.
+    const current = await progress.textContent();
+    await page.waitForFunction(value => {
+      const percent = document.getElementById('import-percent');
+      return percent && percent.textContent !== value;
+    }, current, { timeout: 3000 });
+    await panel.getByRole('button', { name: 'Cancel' }).click();
+    await panel.getByText(/Cancelled at/).waitFor();
+    await page.reload();
+    await verify(filtered);
+    assert.deepEqual(errors, []);
+  });
+}
