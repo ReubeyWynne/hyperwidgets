@@ -476,4 +476,52 @@ internal static class DropHouseLook
     {
         Pressed = new() { Cursor = BoxCursor.Grabbing },
     };
+
+    /// <summary>A part's turn handle. It brightens under the pointer and while its part is selected.</summary>
+    public static readonly StyleClass RotHandle = new("dh-rot-handle", new() { Opacity = 0.35 })
+    {
+        Hover = new() { Opacity = 1 },
+        When = [("dh-selected", new() { Opacity = 1 })],
+    };
+
+    // Shapes that react to a part's or floor's state. Each one holds its own default and its own reaction.
+    public static readonly StyleClass EyeOpen = new("dh-eye-open", new() { Opacity = 1 })
+    {
+        When = [("dh-on", new() { Opacity = 0 })],
+    };
+
+    public static readonly StyleClass EyeShut = new("dh-eye-shut", new() { Opacity = 0 })
+    {
+        When = [("dh-on", new() { Opacity = 1 })],
+    };
+
+    public static readonly StyleClass BumperSweat = new("dh-bumper-sweat", new() { Opacity = 0 })
+    {
+        When = [("dh-on", new() { Opacity = 1 })],
+    };
+
+    public static readonly StyleClass BumperCap = new("dh-bumper-cap", new())
+    {
+        When = [("dh-tired", new() { Fill = TiredCap })],
+    };
+
+    public static readonly StyleClass BellRays = new("dh-bell-rays", new() { Opacity = 0 })
+    {
+        When = [("dh-on", new() { Opacity = 1 })],
+    };
+
+    public static readonly StyleClass BellDome = new("dh-bell-dome", new())
+    {
+        When = [("dh-on", new() { Fill = BellLit })],
+    };
+
+    public static readonly StyleClass Trapdoor = new("dh-trapdoor", new() { Opacity = 0 })
+    {
+        When = [("dh-on", new() { Opacity = 1 })],
+    };
+
+    public static readonly StyleClass FloorSlab = new("dh-floor-slab-solid", new() { Opacity = 1 })
+    {
+        When = [("dh-on", new() { Opacity = 0.25 })],
+    };
 }

@@ -14,6 +14,13 @@ public sealed partial class ClientTranslatorSemanticsTests
     }
 
     [Fact]
+    public void BitwiseOperatorsOnIntTranslateAsTheyAre()
+    {
+        var widget = Hyper.Widgets.Text("x").Show(() => (Camera.Clicks & 3) != 0 && (Camera.Clicks >> 1 | 1) == 3);
+        Assert.Equal("(($_camera.clicks & 3) !== 0) && ((($_camera.clicks >> 1) | 1) === 3)", Attribute(widget, "data-show"));
+    }
+
+    [Fact]
     public async Task CachedTemplateReadsAChangedStaticValueAgain()
     {
         StaticTemplateValue.Current = "first";

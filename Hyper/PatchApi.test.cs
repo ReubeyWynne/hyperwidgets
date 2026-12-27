@@ -175,4 +175,17 @@ public sealed class PatchApiTests
         Assert.Contains("id=\"a\"", inserted);
         Assert.Contains("id=\"b\"", viaWidgets);
     }
+
+    [Fact]
+    public async Task NumberSignalsMergeAsNumbersWithinOneGroup()
+    {
+        var patch = Patch.Signals("_state", new Dictionary<string, int> { ["a"] = 1, ["b"] = 2 })
+            + Patch.Signals("_state", new Dictionary<string, int> { ["b"] = 0, ["c"] = 3 });
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        await patch.ExecuteAsync(http);
+
+        Assert.Contains("\"_state\":{\"a\":1,\"b\":0,\"c\":3}", System.Text.Encoding.UTF8.GetString(body.ToArray()));
+    }
 }

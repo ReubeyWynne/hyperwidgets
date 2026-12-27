@@ -8,8 +8,6 @@ public readonly record struct MarbleDto(int Id, int FloorIndex, double X, double
 
 public readonly record struct PartStateDto(int FloorId, int PartId, int Flags, double X, double Y, double Angle);
 
-public readonly record struct FloorStateDto(int FloorId, bool Lit, bool Bypass);
-
 public readonly record struct HitDto(long Seq, int FloorIndex, double X, double Y, string Word, string Sfx, int Pitch);
 
 /// <summary>Browser-local live physics frame pushed via Patch.Signals to the drop-house Datastar plugins.</summary>
@@ -19,7 +17,6 @@ public sealed class DropHouseFrame : ClientSignals
     public long Rev { get; set; }
     public MarbleDto[] Marbles { get; set; } = [];
     public PartStateDto[] Parts { get; set; } = [];
-    public FloorStateDto[] Floors { get; set; } = [];
     public HitDto[] Hits { get; set; } = [];
 
     private sealed record CachedEntry(long Rev, DropHouseFrame Frame);
@@ -62,8 +59,7 @@ public sealed class DropHouseFrame : ClientSignals
     {
         var drags = snap.LiveDragOverrides;
         var hasDrags = !drags.IsEmpty;
-        var nowMs = snap.NowMs;
-
+        
         var marbles = snap.Marbles.Length == 0 ? [] : new MarbleDto[snap.Marbles.Length];
         for (var i = 0; i < snap.Marbles.Length; i++)
         {
@@ -71,41 +67,16 @@ public sealed class DropHouseFrame : ClientSignals
             marbles[i] = new(m.Id, m.FloorIndex, R1(m.X), R1(m.Y), R1(m.Vx), R1(m.Vy), R1(m.SpinDeg), m.StyleIndex);
         }
 
-        var partCount = 0;
-        var floors = snap.Floors.Length == 0 ? [] : new FloorStateDto[snap.Floors.Length];
-        for (var i = 0; i < snap.Floors.Length; i++)
+        // Only parts that another player is dragging are in the frame. Their state flags travel as signals.
+        List<PartStateDto> dragged = [];
+        if (hasDrags)
         {
-            var f = snap.Floors[i];
-            floors[i] = new(f.Id, nowMs < f.BellLitUntilMs, nowMs < f.BypassUntilMs);
-            foreach (var p in f.Parts)
-            {
-                if (nowMs < p.ActiveUntilMs || nowMs < p.TiredUntilMs || (hasDrags && IsDragged(drags, f.Id, p.Id)))
-                    partCount++;
-            }
-        }
-
-        PartStateDto[] parts;
-        if (partCount == 0)
-        {
-            parts = [];
-        }
-        else
-        {
-            parts = new PartStateDto[partCount];
-            var pi = 0;
             foreach (var f in snap.Floors)
-            {
                 foreach (var p in f.Parts)
-                {
-                    var flags = 0;
-                    if (nowMs < p.ActiveUntilMs) flags |= 1;
-                    if (nowMs < p.TiredUntilMs) flags |= 2;
-                    if (hasDrags && IsDragged(drags, f.Id, p.Id)) flags |= 4;
-                    if (flags != 0)
-                        parts[pi++] = new(f.Id, p.Id, flags, R1(p.X), R1(p.Y), R1(p.AngleDeg));
-                }
-            }
+                    if (IsDragged(drags, f.Id, p.Id))
+                        dragged.Add(new(f.Id, p.Id, 4, R1(p.X), R1(p.Y), R1(p.AngleDeg)));
         }
+        var parts = dragged.ToArray();
 
         var startHit = Math.Max(0, snap.RecentHits.Length - 6);
         var hitCount = snap.RecentHits.Length - startHit;
@@ -121,7 +92,6 @@ public sealed class DropHouseFrame : ClientSignals
             Rev = snap.FrameRev,
             Marbles = marbles,
             Parts = parts,
-            Floors = floors,
             Hits = hits,
         };
     }
@@ -171,4 +141,56 @@ public static partial class DropHousePlugins
 
     [DatastarAttribute("drop-house-fx")]
     public static partial Widget DropHouseFx(this Widget child, DropHouseFrame source);
+}
+
+/// <summary>
+/// The live state of each part and floor as small signals, such as <c>_dhState.p4x12</c>. A shape reads its own
+/// signal with <c>ClassWhen</c>, so no rule has to read the class of an ancestor.
+/// </summary>
+public static class DropHouseState
+{
+    public const string Group = "_dhState";
+
+    /// <summary>Bit 1: the part just moved. Bit 2: the part is tired.</summary>
+    public const int Active = 1;
+    public const int Tired = 2;
+
+    /// <summary>Bit 1: the bell is lit. Bit 2: the floor lets the marble through.</summary>
+    public const int Lit = 1;
+    public const int Bypass = 2;
+
+    public static Signal<int> Part(int floorId, int partId) => new($"{Group}.p{floorId}x{partId}");
+
+    public static Signal<int> Floor(int floorId) => new($"{Group}.f{floorId}");
+
+    private static Dictionary<string, int> Read(TowerSnapshot snap)
+    {
+        var now = snap.NowMs;
+        var flags = new Dictionary<string, int>();
+        foreach (var floor in snap.Floors)
+        {
+            var f = (now < floor.BellLitUntilMs ? Lit : 0) | (now < floor.BypassUntilMs ? Bypass : 0);
+            if (f != 0) flags[$"f{floor.Id}"] = f;
+            foreach (var part in floor.Parts)
+            {
+                var p = (now < part.ActiveUntilMs ? Active : 0) | (now < part.TiredUntilMs ? Tired : 0);
+                if (p != 0) flags[$"p{floor.Id}x{part.Id}"] = p;
+            }
+        }
+        return flags;
+    }
+
+    /// <summary>The signals that changed between two snapshots. A state that ended is sent as 0.</summary>
+    public static Patch Changes(TowerSnapshot? previous, TowerSnapshot next)
+    {
+        var before = previous is null ? [] : Read(previous);
+        var after = Read(next);
+        Dictionary<string, int> changed = [];
+        foreach (var (key, value) in after)
+            if (!before.TryGetValue(key, out var old) || old != value)
+                changed[key] = value;
+        foreach (var key in before.Keys)
+            if (!after.ContainsKey(key)) changed[key] = 0;
+        return changed.Count == 0 ? Patch.None : Patch.Signals(Group, changed);
+    }
 }

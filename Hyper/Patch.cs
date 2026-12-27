@@ -221,6 +221,17 @@ public sealed partial class Patch : IResult
         return new Patch(null, [new Step(PatchOpKind.Signals, group, null, new Dictionary<string, string?>(values))]);
     }
 
+    /// <summary>
+    /// Merges whole numbers into a signals group in the browser, such as a state for each part of a drawing. The values
+    /// arrive as numbers, so a translated lambda can compare or mask them. Two such steps for one group merge.
+    /// </summary>
+    public static Patch Signals(string group, IReadOnlyDictionary<string, int> values)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(values);
+        return new Patch(null, [new Step(PatchOpKind.Signals, group, null, new Dictionary<string, int>(values))]);
+    }
+
     /// <summary>Sets one signal in the browser, for example to clear an input after a submit.</summary>
     public static Patch Signals<T>(Signal<T> signal, T value)
     {
@@ -595,6 +606,12 @@ public sealed partial class Patch : IResult
             foreach (var (k, v) in entries) merged[k] = v;
             signals[name] = merged;
         }
+        else if (value is Dictionary<string, int> numbers && signals.GetValueOrDefault(name) is Dictionary<string, int> before)
+        {
+            var merged = new Dictionary<string, int>(before);
+            foreach (var (k, v) in numbers) merged[k] = v;
+            signals[name] = merged;
+        }
         else signals[name] = value;
     }
 
@@ -614,6 +631,11 @@ public sealed partial class Patch : IResult
                         foreach (var (k, v) in entries)
                             if (v is null) w.WriteNull(k);
                             else w.WriteString(k, v);
+                        w.WriteEndObject();
+                        break;
+                    case Dictionary<string, int> numbers:
+                        w.WriteStartObject();
+                        foreach (var (k, v) in numbers) w.WriteNumber(k, v);
                         w.WriteEndObject();
                         break;
                     case RawJson raw:

@@ -313,4 +313,35 @@ public sealed class DropHouseTests
         Assert.DoesNotMatch("(fill|stroke)=\"#", html);
         Assert.Contains("var(--dh-ink)", html);
     }
+
+    [Fact]
+    public void StateSignalsAreSentOnlyWhenTheyChangeAndEndAsZero()
+    {
+        var clock = new FakeClock();
+        var world = new DropHouseWorld(clock);
+        var flipper = world.Read().Floors.SelectMany(f => f.Parts.Where(p => p.Kind == PartKind.Flipper).Select(p => (Floor: f, Part: p))).First();
+
+        var before = world.Read();
+        Assert.Equal(Patch.None, DropHouseState.Changes(before, before));
+
+        var (poked, after) = world.PokePart(flipper.Floor.Id, flipper.Part.Id, "someone");
+        Assert.True(poked);
+        var started = Encoding.UTF8.GetString(Render(DropHouseState.Changes(before, after)));
+        Assert.Contains($"\"p{flipper.Floor.Id}x{flipper.Part.Id}\":1", started);
+
+        clock.TickMs += 5_000;
+        var later = world.Read();
+        var ended = Encoding.UTF8.GetString(Render(DropHouseState.Changes(after, later)));
+        Assert.Contains($"\"p{flipper.Floor.Id}x{flipper.Part.Id}\":0", ended);
+    }
+
+    private static byte[] Render(Patch patch)
+    {
+        var services = new ServiceCollection().AddHyper(options => SiteUi.Configure(options)).BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = services };
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        patch.ExecuteAsync(http).GetAwaiter().GetResult();
+        return body.ToArray();
+    }
 }

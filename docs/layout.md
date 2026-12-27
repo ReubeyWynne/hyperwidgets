@@ -179,6 +179,15 @@ Pass a negative `delay` to start a copy part of the way through. Pass `when: fal
 
 The kind of animation decides what it costs on a phone. A browser can run `opacity`, `Brightness` and moves of an HTML element away from the page's own code. A move of an `Svg` widget, or of a shape inside one, also runs there, because Hyper writes it as a CSS `transform`. Two things still repaint the drawing on every frame: `DashOffset`, and a move on a shape that has its own `transform` attribute. Put such a shape inside a group and move the group. A `transform` that a style gives an `svg` shape is replaced while its motion plays.
 
+`Motion.WhileClass` declares a one-shot motion that plays whenever the element gets a class, such as one that `ClassWhen` or a script adds. Play it with `PlaysWhile`. The element holds its last pose, and removing the class and adding it again plays it again.
+
+```csharp
+static readonly Motion Pop = Motion.WhileClass("popped",
+    new Frame(Opacity: 0, Scale: 0.35), new Frame(Opacity: 1, Scale: 1.16), new Frame(Opacity: 0, Y: Length.Px(-14)));
+
+var burst = SvgNode.Group(shapes).PlaysWhile(Pop, TimeSpan.FromMilliseconds(580), Curve.EaseOut);
+```
+
 Pass a `ScrollTimeline` in place of a time, and the scroll moves the motion on. `Entering`, `Leaving` and `Crossing` follow the element through the view. `Scroller` follows the nearest scrolling box. A browser without scroll timelines shows the element as it is.
 
 ```csharp
@@ -223,7 +232,7 @@ static readonly StyleClass Plate = new("plate", new()
 var button = Button("Fit").Styled(Plate);
 ```
 
-`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `NarrowWhen` does the same on a narrow screen. No rule depends on a class of an ancestor, so declare the state on each element that changes, with `ClassWhen`. `ClassWhen` works on SVG shapes too. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
+`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `NarrowWhen` does the same on a narrow screen. No rule depends on a class of an ancestor, so declare the state on each element that changes, with `ClassWhen`. When one state drives many shapes, patch it as a number with `Patch.Signals(group, values)`, such as `_state.p4x12 = 2`, and let each shape test the bits it cares about, as in `ClassWhen("tired", () => (state.Value & 2) != 0)`. `ClassWhen` works on SVG shapes too. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
 
 A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. `Cursor` sets a grab or grabbing hand, `TouchAction` hands touch gestures to the page (`BoxTouch.None`) or keeps vertical scrolling (`BoxTouch.PanY`), and `SelectText = false` stops a drag from selecting what it crosses.
 

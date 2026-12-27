@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1470 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1474 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -92,8 +92,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
-- [`Hyper.Motion`](#hyper-motion) (1)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (14)
+- [`Hyper.Motion`](#hyper-motion) (2)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (16)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Number`](#hyper-number) (3)
@@ -104,7 +104,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Paint`](#hyper-paint) (8)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (31)
+- [`Hyper.Patch`](#hyper-patch) (32)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -1624,6 +1624,7 @@ public enum Hyper.MainAxisSize
 ```csharp
 public sealed class Hyper.Motion
     public static Hyper.Motion Frames(params Hyper.Frame[] frames)
+    public static Hyper.Motion WhileClass(string className, params Hyper.Frame[] frames)
 ```
 
 <a id="hyper-motionextensions"></a>
@@ -1645,6 +1646,8 @@ public static class Hyper.MotionExtensions
     public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, Hyper.ScrollTimeline over, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
+    public static Hyper.SvgNode PlaysWhile(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 1)
+    public static Hyper.Widget PlaysWhile(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 1)
     public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
 ```
 
@@ -1836,6 +1839,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Run(Hyper.Command command)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)
+    public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, int> values)
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
     public static Hyper.Patch Signals<T>(Hyper.Signal<T> signal, T value)
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)

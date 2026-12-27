@@ -48,8 +48,8 @@ public static partial class DropHouseScene
             _ => "dh-part-flipper",
         };
         var cls = kindClass;
-        if (nowMs < part.ActiveUntilMs) cls += " dh-active";
-        if (nowMs < part.TiredUntilMs) cls += " dh-tired";
+        // The part's live state is one signal. Each shape that reacts reads it, so nothing reads an ancestor's class.
+        var state = DropHouseState.Part(floorId, part.Id);
 
         var children = new List<SvgNode>();
         var half = part.Length * 0.5;
@@ -82,23 +82,32 @@ public static partial class DropHouseScene
                     SvgNode.Circle(2, 3, TowerConstants.BumperRadius, ("fill", K(Ink)), ("opacity", "0.18")),
                     SvgNode.Rect(-10, 4, 20, 14, new Stroke(Ink, 2.6), Cream, radius: 5),
                     SvgNode.Path("M-22 6 C-22 -16 -10 -22 0 -22 C10 -22 22 -16 22 6 Q0 12 -22 6 Z",
-                        ("class", "dh-bumper-cap"), ("fill", K(Yellow)), ("stroke", K(Ink)), ("stroke-width", "2.8"), ("stroke-linejoin", "round")),
+                        ("class", "dh-bumper-cap"), ("fill", K(Yellow)), ("stroke", K(Ink)), ("stroke-width", "2.8"), ("stroke-linejoin", "round"))
+                        .Styled(DropHouseLook.BumperCap)
+                        .ClassWhen("dh-tired", () => (state.Value & 2) != 0),
                     SvgNode.Circle(-11, -9, 3.6, new Stroke(Ink, 1.6), Red),
                     SvgNode.Circle(10, -10, 4.0, new Stroke(Ink, 1.6), Red),
                     SvgNode.Circle(0, -15, 2.6, new Stroke(Ink, 1.4), Red),
                     SvgNode.Group([
                         SvgNode.Circle(-6, -1, 2.4, ("fill", K(Ink))),
                         SvgNode.Circle(6, -1, 2.4, ("fill", K(Ink))),
-                    ], ("class", "dh-eye-open")),
+                    ], ("class", "dh-eye-open"))
+                        .Styled(DropHouseLook.EyeOpen)
+                        .ClassWhen("dh-on", () => (state.Value & 3) != 0),
                     SvgNode.Group([
                         SvgNode.Path("M-9 -1 L-3 -1 M3 -1 L9 -1", ("stroke", K(Ink)), ("stroke-width", "2.3"), ("stroke-linecap", "round")),
-                    ], ("class", "dh-eye-shut")),
+                    ], ("class", "dh-eye-shut"))
+                        .Styled(DropHouseLook.EyeShut)
+                        .ClassWhen("dh-on", () => (state.Value & 3) != 0),
                     SvgNode.Path("M-6 4 Q0 9 6 4", ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "2.1"), ("stroke-linecap", "round")),
                     SvgNode.Group([
                         SvgNode.Path("M18 -14 Q23 -6 18 -3 Q13 -6 18 -14 Z", new Stroke(Ink, 1.5), Sweat),
                         SvgNode.Path("M-18 -12 Q-22 -5 -18 -2 Q-14 -5 -18 -12 Z", new Stroke(Ink, 1.5), Sweat),
-                    ], ("class", "dh-bumper-sweat")),
-                ], ("class", "dh-bumper-body")));
+                    ], ("class", "dh-bumper-sweat"))
+                        .Styled(DropHouseLook.BumperSweat)
+                        .ClassWhen("dh-on", () => (state.Value & 2) != 0),
+                ], ("class", "dh-bumper-body"))
+                    .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
 
             case PartKind.Fan:
@@ -141,7 +150,8 @@ public static partial class DropHouseScene
                     SvgNode.Line(-half + 12, -2, half - 8, -1, new Stroke(FlipperShine, 2, StrokeCap.Round)),
                     SvgNode.Circle(-24, 0, 4.8, new Stroke(Ink, 2.2), Paper),
                     SvgNode.Circle(-24, 0, 1.8, ("fill", K(Ink))),
-                ], ("class", "dh-flipper-arm")));
+                ], ("class", "dh-flipper-arm"))
+                    .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
         }
 
@@ -152,7 +162,7 @@ public static partial class DropHouseScene
                 SvgNode.Circle(rotX, rotY, 9.5, new Stroke(Ink, 2.2), Yellow),
                 SvgNode.Path($"M{N(rotX - 3.5)} {N(rotY)} A3.5 3.5 0 1 1 {N(rotX + 1.5)} {N(rotY + 3)}",
                     ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.8"), ("stroke-linecap", "round")),
-            ], ("class", "dh-rot-handle"), ("data-dh-rotate", "1"))
+            ], ("class", "dh-rot-handle"), ("data-dh-rotate", "1")).Styled(DropHouseLook.RotHandle)
                 .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
         }
 

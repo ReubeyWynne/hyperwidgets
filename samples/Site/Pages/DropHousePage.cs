@@ -133,7 +133,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
 
         if (previous is null || previous.FrameRev != next.FrameRev)
+        {
+            patch += DropHouseState.Changes(previous, next);
             patch += Patch.Signals(world is not null ? DropHouseFrame.From(world, next) : DropHouseFrame.From(next));
+        }
 
         return patch;
     }
@@ -272,8 +275,9 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         public static Patch Handle(PokePart route, DropHouseWorld world, HttpContext http)
         {
             var visitor = VisitorFrom(http);
+            var before = world.Read();
             var (_, after) = world.PokePart(route.FloorId, route.PartId, visitor);
-            return Patch.Signals(DropHouseFrame.From(world, after));
+            return DropHouseState.Changes(before, after) + Patch.Signals(DropHouseFrame.From(world, after));
         }
     }
 

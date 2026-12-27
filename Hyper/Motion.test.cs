@@ -34,6 +34,42 @@ public sealed class MotionVerbTests
         Assert.Contains($"--hw-loop:{hop.SvgName} ", whole);
     }
 
+    internal static readonly Motion Pop = Motion.WhileClass("popped", new Frame(Opacity: 0, Scale: 0.5), new Frame(Opacity: 1, Scale: 1));
+
+    [Fact]
+    public void AMotionThatWaitsOnAClassPlaysOnceAndHoldsItsLastPose()
+    {
+        var css = Style(Pop);
+        Assert.Contains(".hw-w-popped.popped{animation:var(--hw-w-popped)}", css);
+        Assert.Contains("prefers-reduced-motion:no-preference", css);
+
+        var html = KitRendering.Html(Svg(10, 10, [
+            SvgNode.Circle(5, 5, 2).PlaysWhile(Pop, TimeSpan.FromMilliseconds(580), Curve.EaseOut),
+        ]));
+        Assert.Contains("class=\"hw-w-popped\"", html);
+        Assert.Contains($"--hw-w-popped:{Pop.SvgName} 580ms ease-out 0ms 1 forwards", html);
+
+        var box = KitRendering.Html(Text("x").PlaysWhile(Pop, TimeSpan.FromSeconds(1), times: 3));
+        Assert.Contains("--hw-w-popped:" + Pop.Name + " 1000ms linear 0ms 3 forwards", box);
+        Assert.Contains("hw-w-popped", box);
+    }
+
+    [Fact]
+    public void AClassMotionNeedsItsOwnDeclaration()
+    {
+        Assert.Throws<ArgumentException>(() => Text("x").PlaysWhile(Flicker, TimeSpan.FromSeconds(1)));
+        Assert.Throws<ArgumentException>(() => Motion.WhileClass("not valid", new Frame(Opacity: 1)));
+    }
+
+    [Fact]
+    public void TwoClassesOnOnePoseEachGetTheirRule()
+    {
+        var other = Motion.WhileClass("shown", new Frame(Opacity: 0, Scale: 0.5), new Frame(Opacity: 1, Scale: 1));
+        var css = Style(Pop, other);
+        Assert.Contains(".hw-w-popped.popped{", css);
+        Assert.Contains(".hw-w-shown.shown{", css);
+    }
+
     [Fact]
     public void TheGeneratorRegistersStaticDeclarations()
     {

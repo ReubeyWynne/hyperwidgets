@@ -503,6 +503,13 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             case SyntaxKind.NotEqualsExpression: return $"({left} {(isNull ? "!=" : "!==")} {right})";
             case SyntaxKind.DivideExpression when IsIntegral(binary.Left) && IsIntegral(binary.Right):
                 return $"Math.trunc({left} / {right})";
+            // JavaScript runs bitwise operators on 32-bit signed integers, so only an int agrees with C#. A long, a uint
+            // or a bool would give another answer in the browser.
+            case SyntaxKind.BitwiseAndExpression or SyntaxKind.BitwiseOrExpression or SyntaxKind.ExclusiveOrExpression
+                or SyntaxKind.LeftShiftExpression or SyntaxKind.RightShiftExpression:
+                return IsInt32Like(binary.Left) && IsInt32Like(binary.Right)
+                    ? $"({left} {binary.OperatorToken.Text} {right})"
+                    : Fail(binary, "uses a bitwise operator on something other than int. A long, a uint or a bool gives another result in the browser.");
             case SyntaxKind.AddExpression or SyntaxKind.SubtractExpression or SyntaxKind.MultiplyExpression or SyntaxKind.DivideExpression
                 or SyntaxKind.ModuloExpression or SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression
                 or SyntaxKind.LessThanExpression or SyntaxKind.LessThanOrEqualExpression or SyntaxKind.GreaterThanExpression
@@ -714,6 +721,10 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
         (method.PartialDefinitionPart ?? method.OriginalDefinition).GetAttributes()
             .FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "Hyper.DatastarActionAttribute")?
             .ConstructorArguments.FirstOrDefault().Value as string;
+
+    private bool IsInt32Like(ExpressionSyntax e) => model.GetTypeInfo(e, ct).Type?.SpecialType is
+        SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
+        or SpecialType.System_Int32;
 
     private bool IsIntegral(ExpressionSyntax e) => model.GetTypeInfo(e, ct).Type?.SpecialType is
         SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16

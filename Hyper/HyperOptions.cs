@@ -349,9 +349,9 @@ public sealed class HyperOptions
         ArgumentNullException.ThrowIfNull(animations);
         foreach (var animation in animations)
         {
-            // The same name means the same poses.
-            if (motions.Contains(animation.Name)) continue;
-            motions = motions.Add(animation.Name);
+            // The same key means the same poses, and for a motion that waits on a class, the same class.
+            if (motions.Contains(animation.Key)) continue;
+            motions = motions.Add(animation.Key);
             AddComponentCss(animation.Css);
         }
         return this;

@@ -108,14 +108,17 @@ public static partial class DropHouseScene
         var slots = new List<SvgNode>();
         for (var s = 0; s < BurstSlots; s++)
         {
+            // The outer group is where a script puts the burst. The inner group plays the pop, so the two transforms never meet.
             slots.Add(SvgNode.Group([
-                SvgNode.Polygon(
-                [
-                    (-38, -14), (-20, -10), (-14, -24), (-2, -12), (14, -22),
-                    (18, -10), (38, -14), (24, 0), (36, 12), (16, 10),
-                    (8, 22), (-4, 11), (-20, 20), (-22, 9), (-40, 12), (-26, -1),
-                ], new Stroke(Ink, 2.6, StrokeCap.Butt, StrokeJoin.Round), BurstYellow),
-                .. HitWord.All.Select(BurstWordText),
+                SvgNode.Group([
+                    SvgNode.Polygon(
+                    [
+                        (-38, -14), (-20, -10), (-14, -24), (-2, -12), (14, -22),
+                        (18, -10), (38, -14), (24, 0), (36, 12), (16, 10),
+                        (8, 22), (-4, 11), (-20, 20), (-22, 9), (-40, 12), (-26, -1),
+                    ], new Stroke(Ink, 2.6, StrokeCap.Butt, StrokeJoin.Round), BurstYellow),
+                    .. HitWord.All.Select(BurstWordText),
+                ], ("data-dh-pop", "1")).PlaysWhile(DropHouseMotion.Pop, TimeSpan.FromMilliseconds(580), Curve.EaseOut),
             ], ("class", "dh-burst"), ("data-dh-burst", s.ToString(CultureInfo.InvariantCulture)), ("hidden", "hidden")));
         }
         return SvgNode.Freeze(slots);
@@ -149,6 +152,8 @@ public static partial class DropHouseScene
     private static List<SvgNode> BuildFloorSvgNodes(Floor floor, long nowMs, bool isOwner, ColorToken roomBg, bool isLast)
     {
         var nodes = new List<SvgNode>();
+        // Bit 1 lights the bell and bit 2 opens the trapdoor, both from one signal for the floor.
+        var bypass = DropHouseState.Floor(floor.Id);
         var w = TowerConstants.FloorWidth;
         var h = TowerConstants.FloorHeight;
         var wall = TowerConstants.WallThickness;
@@ -181,9 +186,13 @@ public static partial class DropHouseScene
         nodes.Add(SvgNode.Group([
             SvgNode.Rect(0, h - wall, exitL, wall, new Stroke(Ink, 2.4), Slab),
             SvgNode.Rect(exitR, h - wall, w - exitR, wall, new Stroke(Ink, 2.4), Slab),
-        ], ("class", "dh-floor-slab-solid")));
+        ], ("class", "dh-floor-slab-solid"))
+            .Styled(DropHouseLook.FloorSlab)
+            .ClassWhen("dh-on", () => (bypass.Value & 2) != 0));
         nodes.Add(SvgNode.Line(wall, h - wall + 2, w - wall, h - wall + 2,
-            ("class", "dh-trapdoor"), ("stroke", K(Red)), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6")));
+            ("class", "dh-trapdoor"), ("stroke", K(Red)), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
+            .Styled(DropHouseLook.Trapdoor)
+            .ClassWhen("dh-on", () => (bypass.Value & 2) != 0));
 
         if (isLast)
         {
@@ -193,7 +202,6 @@ public static partial class DropHouseScene
                 ("text-anchor", "middle"), ("font-size", "10"), ("font-weight", "900"), ("fill", K(Ink))));
         }
 
-        var bellLit = nowMs < floor.BellLitUntilMs;
         nodes.Add(SvgNode.Group([
             SvgNode.Group([
                 SvgNode.Line(-20, -14, -27, -20, new Stroke(Ink, 2.4, StrokeCap.Round)),
@@ -201,14 +209,18 @@ public static partial class DropHouseScene
                 SvgNode.Line(-24, 0, -32, 0, new Stroke(Ink, 2.4, StrokeCap.Round)),
                 SvgNode.Line(24, 0, 32, 0, new Stroke(Ink, 2.4, StrokeCap.Round)),
                 SvgNode.Line(0, -24, 0, -31, new Stroke(Ink, 2.4, StrokeCap.Round)),
-            ], ("class", "dh-bell-rays")),
+            ], ("class", "dh-bell-rays"))
+                .Styled(DropHouseLook.BellRays)
+                .ClassWhen("dh-on", () => (bypass.Value & 1) != 0),
             SvgNode.Path("M-12 10 Q-14 -12 2 -14 Q16 -12 18 10 Z", ("fill", K(Ink)), ("opacity", "0.18")),
             SvgNode.Rect(-4, -20, 8, 7, new Stroke(Ink, 2.2), Walnut, radius: 2),
             SvgNode.Path("M-16 10 C-15 -10 -7 -16 0 -16 C7 -16 15 -10 16 10 L18 13 L-18 13 Z",
-                ("class", "dh-bell-dome"), ("fill", K(Bell)), ("stroke", K(Ink)), ("stroke-width", "2.6"), ("stroke-linejoin", "round")),
+                ("class", "dh-bell-dome"), ("fill", K(Bell)), ("stroke", K(Ink)), ("stroke-width", "2.6"), ("stroke-linejoin", "round"))
+                .Styled(DropHouseLook.BellDome)
+                .ClassWhen("dh-on", () => (bypass.Value & 1) != 0),
             SvgNode.Path("M-8 -5 C-7 -10 -3 -12 0 -12", ("fill", "none"), ("stroke", K(BellShine)), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
             SvgNode.Circle(0, 15, 4.2, new Stroke(Ink, 2.2), Clapper),
-        ], ("class", bellLit ? "dh-bell dh-lit" : "dh-bell"), ("transform", $"translate({N(floor.BellX)} {N(floor.BellY)})")));
+        ], ("class", "dh-bell"), ("transform", $"translate({N(floor.BellX)} {N(floor.BellY)})")));
 
         foreach (var part in floor.Parts)
             nodes.Add(BuildPartNode(floor.Id, part, isOwner, nowMs));
