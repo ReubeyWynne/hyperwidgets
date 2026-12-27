@@ -45,7 +45,19 @@ public sealed record Frame(
     double? ScaleY = null,
     double? Rotate = null,
     double? Brightness = null,
-    double? DashOffset = null);
+    double? DashOffset = null)
+{
+    /// <summary>The properties that the pose names, as CSS.</summary>
+    internal IEnumerable<(string Property, string Value)> Poses()
+    {
+        static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
+        if (Opacity is { } opacity) yield return ("opacity", Num(opacity));
+        if (X is not null || Y is not null) yield return ("translate", $"{(X ?? Length.Zero).Css} {(Y ?? Length.Zero).Css}");
+        if (Scale is not null || ScaleX is not null || ScaleY is not null)
+            yield return ("scale", $"{Num(ScaleX ?? Scale ?? 1)} {Num(ScaleY ?? Scale ?? 1)}");
+        if (Rotate is { } turn) yield return ("rotate", Num(turn) + "deg");
+    }
+}
 
 /// <summary>
 /// A repeating animation that C# declares and Hyper writes into the stylesheet. Keep it in a static field, which
@@ -159,6 +171,46 @@ public static class MotionExtensions
         if (!when) return node;
         return Element(node).WithAttribute("class", "hw-loop", ' ')
             .WithAttribute("style", "--hw-loop:" + motion.Value(every, curve, steps, delay, alternate, times), ';');
+    }
+
+    /// <summary>
+    /// Starts the element from a pose when it appears, such as a popover that opens or an element that a patch adds.
+    /// It never runs for a viewer who asks for reduced motion.
+    /// </summary>
+    public static Widget Enters(this Widget child, Frame from, TimeSpan duration, Curve? curve = null) =>
+        Pose(child, "enter", "from", from, Timing(duration, curve));
+
+    /// <summary>As <see cref="Enters(Widget, Frame, TimeSpan, Curve?)"/>, with the time that the theme gives the role.</summary>
+    public static Widget Enters(this Widget child, Frame from, MotionRole? role = null) =>
+        Pose(child, "enter", "from", from, Timing(role ?? MotionRole.Enter));
+
+    /// <summary>
+    /// Ends the element in a pose when it hides: a popover or dialog that closes, or an element that <c>Show</c>
+    /// hides. An element that a patch removes goes at once.
+    /// </summary>
+    public static Widget Leaves(this Widget child, Frame to, TimeSpan duration, Curve? curve = null) =>
+        Pose(child, "exit", "to", to, Timing(duration, curve));
+
+    /// <summary>As <see cref="Leaves(Widget, Frame, TimeSpan, Curve?)"/>, with the time that the theme gives the role.</summary>
+    public static Widget Leaves(this Widget child, Frame to, MotionRole? role = null) =>
+        Pose(child, "exit", "to", to, Timing(role ?? MotionRole.Exit));
+
+    /// <summary>
+    /// Gives the element a <c>view-transition-name</c>, so that a patch sent with <c>Patch.WithViewTransition</c>
+    /// moves it from its old box to its new one. Each name must be unique on the page, so a widget's key is a good
+    /// name. The name gets the prefix <c>hw-</c>, which keeps it a valid identifier.
+    /// </summary>
+    public static Widget MovesAs(this Widget child, string name) =>
+        new Nodes.CustomProperty("view-transition-name", "hw-" + Css.Ident(name), child);
+
+    private static Widget Pose(Widget child, string phase, string end, Frame pose, string timing)
+    {
+        ArgumentNullException.ThrowIfNull(pose);
+        if (pose.At is not null || pose.Brightness is not null || pose.DashOffset is not null)
+            throw new ArgumentException("A pose to enter or leave sets only opacity, place, scale and rotation.", nameof(pose));
+        foreach (var (property, value) in pose.Poses())
+            child = child.Var($"--hw-{end}-{property}", value);
+        return child.Var("--hw-" + phase, timing).Class("hw-motion hw-" + phase);
     }
 
     private static SvgElement Element(SvgNode node) =>

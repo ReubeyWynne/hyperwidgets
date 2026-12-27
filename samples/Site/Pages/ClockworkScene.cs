@@ -205,6 +205,8 @@ public static partial class ClockworkScene
                 ]),
             ]), key: popKey)
             .Popover(PopoverMode.Auto)
+            .Enters(new Frame(Opacity: 0, Scale: 0.94), 180.Ms(), Curve.EaseOut)
+            .Leaves(new Frame(Opacity: 0, Scale: 0.96), 120.Ms(), Curve.EaseIn)
             .Class("cw-star-popover").Styled(ClockworkLook.GlassPlate)
             .AnchoredTo(popKey, gap: 12);
 
@@ -551,6 +553,7 @@ public static partial class ClockworkScene
                         ], viewBox: "0 0 118 82").Class("cw-cat-svg").AriaHidden(),
                         state.CatAwake
                             ? Text(state.CatLine).Class("cw-cat-bubble").Styled(ClockworkLook.CatBubble).AriaHidden()
+                                .Enters(new Frame(Opacity: 0), 200.Ms(), Curve.EaseOut)
                             : SizedBox(width: 0, height: 0),
                     ], Alignment.TopCenter),
                     Call(new ClockworkPage.PetCat(visitorId)))
