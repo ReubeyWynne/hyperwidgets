@@ -9,6 +9,19 @@
   body:has(#dh-house) {
     background-color: var(--dh-paper);
   }
+  /* The house holds the theme class, and the page behind it is an ancestor, so each theme names its own page colour. */
+  html:has(#dh-house[data-dh-theme='blueprint']),
+  body:has(#dh-house[data-dh-theme='blueprint']) {
+    background-color: #0e2747;
+  }
+  html:has(#dh-house[data-dh-theme='arcade']),
+  body:has(#dh-house[data-dh-theme='arcade']) {
+    background-color: #121024;
+  }
+  html:has(#dh-house[data-dh-theme='greenhouse']),
+  body:has(#dh-house[data-dh-theme='greenhouse']) {
+    background-color: #e7efe6;
+  }
 
   .dh-bumper-body {
     transform-box: fill-box;

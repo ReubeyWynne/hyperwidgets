@@ -15,6 +15,7 @@ public static partial class DropHouseScene
 
     public static readonly Signal<bool> Muted = new("_dhMuted");
     public static readonly Signal<bool> Following = new("_dhFollow");
+    public static readonly Signal<string> ActiveTheme = new("_dhTheme");
     public static readonly Signal<string> HandleDraft = new("dhHandle");
     // Without leading underscore so Datastar sends them to RotateSelected / DeleteSelected routes.
     public static readonly Signal<int> SelectedFloor = new("dhSelFloor");
@@ -68,9 +69,26 @@ public static partial class DropHouseScene
                             : Array.Empty<Widget>()),
                     ]),
                 ]),
+                ThemeStrip(),
             ]),
             key: "dh-header")
             .Styled(DropHouseLook.Beam);
+
+    private static Widget ThemeStrip() =>
+        Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+            ThemeButton("scrapbook", "Scrapbook", Js(() => ActiveTheme.Value = "scrapbook")),
+            ThemeButton("blueprint", "Blueprint", Js(() => ActiveTheme.Value = "blueprint")),
+            ThemeButton("arcade", "Arcade", Js(() => ActiveTheme.Value = "arcade")),
+            ThemeButton("greenhouse", "Greenhouse", Js(() => ActiveTheme.Value = "greenhouse")),
+        ])
+            .Attr("role", "group")
+            .Attr("aria-label", "Theme");
+
+    private static Widget ThemeButton(string id, string label, Expr action) =>
+        RawButton(Text(label), action)
+            .Styled(DropHouseLook.ThemeBtn).Snaps()
+            .ClassWhen("dh-on", () => ActiveTheme.Value == id)
+            .AttrFrom("aria-pressed", () => ActiveTheme.Value == id ? "true" : "false");
 
     private static Widget StatsCluster(TowerSnapshot snap) =>
         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [

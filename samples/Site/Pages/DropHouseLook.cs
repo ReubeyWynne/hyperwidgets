@@ -153,7 +153,31 @@ internal static class DropHouseLook
         Hover = new() { Background = TapeHover },
         Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(0)] },
         Focused = FocusRing,
-        When = [("dh-on", new() { Background = Yellow })],
+        When = [("dh-on", new() { Background = Yellow, Color = OnYellow })],
+    };
+
+    public static readonly StyleClass ThemeBtn = new("dh-theme-btn", new()
+    {
+        Display = BoxDisplay.InlineFlex,
+        CenterItems = true,
+        Justify = Justify.Center,
+        MinHeight = Px(30),
+        Padding = EdgeInsets.Symmetric(horizontal: 6, vertical: 3),
+        Background = Tape,
+        Color = Ink,
+        Border = Line(Ink, 2),
+        Radius = 4,
+        Shadows = [Hard(2)],
+        FontSize = Rem(0.8125),
+        Weight = FontWeight.Bold,
+        Clickable = true,
+        NoWrap = true,
+    })
+    {
+        Hover = new() { Background = TapeHover },
+        Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(0)] },
+        Focused = FocusRing,
+        When = [("dh-on", new() { Background = Yellow, Color = OnYellow })],
     };
 
     public static readonly StyleClass DangerBtn = new("dh-danger-btn", new()
@@ -219,7 +243,7 @@ internal static class DropHouseLook
         Shadows = [Soft(1, 2)],
     })
     {
-        When = [("dh-mine", new() { Background = Yellow })],
+        When = [("dh-mine", new() { Background = Yellow, Color = OnYellow })],
     };
 
     public static readonly StyleClass JamChip = new("dh-jam-chip", new()

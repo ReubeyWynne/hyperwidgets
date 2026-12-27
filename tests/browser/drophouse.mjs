@@ -118,8 +118,54 @@ try {
   const fanBtn = page2.getByRole('button', { name: /Boost fan on floor 2/i });
   await fanBtn.waitFor({ state: 'visible', timeout: 5000 });
   await fanBtn.click();
-  await page2.waitForTimeout(250);
+  await page2.waitForSelector('[data-dh-index="1"] [data-dh-pop].dh-pop', { timeout: 5000 });
+  const burstPos = await page2.evaluate(() => {
+    const svg = document.querySelector('[data-dh-index="1"] [data-dh-scene] svg');
+    const inner = svg?.querySelector('[data-dh-pop].dh-pop');
+    if (!svg || !inner) return null;
+    const sr = svg.getBoundingClientRect();
+    const br = inner.getBoundingClientRect();
+    return {
+      cx: Math.round(br.left + br.width / 2 - sr.left),
+      cy: Math.round(br.top + br.height / 2 - sr.top),
+      svgW: Math.round(sr.width),
+      svgH: Math.round(sr.height),
+      outerTransform: inner.parentElement?.getAttribute('transform') || '',
+    };
+  });
+  check(
+    Boolean(burstPos && burstPos.cx > 40 && burstPos.cy > 30 && burstPos.cx < burstPos.svgW && burstPos.cy < burstPos.svgH),
+    'SFX burst renders inside floor at hit position',
+    JSON.stringify(burstPos),
+  );
+  await page2.waitForTimeout(200);
   check(true, 'tab 2 poked Floor 2 fan via Hyper CoordinateSpace button');
+
+  // Verify swappable Hyper themes and persistence across reload.
+  const scrapbookBg = await page1.locator('#dh-house').evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page1.getByRole('button', { name: 'Blueprint', exact: true }).click();
+  await page1.waitForSelector('#dh-house.hw-t-dh-blueprint', { timeout: 3000 });
+  const blueprintBg = await page1.locator('#dh-house').evaluate((el) => getComputedStyle(el).backgroundColor);
+  check(scrapbookBg !== blueprintBg, 'Blueprint theme swaps #dh-house background', `${scrapbookBg} -> ${blueprintBg}`);
+
+  await page1.getByRole('button', { name: 'Arcade', exact: true }).click();
+  await page1.waitForSelector('#dh-house.hw-t-dh-arcade', { timeout: 3000 });
+  check(true, 'Arcade theme activates hw-t-dh-arcade');
+
+  await page1.getByRole('button', { name: 'Greenhouse', exact: true }).click();
+  await page1.waitForSelector('#dh-house.hw-t-dh-greenhouse', { timeout: 3000 });
+  await page1.waitForTimeout(150);
+  await page1.reload({ waitUntil: 'load' });
+  await page1.waitForSelector('#dh-house.hw-t-dh-greenhouse', { timeout: 5000 });
+  check(true, 'Greenhouse theme persists across reload');
+
+  await page1.getByRole('button', { name: 'Scrapbook', exact: true }).click();
+  await page1.waitForFunction(() => document.querySelector('#dh-house')?.getAttribute('data-dh-theme') === 'scrapbook', { timeout: 3000 });
+  const themeBarOverflow = await page2.evaluate(() => ({
+    scrollW: document.documentElement.scrollWidth,
+    innerW: window.innerWidth,
+  }));
+  check(themeBarOverflow.scrollW <= themeBarOverflow.innerW, 'phone theme bar no horizontal overflow', `${themeBarOverflow.scrollW} <= ${themeBarOverflow.innerW}`);
 
   // Capture screenshots (desktop full page + phone full page).
   if (shotsDir) {
