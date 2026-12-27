@@ -16,7 +16,23 @@ public sealed class MotionVerbTests
 
     [Fact]
     public void FramesAreWrittenOnceAndOnlyRunWithoutReducedMotion() =>
-        Assert.Contains($"@media (prefers-reduced-motion:no-preference){{@keyframes {Flicker.Name}{{0%{{scale:1 0.8;}}50%{{scale:1 1.2;}}100%{{scale:1 0.8;}}}}}}", Style(Flicker, Motion.Frames(new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8))));
+        Assert.Contains($"@media (prefers-reduced-motion:no-preference){{@keyframes {Flicker.Name}{{0%{{scale:1 0.8;}}50%{{scale:1 1.2;}}100%{{scale:1 0.8;}}}}@keyframes {Flicker.SvgName}{{", Style(Flicker, Motion.Frames(new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8))));
+
+    [Fact]
+    public void AnSvgPartMovesWithTransformSoThatTheBrowserCanCompositeIt()
+    {
+        var hop = Motion.Frames(new Frame(X: Length.Px(0), Scale: 1), new Frame(X: Length.Px(4), Scale: 2));
+        Assert.Contains($"@keyframes {hop.SvgName}{{0%{{transform:translate(0px,0px)scale(1,1);}}100%{{transform:translate(4px,0px)scale(2,2);}}}}", Style(hop));
+
+        var drawing = KitRendering.Html(Svg(10, 10, [
+            SvgNode.Circle(1, 1, 1).Plays(hop, TimeSpan.FromSeconds(1)),
+            SvgNode.Circle(2, 2, 1, ("transform", "rotate(5)")).Plays(hop, TimeSpan.FromSeconds(1)),
+        ]));
+        Assert.Contains($"--hw-loop:{hop.SvgName} ", drawing);
+        Assert.Contains($"--hw-loop:{hop.Name} ", drawing);
+        var whole = KitRendering.Html(Svg(10, 10, []).Class("reel").Plays(hop, TimeSpan.FromSeconds(1)));
+        Assert.Contains($"--hw-loop:{hop.SvgName} ", whole);
+    }
 
     [Fact]
     public void TheGeneratorRegistersStaticDeclarations()
@@ -33,7 +49,7 @@ public sealed class MotionVerbTests
             SvgNode.Circle(5, 5, 2, ("class", "flame"), ("style", "opacity:1")).Plays(Flicker, TimeSpan.FromMilliseconds(800), Curve.Hold),
         ]));
         Assert.Contains("class=\"flame hw-loop\"", html);
-        Assert.Contains($"style=\"opacity:1;--hw-loop:{Flicker.Name} 800ms steps(1,end) 0ms infinite\"", html);
+        Assert.Contains($"style=\"opacity:1;--hw-loop:{Flicker.SvgName} 800ms steps(1,end) 0ms infinite\"", html);
     }
 
     [Fact]

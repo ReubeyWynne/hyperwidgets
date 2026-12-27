@@ -54,26 +54,18 @@ attribute({
       rest();
       emit('settled');
     }
-    const loops = () =>
-      (layer.getAnimations?.({ subtree: true }) ?? []).filter(
-        // Playing a finished animation would start it again.
-        (a) => a.playState !== 'finished' && a.effect?.target?.classList.contains('hw-loop'),
-      );
-    // At rest: tell the stylesheet the zoom, for touch targets, and play the loops that can be seen.
+    // At rest: tell the stylesheet the zoom, for touch targets, and stop the loops that are out of view.
     function rest() {
       layer.style.setProperty('--hw-viewer-scale', scale);
       const view = el.getBoundingClientRect();
-      // A glide is still moving the camera. Its end calls this again.
-      if (layer.getAnimations?.().some((a) => a.transitionProperty === 'transform')) return;
-      for (const animation of loops()) {
-        const box = animation.effect.target.getBoundingClientRect();
+      for (const animation of layer.getAnimations?.({ subtree: true }) ?? []) {
+        // Playing a finished animation would start it again.
+        if (animation.playState === 'finished') continue;
+        const target = animation.effect?.target;
+        if (!target?.classList.contains('hw-loop')) continue;
+        const box = target.getBoundingClientRect();
         const hidden =
-          box.right < view.left ||
-          box.left > view.right ||
-          box.bottom < view.top ||
-          box.top > view.bottom ||
-          // A part of a drawing that is only a few pixels wide can't be seen to move, but still costs a repaint.
-          (animation.effect.target.ownerSVGElement && Math.max(box.width, box.height) < 6);
+          box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom;
         if (hidden) animation.pause();
         else animation.play();
       }
@@ -100,11 +92,7 @@ attribute({
       clearTimeout(timer);
       clearTimeout(calm);
       layer.style.willChange = 'transform';
-      if (!active) {
-        // A loop inside a large drawing repaints it on every frame, which stutters a moving camera.
-        for (const animation of loops()) animation.pause();
-        emit('start');
-      }
+      if (!active) emit('start');
       active = true;
       frame ||= requestAnimationFrame(paint);
     }

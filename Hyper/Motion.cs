@@ -45,7 +45,8 @@ public static class DurationExtensions
 
 /// <summary>
 /// One pose of a <see cref="Motion"/>. A frame sets only what it names. The moves use the CSS
-/// <c>translate</c>, <c>scale</c> and <c>rotate</c> properties, so they add to an element's own transform.
+/// <c>translate</c>, <c>scale</c> and <c>rotate</c> properties, so they add to an element's own transform. A part of
+/// an SVG drawing with no transform of its own moves with <c>transform</c> instead, which the browser can composite.
 /// </summary>
 /// <param name="At">Where the pose falls, from 0 to 100. Frames without it are spaced evenly.</param>
 public sealed record Frame(
@@ -81,8 +82,11 @@ public sealed class Motion
     // The name comes from the poses, so two motions with the same poses share one rule.
     internal string Name { get; }
     internal string Css { get; }
+    // Chromium composites a `transform` animation inside an SVG drawing, but repaints the drawing on every frame
+    // of a `translate`, `scale` or `rotate` one. This names the same poses written with `transform`.
+    internal string SvgName { get; }
 
-    private Motion(string name, string css) => (Name, Css) = (name, css);
+    private Motion(string name, string svgName, string css) => (Name, SvgName, Css) = (name, svgName, css);
 
     public static Motion Frames(params Frame[] frames)
     {
@@ -98,24 +102,51 @@ public sealed class Motion
 
         var dash = Any(f => f.DashOffset is not null);
 
-        var css = new StringBuilder();
-        for (var i = 0; i < frames.Length; i++)
+        string Keyframes(bool svg)
         {
-            var f = frames[i];
-            var at = f.At ?? (frames.Length == 1 ? 100 : i * 100.0 / (frames.Length - 1));
-            if (!(at >= 0 && at <= 100)) throw new ArgumentException("A frame's At runs from 0 to 100.", nameof(frames));
-            css.Append(Num(at)).Append("%{");
-            if (opacity) css.Append("opacity:").Append((f.Opacity ?? 1).Css).Append(';');
-            if (move) css.Append("translate:").Append((f.X ?? Length.Zero).Css).Append(' ').Append((f.Y ?? Length.Zero).Css).Append(';');
-            if (scale) css.Append("scale:").Append((f.ScaleX ?? f.Scale ?? 1).Css).Append(' ').Append((f.ScaleY ?? f.Scale ?? 1).Css).Append(';');
-            if (rotate) css.Append("rotate:").Append((f.Rotate ?? 0).Degrees).Append(';');
-            if (brightness) css.Append("filter:brightness(").Append(Num(f.Brightness ?? 1)).Append(");");
-            if (dash) css.Append("stroke-dashoffset:").Append(Num(f.DashOffset ?? 0)).Append(';');
-            css.Append('}');
+            var css = new StringBuilder();
+            for (var i = 0; i < frames.Length; i++)
+            {
+                var f = frames[i];
+                var at = f.At ?? (frames.Length == 1 ? 100 : i * 100.0 / (frames.Length - 1));
+                if (!(at >= 0 && at <= 100)) throw new ArgumentException("A frame's At runs from 0 to 100.", nameof(frames));
+                css.Append(Num(at)).Append("%{");
+                if (opacity) css.Append("opacity:").Append((f.Opacity ?? 1).Css).Append(';');
+                var (x, y) = ((f.X ?? Length.Zero).Css, (f.Y ?? Length.Zero).Css);
+                var (sx, sy) = ((f.ScaleX ?? f.Scale ?? 1).Css, (f.ScaleY ?? f.Scale ?? 1).Css);
+                var turn = (f.Rotate ?? 0).Degrees;
+                if (svg)
+                {
+                    // In the order that the separate properties apply in.
+                    css.Append("transform:");
+                    if (move) css.Append("translate(").Append(x).Append(',').Append(y).Append(')');
+                    if (rotate) css.Append("rotate(").Append(turn).Append(')');
+                    if (scale) css.Append("scale(").Append(sx).Append(',').Append(sy).Append(')');
+                    css.Append(';');
+                }
+                else
+                {
+                    if (move) css.Append("translate:").Append(x).Append(' ').Append(y).Append(';');
+                    if (scale) css.Append("scale:").Append(sx).Append(' ').Append(sy).Append(';');
+                    if (rotate) css.Append("rotate:").Append(turn).Append(';');
+                }
+                if (brightness) css.Append("filter:brightness(").Append(Num(f.Brightness ?? 1)).Append(");");
+                if (dash) css.Append("stroke-dashoffset:").Append(Num(f.DashOffset ?? 0)).Append(';');
+                css.Append('}');
+            }
+            return css.ToString();
         }
-        var poses = css.ToString();
+
+        var poses = Keyframes(svg: false);
         var name = "hw-k-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(poses)))[..10];
-        return new(name, $"@media (prefers-reduced-motion:no-preference){{@keyframes {name}{{{poses}}}}}");
+        var rules = $"@keyframes {name}{{{poses}}}";
+        var svgName = name;
+        if (move || scale || rotate)
+        {
+            svgName += "s";
+            rules += $"@keyframes {svgName}{{{Keyframes(svg: true)}}}";
+        }
+        return new(name, svgName, $"@media (prefers-reduced-motion:no-preference){{{rules}}}");
     }
 
     internal static string Easing(Curve curve) => curve switch
@@ -131,15 +162,15 @@ public sealed class Motion
     private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
 
     // A scroll timeline ignores the time, but Firefox runs nothing without one.
-    internal string Scrubbed => $"{Name} 1ms linear both";
+    internal string Scrubbed(string name) => $"{name} 1ms linear both";
 
-    internal string Value(TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
+    internal string Value(string name, TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(every, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfNegative(steps);
         ArgumentOutOfRangeException.ThrowIfNegative(times);
         var easing = steps > 0 ? $"steps({steps.ToString(CultureInfo.InvariantCulture)},end)" : Motion.Easing(curve);
-        return $"{Name} {Num(every.TotalMilliseconds)}ms {easing} {Num(delay.TotalMilliseconds)}ms {(times == 0 ? "infinite" : times.ToString(CultureInfo.InvariantCulture))}{(alternate ? " alternate" : "")}";
+        return $"{name} {Num(every.TotalMilliseconds)}ms {easing} {Num(delay.TotalMilliseconds)}ms {(times == 0 ? "infinite" : times.ToString(CultureInfo.InvariantCulture))}{(alternate ? " alternate" : "")}";
     }
 }
 
@@ -175,7 +206,7 @@ public static class MotionExtensions
         int steps = 0, TimeSpan delay = default, bool alternate = false, int times = 0, bool when = true)
     {
         ArgumentNullException.ThrowIfNull(motion);
-        return when ? child.Var("--hw-loop", motion.Value(every, curve, steps, delay, alternate, times)).Class("hw-loop") : child;
+        return when ? child.Var("--hw-loop", motion.Value(NameOn(child, motion), every, curve, steps, delay, alternate, times)).Class("hw-loop") : child;
     }
 
     /// <inheritdoc cref="Plays(Widget, Motion, TimeSpan, Curve, int, TimeSpan, bool, int, bool)"/>
@@ -184,8 +215,9 @@ public static class MotionExtensions
     {
         ArgumentNullException.ThrowIfNull(motion);
         if (!when) return node;
-        return Element(node).WithAttribute("class", "hw-loop", ' ')
-            .WithAttribute("style", "--hw-loop:" + motion.Value(every, curve, steps, delay, alternate, times), ';');
+        var element = Element(node);
+        return element.WithAttribute("class", "hw-loop", ' ')
+            .WithAttribute("style", "--hw-loop:" + motion.Value(NameOn(element, motion), every, curve, steps, delay, alternate, times), ';');
     }
 
     /// <summary>
@@ -238,7 +270,7 @@ public static class MotionExtensions
         ArgumentNullException.ThrowIfNull(motion);
         if (!when) return child;
         var (timeline, range) = Scrolled(over);
-        return child.Var("--hw-loop", motion.Scrubbed).Var("--hw-timeline", timeline).Var("--hw-range", range).Class("hw-scrolled");
+        return child.Var("--hw-loop", motion.Scrubbed(NameOn(child, motion))).Var("--hw-timeline", timeline).Var("--hw-range", range).Class("hw-scrolled");
     }
 
     /// <inheritdoc cref="Plays(Widget, Motion, ScrollTimeline, bool)"/>
@@ -247,8 +279,9 @@ public static class MotionExtensions
         ArgumentNullException.ThrowIfNull(motion);
         if (!when) return node;
         var (timeline, range) = Scrolled(over);
-        return Element(node).WithAttribute("class", "hw-scrolled", ' ')
-            .WithAttribute("style", $"--hw-loop:{motion.Scrubbed};--hw-timeline:{timeline};--hw-range:{range}", ';');
+        var element = Element(node);
+        return element.WithAttribute("class", "hw-scrolled", ' ')
+            .WithAttribute("style", $"--hw-loop:{motion.Scrubbed(NameOn(element, motion))};--hw-timeline:{timeline};--hw-range:{range}", ';');
     }
 
     private static (string Timeline, string Range) Scrolled(ScrollTimeline over) => over switch
@@ -262,6 +295,21 @@ public static class MotionExtensions
 
     private static SvgElement Element(SvgNode node) =>
         node as SvgElement ?? throw new ArgumentException("A frozen drawing can't be animated.", nameof(node));
+
+    // A drawing's own <svg> element composites no better than its parts do.
+    private static string NameOn(Widget widget, Motion motion) => widget switch
+    {
+        Nodes.Attributes decorated => NameOn(decorated.Child, motion),
+        Nodes.CustomProperty set => NameOn(set.Child, motion),
+        Nodes.Svg => motion.SvgName,
+        _ => motion.Name,
+    };
+
+    // An animated `transform` would replace one that the element already has.
+    private static string NameOn(SvgElement element, Motion motion) =>
+        element.Attrs.Any(a => a.Name == "transform" || (a.Name == "style" && a.Value.Contains("transform:", StringComparison.Ordinal)))
+            ? motion.Name
+            : motion.SvgName;
 
     private static Widget Ease(Widget child, Eased property, string timing)
     {
