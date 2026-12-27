@@ -158,6 +158,7 @@ public static class SiteUi
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
             "Pages.Search.css", "Pages.Workbench.css", "Pages.DropHouse.css",
-            "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js", "Pages.DropHouse.js");
+            "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
+        options.AddModule("/drophouse.js");
     }
 }

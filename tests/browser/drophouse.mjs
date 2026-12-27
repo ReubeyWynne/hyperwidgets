@@ -26,8 +26,8 @@ try {
   page1.on('console', (m) => { if (m.type() === 'error') errors1.push(m.text()); });
 
   await page1.goto(`${base}/drophouse`, { waitUntil: 'load' });
-  await page1.waitForSelector('#dh-house');
-  await page1.waitForSelector('#dh-frame');
+  await page1.waitForSelector('#dh-house[data-drop-house]');
+  await page1.waitForSelector('.dh-m-slot:not([hidden])', { timeout: 5000 });
 
   const deskOverflow = await page1.evaluate(() => ({
     scrollW: document.documentElement.scrollWidth,
@@ -35,11 +35,11 @@ try {
   }));
   check(deskOverflow.scrollW <= deskOverflow.innerW, 'desktop no horizontal overflow', `${deskOverflow.scrollW} <= ${deskOverflow.innerW}`);
 
-  // Verify live marble moves across SSE ticks.
-  const frameA = await page1.getAttribute('#dh-frame', 'data-dh-frame');
+  // Verify live marble moves via Patch.Signals(_dhFrame) + Datastar effect().
+  const marbleA = await page1.locator('.dh-m-slot:not([hidden])').first().getAttribute('transform');
   await page1.waitForTimeout(450);
-  const frameB = await page1.getAttribute('#dh-frame', 'data-dh-frame');
-  check(frameA !== frameB, 'live SSE frame advances', `${frameA?.slice(0, 48)} -> ${frameB?.slice(0, 48)}`);
+  const marbleB = await page1.locator('.dh-m-slot:not([hidden])').first().getAttribute('transform');
+  check(marbleA !== marbleB, 'live SSE marble moves', `${marbleA} -> ${marbleB}`);
 
   // Tab 2: Phone (390x844) connected to the same live tower.
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });

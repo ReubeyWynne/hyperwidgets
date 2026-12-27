@@ -16,18 +16,18 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
     {
         var myFloor = State.Floors.FirstOrDefault(f => f.OwnerId == VisitorId && !f.IsSeeded);
         return Container(
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children: [
-                HeaderBeam(State, myFloor),
-                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children:
-                    State.Floors.Select((f, idx) => FloorWidget(f, State.NowMs, VisitorId, idx == State.Floors.Length - 1)).ToArray(),
-                    key: FloorsKey)
-                    .Styled(DropHouseLook.Floors),
-                BottomCta(State, VisitorId, myFloor is not null),
-                CreditsWall(State),
-                FrameNode(State),
-                SizedBox(height: 0, key: "dh-subscription")
-                    .Init(Listen(new Live(VisitorId), reopen: true)),
-            ]).Styled(DropHouseLook.Column).Class("dh-column"),
+            Center(
+                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children: [
+                    HeaderBeam(State, myFloor),
+                    Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children:
+                        State.Floors.Select((f, idx) => FloorWidget(f, State.NowMs, VisitorId, idx == State.Floors.Length - 1)).ToArray(),
+                        key: FloorsKey)
+                        .Styled(DropHouseLook.Floors),
+                    BottomCta(State, VisitorId, myFloor is not null),
+                    CreditsWall(State),
+                    SizedBox(height: 0, key: "dh-subscription")
+                        .Init(Listen(new Live(VisitorId), reopen: true)),
+                ]).Styled(DropHouseLook.Column)),
             key: HouseId)
             .Styled(DropHouseLook.House)
             .Attr("data-dh-visitor", VisitorId)
@@ -36,11 +36,15 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             .Signals(HandleDraft, "", ifMissing: true)
             .Signals(SelectedFloor, 0, ifMissing: true)
             .Signals(SelectedPart, 0, ifMissing: true)
+            .Signals(DropHouseFrame.From(State), ifMissing: true)
+            .Signals(DragSignal, ifMissing: true)
+            .DropHousePlugin(FrameSignal, DragSignal)
             .On(DropHouseEvent.PartSelected, e =>
             {
                 SelectedFloor.Value = e.FloorId;
                 SelectedPart.Value = e.PartId;
             })
+            .On(DropHouseEvent.PartMoved, () => Call(new MovePart(VisitorId), SignalFilter.Only(DragSignal)))
             .ClassWhen("dh-muted", () => Muted.Value)
             .ClassWhen("dh-following", () => Following.Value);
     }
@@ -116,7 +120,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
 
         if (previous is null || previous.FrameRev != next.FrameRev)
-            patch += Patch.Widgets(FrameNode(next));
+            patch += Patch.Signals(DropHouseFrame.From(next));
 
         return patch;
     }
@@ -199,20 +203,22 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
     }
 
-    [Route("POST /drophouse/part/move/{FloorId}/{PartId}/{VisitorId}/{X}/{Y}/{Angle}/{Commit}", Group = "drophouse")]
-    public sealed partial record MovePart(int FloorId, int PartId, string VisitorId, int X, int Y, int Angle, int Commit)
+    [Route("POST /drophouse/part/move/{VisitorId}", Group = "drophouse")]
+    public sealed partial record MovePart(string VisitorId)
     {
-        public static Patch Handle(MovePart route, DropHouseWorld world)
+        public static Patch Handle(MovePart route, Signals signals, DropHouseWorld world)
         {
+            var drag = signals.Get<DropHouseDrag>();
+            if (drag is null || drag.FloorId <= 0 || drag.PartId <= 0) return Patch.None;
+
             var visitor = NormalizeVisitor(route.VisitorId);
-            var commit = route.Commit != 0;
-            if (!commit)
+            if (!drag.Commit)
             {
-                world.MovePart(route.FloorId, route.PartId, visitor, route.X, route.Y, route.Angle, commit: false);
+                world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: false);
                 return Patch.None;
             }
             var before = world.Read();
-            var (_, after) = world.MovePart(route.FloorId, route.PartId, visitor, route.X, route.Y, route.Angle, commit: true);
+            var (_, after) = world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: true);
             return Reflect(before, after, visitor);
         }
     }
@@ -254,7 +260,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.VisitorId);
             var (_, after) = world.PokePart(route.FloorId, route.PartId, visitor);
-            return Patch.Widgets(FrameNode(after));
+            return Patch.Signals(DropHouseFrame.From(after));
         }
     }
 

@@ -445,8 +445,15 @@ internal static class DropHouseLook
         When = [("dh-muted", new() { Opacity = 1 })],
     };
 
-    public static readonly StyleClass SelRing = new("dh-sel-ring", new() { Opacity = 0 });
-    public static readonly StyleClass RotHandle = new("dh-rot-handle", new() { Opacity = 0.35 });
+    public static readonly StyleClass SelRing = new("dh-sel-ring", new() { Opacity = 0 })
+    {
+        When = [("dh-selected", new() { Opacity = 1 })],
+    };
+
+    public static readonly StyleClass RotHandle = new("dh-rot-handle", new() { Opacity = 0.35 })
+    {
+        When = [("dh-selected", new() { Opacity = 1 })],
+    };
     public static readonly StyleClass BumperSweat = new("dh-bumper-sweat", new() { Opacity = 0 });
     public static readonly StyleClass EyeOpen = new("dh-eye-open", new() { Opacity = 1 });
     public static readonly StyleClass EyeShut = new("dh-eye-shut", new() { Opacity = 0 });

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using DropHouse;
 
 namespace Site.Pages;
@@ -8,7 +7,6 @@ public static partial class DropHouseScene
 {
     public const string HouseId = "dh-house";
     public const string FloorsKey = "dh-floors";
-    public const string FrameKey = "dh-frame";
     public const string CreditsKey = "dh-credits";
     public const string CtaKey = "dh-cta";
 
@@ -20,6 +18,8 @@ public static partial class DropHouseScene
     // Without leading underscore so Datastar sends them to RotateSelected / DeleteSelected routes.
     public static readonly Signal<int> SelectedFloor = new("dhSelFloor");
     public static readonly Signal<int> SelectedPart = new("dhSelPart");
+    public static readonly DropHouseFrame FrameSignal = new();
+    public static readonly DropHouseDrag DragSignal = new();
 
     private const string Ink = "#1a1612";
 
@@ -31,88 +31,22 @@ public static partial class DropHouseScene
         "#e6eff4",
     ];
 
+    private static readonly (string Base, string Stripe)[] MarblePalette =
+    [
+        ("#e04f3e", "#fff3cf"),
+        ("#2f6fde", "#a9e2ff"),
+        ("#2d9e5f", "#d6ffd6"),
+        ("#f2a922", "#fff6cc"),
+        ("#7c4fd6", "#eedbff"),
+        ("#e86c9a", "#ffe6f0"),
+        ("#2697a8", "#e0fbff"),
+        ("#2e2a27", "#f7c93e"),
+    ];
+
     private static string N(double value) =>
         Math.Round(value, 1).ToString(CultureInfo.InvariantCulture);
 
     public static Key FloorKey(int floorId) => $"dh-floor-{floorId}";
-
-    public static string SerializeFrame(TowerSnapshot snap)
-    {
-        var sb = new StringBuilder(256);
-        sb.Append("M:");
-        for (var i = 0; i < snap.Marbles.Length; i++)
-        {
-            var m = snap.Marbles[i];
-            if (i > 0) sb.Append(';');
-            sb.Append(m.Id).Append(',')
-              .Append(m.FloorIndex).Append(',')
-              .Append(N(m.X)).Append(',')
-              .Append(N(m.Y)).Append(',')
-              .Append(N(m.Vx)).Append(',')
-              .Append(N(m.Vy)).Append(',')
-              .Append(N(m.SpinDeg)).Append(',')
-              .Append(m.StyleIndex);
-        }
-
-        sb.Append("|P:");
-        var dragSet = new HashSet<(int, int)>();
-        foreach (var d in snap.LiveDragOverrides)
-            dragSet.Add((d.FloorId, d.PartId));
-
-        var wrotePart = false;
-        foreach (var f in snap.Floors)
-        {
-            foreach (var p in f.Parts)
-            {
-                var flags = 0;
-                if (snap.NowMs < p.ActiveUntilMs) flags |= 1;
-                if (snap.NowMs < p.TiredUntilMs) flags |= 2;
-                if (dragSet.Contains((f.Id, p.Id))) flags |= 4;
-                if (flags == 0) continue;
-                if (wrotePart) sb.Append(';');
-                wrotePart = true;
-                sb.Append(f.Id).Append(',')
-                  .Append(p.Id).Append(',')
-                  .Append(flags).Append(',')
-                  .Append(N(p.X)).Append(',')
-                  .Append(N(p.Y)).Append(',')
-                  .Append(N(p.AngleDeg));
-            }
-        }
-
-        sb.Append("|B:");
-        for (var i = 0; i < snap.Floors.Length; i++)
-        {
-            var f = snap.Floors[i];
-            var lit = snap.NowMs < f.BellLitUntilMs ? 1 : 0;
-            var bypass = snap.NowMs < f.BypassUntilMs ? 1 : 0;
-            if (i > 0) sb.Append(';');
-            sb.Append(f.Id).Append(':').Append(lit).Append(',').Append(bypass);
-        }
-
-        sb.Append("|H:");
-        var startHit = Math.Max(0, snap.RecentHits.Length - 6);
-        for (var i = startHit; i < snap.RecentHits.Length; i++)
-        {
-            var h = snap.RecentHits[i];
-            if (i > startHit) sb.Append(';');
-            sb.Append(h.Seq).Append(',')
-              .Append(h.FloorIndex).Append(',')
-              .Append(N(h.X)).Append(',')
-              .Append(N(h.Y)).Append(',')
-              .Append(h.Word).Append(',')
-              .Append(h.Sfx).Append(',')
-              .Append(h.PitchStep);
-        }
-
-        return sb.ToString();
-    }
-
-    public static Widget FrameNode(TowerSnapshot snap) =>
-        Container(SizedBox(width: 0, height: 0), key: FrameKey)
-            .Styled(DropHouseLook.ScreenReaderOnly)
-            .AriaHidden()
-            .Attr("data-dh-frame", SerializeFrame(snap));
 
     public static Widget HeaderBeam(TowerSnapshot snap, Floor? myFloor) =>
         Container(
@@ -452,14 +386,15 @@ public static partial class DropHouseScene
         foreach (var part in floor.Parts)
             nodes.Add(BuildPartNode(floor.Id, part, isOwner, nowMs));
 
-        for (var s = 0; s < 4; s++)
+        for (var s = 0; s < MarblePalette.Length; s++)
         {
+            var (baseFill, stripeFill) = MarblePalette[s];
             nodes.Add(SvgNode.Group([
-                SvgNode.Circle(0, 0, TowerConstants.MarbleRadius, ("class", "dh-m-base"), ("stroke", Ink), ("stroke-width", "2.4")),
-                SvgNode.Path("M-8 -1 Q0 -6 8 -1 Q4 5 -4 4 Z", ("class", "dh-m-stripe")),
+                SvgNode.Circle(0, 0, TowerConstants.MarbleRadius, ("fill", baseFill), ("stroke", Ink), ("stroke-width", "2.4")),
+                SvgNode.Path("M-8 -1 Q0 -6 8 -1 Q4 5 -4 4 Z", ("fill", stripeFill)),
                 SvgNode.Circle(0, 0, TowerConstants.MarbleRadius, ("fill", "none"), ("stroke", Ink), ("stroke-width", "2.4")),
                 SvgNode.Circle(-3, -3.5, 2.4, ("fill", "#ffffff"), ("opacity", "0.85")),
-            ], ("class", "dh-m-slot"), ("data-slot", s.ToString(CultureInfo.InvariantCulture)), ("data-style", "0"), ("hidden", "hidden")));
+            ], ("class", "dh-m-slot"), ("data-slot", s.ToString(CultureInfo.InvariantCulture)), ("hidden", "hidden")));
         }
 
         for (var s = 0; s < 3; s++)
@@ -510,7 +445,8 @@ public static partial class DropHouseScene
             case PartKind.Ramp:
                 children.Add(SvgNode.Rect(-half - 5, -11, part.Length + 10, 22, ("rx", "8"),
                     ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
-                    .Styled(DropHouseLook.SelRing));
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
                 children.Add(SvgNode.Rect(-half + 2, -3.5, part.Length, 12, ("rx", "5"), ("fill", Ink), ("opacity", "0.22")));
                 children.Add(SvgNode.Rect(-half, -6, part.Length, 12, ("rx", "5"), ("fill", "#d99a4e"), ("stroke", Ink), ("stroke-width", "2.6")));
                 children.Add(SvgNode.Line(-half + 8, -2.5, half - 8, -2.5, ("stroke", "#ecc07c"), ("stroke-width", "2"), ("stroke-linecap", "round")));
@@ -524,7 +460,8 @@ public static partial class DropHouseScene
                 rotY = -24;
                 children.Add(SvgNode.Circle(0, 0, TowerConstants.BumperRadius + 5,
                     ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
-                    .Styled(DropHouseLook.SelRing));
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
                 children.Add(SvgNode.Group([
                     SvgNode.Circle(2, 3, TowerConstants.BumperRadius, ("fill", Ink), ("opacity", "0.18")),
                     SvgNode.Rect(-10, 4, 20, 14, ("rx", "5"), ("fill", "#f4e7c8"), ("stroke", Ink), ("stroke-width", "2.6")),
@@ -553,7 +490,8 @@ public static partial class DropHouseScene
                 rotY = -22;
                 children.Add(SvgNode.Circle(0, 0, TowerConstants.FanRadius + 6,
                     ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
-                    .Styled(DropHouseLook.SelRing));
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
                 children.Add(SvgNode.Group([
                     SvgNode.Path("M22 -12 Q42 -18 64 -10 Q78 -6 92 -12", ("fill", "none"), ("stroke", "#2c8c9c"), ("stroke-width", "2.5"), ("stroke-linecap", "round")),
                     SvgNode.Path("M22 0 Q48 -4 74 0 Q96 4 114 0", ("fill", "none"), ("stroke", "#2c8c9c"), ("stroke-width", "2.8"), ("stroke-linecap", "round")),
@@ -578,7 +516,8 @@ public static partial class DropHouseScene
                 rotY = 0;
                 children.Add(SvgNode.Rect(-half - 5, -12, part.Length + 10, 24, ("rx", "10"),
                     ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", "#145da0"), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
-                    .Styled(DropHouseLook.SelRing));
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
                 children.Add(SvgNode.Path("M-12 7 L-6 14 L0 8 L6 15 L12 8", ("fill", "none"), ("stroke", "#4f5659"), ("stroke-width", "2.6"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")));
                 children.Add(SvgNode.Group([
                     SvgNode.Path($"M{-half} -7 L{half} -4 Q{half + 6} 0 {half} 4 L{-half} 7 Q{-half - 6} 0 {-half} -7 Z",
@@ -597,7 +536,8 @@ public static partial class DropHouseScene
                 SvgNode.Circle(rotX, rotY, 9.5, ("fill", "#f4c438"), ("stroke", Ink), ("stroke-width", "2.2")),
                 SvgNode.Path($"M{N(rotX - 3.5)} {N(rotY)} A3.5 3.5 0 1 1 {N(rotX + 1.5)} {N(rotY + 3)}",
                     ("fill", "none"), ("stroke", Ink), ("stroke-width", "1.8"), ("stroke-linecap", "round")),
-            ], ("class", "dh-rot-handle")).Styled(DropHouseLook.RotHandle));
+            ], ("class", "dh-rot-handle")).Styled(DropHouseLook.RotHandle)
+                .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
         }
 
         List<(string Name, string Value)> attrs =
