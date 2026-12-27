@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 152 types and 1432 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 150 types and 1415 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -14,7 +14,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
 - [`Hyper.BoxShadow`](#hyper-boxshadow) (7)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (69)
+- [`Hyper.BoxStyle`](#hyper-boxstyle) (68)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -45,7 +45,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.DomEvent`](#hyper-domevent) (5)
 - [`Hyper.DomObject`](#hyper-domobject) (1)
 - [`Hyper.DomStringMap`](#hyper-domstringmap) (2)
-- [`Hyper.Eased`](#hyper-eased) (13)
+- [`Hyper.DurationExtensions`](#hyper-durationextensions) (1)
+- [`Hyper.Eased`](#hyper-eased) (15)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
@@ -77,7 +78,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Justify`](#hyper-justify) (5)
 - [`Hyper.Key`](#hyper-key) (14)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
-- [`Hyper.Keyframes`](#hyper-keyframes) (2)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
 - [`Hyper.LayoutBuilder`](#hyper-layoutbuilder) (4)
 - [`Hyper.LayoutContext`](#hyper-layoutcontext) (15)
@@ -86,11 +86,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LengthToken`](#hyper-lengthtoken) (15)
 - [`Hyper.LinkNavigation`](#hyper-linknavigation) (3)
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
-- [`Hyper.LoopExtensions`](#hyper-loopextensions) (2)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
-- [`Hyper.Motion`](#hyper-motion) (8)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (3)
+- [`Hyper.Motion`](#hyper-motion) (1)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (7)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Page`](#hyper-page) (18)
@@ -149,7 +148,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeData`](#hyper-themedata) (23)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
-- [`Hyper.Transition`](#hyper-transition) (12)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
@@ -371,7 +369,6 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public double? StrokeWidth { get; init; }
     public bool? Tabular { get; init; }
     public Hyper.Length? Top { get; init; }
-    public Hyper.Transition[]? Transitions { get; init; }
     public (Hyper.Length X, Hyper.Length Y)? Translate { get; init; }
     public bool? Uppercase { get; init; }
     public Hyper.FontWeight? Weight { get; init; }
@@ -831,6 +828,15 @@ public sealed class Hyper.DomStringMap : Hyper.DomObject
     public string? this[string key] { get; }
 ```
 
+<a id="hyper-durationextensions"></a>
+
+## Hyper.DurationExtensions
+
+```csharp
+public static class Hyper.DurationExtensions
+    public static System.TimeSpan Ms(this int milliseconds)
+```
+
 <a id="hyper-eased"></a>
 
 ## Hyper.Eased
@@ -838,18 +844,20 @@ public sealed class Hyper.DomStringMap : Hyper.DomObject
 ```csharp
 public enum Hyper.Eased
     public Eased()
-    All = 8
-    Background = 0
-    BorderColor = 1
-    Color = 2
+    All = 0
+    Background = 1
+    BorderColor = 2
+    Color = 3
     Fill = 9
-    Filter = 7
-    Opacity = 4
-    Scale = 5
-    Shadows = 3
+    Filter = 8
+    Opacity = 5
+    Position = 12
+    Scale = 6
+    Shadows = 4
     StopColor = 11
     Stroke = 10
-    Translate = 6
+    Transform = 13
+    Translate = 7
 ```
 
 <a id="hyper-edgeinsets"></a>
@@ -1170,8 +1178,8 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddCss(string css)
     public Hyper.HyperOptions AddHeadElement(string html)
     public Hyper.HyperOptions AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver)
-    public Hyper.HyperOptions AddKeyframes(params Hyper.Keyframes[] animations)
     public Hyper.HyperOptions AddModule(string url)
+    public Hyper.HyperOptions AddMotions(params Hyper.Motion[] animations)
     public Hyper.HyperOptions AddScript(string js)
     public Hyper.HyperOptions AddStyles(params Hyper.StyleClass[] styles)
     public Hyper.HyperOptions AddStylesheet(string url)
@@ -1371,16 +1379,6 @@ public sealed class Hyper.KeyboardEvent : Hyper.DomEvent
     public bool ShiftKey { get; }
 ```
 
-<a id="hyper-keyframes"></a>
-
-## Hyper.Keyframes
-
-```csharp
-public sealed class Hyper.Keyframes
-    public string Name { get; }
-    public static Hyper.Keyframes Of(string name, params Hyper.Frame[] frames)
-```
-
 <a id="hyper-keywordtoken"></a>
 
 ## Hyper.KeywordToken
@@ -1529,16 +1527,6 @@ public sealed class Hyper.LoadAttribute : System.Attribute
     public LoadAttribute()
 ```
 
-<a id="hyper-loopextensions"></a>
-
-## Hyper.LoopExtensions
-
-```csharp
-public static class Hyper.LoopExtensions
-    public static Hyper.SvgNode Loop(this Hyper.SvgNode node, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true, int times = 0)
-    public static Hyper.Widget Loop(this Hyper.Widget child, Hyper.Keyframes keyframes, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, bool running = true, int times = 0)
-```
-
 <a id="hyper-mainaxisalignment"></a>
 
 ## Hyper.MainAxisAlignment
@@ -1571,14 +1559,7 @@ public enum Hyper.MainAxisSize
 
 ```csharp
 public sealed class Hyper.Motion
-    public static Hyper.Motion Color(Hyper.MotionRole role)
-    public static Hyper.Motion Color(int milliseconds, Hyper.Curve curve = EaseOut)
-    public static Hyper.Motion Opacity(Hyper.MotionRole role)
-    public static Hyper.Motion Opacity(int milliseconds, Hyper.Curve curve = EaseOut)
-    public static Hyper.Motion Position(Hyper.MotionRole role)
-    public static Hyper.Motion Position(int milliseconds, Hyper.Curve curve = Linear)
-    public static Hyper.Motion Transform(Hyper.MotionRole role)
-    public static Hyper.Motion Transform(int milliseconds, Hyper.Curve curve = EaseOut)
+    public static Hyper.Motion Frames(params Hyper.Frame[] frames)
 ```
 
 <a id="hyper-motionextensions"></a>
@@ -1587,8 +1568,12 @@ public sealed class Hyper.Motion
 
 ```csharp
 public static class Hyper.MotionExtensions
-    public static Hyper.Widget Animate(this Hyper.Widget child, params Hyper.Motion[] motions)
+    public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.MotionRole role)
+    public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, System.TimeSpan duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Opacity(this Hyper.Widget child, double value)
+    public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
+    public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
     public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
 ```
 
@@ -2592,26 +2577,6 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public override string ToString()
     public static bool operator ==(Hyper.Token? left, Hyper.Token? right)
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
-```
-
-<a id="hyper-transition"></a>
-
-## Hyper.Transition
-
-```csharp
-public readonly struct Hyper.Transition : System.IEquatable<Hyper.Transition>
-    public Transition()
-    public Transition(Hyper.Eased Property, System.TimeSpan Duration, Hyper.Curve? Timing = null)
-    public System.TimeSpan Duration { get; init; }
-    public Hyper.Eased Property { get; init; }
-    public Hyper.Curve? Timing { get; init; }
-    public void Deconstruct(out Hyper.Eased Property, out System.TimeSpan Duration, out Hyper.Curve? Timing)
-    public bool Equals(Hyper.Transition other)
-    public override bool Equals(object obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.Transition left, Hyper.Transition right)
-    public static bool operator !=(Hyper.Transition left, Hyper.Transition right)
 ```
 
 <a id="hyper-viewer"></a>

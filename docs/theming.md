@@ -154,11 +154,11 @@ var terminal = Drafting.Theme.Named("terminal").With(MotionStyles.Instant);
 
 Drafting uses `Precise`. Choose `Fluid` for elastic presses and releases, `Gentle` for gradual fades, `Relaxed` for a small rebound or `Mechanical` for short linear transitions. `Instant` removes the transitions and press displacement.
 
-Buttons, fields, navigation and overlays use the nearest profile. To animate your own widgets, pass a role to `Motion.Position`, `Motion.Transform`, `Motion.Color` or `Motion.Opacity`.
+Buttons, fields, navigation and overlays use the nearest profile. To animate your own widgets, pass a role to `Eases`.
 
 ```csharp
-var marker = Text("Selected").Animate(Motion.Position(MotionRole.Reposition));
-var train = Text("Express").Animate(Motion.Position(500));
+var marker = Text("Selected").Eases(Eased.Position, MotionRole.Reposition);
+var train = Text("Express").Eases(Eased.Position, 500.Ms());
 ```
 
 The marker follows the profile. The train always takes 500 ms to move when motion is enabled. Both respect the browser’s reduced motion setting.

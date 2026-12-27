@@ -19,15 +19,6 @@ internal static class ClockworkLook
     private static Paint Star(double size, double x, double y, Color? colour = null) =>
         Paint.Radial(Px(size), Px(size), Percent(x), Percent(y), Speck(colour ?? Starlight), new(Color.Transparent, Percent(62)));
 
-    private static BoxStyle Press => new()
-    {
-        Transitions =
-        [
-            new(Eased.Background, TimeSpan.FromMilliseconds(140)), new(Eased.BorderColor, TimeSpan.FromMilliseconds(140)),
-            new(Eased.Color, TimeSpan.FromMilliseconds(140)), new(Eased.Scale, TimeSpan.FromMilliseconds(140)),
-        ],
-    };
-
     // ---------------------------------------------------------------- the night behind the house
 
     public static readonly StyleClass House = new("cw-look-house", new()
@@ -431,14 +422,12 @@ internal static class ClockworkLook
 
     public static readonly StyleClass TopBar = new("cw-look-top", new()
     {
-        Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(240))],
         Position = BoxPosition.Fixed,
         Top = Px(12),
         Left = Px(14),
         Layer = 20,
     })
     {
-        Parts = [(Part.Links, Press)],
         NarrowParts = [(Part.Buttons, new() { HitTest = true }), (Part.Links, new() { HitTest = true })],
         Narrow = new()
         {
@@ -456,7 +445,6 @@ internal static class ClockworkLook
 
     public static readonly StyleClass Rail = new("cw-look-dock", new()
     {
-        Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(240))],
         Margin = EdgeInsets.Symmetric(Auto, 0),
         Position = BoxPosition.Fixed,
         Bottom = Px(0),
@@ -471,7 +459,7 @@ internal static class ClockworkLook
         Shadows = [Drop(Faded(Shade, 65), -10, 30)],
     })
     {
-        Parts = [(Part.Buttons, Press), (Part.Children, new() { Margin = EdgeInsets.Symmetric(Auto, 0), Height = Auto, Grow = false })],
+        Parts = [(Part.Children, new() { Margin = EdgeInsets.Symmetric(Auto, 0), Height = Auto, Grow = false })],
         Narrow = new()
         {
             Left = Px(10),
@@ -569,7 +557,6 @@ internal static class ClockworkLook
             Opacity = 0,
             HitTest = false,
             Translate = (Percent(-50), Px(0)),
-            Transitions = [new(Eased.Opacity, TimeSpan.FromMilliseconds(360))],
         },
         NarrowInside = [("cw-overview", new() { Opacity = 1 }), ("cw-moving", new() { Opacity = 0 })],
     };

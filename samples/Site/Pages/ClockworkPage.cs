@@ -21,7 +21,8 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     .Attr("tabindex", "-1")
                     .AriaHidden(),
                 TopOverlay(),
-                Text("Tap a room to step inside.", key: "cw-overview-hint").Class("cw-overview-hint").Styled(ClockworkLook.Hint).AriaHidden(),
+                Text("Tap a room to step inside.", key: "cw-overview-hint").Class("cw-overview-hint").Styled(ClockworkLook.Hint).AriaHidden()
+                    .Eases(Eased.Opacity, 360.Ms()),
                 BottomRail(State, VisitorId),
                 GuideDialog(),
                 AudioCueNode(State),
@@ -47,7 +48,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     Text("‹ hyperwidgets").Class("cw-desk-only-text").Styled(ClockworkLayout.DesktopOnly),
                 ]),
                 navigation: LinkNavigation.Document)
-                .Styled(ClockworkLook.TagButton)
+                .Styled(ClockworkLook.TagButton).Tints()
                 .Attr("aria-label", "Back to hyperwidgets Showcase"),
             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
                 RawButton(
@@ -66,7 +67,8 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     .Attr("data-cw-sfx", "focus")
                     .Attr("aria-label", "Open House key guide"),
             ]).Class("cw-top-right").Styled(ClockworkLayout.TopRight),
-        ]).Class("cw-top-overlay").Styled(ClockworkLook.TopBar);
+        ]).Class("cw-top-overlay").Styled(ClockworkLook.TopBar)
+            .Eases(Eased.Opacity, 240.Ms());
 
     private static Widget BackChevronIcon() =>
         Svg(16, 16, [
@@ -127,7 +129,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     RawButton(
                         Text(() => Muted.Value ? "Sound off" : "Sound on"),
                         Js(() => Muted.Value = !Muted.Value))
-                        .Class("cw-desktop-only").Styled(ClockworkLayout.DesktopOnly).Styled(ClockworkLook.SoundButton)
+                        .Class("cw-desktop-only").Styled(ClockworkLayout.DesktopOnly).Styled(ClockworkLook.SoundButton).Tints()
                         .AttrFrom("aria-pressed", () => Muted.Value ? "false" : "true")
                         .Attr("aria-label", "Toggle synthesised Web Audio sound"),
                 ]).Class("cw-rail-controls").Styled(ClockworkLayout.RailControls),
@@ -136,11 +138,12 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                     Text(() => $"{Math.Floor(Zoom.Value * 100 + 0.5)}%").Class("cw-zoom-readout").Styled(ClockworkLook.ZoomReadout),
                 ]).Class("cw-ticker-row").Styled(ClockworkLook.TickerRow),
             ]).Styled(ClockworkLook.RailBody),
-            key: "cw-rail").Class("cw-rail").Styled(ClockworkLook.Rail);
+            key: "cw-rail").Class("cw-rail").Styled(ClockworkLook.Rail)
+            .Eases(Eased.Opacity, 240.Ms());
 
     private static Widget RailTabButton(StyleClass look, string label, string tab, Expr action) =>
         RawButton(Text(label), action)
-            .Class(tab == "house" ? "cw-rail-tab cw-home" : "cw-rail-tab").Styled(look)
+            .Class(tab == "house" ? "cw-rail-tab cw-home" : "cw-rail-tab").Styled(look).Tints()
             .ClassWhen("cw-rail-active", () => MobileTab.Value == tab)
             .Attr("data-cw-sfx", "focus")
             .Attr("data-cw-room", tab);

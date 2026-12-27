@@ -160,22 +160,22 @@ App CSS cannot override the `position` of a placed widget. A rule such as `posit
 
 ## The generator registers every static style and animation.
 
-Call `options.AddDeclaredStyles()` once in `AddHyper`. The source generator writes that method, and it registers each static `StyleClass` and `Keyframes` that the assembly declares, including arrays of them. A declaration must be at least `internal`, or the build warns with `HWD001`. `AddStyles` and `AddKeyframes` still register a value that is built at startup.
+Call `options.AddDeclaredStyles()` once in `AddHyper`. The source generator writes that method, and it registers each static `StyleClass` and `Motion` that the assembly declares, including arrays of them. A declaration must be at least `internal`, or the build warns with `HWD001`. `AddStyles` and `AddMotions` still register a value that is built at startup.
 
-## Loops repeat an animation without app CSS.
+## `Plays` repeats a motion without app CSS.
 
-Declare `Keyframes` as a static field and play them with `Loop` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
+Declare a `Motion` as a static field and play it with `Plays` on a widget or an SVG shape. Each `Frame` sets only the properties that it names. Hyper writes the CSS inside `prefers-reduced-motion: no-preference`.
 
 ```csharp
-static readonly Keyframes Twinkle = Keyframes.Of("twinkle",
+static readonly Motion Twinkle = Motion.Frames(
     new Frame(Opacity: 0.35), new Frame(Opacity: 1), new Frame(Opacity: 0.35));
 
-var star = SvgNode.Circle(40, 40, 2).Loop(Twinkle, TimeSpan.FromSeconds(3), Curve.EaseInOut);
+var star = SvgNode.Circle(40, 40, 2).Plays(Twinkle, every: TimeSpan.FromSeconds(3), Curve.EaseInOut);
 ```
 
 A `Frame` can also set `DashOffset`, which makes a dashed line march. Pass `times` to stop after that many plays.
 
-Pass a negative `delay` to start a copy part of the way through. Pass `running: false` to leave the element still. An `InteractiveViewer` pauses the loops that are outside its view.
+Pass a negative `delay` to start a copy part of the way through. Pass `when: false` to leave the element still. An `InteractiveViewer` pauses the motions that are outside its view.
 
 ## Typed styles apply to the existing element.
 
@@ -215,7 +215,7 @@ var button = Button("Fit").Styled(Plate);
 
 `Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `Inside` applies inside an ancestor with that class. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
 
-A `BoxStyle` also covers effects and layout: `Transitions`, `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. A transition only runs for a viewer who accepts motion.
+A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`.
 
 A `StyleClass` can also style what the app doesn't build one by one:
 
@@ -230,21 +230,25 @@ A `StyleClass` styles SVG shapes too. Call `Styled` on the `SvgNode`, and set `F
 
 Call `.Anchor(key)` on the control and `.AnchoredTo(key)` on the popover. Pick a side with `AnchorSide` and set the `gap` in pixels. The popover flips to the other side when there is no room. A browser without CSS anchor positioning centres it on the screen.
 
-## Animate changes to a keyed element.
+## `Eases` moves a value smoothly when it changes.
+
+Call `Eases` on the element that changes, once for each property. Give it a time, such as `250.Ms()`, or a `MotionRole` that the theme times.
 
 ```csharp
-var movement = Motion.Position(250);
-Widget Train(double x) => map.Place(x, 156, Text("A1"), key: "train-a1").Animate(movement);
+Widget Train(double x) => map.Place(x, 156, Text("A1"), key: "train-a1")
+    .Eases(Eased.Position, 250.Ms(), Curve.Linear);
 ```
 
-Keep the same key when patching. The browser interpolates the new left and top offsets over 250 milliseconds. Omit the modifier on a discontinuous move such as a reset. Combine transitions with `.Animate(Motion.Color(150), Motion.Transform(200))`. The transform uses pixel offsets, rotation in degrees and a scale factor. The browser applies updates immediately when the user requests reduced motion.
+Keep the same key when patching. The browser then moves the marker to its new left and top offsets over 250 milliseconds. Leave the call out for a jump such as a reset. `Eased` also names `Color`, `Background`, `Opacity`, `Filter`, `Transform` and more. The browser applies updates immediately when the user requests reduced motion.
+
+`Eases` works on SVG shapes too, such as a gradient's stop with `Eased.StopColor`. It replaces every other transition on that element.
 
 ## Use one path for a track and its markers.
 
 ```csharp
 var route = PathGeometry.Begin(10, 40).LineTo(90, 40).QuadraticTo(120, 40, 120, 70);
 var track = route.Draw(new Stroke(Color.Current, 2));
-var train = map.Follow(route, .4, Text("›"), orient: true, key: "train").Animate(Motion.Position(250));
+var train = map.Follow(route, .4, Text("›"), orient: true, key: "train").Eases(Eased.Position, 250.Ms(), Curve.Linear);
 ```
 
 Build each route once. Progress runs from zero to one by distance. Each quadratic adds 24 straight segments. The browser interpolates directly between successive samples, so send a sample at sharp turns. Use `SvgNode.Group` for drawing layers and `SvgNode.Freeze` for static artwork.

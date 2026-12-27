@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Hyper.Generators;
 
 /// <summary>
-/// Finds every static <c>StyleClass</c> and <c>Keyframes</c> that an assembly declares, and writes
+/// Finds every static <c>StyleClass</c> and <c>Motion</c> that an assembly declares, and writes
 /// <c>options.AddDeclaredStyles()</c>, which registers them. A style then sits beside the widget that uses it,
 /// with no list to keep in step.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class DeclarationGenerator : IIncrementalGenerator
             _ => null,
         };
         var element = type is IArrayTypeSymbol array ? array.ElementType : type;
-        if (element?.ContainingNamespace?.ToDisplayString() != "Hyper" || element.Name is not ("StyleClass" or "Keyframes"))
+        if (element?.ContainingNamespace?.ToDisplayString() != "Hyper" || element.Name is not ("StyleClass" or "Motion"))
             return null;
 
         var reachable = Visible(symbol!.DeclaredAccessibility);
@@ -74,13 +74,13 @@ public sealed class DeclarationGenerator : IIncrementalGenerator
             {
                 internal static class DeclaredStyles
                 {
-                    /// <summary>Registers every static StyleClass and Keyframes that this assembly declares.</summary>
+                    /// <summary>Registers every static StyleClass and Motion that this assembly declares.</summary>
                     public static global::Hyper.HyperOptions AddDeclaredStyles(this global::Hyper.HyperOptions options)
                     {
 
             """);
         foreach (var d in reachable)
-            source.Append("            options.").Append(d.Styles ? "AddStyles" : "AddKeyframes").Append('(').Append(d.Access).AppendLine(");");
+            source.Append("            options.").Append(d.Styles ? "AddStyles" : "AddMotions").Append('(').Append(d.Access).AppendLine(");");
         source.Append("""
                         return options;
                     }

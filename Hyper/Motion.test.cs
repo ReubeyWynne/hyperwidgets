@@ -1,0 +1,85 @@
+using Hyper.Generated;
+using Microsoft.Extensions.DependencyInjection;
+using static Hyper.Widgets;
+
+namespace Hyper.Tests;
+
+public sealed class MotionVerbTests
+{
+    internal static readonly Motion Flicker = Motion.Frames(new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8));
+
+    private static string Style(params Motion[] frames)
+    {
+        var services = new ServiceCollection().AddHyper(o => o.AddMotions(frames)).BuildServiceProvider();
+        return services.GetRequiredService<HyperOptions>().Stylesheet;
+    }
+
+    [Fact]
+    public void FramesAreWrittenOnceAndOnlyRunWithoutReducedMotion() =>
+        Assert.Contains($"@media (prefers-reduced-motion:no-preference){{@keyframes {Flicker.Name}{{0%{{scale:1 0.8;}}50%{{scale:1 1.2;}}100%{{scale:1 0.8;}}}}}}", Style(Flicker, Motion.Frames(new Frame(ScaleY: 0.8), new Frame(ScaleY: 1.2), new Frame(ScaleY: 0.8))));
+
+    [Fact]
+    public void TheGeneratorRegistersStaticDeclarations()
+    {
+        var services = new ServiceCollection().AddHyper(o => o.AddDeclaredStyles()).BuildServiceProvider();
+
+        Assert.Contains("@keyframes " + Flicker.Name, services.GetRequiredService<HyperOptions>().Stylesheet);
+    }
+
+    [Fact]
+    public void APlayOnAShapeKeepsItsClassAndStyle()
+    {
+        var html = KitRendering.Html(Svg(10, 10, [
+            SvgNode.Circle(5, 5, 2, ("class", "flame"), ("style", "opacity:1")).Plays(Flicker, TimeSpan.FromMilliseconds(800), Curve.Hold),
+        ]));
+        Assert.Contains("class=\"flame hw-loop\"", html);
+        Assert.Contains($"style=\"opacity:1;--hw-loop:{Flicker.Name} 800ms steps(1,end) 0ms infinite\"", html);
+    }
+
+    [Fact]
+    public void ALineCanDrawItselfAndAPlayCanStopAfterSomeRepeats()
+    {
+        var march = Motion.Frames(new Frame(DashOffset: 0), new Frame(DashOffset: -18));
+        Assert.Contains("0%{stroke-dashoffset:0;}100%{stroke-dashoffset:-18;}", Style(march));
+        Assert.Contains(march.Name + " 100ms linear 0ms 14", KitRendering.Html(Text("x").Plays(march, TimeSpan.FromMilliseconds(100), times: 14)));
+    }
+
+    [Fact]
+    public void AMotionThatShouldNotPlayAddsNothing() =>
+        Assert.DoesNotContain("hw-loop", KitRendering.Html(Text("x").Plays(Flicker, TimeSpan.FromSeconds(1), when: false)));
+
+    [Fact]
+    public void EachEasedPropertyIsDeclaredOnTheElement()
+    {
+        var html = KitRendering.Html(Text("x").Eases(Eased.Filter, 280.Ms()).Eases(Eased.Position, 220.Ms(), Curve.Linear));
+        Assert.Contains("--hw-ease-filter:280ms ease", html);
+        Assert.Contains("--hw-ease-left:220ms linear", html);
+        Assert.Contains("--hw-ease-top:220ms linear", html);
+        Assert.Contains("hw-motion", html);
+
+        var shape = KitRendering.Html(Svg(10, 10, [SvgNode.Circle(5, 5, 2).Eases(Eased.Opacity, 1.Ms()).Eases(Eased.Fill, 2.Ms())]));
+        Assert.Contains("style=\"--hw-ease-opacity:1ms ease;--hw-ease-fill:2ms ease\"", shape);
+    }
+
+    [Fact]
+    public void EveryEasedPropertyIsInTheStylesheetRule()
+    {
+        var css = Style(Flicker);
+        foreach (var property in Enum.GetValues<Eased>())
+        {
+            var element = KitRendering.Html(Text("x").Eases(property, 1.Ms()));
+            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(element, "--hw-ease-([a-z-]+):"))
+                Assert.Contains($"var(--hw-ease-{match.Groups[1].Value}, 0s)", css);
+        }
+    }
+
+    [Fact]
+    public void PlacementTakesSizesInSceneUnits()
+    {
+        var space = new CoordinateSpace(200, 100);
+        var html = KitRendering.Html(space.Scene([], [space.Place(50, 25, Text("x"), width: 100, height: 10)]));
+        Assert.Contains("width:50%", html);
+        Assert.Contains("height:10%", html);
+        Assert.Equal("6cqi", space.Units(12).Css);
+    }
+}

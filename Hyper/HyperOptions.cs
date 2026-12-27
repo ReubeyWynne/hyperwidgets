@@ -340,18 +340,18 @@ public sealed class HyperOptions
         return this;
     }
 
-    private ImmutableList<string> keyframes = [];
+    private ImmutableList<string> motions = [];
 
-    /// <summary>Writes an animation into the stylesheet, so that <c>Loop</c> can play it.</summary>
-    public HyperOptions AddKeyframes(params Keyframes[] animations)
+    /// <summary>Writes animations into the stylesheet, so that <c>Plays</c> can play them.</summary>
+    public HyperOptions AddMotions(params Motion[] animations)
     {
         Change();
         ArgumentNullException.ThrowIfNull(animations);
         foreach (var animation in animations)
         {
-            if (keyframes.Contains(animation.Name))
-                throw new InvalidOperationException($"Keyframes named '{animation.Name}' are already registered.");
-            keyframes = keyframes.Add(animation.Name);
+            // The same name means the same poses.
+            if (motions.Contains(animation.Name)) continue;
+            motions = motions.Add(animation.Name);
             AddComponentCss(animation.Css);
         }
         return this;

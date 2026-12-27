@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Hyper;
 
@@ -19,16 +21,77 @@ public sealed class MotionRole
     public static MotionRole Reposition { get; } = new("reposition");
 }
 
+/// <summary>A property that <c>Eases</c> can move smoothly from its old value to its new one.</summary>
+public enum Eased { All, Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform }
+
+/// <summary>Durations that read as they are written, such as <c>280.Ms()</c>.</summary>
+public static class DurationExtensions
+{
+    public static TimeSpan Ms(this int milliseconds) => TimeSpan.FromMilliseconds(milliseconds);
+}
+
+/// <summary>
+/// One pose of a <see cref="Motion"/>. A frame sets only what it names. The moves use the CSS
+/// <c>translate</c>, <c>scale</c> and <c>rotate</c> properties, so they add to an element's own transform.
+/// </summary>
+/// <param name="At">Where the pose falls, from 0 to 100. Frames without it are spaced evenly.</param>
+public sealed record Frame(
+    double? At = null,
+    double? Opacity = null,
+    Length? X = null,
+    Length? Y = null,
+    double? Scale = null,
+    double? ScaleX = null,
+    double? ScaleY = null,
+    double? Rotate = null,
+    double? Brightness = null,
+    double? DashOffset = null);
+
+/// <summary>
+/// A repeating animation that C# declares and Hyper writes into the stylesheet. Keep it in a static field, which
+/// <c>options.AddDeclaredStyles()</c> registers, and play it with <c>Plays</c>. It never runs for a viewer who asks
+/// for reduced motion.
+/// </summary>
 public sealed class Motion
 {
-    internal string Transition { get; }
+    // The name comes from the poses, so two motions with the same poses share one rule.
+    internal string Name { get; }
+    internal string Css { get; }
 
-    private Motion(int milliseconds, Curve curve, params string[] properties)
+    private Motion(string name, string css) => (Name, Css) = (name, css);
+
+    public static Motion Frames(params Frame[] frames)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(milliseconds);
-        var easing = Easing(curve);
-        var timing = $" {milliseconds.ToString(CultureInfo.InvariantCulture)}ms {easing}";
-        Transition = string.Join(",", properties.Select(p => p + timing));
+        ArgumentNullException.ThrowIfNull(frames);
+        if (frames.Length == 0) throw new ArgumentException("Give at least one frame.", nameof(frames));
+
+        bool Any(Func<Frame, bool> has) => frames.Any(has);
+        var opacity = Any(f => f.Opacity is not null);
+        var move = Any(f => f.X is not null || f.Y is not null);
+        var scale = Any(f => f.Scale is not null || f.ScaleX is not null || f.ScaleY is not null);
+        var rotate = Any(f => f.Rotate is not null);
+        var brightness = Any(f => f.Brightness is not null);
+
+        var dash = Any(f => f.DashOffset is not null);
+
+        var css = new StringBuilder();
+        for (var i = 0; i < frames.Length; i++)
+        {
+            var f = frames[i];
+            var at = f.At ?? (frames.Length == 1 ? 100 : i * 100.0 / (frames.Length - 1));
+            if (!(at >= 0 && at <= 100)) throw new ArgumentException("A frame's At runs from 0 to 100.", nameof(frames));
+            css.Append(Num(at)).Append("%{");
+            if (opacity) css.Append("opacity:").Append(Num(f.Opacity ?? 1)).Append(';');
+            if (move) css.Append("translate:").Append((f.X ?? Length.Zero).Css).Append(' ').Append((f.Y ?? Length.Zero).Css).Append(';');
+            if (scale) css.Append("scale:").Append(Num(f.ScaleX ?? f.Scale ?? 1)).Append(' ').Append(Num(f.ScaleY ?? f.Scale ?? 1)).Append(';');
+            if (rotate) css.Append("rotate:").Append(Num(f.Rotate ?? 0)).Append("deg;");
+            if (brightness) css.Append("filter:brightness(").Append(Num(f.Brightness ?? 1)).Append(");");
+            if (dash) css.Append("stroke-dashoffset:").Append(Num(f.DashOffset ?? 0)).Append(';');
+            css.Append('}');
+        }
+        var poses = css.ToString();
+        var name = "hw-k-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(poses)))[..10];
+        return new(name, $"@media (prefers-reduced-motion:no-preference){{@keyframes {name}{{{poses}}}}}");
     }
 
     internal static string Easing(Curve curve) => curve switch
@@ -41,36 +104,105 @@ public sealed class Motion
         _ => throw new ArgumentOutOfRangeException(nameof(curve)),
     };
 
-    private Motion(MotionRole role, params string[] properties)
+    private static string Num(double value) => Math.Round(value, 3).ToString(CultureInfo.InvariantCulture);
+
+    internal string Value(TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
     {
-        ArgumentNullException.ThrowIfNull(role);
-        Transition = string.Join(",", properties.Select(p => $"{p} var({role.Timing.Property},0ms)"));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(every, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfNegative(steps);
+        ArgumentOutOfRangeException.ThrowIfNegative(times);
+        var easing = steps > 0 ? $"steps({steps.ToString(CultureInfo.InvariantCulture)},end)" : Motion.Easing(curve);
+        return $"{Name} {Num(every.TotalMilliseconds)}ms {easing} {Num(delay.TotalMilliseconds)}ms {(times == 0 ? "infinite" : times.ToString(CultureInfo.InvariantCulture))}{(alternate ? " alternate" : "")}";
     }
-
-    public static Motion Position(MotionRole role) => new(role, "left", "top");
-    public static Motion Color(MotionRole role) => new(role, "color", "background-color", "border-color");
-    public static Motion Opacity(MotionRole role) => new(role, "opacity");
-    public static Motion Transform(MotionRole role) => new(role, "transform");
-
-    public static Motion Position(int milliseconds, Curve curve = Curve.Linear) =>
-        new(milliseconds, curve, "left", "top");
-    public static Motion Color(int milliseconds, Curve curve = Curve.EaseOut) =>
-        new(milliseconds, curve, "color", "background-color", "border-color");
-    public static Motion Opacity(int milliseconds, Curve curve = Curve.EaseOut) =>
-        new(milliseconds, curve, "opacity");
-    public static Motion Transform(int milliseconds, Curve curve = Curve.EaseOut) =>
-        new(milliseconds, curve, "transform");
 }
 
+/// <summary>The motion of an element, declared on the element itself.</summary>
 public static class MotionExtensions
 {
-    public static Widget Animate(this Widget child, params Motion[] motions)
+    /// <summary>
+    /// Eases a property over a time when it changes, such as after a patch or on hover. Call it once for each
+    /// property. It never runs for a viewer who asks for reduced motion.
+    /// </summary>
+    public static Widget Eases(this Widget child, Eased property, TimeSpan duration, Curve? curve = null) =>
+        Ease(child, property, Timing(duration, curve));
+
+    /// <summary>As <see cref="Eases(Widget, Eased, TimeSpan, Curve?)"/>, with the time that the nearest theme gives the role.</summary>
+    public static Widget Eases(this Widget child, Eased property, MotionRole role) => Ease(child, property, Timing(role));
+
+    /// <inheritdoc cref="Eases(Widget, Eased, TimeSpan, Curve?)"/>
+    public static SvgNode Eases(this SvgNode node, Eased property, TimeSpan duration, Curve? curve = null)
     {
-        ArgumentNullException.ThrowIfNull(motions);
-        if (motions.Length == 0) return child;
-        var transitions = string.Join(",", motions.Select(m => m.Transition));
-        return new Nodes.CustomProperty("--hw-motion", transitions, child).Class("hw-motion");
+        var timing = Timing(duration, curve);
+        SvgNode element = Element(node);
+        foreach (var name in Properties(property))
+            element = element.WithAttribute("style", $"--hw-ease-{name}:{timing}", ';');
+        return element.WithAttribute("class", "hw-motion", ' ');
     }
+
+    /// <summary>Repeats a motion for as long as the element shows.</summary>
+    /// <param name="every">How long one play takes.</param>
+    /// <param name="steps">Splits the time between frames into this many jumps, as a ticking clock hand moves.</param>
+    /// <param name="times">How often it plays. 0 repeats without end.</param>
+    /// <param name="when">False leaves the element still.</param>
+    public static Widget Plays(this Widget child, Motion motion, TimeSpan every, Curve curve = Curve.Linear,
+        int steps = 0, TimeSpan delay = default, bool alternate = false, int times = 0, bool when = true)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        return when ? child.Var("--hw-loop", motion.Value(every, curve, steps, delay, alternate, times)).Class("hw-loop") : child;
+    }
+
+    /// <inheritdoc cref="Plays(Widget, Motion, TimeSpan, Curve, int, TimeSpan, bool, int, bool)"/>
+    public static SvgNode Plays(this SvgNode node, Motion motion, TimeSpan every, Curve curve = Curve.Linear,
+        int steps = 0, TimeSpan delay = default, bool alternate = false, int times = 0, bool when = true)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        if (!when) return node;
+        return Element(node).WithAttribute("class", "hw-loop", ' ')
+            .WithAttribute("style", "--hw-loop:" + motion.Value(every, curve, steps, delay, alternate, times), ';');
+    }
+
+    private static SvgElement Element(SvgNode node) =>
+        node as SvgElement ?? throw new ArgumentException("A frozen drawing can't be animated.", nameof(node));
+
+    private static Widget Ease(Widget child, Eased property, string timing)
+    {
+        foreach (var name in Properties(property))
+            child = child.Var("--hw-ease-" + name, timing);
+        return child.Class("hw-motion");
+    }
+
+    private static string Timing(TimeSpan duration, Curve? curve)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(duration, TimeSpan.Zero);
+        var milliseconds = duration.TotalMilliseconds.ToString(CultureInfo.InvariantCulture);
+        return $"{milliseconds}ms {(curve is { } c ? Motion.Easing(c) : "ease")}";
+    }
+
+    private static string Timing(MotionRole role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        return $"var({role.Timing.Property},0ms)";
+    }
+
+    // layout.css lists the same names.
+    private static string[] Properties(Eased property) => property switch
+    {
+        Eased.All => ["all"],
+        Eased.Background => ["background-color"],
+        Eased.BorderColor => ["border-color"],
+        Eased.Color => ["color"],
+        Eased.Shadows => ["box-shadow"],
+        Eased.Opacity => ["opacity"],
+        Eased.Scale => ["scale"],
+        Eased.Translate => ["translate"],
+        Eased.Filter => ["filter"],
+        Eased.Fill => ["fill"],
+        Eased.Stroke => ["stroke"],
+        Eased.StopColor => ["stop-color"],
+        Eased.Position => ["left", "top"],
+        Eased.Transform => ["transform"],
+        _ => throw new ArgumentOutOfRangeException(nameof(property)),
+    };
 
     public static Widget Transform(this Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
     {
