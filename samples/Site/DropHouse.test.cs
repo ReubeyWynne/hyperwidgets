@@ -215,11 +215,15 @@ public sealed class DropHouseTests
         Assert.True(http.Response.StatusCode == 200, $"Status {http.Response.StatusCode}:\n{html}");
         Assert.Contains("id=\"dh-house\"", html);
         Assert.Contains("id=\"dh-floors\"", html);
-        Assert.Contains("data-drop-house=", html);
+        Assert.Contains("data-sfx=", html);
+        Assert.Contains("data-svg-interp=", html);
+        Assert.Contains("data-svg-drag=", html);
+        Assert.Contains("data-drop-house-fx=", html);
         Assert.Contains("data-signals:_dh-frame", html);
         Assert.Contains("Bolt on Floor 4", html);
         Assert.DoesNotContain("id=\"dh-frame\"", html);
         Assert.DoesNotContain("id=\"site-nav\"", html);
+        Assert.Same(DropHouseFrame.From(world, before), DropHouseFrame.From(world, before));
 
         var patch = DropHousePage.ClaimFloor.Handle(new("abc123"), world);
         var pHttp = new DefaultHttpContext { RequestServices = provider };

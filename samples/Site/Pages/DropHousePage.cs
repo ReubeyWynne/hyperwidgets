@@ -38,7 +38,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             .Signals(SelectedPart, 0, ifMissing: true)
             .Signals(DropHouseFrame.From(State), ifMissing: true)
             .Signals(DragSignal, ifMissing: true)
-            .DropHousePlugin(FrameSignal, DragSignal)
+            .Sfx(FrameSignal, Muted.Name)
+            .SvgInterp(FrameSignal, Following.Name, ".dh-floor", "dhIndex", ".dh-m-slot", TowerConstants.FloorHeight)
+            .SvgDrag(DragSignal, ".dh-part-owned", ".dh-rot-handle", "dh-selected", "dh-moved")
+            .DropHouseFx(FrameSignal)
             .On(DropHouseEvent.PartSelected, e =>
             {
                 SelectedFloor.Value = e.FloorId;
@@ -83,7 +86,11 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
     }
 
-    internal static Patch Reflect(TowerSnapshot? previous, TowerSnapshot next, string visitorId)
+    internal static Patch Reflect(
+        TowerSnapshot? previous,
+        TowerSnapshot next,
+        string visitorId,
+        DropHouseWorld? world = null)
     {
         var patch = Patch.None;
 
@@ -120,7 +127,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
 
         if (previous is null || previous.FrameRev != next.FrameRev)
-            patch += Patch.Signals(DropHouseFrame.From(next));
+            patch += Patch.Signals(world is not null ? DropHouseFrame.From(world, next) : DropHouseFrame.From(next));
 
         return patch;
     }
@@ -161,7 +168,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var visitor = NormalizeVisitor(route.VisitorId);
             var before = world.Read();
             var (_, _, after) = world.ClaimOrAddFloor(visitor, null);
-            return Reflect(before, after, visitor);
+            return Reflect(before, after, visitor, world);
         }
     }
 
@@ -173,7 +180,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var visitor = NormalizeVisitor(route.VisitorId);
             var before = world.Read();
             var (_, after) = world.ClaimJammedFloor(route.FloorId, visitor, null);
-            return Reflect(before, after, visitor);
+            return Reflect(before, after, visitor, world);
         }
     }
 
@@ -196,7 +203,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 _ => 0,
             };
             var (part, after) = world.AddPart(route.FloorId, visitor, route.Kind, offsetX, offsetY, angle);
-            var patch = Reflect(before, after, visitor);
+            var patch = Reflect(before, after, visitor, world);
             if (part is not null)
                 patch += Patch.Signals(SelectedFloor, route.FloorId) + Patch.Signals(SelectedPart, part.Id);
             return patch;
@@ -219,7 +226,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             }
             var before = world.Read();
             var (_, after) = world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: true);
-            return Reflect(before, after, visitor);
+            return Reflect(before, after, visitor, world);
         }
     }
 
@@ -234,7 +241,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var visitor = NormalizeVisitor(route.VisitorId);
             var before = world.Read();
             var (_, after) = world.RotatePartBy(floorId, partId, visitor, route.Delta);
-            return Reflect(before, after, visitor);
+            return Reflect(before, after, visitor, world);
         }
     }
 
@@ -249,7 +256,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var visitor = NormalizeVisitor(route.VisitorId);
             var before = world.Read();
             var (_, after) = world.DeletePart(floorId, partId, visitor);
-            return Patch.Signals(SelectedFloor, 0) + Patch.Signals(SelectedPart, 0) + Reflect(before, after, visitor);
+            return Patch.Signals(SelectedFloor, 0) + Patch.Signals(SelectedPart, 0) + Reflect(before, after, visitor, world);
         }
     }
 
@@ -260,7 +267,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         {
             var visitor = NormalizeVisitor(route.VisitorId);
             var (_, after) = world.PokePart(route.FloorId, route.PartId, visitor);
-            return Patch.Signals(DropHouseFrame.From(after));
+            return Patch.Signals(DropHouseFrame.From(world, after));
         }
     }
 
@@ -273,7 +280,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var before = world.Read();
             var draft = signals.Get(HandleDraft);
             var (_, after) = world.SetHandle(visitor, draft);
-            return Patch.Signals(HandleDraft, "") + Reflect(before, after, visitor);
+            return Patch.Signals(HandleDraft, "") + Reflect(before, after, visitor, world);
         }
     }
 
@@ -294,7 +301,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 if (previous is not null && previous.StructuralRev == next.StructuralRev && previous.FrameRev == next.FrameRev)
                     continue;
 
-                var patch = Reflect(previous, next, visitor);
+                var patch = Reflect(previous, next, visitor, world);
                 previous = next;
                 if (patch != Patch.None)
                     yield return patch;

@@ -26,7 +26,7 @@ try {
   page1.on('console', (m) => { if (m.type() === 'error') errors1.push(m.text()); });
 
   await page1.goto(`${base}/drophouse`, { waitUntil: 'load' });
-  await page1.waitForSelector('#dh-house[data-drop-house]');
+  await page1.waitForSelector('#dh-house[data-sfx][data-svg-interp][data-svg-drag][data-drop-house-fx]');
   await page1.waitForSelector('.dh-m-slot:not([hidden])', { timeout: 5000 });
 
   const deskOverflow = await page1.evaluate(() => ({

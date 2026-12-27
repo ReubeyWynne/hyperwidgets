@@ -12,10 +12,10 @@ public sealed record SiteOrigin(Uri Value)
 [JsonSerializable(typeof(System.Text.Json.JsonElement))]
 [JsonSerializable(typeof(Pages.DropHouseFrame))]
 [JsonSerializable(typeof(Pages.DropHouseDrag))]
-[JsonSerializable(typeof(List<Pages.MarbleDto>))]
-[JsonSerializable(typeof(List<Pages.PartStateDto>))]
-[JsonSerializable(typeof(List<Pages.FloorStateDto>))]
-[JsonSerializable(typeof(List<Pages.HitDto>))]
+[JsonSerializable(typeof(Pages.MarbleDto[]))]
+[JsonSerializable(typeof(Pages.PartStateDto[]))]
+[JsonSerializable(typeof(Pages.FloorStateDto[]))]
+[JsonSerializable(typeof(Pages.HitDto[]))]
 public sealed partial class SiteJson : JsonSerializerContext;
 
 public sealed record ReleaseRow(string Version, string Channel, string Summary, Status Status, string StatusText, int SizeKb);
