@@ -150,72 +150,80 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-
-            var existing = floors.FirstOrDefault(f => f.OwnerId == visitorId && !f.IsSeeded);
-            if (existing is not null)
-            {
-                existing.LastUsedMs = now;
-                return (existing.Freeze(), false, SnapshotLocked());
-            }
-
-            MutableFloor target;
-            if (floors.Count >= TowerConstants.MaxFloors)
-            {
-                // Recycle the oldest non-seeded floor (preferring jammed floors first).
-                target = floors
-                    .Where(f => !f.IsSeeded)
-                    .OrderByDescending(f => f.JamStreak >= TowerConstants.JamClaimThreshold)
-                    .ThenBy(f => f.LastUsedMs)
-                    .FirstOrDefault() ?? floors[^1];
-
-                foreach (var p in target.Parts)
-                {
-                    hitTimes.Remove((target.Id, p.Id));
-                    liveDrags.Remove((target.Id, p.Id));
-                    lastFanWhoosh.Remove((target.Id, p.Id));
-                }
-                target.Parts.Clear();
-                target.OwnerId = visitorId;
-                target.OwnerLabel = label;
-                target.IsSeeded = false;
-                target.JamStreak = 0;
-                target.BypassUntilMs = 0;
-                target.BellLitUntilMs = 0;
-                target.LastUsedMs = now;
-                // Add one helpful starter ramp so a freshly claimed floor feels playable immediately.
-                var starterAngle = target.EntryX < target.ExitX ? 18 : -18;
-                var midX = (target.EntryX + target.ExitX) * 0.5;
-                target.Parts.Add(NewPart(PartKind.Ramp, midX, 118, starterAngle, visitorId, label));
-            }
-            else
-            {
-                var prev = floors[^1];
-                var entryX = prev.ExitX;
-                var exitX = PickDifferentSlot(entryX, floors.Count);
-                var bellX = PickBellX(entryX, exitX);
-                var bellY = 122 + (floors.Count % 3) * 14;
-                target = new MutableFloor
-                {
-                    Id = nextFloorId++,
-                    Index = floors.Count,
-                    EntryX = entryX,
-                    ExitX = exitX,
-                    BellX = bellX,
-                    BellY = bellY,
-                    OwnerId = visitorId,
-                    OwnerLabel = label,
-                    IsSeeded = false,
-                    LastUsedMs = now,
-                };
-                var starterAngle = entryX < exitX ? 20 : -20;
-                target.Parts.Add(NewPart(PartKind.Ramp, entryX + (exitX > entryX ? 34 : -34), 104, starterAngle, visitorId, label));
-                floors.Add(target);
-            }
-
-            structuralRev++;
-            frameRev++;
-            return (target.Freeze(), true, SnapshotLocked());
+            var (floor, created) = ClaimOrAddFloorLocked(visitorId, label, now);
+            return (floor, created, SnapshotLocked());
         }
+    }
+
+    /// <summary>Claims or creates a floor without copying a whole-world snapshot for command responses.</summary>
+    public (Floor Floor, bool Created) ClaimOrAddFloorLive(string visitorId, string? handle)
+    {
+        var label = "@" + SanitizeHandle(handle);
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return ClaimOrAddFloorLocked(visitorId, label, now);
+        }
+    }
+
+    private (Floor Floor, bool Created) ClaimOrAddFloorLocked(string visitorId, string label, long now)
+    {
+        var existing = floors.FirstOrDefault(f => f.OwnerId == visitorId && !f.IsSeeded);
+        if (existing is not null)
+        {
+            existing.LastUsedMs = now;
+            return (existing.Freeze(), false);
+        }
+
+        MutableFloor target;
+        if (floors.Count >= TowerConstants.MaxFloors)
+        {
+            target = floors
+                .Where(f => !f.IsSeeded)
+                .OrderByDescending(f => f.JamStreak >= TowerConstants.JamClaimThreshold)
+                .ThenBy(f => f.LastUsedMs)
+                .FirstOrDefault() ?? floors[^1];
+
+            foreach (var p in target.Parts)
+            {
+                hitTimes.Remove((target.Id, p.Id));
+                liveDrags.Remove((target.Id, p.Id));
+                lastFanWhoosh.Remove((target.Id, p.Id));
+            }
+            target.Parts.Clear();
+            target.OwnerId = visitorId;
+            target.OwnerLabel = label;
+            target.IsSeeded = false;
+            target.JamStreak = 0;
+            target.BypassUntilMs = 0;
+            target.BellLitUntilMs = 0;
+            target.LastUsedMs = now;
+            var starterAngle = target.EntryX < target.ExitX ? 18 : -18;
+            var midX = (target.EntryX + target.ExitX) * 0.5;
+            target.Parts.Add(NewPart(PartKind.Ramp, midX, 118, starterAngle, visitorId, label));
+        }
+        else
+        {
+            var prev = floors[^1];
+            var entryX = prev.ExitX;
+            var exitX = PickDifferentSlot(entryX, floors.Count);
+            var bellX = PickBellX(entryX, exitX);
+            var bellY = 122 + (floors.Count % 3) * 14;
+            target = new MutableFloor
+            {
+                Id = nextFloorId++, Index = floors.Count, EntryX = entryX, ExitX = exitX,
+                BellX = bellX, BellY = bellY, OwnerId = visitorId, OwnerLabel = label,
+                IsSeeded = false, LastUsedMs = now,
+            };
+            var starterAngle = entryX < exitX ? 20 : -20;
+            target.Parts.Add(NewPart(PartKind.Ramp, entryX + (exitX > entryX ? 34 : -34), 104, starterAngle, visitorId, label));
+            floors.Add(target);
+        }
+
+        structuralRev++;
+        frameRev++;
+        return (target.Freeze(), true);
     }
 
     public (bool Claimed, TowerSnapshot Snapshot) ClaimJammedFloor(int floorId, string visitorId, string? handle)
@@ -225,28 +233,41 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            if (floor is null || floor.JamStreak < TowerConstants.JamClaimThreshold)
-                return (false, SnapshotLocked());
-
-            // Release any other floor this visitor previously owned if they want to fix this one.
-            foreach (var old in floors.Where(f => f.OwnerId == visitorId && !f.IsSeeded && f.Id != floorId))
-                old.OwnerId = $"open-{old.Id}";
-
-            floor.OwnerId = visitorId;
-            floor.OwnerLabel = label;
-            floor.IsSeeded = false;
-            floor.JamStreak = 0;
-            floor.LastUsedMs = now;
-            foreach (var p in floor.Parts)
-            {
-                p.OwnerId = visitorId;
-                p.OwnerLabel = label;
-            }
-            structuralRev++;
-            frameRev++;
-            return (true, SnapshotLocked());
+            return (ClaimJammedFloorLocked(floorId, visitorId, label, now), SnapshotLocked());
         }
+    }
+
+    public bool TryClaimJammedFloor(int floorId, string visitorId, string? handle)
+    {
+        var label = "@" + SanitizeHandle(handle);
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return ClaimJammedFloorLocked(floorId, visitorId, label, now);
+        }
+    }
+
+    private bool ClaimJammedFloorLocked(int floorId, string visitorId, string label, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        if (floor is null || floor.JamStreak < TowerConstants.JamClaimThreshold)
+            return false;
+        foreach (var old in floors.Where(f => f.OwnerId == visitorId && !f.IsSeeded && f.Id != floorId))
+            old.OwnerId = $"open-{old.Id}";
+        floor.OwnerId = visitorId;
+        floor.OwnerLabel = label;
+        floor.IsSeeded = false;
+        floor.JamStreak = 0;
+        floor.LastUsedMs = now;
+        foreach (var p in floor.Parts)
+        {
+            p.OwnerId = visitorId;
+            p.OwnerLabel = label;
+        }
+        structuralRev++;
+        frameRev++;
+        return true;
     }
 
     public (TowerPart? Part, TowerSnapshot Snapshot) AddPart(int floorId, string visitorId, PartKind kind, double x, double y, double angleDeg)
@@ -255,20 +276,41 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            if (floor is null || floor.OwnerId != visitorId || floor.Parts.Count >= TowerConstants.MaxPartsPerFloor)
-                return (null, SnapshotLocked());
-
-            var (cx, cy) = ClampPartPosition(floor, kind, x, y);
-            var angle = NormalizeAngle(angleDeg);
-            var part = NewPart(kind, cx, cy, angle, visitorId, floor.OwnerLabel);
-            floor.Parts.Add(part);
-            floor.LastUsedMs = now;
-            floor.JamStreak = 0;
-            structuralRev++;
-            frameRev++;
-            return (part.Freeze(), SnapshotLocked());
+            var part = AddPartLocked(floorId, visitorId, kind, x, y, angleDeg, now);
+            return (part, SnapshotLocked());
         }
+    }
+
+    public bool TryAddPart(int floorId, string visitorId, PartKind kind, double x, double y, double angleDeg, out TowerPart? part)
+    {
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            part = AddPartLocked(floorId, visitorId, kind, x, y, angleDeg, now);
+            return part is not null;
+        }
+    }
+
+    public int GetPartCount(int floorId)
+    {
+        lock (sync)
+            return floors.FirstOrDefault(f => f.Id == floorId)?.Parts.Count ?? 0;
+    }
+
+    private TowerPart? AddPartLocked(int floorId, string visitorId, PartKind kind, double x, double y, double angleDeg, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        if (floor is null || floor.OwnerId != visitorId || floor.Parts.Count >= TowerConstants.MaxPartsPerFloor)
+            return null;
+        var (cx, cy) = ClampPartPosition(floor, kind, x, y);
+        var part = NewPart(kind, cx, cy, NormalizeAngle(angleDeg), visitorId, floor.OwnerLabel);
+        floor.Parts.Add(part);
+        floor.LastUsedMs = now;
+        floor.JamStreak = 0;
+        structuralRev++;
+        frameRev++;
+        return part.Freeze();
     }
 
     public (bool Updated, TowerSnapshot Snapshot) RotatePartBy(int floorId, int partId, string visitorId, double deltaDeg)
@@ -277,19 +319,32 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
-            if (floor is null || part is null || floor.OwnerId != visitorId)
-                return (false, SnapshotLocked());
-
-            part.AngleDeg = NormalizeAngle(part.AngleDeg + deltaDeg);
-            floor.LastUsedMs = now;
-            floor.JamStreak = 0;
-            liveDrags.Remove((floor.Id, part.Id));
-            structuralRev++;
-            frameRev++;
-            return (true, SnapshotLocked());
+            return (RotatePartByLocked(floorId, partId, visitorId, deltaDeg, now), SnapshotLocked());
         }
+    }
+
+    public bool TryRotatePartBy(int floorId, int partId, string visitorId, double deltaDeg)
+    {
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return RotatePartByLocked(floorId, partId, visitorId, deltaDeg, now);
+        }
+    }
+
+    private bool RotatePartByLocked(int floorId, int partId, string visitorId, double deltaDeg, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
+        if (floor is null || part is null || floor.OwnerId != visitorId) return false;
+        part.AngleDeg = NormalizeAngle(part.AngleDeg + deltaDeg);
+        floor.LastUsedMs = now;
+        floor.JamStreak = 0;
+        liveDrags.Remove((floor.Id, part.Id));
+        structuralRev++;
+        frameRev++;
+        return true;
     }
 
     public (bool Updated, TowerSnapshot Snapshot) MovePart(int floorId, int partId, string visitorId, double x, double y, double angleDeg, bool commit)
@@ -298,35 +353,44 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
-            if (floor is null || part is null || floor.OwnerId != visitorId)
-                return (false, SnapshotLocked());
-
-            var (cx, cy) = ClampPartPosition(floor, part.Kind, x, y);
-            var angle = NormalizeAngle(angleDeg);
-            var dx = cx - part.X;
-            var dy = cy - part.Y;
-            part.X = cx;
-            part.Y = cy;
-            part.AngleDeg = angle;
-            floor.LastUsedMs = now;
-
-            NudgeOverlappingMarbles(floor.Index, part, dx, dy);
-
-            if (commit)
-            {
-                liveDrags.Remove((floor.Id, part.Id));
-                floor.JamStreak = 0;
-                structuralRev++;
-            }
-            else
-            {
-                liveDrags[(floor.Id, part.Id)] = new LiveDragOverride(floor.Id, part.Id, cx, cy, angle);
-            }
-            frameRev++;
-            return (true, SnapshotLocked());
+            return (MovePartLocked(floorId, partId, visitorId, x, y, angleDeg, commit, now), SnapshotLocked());
         }
+    }
+
+    public bool TryMovePart(int floorId, int partId, string visitorId, double x, double y, double angleDeg, bool commit)
+    {
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return MovePartLocked(floorId, partId, visitorId, x, y, angleDeg, commit, now);
+        }
+    }
+
+    private bool MovePartLocked(int floorId, int partId, string visitorId, double x, double y, double angleDeg, bool commit, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
+        if (floor is null || part is null || floor.OwnerId != visitorId) return false;
+        var (cx, cy) = ClampPartPosition(floor, part.Kind, x, y);
+        var angle = NormalizeAngle(angleDeg);
+        var dx = cx - part.X;
+        var dy = cy - part.Y;
+        part.X = cx;
+        part.Y = cy;
+        part.AngleDeg = angle;
+        floor.LastUsedMs = now;
+        NudgeOverlappingMarbles(floor.Index, part, dx, dy);
+        if (commit)
+        {
+            liveDrags.Remove((floor.Id, part.Id));
+            floor.JamStreak = 0;
+            structuralRev++;
+        }
+        else
+            liveDrags[(floor.Id, part.Id)] = new LiveDragOverride(floor.Id, part.Id, cx, cy, angle);
+        frameRev++;
+        return true;
     }
 
     public (bool Deleted, TowerSnapshot Snapshot) DeletePart(int floorId, int partId, string visitorId)
@@ -335,21 +399,32 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            if (floor is null || floor.OwnerId != visitorId)
-                return (false, SnapshotLocked());
-
-            var removed = floor.Parts.RemoveAll(p => p.Id == partId) > 0;
-            if (!removed) return (false, SnapshotLocked());
-
-            hitTimes.Remove((floor.Id, partId));
-            liveDrags.Remove((floor.Id, partId));
-            lastFanWhoosh.Remove((floor.Id, partId));
-            floor.LastUsedMs = now;
-            structuralRev++;
-            frameRev++;
-            return (true, SnapshotLocked());
+            return (DeletePartLocked(floorId, partId, visitorId, now), SnapshotLocked());
         }
+    }
+
+    public bool TryDeletePart(int floorId, int partId, string visitorId)
+    {
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return DeletePartLocked(floorId, partId, visitorId, now);
+        }
+    }
+
+    private bool DeletePartLocked(int floorId, int partId, string visitorId, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        if (floor is null || floor.OwnerId != visitorId) return false;
+        if (floor.Parts.RemoveAll(p => p.Id == partId) == 0) return false;
+        hitTimes.Remove((floor.Id, partId));
+        liveDrags.Remove((floor.Id, partId));
+        lastFanWhoosh.Remove((floor.Id, partId));
+        floor.LastUsedMs = now;
+        structuralRev++;
+        frameRev++;
+        return true;
     }
 
     public (bool Poked, TowerSnapshot Snapshot) PokePart(int floorId, int partId, string visitorId)
@@ -359,32 +434,41 @@ public sealed class DropHouseWorld
         {
             var now = NowMsCore();
             AdvanceLocked(now);
-            var floor = floors.FirstOrDefault(f => f.Id == floorId);
-            var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
-            if (floor is null || part is null)
-                return (false, SnapshotLocked());
-
-            if (part.Kind is not (PartKind.Flipper or PartKind.Fan))
-                return (false, SnapshotLocked());
-
-            if (now - part.LastPokeMs < TowerConstants.PokeCooldownMs)
-                return (false, SnapshotLocked());
-
-            part.LastPokeMs = now;
-            if (part.Kind == PartKind.Flipper)
-            {
-                part.ActiveUntilMs = now + TowerConstants.ActiveFlipperMs;
-                EmitHitLocked(floor.Index, part.X, part.Y - 18, HitWord.Kronk, HitSfx.Kronk, floor.Index % 5);
-                ApplyFlipperKickToNearbyMarbles(floor, part, now);
-            }
-            else
-            {
-                part.ActiveUntilMs = now + TowerConstants.ActiveFanBoostMs;
-                EmitHitLocked(floor.Index, part.X, part.Y - 16, HitWord.Fwoosh, HitSfx.Whoosh, floor.Index % 5);
-            }
-            frameRev++;
-            return (true, SnapshotLocked());
+            return (PokePartLocked(floorId, partId, now), SnapshotLocked());
         }
+    }
+
+    public bool TryPokePart(int floorId, int partId)
+    {
+        lock (sync)
+        {
+            var now = NowMsCore();
+            AdvanceLocked(now);
+            return PokePartLocked(floorId, partId, now);
+        }
+    }
+
+    private bool PokePartLocked(int floorId, int partId, long now)
+    {
+        var floor = floors.FirstOrDefault(f => f.Id == floorId);
+        var part = floor?.Parts.FirstOrDefault(p => p.Id == partId);
+        if (floor is null || part is null || part.Kind is not (PartKind.Flipper or PartKind.Fan)
+            || now - part.LastPokeMs < TowerConstants.PokeCooldownMs)
+            return false;
+        part.LastPokeMs = now;
+        if (part.Kind == PartKind.Flipper)
+        {
+            part.ActiveUntilMs = now + TowerConstants.ActiveFlipperMs;
+            EmitHitLocked(floor.Index, part.X, part.Y - 18, HitWord.Kronk, HitSfx.Kronk, floor.Index % 5);
+            ApplyFlipperKickToNearbyMarbles(floor, part, now);
+        }
+        else
+        {
+            part.ActiveUntilMs = now + TowerConstants.ActiveFanBoostMs;
+            EmitHitLocked(floor.Index, part.X, part.Y - 16, HitWord.Fwoosh, HitSfx.Whoosh, floor.Index % 5);
+        }
+        frameRev++;
+        return true;
     }
 
     public (string Handle, TowerSnapshot Snapshot) SetHandle(string visitorId, string? rawHandle)
@@ -394,20 +478,35 @@ public sealed class DropHouseWorld
         lock (sync)
         {
             AdvanceLocked(NowMsCore());
-            var changed = false;
-            foreach (var floor in floors.Where(f => f.OwnerId == visitorId))
-            {
-                floor.OwnerLabel = label;
-                foreach (var part in floor.Parts)
-                    part.OwnerLabel = label;
-                changed = true;
-            }
-            if (changed)
-            {
-                structuralRev++;
-                frameRev++;
-            }
+            SetHandleLocked(visitorId, label);
             return (label, SnapshotLocked());
+        }
+    }
+
+    public string SetHandleLive(string visitorId, string? rawHandle)
+    {
+        var label = "@" + SanitizeHandle(rawHandle);
+        lock (sync)
+        {
+            AdvanceLocked(NowMsCore());
+            SetHandleLocked(visitorId, label);
+            return label;
+        }
+    }
+
+    private void SetHandleLocked(string visitorId, string label)
+    {
+        var changed = false;
+        foreach (var floor in floors.Where(f => f.OwnerId == visitorId))
+        {
+            floor.OwnerLabel = label;
+            foreach (var part in floor.Parts) part.OwnerLabel = label;
+            changed = true;
+        }
+        if (changed)
+        {
+            structuralRev++;
+            frameRev++;
         }
     }
 
