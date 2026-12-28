@@ -1,4 +1,5 @@
 using Hyper;
+using Hyper.Generated;
 using Hyper.UI;
 using static Hyper.Widgets;
 using static Hyper.UI.Kit;
@@ -20,11 +21,18 @@ if (!bound.Succeeded || bound.Model?.Lines is not [ReceiptLine("added.2", 2), Re
     throw new InvalidOperationException("The native form binder changed the submitted row order or values.");
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme).AddModule(typeof(Smoke.Plugin), "plugin.js"));
+var optional = Environment.GetEnvironmentVariable("SMOKE_OPTIONAL") != "0";
+if (optional)
+    builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme).AddModule(typeof(Smoke.Plugin), "plugin.js"));
+else
+    builder.Services.AddHyper();
 
 var app = builder.Build();
 app.MapHyperAssets();
-app.MapGet("/", () => new HomePage(3));
+if (optional) app.MapGet("/", () => new HomePage(3));
+else app.MapGet("/", () => new OrdinaryPage());
+app.MapGet("/no-script", () => new PlainPage());
+app.MapRoutes();
 app.Run();
 
 // A page and a compiled component: the generator package must produce the template, and the route tool must run.
@@ -45,3 +53,29 @@ public sealed record Receipt(IReadOnlyList<ReceiptLine> Lines);
 
 [FormModel]
 public sealed record ReceiptLine(string Key, int Quantity);
+
+// This endpoint is mapped only by the generated route registration.
+[Route("GET /typed/{Id}")]
+public sealed partial record TypedRoute(int Id)
+{
+    public static Page Handle(TypedRoute route) => new TypedPage(route.Id);
+}
+
+public sealed record TypedPage(int Id) : Page
+{
+    public override string Title => "Typed route";
+    protected override Widget Scaffold() => Text($"Typed value: {Id}");
+}
+
+public sealed record PlainPage : Page
+{
+    public override string Title => "Plain";
+    public override PageScripts Scripts => PageScripts.None;
+    protected override Widget Scaffold() => Text("Plain page");
+}
+
+public sealed record OrdinaryPage : Page
+{
+    public override string Title => "Ordinary";
+    protected override Widget Scaffold() => Text("Ordinary page");
+}

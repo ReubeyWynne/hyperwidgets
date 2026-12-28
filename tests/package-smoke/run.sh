@@ -20,8 +20,8 @@ for project in Hyper.Generators Hyper Hyper.UI; do
 done
 
 echo "== Check the package layout"
-require() { unzip -l "$1" | grep -q " $2\$" || { echo "missing $2 in $(basename "$1")"; exit 1; }; }
-require_nuspec() { unzip -p "$1" "$2.nuspec" | grep -q "$3" || { echo "missing $3 in $2.nuspec"; exit 1; }; }
+require() { unzip -l "$1" | grep " $2\$" >/dev/null || { echo "missing $2 in $(basename "$1")"; exit 1; }; }
+require_nuspec() { unzip -p "$1" "$2.nuspec" | grep "$3" >/dev/null || { echo "missing $3 in $2.nuspec"; exit 1; }; }
 generators="$feed/HyperWidgets.Generators.$version.nupkg"
 require "$generators" "analyzers/dotnet/cs/Hyper.Generators.dll"
 require "$generators" "buildTransitive/HyperWidgets.Generators.targets"
@@ -32,12 +32,22 @@ require "$generators" "README.md"
 require "$generators" "icon.png"
 require_nuspec "$generators" "HyperWidgets.Generators" "<icon>icon.png</icon>"
 require_nuspec "$generators" "HyperWidgets.Generators" "<readme>README.md</readme>"
-if unzip -l "$generators" | grep -q "resources.dll"; then echo "satellite resource assemblies are packed"; exit 1; fi
+if unzip -l "$generators" | grep "resources.dll" >/dev/null; then echo "satellite resource assemblies are packed"; exit 1; fi
 size_kb=$(( $(stat -c %s "$generators") / 1024 ))
 echo "HyperWidgets.Generators is $size_kb KB (limit $max_generator_kb KB)"
 [ "$size_kb" -le "$max_generator_kb" ] || { echo "generator package is too large"; exit 1; }
-unzip -p "$feed/HyperWidgets.$version.nupkg" HyperWidgets.nuspec | grep -q 'dependency id="HyperWidgets.Generators"' \
+unzip -p "$feed/HyperWidgets.$version.nupkg" HyperWidgets.nuspec | grep 'dependency id="HyperWidgets.Generators"' >/dev/null \
   || { echo "HyperWidgets does not depend on HyperWidgets.Generators"; exit 1; }
+require_nuspec "$feed/HyperWidgets.UI.$version.nupkg" "HyperWidgets.UI" 'dependency id="HyperWidgets"'
+if unzip -p "$feed/HyperWidgets.$version.nupkg" HyperWidgets.nuspec | grep 'dependency id="HyperWidgets.UI"' >/dev/null; then
+  echo "core package depends on optional UI package"; exit 1
+fi
+for package in HyperWidgets HyperWidgets.UI HyperWidgets.Generators; do
+  nupkg="$feed/$package.$version.nupkg"
+  if unzip -Z1 "$nupkg" | grep -Ei '(^|/)(wwwroot|staticwebassets|contentFiles)/|(^|/)datastar[^/]*\.(js|mjs)$' >/dev/null; then
+    echo "unexpected public browser assets in $package"; exit 1
+  fi
+done
 for package in HyperWidgets HyperWidgets.UI; do
   nupkg="$feed/$package.$version.nupkg"
   require "$nupkg" "README.md"
@@ -75,18 +85,41 @@ echo "== Design-time build, as an IDE runs it"
 dotnet msbuild -t:Compile -p:Configuration=Release -p:HyperVersion="$version" -p:PublishAot=false \
   -p:DesignTimeBuild=true -p:SkipCompilerExecution=true -p:ProvideCommandLineArgs=true -nologo -v:q
 
-if [ "${SKIP_AOT:-0}" = 1 ]; then echo "== Skipping the Native AOT publish"; exit 0; fi
-
-echo "== Native AOT publish"
-rid="$(dotnet --info | awk '/RID:/ {print $2; exit}')"
-dotnet publish -c Release -r "$rid" -p:HyperVersion="$version" --nologo -v:q -warnaserror -warnaserror:IL2026,IL3050 -o "$work/out"
-
-echo "== Run the published app"
-ASPNETCORE_URLS=http://127.0.0.1:5199 "$work/out/App" &
+if [ "${SKIP_AOT:-0}" = 1 ]; then
+  echo "== Run the managed consumer (Native AOT skipped)"
+  app_command=(dotnet "$app/bin/Release/net11.0/App.dll")
+else
+  echo "== Native AOT publish"
+  rid="$(dotnet --info | awk '/RID:/ {print $2; exit}')"
+  dotnet publish -c Release -r "$rid" -p:HyperVersion="$version" --nologo -v:q -warnaserror -warnaserror:IL2026,IL3050 -o "$work/out"
+  echo "== Run the published app"
+  app_command=("$work/out/App")
+fi
+ASPNETCORE_URLS=http://127.0.0.1:5199 "${app_command[@]}" &
 server=$!
 for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/page.html" && break; sleep 0.2; done
 grep -q "Count is 3" "$work/page.html" || { echo "the page did not render"; exit 1; }
 module_url="$(sed -n 's/.*src="\([^" ]*\/modules\/[^" ]*\)".*/\1/p' "$work/page.html" | head -n 1)"
 [ -n "$module_url" ] || { echo "the embedded module was not linked"; exit 1; }
 curl -fs "http://127.0.0.1:5199$module_url" | grep -q 'embedded smoke module' || { echo "the embedded module was not served"; exit 1; }
+curl -fs http://127.0.0.1:5199/no-script -o "$work/no-script.html"
+grep -q "Plain page" "$work/no-script.html" || { echo "script-free page did not render"; exit 1; }
+if grep -Eiq '<script|importmap|modulepreload|/modules/' "$work/no-script.html"; then echo "script-free page included script or a module"; exit 1; fi
+curl -fs http://127.0.0.1:5199/typed/37 -o "$work/typed.html"
+grep -q "Typed value: 37" "$work/typed.html" || { echo "generated typed route did not bind"; exit 1; }
+kill "$server"
+wait "$server" || true
+SMOKE_OPTIONAL=0 ASPNETCORE_URLS=http://127.0.0.1:5199 "${app_command[@]}" &
+server=$!
+for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/ordinary.html" && break; sleep 0.2; done
+grep -q "Ordinary page" "$work/ordinary.html" || { echo "ordinary page did not render"; exit 1; }
+if grep -q '/modules/' "$work/ordinary.html"; then echo "unregistered module linked on ordinary page"; exit 1; fi
+script_url="$(sed -n 's/.*src="\([^" ]*\/hyper\.js?[^" ]*\)".*/\1/p' "$work/ordinary.html" | head -n 1)"
+[ -n "$script_url" ] || { echo "ordinary page did not link Hyper script"; exit 1; }
+curl -fs "http://127.0.0.1:5199$script_url" -o "$work/hyper.js"
+if grep -Eq 'window\.HyperClipboard|data-combobox|ui-sheet-scroller' "$work/hyper.js"; then echo "unregistered optional script included"; exit 1; fi
+for missing in /_hyper/hyper-viewer.js "$module_url"; do
+  status="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:5199$missing")"
+  [ "$status" = 404 ] || { echo "unregistered asset $missing returned $status"; exit 1; }
+done
 echo "Package smoke test passed."
