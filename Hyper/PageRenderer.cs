@@ -52,7 +52,7 @@ internal static class PageRenderer
     {
         HashSet<string>? capture = keys.Length == 1 ? null : keys.ToHashSet();
         var captureSingle = keys.Length == 1 ? keys[0] : null;
-        var shared = Render(Compose(page, http), http, capture, captureSingle: captureSingle);
+        var shared = Render(Compose(page, http), http, capture, captureSingle: captureSingle, documentScroll: page.DocumentScroll);
         if (!shared.HasPending)
         {
             try
@@ -146,7 +146,7 @@ internal static class PageRenderer
     /// <summary>The whole app element, after every deferred section has loaded.</summary>
     public static async Task<byte[]> AssembledAsync(Page page, HttpContext http)
     {
-        var shared = Render(Compose(page, http), http);
+        var shared = Render(Compose(page, http), http, documentScroll: page.DocumentScroll);
         using var resolver = new Resolver(null, http.RequestAborted);
         try
         {
@@ -159,15 +159,16 @@ internal static class PageRenderer
     }
 
     /// <summary>Renders the tree inside the root element, which fills the viewport.</summary>
-    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null, RenderRequest? request = null, string? captureSingle = null, bool withoutScript = false)
+    public static RenderShared Render(Widget tree, HttpContext http, IReadOnlySet<string>? capture = null, RenderRequest? request = null, string? captureSingle = null, bool withoutScript = false, bool documentScroll = false)
     {
         var shared = new RenderShared(capture) { CaptureSingle = captureSingle, WithoutScript = withoutScript };
         var ctx = new RenderContext { Shared = shared, Request = request ?? new RenderRequest(http) };
         try
         {
             var root = ctx.FastElement("div", "app", (false, false));
+            if (documentScroll) root.Class("hw-document");
             root.Open();
-            tree.Render(ctx.Child(LayoutContext.Viewport));
+            tree.Render(ctx.Child(documentScroll ? LayoutContext.Document : LayoutContext.Viewport));
             root.Close();
         }
         catch
@@ -230,7 +231,7 @@ internal static class PageRenderer
         byte[]? error = null;
         try
         {
-            shared = Render(Compose(page, http), http);
+            shared = Render(Compose(page, http), http, documentScroll: page.DocumentScroll);
         }
         catch (LayoutException e) when (showLayoutError)
         {
@@ -339,7 +340,7 @@ internal static class PageRenderer
         var withoutScript = page.Scripts == PageScripts.None;
         try
         {
-            shared = Render(Compose(page, http), http, withoutScript: withoutScript);
+            shared = Render(Compose(page, http), http, withoutScript: withoutScript, documentScroll: page.DocumentScroll);
         }
         catch (LayoutException e)
         {

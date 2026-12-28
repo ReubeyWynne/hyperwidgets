@@ -336,15 +336,4 @@ public static class DropHousePalette
 
     public static readonly ThemeData[] Themes = [Blueprint, Arcade, Greenhouse];
 
-    /// <summary>
-    /// The page behind the house is an ancestor of every theme scope, so it can't read the theme's tokens.
-    /// This writes one rule per theme from the same paper colours, so the colours live in one place.
-    /// </summary>
-    public static string CanvasCss()
-    {
-        var rules = new List<string> { "html:has(#dh-house){background-color:var(--dh-paper)}" };
-        foreach (var theme in Themes)
-            rules.Add($"html:has(#dh-house.hw-t-{theme.Name}){{background-color:{theme.Colors[Paper].Light}}}");
-        return string.Join("\n", rules);
-    }
 }

@@ -55,6 +55,10 @@ dialog.w::backdrop {
 #app {
   height: 100%;
 }
+#app.hw-document {
+  height: auto;
+  min-height: 100%;
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

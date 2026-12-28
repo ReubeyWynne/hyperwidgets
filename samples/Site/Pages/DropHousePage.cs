@@ -9,6 +9,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
     private const string VisitorCookie = "dh_visitor";
     private const double PartMargin = 30;
 
+    public override bool DocumentScroll => true;
     public override string Title => "Drop House | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/drophouse",
         "A shared vertical Rube Goldberg marble tower where each floor belongs to a player.");
