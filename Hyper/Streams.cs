@@ -20,6 +20,14 @@ public sealed partial class Patch
         return new FeedResult(feed);
     }
 
+    /// <summary>Streams bounded standalone patches under the host's session authorization.</summary>
+    public static IResult Stream(Func<StreamRequest, IAsyncEnumerable<Patch>> feed, StreamAuthorization authorization)
+    {
+        ArgumentNullException.ThrowIfNull(feed);
+        if (authorization != StreamAuthorization.Session) throw new ArgumentOutOfRangeException(nameof(authorization));
+        return new SessionFeedResult(feed);
+    }
+
     internal sealed class FeedResult(Func<StreamRequest, IAsyncEnumerable<Patch>> feed) : IResult
     {
         public async Task ExecuteAsync(HttpContext http)

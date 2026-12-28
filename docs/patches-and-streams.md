@@ -309,7 +309,7 @@ The pump has these rules:
 |---|---|---|
 | `StreamRequest.LastEventId` | `string?` | Value of the `Last-Event-ID` header on reconnect, or `null` on a first connection |
 | `StreamRequest.Services` | `IServiceProvider` | The request's scoped service provider |
-| `StreamRequest.Aborted` | `CancellationToken` | Triggered when the browser disconnects |
+| `StreamRequest.Aborted` | `CancellationToken` | Triggered when the browser disconnects or a protected stream loses authorization |
 | `StreamRequest.Stats` | `PatchStreamStats` | Cumulative `Renders`, `Patches`, `Bytes`, `RenderTime`, and `LastRender` updated after each patch |
 
 ```csharp
@@ -352,17 +352,29 @@ public static IResult Handle(WatchMembers route, HttpContext http) =>
 
 End the stream when the host stops, or shutdown waits up to 30 seconds for it. `IHostApplicationLifetime.ApplicationStopping` gives the signal.
 
-## Authorize protected streams with a host lease
+## Authorize a live stream with the viewer's session
 
-Use `Patch.GuardedStream(authorize, feed, terminal, terminalCursor)` for an opt-in protected feed. The authorization callback runs before the feed or its replay cursor is exposed. Return a new `StreamAuthorizationLease` for an authorized viewer and resource, or return null. Use middleware or a separate document route for ordinary navigation. If `[Authorize]` challenges a feed GET before the endpoint runs, map that challenge to the same public terminal behavior through the host's authorization result handler. A remote sign-in redirect from the fetch will not provide a terminal notice.
+Configure the host once, then mark the authorized GET and opt into session handling when returning the stream.
 
-The host owns revalidation. Give each lease a maximum interval and use `TryRenew()` only after an affirmative check with the current session authority. If the host observes revocation, call `Revoke()`. If the authority is unavailable, the old grant expires at its deadline. Renew independently of producer activity. The stream cancels the producer on loss, including while it waits for the next item, and disposes the lease when it finishes. The producer must observe `StreamRequest.Aborted` or the token supplied to its enumerator. Hosts can use `Lost` to remove grants from their registry.
+```csharp
+builder.Services.AddSessionStreams(options =>
+    options.SignInUrl = returnTo => QueryHelpers.AddQueryString("/sign-in", "returnTo", returnTo));
 
-In the Platform lab, authentication on the original request cannot observe another request renewing or revoking its encrypted session cookie. Use a host-maintained session record or current resource authorization from an identity authority to support sliding renewal and out-of-band revocation. With a cookie alone, use a conservative fixed lease capped by the ticket's remaining life, and check fresh authorization on reconnect. That fallback can expire early and has no immediate revocation guarantee.
+// On the typed GET handler.
+[Authorize, SessionStream]
+public static IResult Handle(WatchNotes route) =>
+    Patch.Stream(request => Follow(route, request), authorization: StreamAuthorization.Session);
+```
 
-The guarded feed supports standalone patches within the configured SSE byte limit. Hyper stages each supported patch and its cursor in a separate buffer before handing it to the response. Page patches, deferred widgets, oversized SSE payloads and protected patches that reuse the terminal cursor are rejected before any bytes from that patch are sent. The lease's commit gate orders revocation and handoff to the response writer. A flush already handed to the transport may still arrive after revocation.
+With a custom `IAuthorizationMiddlewareResultHandler`, call `DatastarChallenge.TryHandleStreamAsync` first for every result. When it returns false, continue with any existing Datastar command challenge logic and then the usual ASP.NET Core handler. The stream marker lets Hyper recognise a challenged GET before its endpoint runs. It leaves unrelated GETs, ordinary navigation, and command sign-in behaviour alone. A denied viewer sees a public access notice. An expired viewer sees a sign-in link if the host configured one. The notice stays in the current document so unsaved input is still present. Override `SessionStreamOptions.Notice` to supply a public standalone patch.
 
-The terminal patch is public and should include an explicit next action, such as a sign-in link, without replacing the current document. Use a reserved, feed-specific terminal cursor. A reconnect with that cursor gets HTTP 204, including with `reopen: true`. A reconnect with an ordinary cursor must acquire a fresh lease before protected replay. The terminal notice does not sign in the viewer or replay a command. After sign-in or an explicit reconnect, start a new request and authorize it before any replay.
+The default uses the successful ASP.NET authentication ticket's expiry, bounded by the host's maximum stream lifetime (five minutes by default). A missing expiry cannot open a cookie-only stream. Reconnects go through normal ASP.NET authorization. Cookie-only streams cannot learn about sliding renewal in another request or immediate revocation. A cookie may still be valid when the conservative stream deadline is reached.
+
+Register a scoped `ISessionStreamAuthority` when the host can check current session and resource access. Hyper assesses access before replay and rechecks on a timer in a fresh DI scope. The authority gets the verified viewer claims, authentication scheme, mounted request path and query for that stream. Use a stable session claim to consult current state and check the requested resource. A grant renews a bounded lease. Denied or signed-out results end it, and unavailability never extends it. Assessments are independent per stream. Hyper does no authority I/O per patch and never shares an assessment across resources.
+
+Each supported patch and its cursor are staged before handoff. The limit is 64 KiB of SSE output per patch. It bounds the staging buffer, not temporary widget-rendering or signal-serialization memory. Use small standalone patches. Page patches, deferred widgets, oversized SSE and protected patches using the reserved terminal cursor are rejected. Loss of authorization cancels cooperative producers, including idle ones, and prevents new handoffs. A flush already handed to the transport may still arrive. Hyper aborts a blocked transport if the lease ends while it is flushing. A reconnect always goes through authorization again.
+
+A public terminal notice records Hyper's reserved stream cursor. A Datastar reconnect carrying that cursor receives HTTP 204, including with `reopen: true`. Other cursors require fresh authorization before replay. Sign-in requires an explicit action and does not replay a command.
 
 ## A hidden tab closes its streams
 

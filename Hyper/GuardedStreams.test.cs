@@ -1,74 +1,61 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using static Hyper.Widgets;
 
 namespace Hyper.Tests;
 
 public sealed class GuardedStreamsTests
 {
-    private const string Terminal = "notes:ended";
+    private const string Terminal = SessionStreams.TerminalCursor;
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(5);
 
-    private sealed class ManualClock : TimeProvider
+    internal sealed class ManualClock : TimeProvider
     {
-        private DateTimeOffset now = DateTimeOffset.UnixEpoch;
-        private ManualTimer? timer;
+        private long ticks;
+        private readonly System.Collections.Concurrent.ConcurrentBag<ManualTimer> timers = [];
 
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-        public override long GetTimestamp() => now.Ticks;
+        public override long GetTimestamp() => Interlocked.Read(ref ticks);
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(GetTimestamp());
 
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-            timer = new ManualTimer(this, callback, state, dueTime);
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new ManualTimer(this, callback, state);
+            timer.Change(dueTime, period);
+            timers.Add(timer);
+            return timer;
+        }
 
         public void Advance(TimeSpan elapsed, bool runTimer = true)
         {
-            now += elapsed;
-            if (runTimer) timer?.Tick();
+            Interlocked.Add(ref ticks, elapsed.Ticks);
+            if (runTimer) foreach (var timer in timers) timer.Tick();
         }
 
-        private sealed class ManualTimer(ManualClock clock, TimerCallback callback, object? state, TimeSpan due) : ITimer
+        private sealed class ManualTimer(ManualClock clock, TimerCallback callback, object? state) : ITimer
         {
-            private DateTimeOffset? deadline = due == Timeout.InfiniteTimeSpan ? null : clock.now + due;
+            private long deadline = long.MaxValue;
             public bool Change(TimeSpan dueTime, TimeSpan period)
             {
-                deadline = clock.now + dueTime;
+                Interlocked.Exchange(ref deadline, dueTime == Timeout.InfiniteTimeSpan ? long.MaxValue : clock.GetTimestamp() + dueTime.Ticks);
                 return true;
             }
+
             public void Tick()
             {
-                if (deadline is not { } next || clock.now < next) return;
-                deadline = null;
-                callback(state);
+                var next = Interlocked.Read(ref deadline);
+                if (clock.GetTimestamp() >= next && Interlocked.CompareExchange(ref deadline, long.MaxValue, next) == next)
+                    callback(state);
             }
-            public void Dispose() => deadline = null;
+
+            public void Dispose() => Interlocked.Exchange(ref deadline, long.MaxValue);
             public ValueTask DisposeAsync()
             {
                 Dispose();
                 return ValueTask.CompletedTask;
             }
-        }
-    }
-
-    private sealed class SessionAuthority
-    {
-        public ManualClock Clock { get; } = new();
-        public StreamAuthorizationLease? Lease { get; private set; }
-        public bool Available { get; set; } = true;
-        public bool Allowed { get; set; } = true;
-        public int Checks { get; private set; }
-
-        public ValueTask<StreamAuthorizationLease?> Acquire(HttpContext http)
-        {
-            Checks++;
-            return ValueTask.FromResult(Lease = Available && Allowed ? new StreamAuthorizationLease(Lifetime, Clock) : null);
-        }
-
-        public void Check()
-        {
-            if (!Available) return;
-            if (Allowed) Lease?.TryRenew();
-            else Lease?.Revoke();
         }
     }
 
@@ -98,12 +85,19 @@ public sealed class GuardedStreamsTests
     }
 
     private static string Body(HttpContext http) => Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
-    private static Patch Notice() => Patch.Widgets(Text("Public sign-in notice", key: "notice"));
+    private static async Task<bool> Pump(DefaultHttpContext http, StreamAuthorizationLease lease,
+        Func<StreamRequest, IAsyncEnumerable<Patch>> feed, int limit = Patch.SessionPatchLimit)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, lease.Lost);
+        return await Patch.PumpSessionAsync(http, feed, lease, stop.Token, limit);
+    }
+
 
     [Fact]
     public async Task RenewalExtendsTheLeaseButAnOutageEventuallyCancelsTheIdleProducer()
     {
-        var authority = new SessionAuthority();
+        var clock = new ManualClock();
+        using var lease = new StreamAuthorizationLease(Lifetime, clock);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var http = Context("notes:40");
@@ -123,76 +117,107 @@ public sealed class GuardedStreamsTests
             }
         }
 
-        var running = Patch.GuardedStream(authority.Acquire, r => Follow(r), Notice(), Terminal).ExecuteAsync(http);
+        var running = Pump(http, lease, r => Follow(r));
         await entered.Task.WaitAsync(http.RequestAborted);
-        authority.Clock.Advance(TimeSpan.FromSeconds(4));
-        authority.Check();
-        authority.Available = false;
-        authority.Clock.Advance(TimeSpan.FromSeconds(4));
-        authority.Check();
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.True(lease.TryRenew());
+        clock.Advance(TimeSpan.FromSeconds(4));
         Assert.False(cancelled.Task.IsCompleted);
-        authority.Clock.Advance(TimeSpan.FromSeconds(1));
-        await running.WaitAsync(http.RequestAborted);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(await running.WaitAsync(http.RequestAborted));
         Assert.True(cancelled.Task.IsCompleted);
-        Assert.False(authority.Lease!.TryRenew());
+        Assert.False(lease.TryRenew());
         Assert.Contains("Protected replay", Body(http));
         Assert.Contains("id: notes:41", Body(http));
-        Assert.Contains("Public sign-in notice", Body(http));
-        Assert.Contains("id: " + Terminal, Body(http));
     }
 
     [Fact]
     public async Task RevocationDuringStagingDiscardsProtectedBytesAndCursor()
     {
-        var authority = new SessionAuthority();
+        var clock = new ManualClock();
+        using var lease = new StreamAuthorizationLease(Lifetime, clock);
         var http = Context();
         async IAsyncEnumerable<Patch> Follow(StreamRequest request)
         {
             await Task.CompletedTask;
-            yield return Patch.Widgets(new ChangeAuthorityWhileRendering(() =>
-            {
-                authority.Allowed = false;
-                authority.Check();
-            })).WithId("notes:42");
+            yield return Patch.Widgets(new ChangeAuthorityWhileRendering(lease.Revoke)).WithId("notes:42");
         }
 
-        await Patch.GuardedStream(authority.Acquire, Follow, Notice(), Terminal).ExecuteAsync(http);
+        Assert.True(await Pump(http, lease, Follow));
         Assert.DoesNotContain("Protected", Body(http));
         Assert.DoesNotContain("notes:42", Body(http));
-        Assert.Contains("Public sign-in notice", Body(http));
     }
 
     [Fact]
     public async Task ADeadlinePassedWhileStagingRejectsThePatchEvenBeforeTheTimerFires()
     {
-        var authority = new SessionAuthority();
+        var clock = new ManualClock();
+        using var lease = new StreamAuthorizationLease(Lifetime, clock);
         var http = Context();
         async IAsyncEnumerable<Patch> Follow(StreamRequest request)
         {
             await Task.CompletedTask;
             yield return Patch.Widgets(new ChangeAuthorityWhileRendering(() =>
-                authority.Clock.Advance(Lifetime, runTimer: false))).WithId("notes:42");
+                clock.Advance(Lifetime, runTimer: false))).WithId("notes:42");
         }
 
-        await Patch.GuardedStream(authority.Acquire, Follow, Notice(), Terminal).ExecuteAsync(http);
+        Assert.True(await Pump(http, lease, Follow));
         Assert.DoesNotContain("Protected", Body(http));
         Assert.DoesNotContain("notes:42", Body(http));
-        Assert.Contains("id: " + Terminal, Body(http));
+    }
+
+    private sealed class BlockingBody : MemoryStream
+    {
+        public TaskCompletionSource Blocked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Blocked.TrySetResult();
+            await Release.Task; // Simulates a transport that does not observe cancellation promptly.
+        }
+    }
+
+    private sealed class RequestLifetime : IHttpRequestLifetimeFeature
+    {
+        public CancellationToken RequestAborted { get; set; }
+        public bool Aborted { get; private set; }
+        public void Abort() => Aborted = true;
     }
 
     [Fact]
-    public async Task ExpiredReconnectNeverInvokesReplayAndTerminalReconnectStopsWith204()
+    public async Task ExpiryAbortsAConnectionWhoseProtectedFlushIsStillBlocked()
     {
-        var authority = new SessionAuthority { Allowed = false };
-        var stream = Patch.GuardedStream(authority.Acquire, _ => throw new InvalidOperationException("Replay ran"), Notice(), Terminal);
-        var expired = Context("notes:41");
-        await stream.ExecuteAsync(expired);
-        Assert.Contains("id: " + Terminal, Body(expired));
-        var stopped = Context(Terminal);
-        await stream.ExecuteAsync(stopped);
-        Assert.Equal(StatusCodes.Status204NoContent, stopped.Response.StatusCode);
-        Assert.Empty(Body(stopped));
-        Assert.Equal(1, authority.Checks);
+        var clock = new ManualClock();
+        using var lease = new StreamAuthorizationLease(Lifetime, clock);
+        var http = Context();
+        using var body = new BlockingBody();
+        http.Response.Body = body;
+        var lifetime = new RequestLifetime { RequestAborted = TestContext.Current.CancellationToken };
+        http.Features.Set<IHttpRequestLifetimeFeature>(lifetime);
+        var produced = 0;
+        async IAsyncEnumerable<Patch> Follow(StreamRequest request)
+        {
+            await Task.CompletedTask;
+            produced++;
+            yield return Patch.Widgets(Text("First", key: "notes"));
+            produced++;
+            yield return Patch.Widgets(Text("Second", key: "notes"));
+        }
+
+        try
+        {
+            var pumping = Pump(http, lease, Follow);
+            await body.Blocked.Task.WaitAsync(http.RequestAborted);
+            clock.Advance(Lifetime);
+            Assert.False(await pumping.WaitAsync(http.RequestAborted));
+            Assert.True(lifetime.Aborted);
+            Assert.Equal(1, produced);
+        }
+        finally
+        {
+            body.Release.TrySetResult();
+        }
     }
 
     [Theory]
@@ -202,7 +227,8 @@ public sealed class GuardedStreamsTests
     [InlineData("terminal cursor")]
     public async Task UnsupportedProtectedPatchesSendNothing(string shape)
     {
-        var authority = new SessionAuthority();
+        var clock = new ManualClock();
+        using var lease = new StreamAuthorizationLease(Lifetime, clock);
         var http = Context();
         async IAsyncEnumerable<Patch> Follow(StreamRequest request)
         {
@@ -216,8 +242,7 @@ public sealed class GuardedStreamsTests
             };
         }
 
-        var result = Patch.GuardedStream(authority.Acquire, Follow, Notice(), Terminal, maxPatchBytes: 256);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => result.ExecuteAsync(http));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Pump(http, lease, Follow, limit: 256));
         Assert.Empty(Body(http));
     }
 }

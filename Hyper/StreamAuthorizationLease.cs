@@ -4,7 +4,7 @@ using System.IO.Pipelines;
 namespace Hyper;
 
 /// <summary>A per-stream authorization grant. Renew it only after a fresh affirmative host authorization.</summary>
-public sealed class StreamAuthorizationLease : IDisposable
+internal sealed class StreamAuthorizationLease : IDisposable
 {
     private readonly object gate = new();
     private readonly CancellationTokenSource loss = new();
@@ -12,18 +12,20 @@ public sealed class StreamAuthorizationLease : IDisposable
     private readonly TimeSpan lifetime;
     private readonly ITimer timer;
     private long grantedAt;
+    private TimeSpan current;
     private bool revoked;
 
     /// <summary>Grants access for a fixed maximum interval, measured by the supplied clock.</summary>
-    public StreamAuthorizationLease(TimeSpan lifetime, TimeProvider? clock = null)
+    public StreamAuthorizationLease(TimeSpan lifetime, TimeProvider? clock = null, TimeSpan? initial = null)
     {
         if (lifetime <= TimeSpan.Zero || lifetime.TotalMilliseconds > uint.MaxValue - 1)
             throw new ArgumentOutOfRangeException(nameof(lifetime));
         this.lifetime = lifetime;
         this.clock = clock ?? TimeProvider.System;
+        current = initial ?? lifetime;
         grantedAt = this.clock.GetTimestamp();
         timer = this.clock.CreateTimer(_ => Expire(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        timer.Change(lifetime, Timeout.InfiniteTimeSpan);
+        timer.Change(current, Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>Cancelled when authorization ends. The host can use this to remove the lease from its registry.</summary>
@@ -35,8 +37,9 @@ public sealed class StreamAuthorizationLease : IDisposable
         lock (gate)
         {
             var now = clock.GetTimestamp();
-            if (revoked || clock.GetElapsedTime(grantedAt, now) >= lifetime) return false;
+            if (revoked || clock.GetElapsedTime(grantedAt, now) >= current) return false;
             grantedAt = now;
+            current = lifetime;
             timer.Change(lifetime, Timeout.InfiniteTimeSpan);
             return true;
         }
@@ -58,7 +61,7 @@ public sealed class StreamAuthorizationLease : IDisposable
         lock (gate)
         {
             if (revoked) return;
-            var remaining = lifetime - clock.GetElapsedTime(grantedAt);
+            var remaining = current - clock.GetElapsedTime(grantedAt);
             if (remaining > TimeSpan.Zero)
             {
                 timer.Change(remaining, Timeout.InfiniteTimeSpan);
@@ -73,7 +76,7 @@ public sealed class StreamAuthorizationLease : IDisposable
     {
         get
         {
-            lock (gate) return !revoked && clock.GetElapsedTime(grantedAt) < lifetime;
+            lock (gate) return !revoked && clock.GetElapsedTime(grantedAt) < current;
         }
     }
 
@@ -82,7 +85,7 @@ public sealed class StreamAuthorizationLease : IDisposable
         lock (gate)
         {
             flush = default;
-            if (revoked || clock.GetElapsedTime(grantedAt) >= lifetime || aborted.IsCancellationRequested) return false;
+            if (revoked || clock.GetElapsedTime(grantedAt) >= current || aborted.IsCancellationRequested) return false;
             writer.Write(bytes.Span);
             flush = writer.FlushAsync(aborted);
             return true;

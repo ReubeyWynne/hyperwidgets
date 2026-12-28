@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 161 types and 1504 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1534 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -42,7 +42,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
-- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (2)
+- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (3)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
@@ -75,6 +75,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
+- [`Hyper.ISessionStreamAuthority`](#hyper-isessionstreamauthority) (1)
 - [`Hyper.ITemplated`](#hyper-itemplated) (2)
 - [`Hyper.ImageLoading`](#hyper-imageloading) (4)
 - [`Hyper.ImageSource`](#hyper-imagesource) (14)
@@ -107,7 +108,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (32)
+- [`Hyper.Patch`](#hyper-patch) (33)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -128,6 +129,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
 - [`Hyper.ScrollTimeline`](#hyper-scrolltimeline) (5)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (27)
+- [`Hyper.SessionStreamAccess`](#hyper-sessionstreamaccess) (5)
+- [`Hyper.SessionStreamAttribute`](#hyper-sessionstreamattribute) (1)
+- [`Hyper.SessionStreamContext`](#hyper-sessionstreamcontext) (13)
+- [`Hyper.SessionStreamExtensions`](#hyper-sessionstreamextensions) (1)
+- [`Hyper.SessionStreamOptions`](#hyper-sessionstreamoptions) (5)
 - [`Hyper.Signal<T>`](#hyper-signal-1) (14)
 - [`Hyper.SignalFilter`](#hyper-signalfilter) (3)
 - [`Hyper.SignalNameAttribute`](#hyper-signalnameattribute) (2)
@@ -135,6 +141,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
 - [`Hyper.Space`](#hyper-space) (19)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
+- [`Hyper.StreamAuthorization`](#hyper-streamauthorization) (2)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
@@ -819,6 +826,7 @@ public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
 
 ```csharp
 public static class Hyper.DatastarChallenge
+    public static System.Threading.Tasks.Task<bool> TryHandleStreamAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result)
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl, Hyper.Signal<bool> dirty, string lossWarning)
 ```
@@ -1320,6 +1328,15 @@ public interface Hyper.IRoute
 ```csharp
 public interface Hyper.IScriptNonceFeature
     string Nonce { get; }
+```
+
+<a id="hyper-isessionstreamauthority"></a>
+
+## Hyper.ISessionStreamAuthority
+
+```csharp
+public interface Hyper.ISessionStreamAuthority
+    System.Threading.Tasks.ValueTask<Hyper.SessionStreamAccess> CheckAsync(Hyper.SessionStreamContext stream, System.Threading.CancellationToken cancellationToken)
 ```
 
 <a id="hyper-itemplated"></a>
@@ -1897,6 +1914,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
     public static Hyper.Patch Signals<T>(Hyper.Signal<T> signal, T value)
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)
+    public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed, Hyper.StreamAuthorization authorization)
     public static Hyper.Patch WholePage(Hyper.Page page)
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
     public Hyper.PatchOrDocument WithDocument(Hyper.Page page)
@@ -2258,6 +2276,72 @@ public readonly record struct Hyper.SemanticTag : System.IEquatable<Hyper.Semant
     public static bool operator !=(Hyper.SemanticTag left, Hyper.SemanticTag right)
 ```
 
+<a id="hyper-sessionstreamaccess"></a>
+
+## Hyper.SessionStreamAccess
+
+```csharp
+public enum Hyper.SessionStreamAccess
+    public SessionStreamAccess()
+    Forbidden = 3
+    Granted = 1
+    SignedOut = 2
+    Unavailable = 0
+```
+
+<a id="hyper-sessionstreamattribute"></a>
+
+## Hyper.SessionStreamAttribute
+
+```csharp
+[System.AttributeUsageAttribute(System.AttributeTargets.Method)]
+public sealed class Hyper.SessionStreamAttribute : System.Attribute
+    public SessionStreamAttribute()
+```
+
+<a id="hyper-sessionstreamcontext"></a>
+
+## Hyper.SessionStreamContext
+
+```csharp
+public sealed record Hyper.SessionStreamContext : System.IEquatable<Hyper.SessionStreamContext>
+    public SessionStreamContext(System.Security.Claims.ClaimsPrincipal Viewer, string Scheme, Microsoft.AspNetCore.Http.PathString Path, Microsoft.AspNetCore.Http.QueryString Query)
+    public Microsoft.AspNetCore.Http.PathString Path { get; init; }
+    public Microsoft.AspNetCore.Http.QueryString Query { get; init; }
+    public string Scheme { get; init; }
+    public System.Security.Claims.ClaimsPrincipal Viewer { get; init; }
+    public Hyper.SessionStreamContext <Clone>$()
+    public void Deconstruct(out System.Security.Claims.ClaimsPrincipal Viewer, out string Scheme, out Microsoft.AspNetCore.Http.PathString Path, out Microsoft.AspNetCore.Http.QueryString Query)
+    public bool Equals(Hyper.SessionStreamContext? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.SessionStreamContext? left, Hyper.SessionStreamContext? right)
+    public static bool operator !=(Hyper.SessionStreamContext? left, Hyper.SessionStreamContext? right)
+```
+
+<a id="hyper-sessionstreamextensions"></a>
+
+## Hyper.SessionStreamExtensions
+
+```csharp
+public static class Hyper.SessionStreamExtensions
+    public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddSessionStreams(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Hyper.SessionStreamOptions>? configure = null)
+```
+
+<a id="hyper-sessionstreamoptions"></a>
+
+## Hyper.SessionStreamOptions
+
+```csharp
+public sealed class Hyper.SessionStreamOptions
+    public SessionStreamOptions()
+    public System.TimeSpan MaximumLifetime { get; set; }
+    public System.Func<Hyper.SessionStreamAccess, string?, Hyper.Patch>? Notice { get; set; }
+    public System.TimeSpan RevalidationInterval { get; set; }
+    public System.Func<string, string>? SignInUrl { get; set; }
+```
+
 <a id="hyper-signal-1"></a>
 
 ## Hyper.Signal<T>
@@ -2360,6 +2444,16 @@ public enum Hyper.StackFit
     public StackFit()
     Expand = 1
     Loose = 0
+```
+
+<a id="hyper-streamauthorization"></a>
+
+## Hyper.StreamAuthorization
+
+```csharp
+public enum Hyper.StreamAuthorization
+    public StreamAuthorization()
+    Session = 0
 ```
 
 <a id="hyper-streamrequest"></a>

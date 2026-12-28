@@ -539,7 +539,7 @@ public sealed partial class Patch : IResult
         return fragments ?? [];
     }
 
-    internal async Task<(int Bytes, int Events)> StageAsync(HttpContext http, SseWriter writer, string? cursor, PatchStreamStats? stats = null)
+    internal async ValueTask<(int Bytes, int Events)> StageAsync(HttpContext http, SseWriter writer, string? cursor, PatchStreamStats? stats = null)
     {
         if (page is not null)
             throw new InvalidOperationException("Guarded streams support standalone patches only.");
