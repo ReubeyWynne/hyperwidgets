@@ -807,8 +807,8 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Label(string text, Hyper.Key? key = null)
     public static Hyper.Widget Menu(Hyper.Key key, string label, System.Collections.Generic.IReadOnlyList<Hyper.UI.MenuItem> items, Hyper.UI.ButtonVariant variant = Outline, bool openOnHover = false)
     public static Hyper.Widget Mono(string text, Hyper.TextStyle? style = null, Hyper.Key? key = null)
-    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
-    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null)
+    public static Hyper.Widget NavItem(string label, Hyper.IRoute route, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null, Hyper.LinkNavigation navigation = Datastar)
+    public static Hyper.Widget NavItem(string label, string href, bool active, Hyper.Key? key = null, Hyper.UI.SvgIcon? icon = null, Hyper.LinkNavigation navigation = Datastar)
     public static Hyper.Widget Pager(Hyper.UI.GridPage page, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridPage, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null)
     public static Hyper.Widget Pager<TColumn>(Hyper.UI.GridQuery<TColumn> query, Hyper.UI.GridPaging paging, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Collections.Generic.IReadOnlyList<int>? pageSizes = null, string label = "Pagination", Hyper.Key? key = null) where TColumn : struct, System.Enum
     public static Hyper.Widget Panel(string title, Hyper.Widget child, Hyper.Widget? trailing = null, Hyper.Key? key = null)

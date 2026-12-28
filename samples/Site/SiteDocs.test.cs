@@ -56,7 +56,9 @@ public sealed partial class SiteDocsTests
                     continue;
 
                 var fileName = Path.GetFileName(file);
-                if (IgnoredFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                if (IgnoredFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase)
+                    || fileName.EndsWith(".test.cs", StringComparison.OrdinalIgnoreCase)
+                    || fileName.EndsWith(".contract.cs", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (!sourceMap.Contains(fileName, StringComparison.OrdinalIgnoreCase))

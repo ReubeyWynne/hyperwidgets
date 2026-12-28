@@ -401,10 +401,37 @@ public sealed class TemplateGenerator : IIncrementalGenerator
         {
             if (inv.ArgumentList.Arguments is [var argument] && IsJsLambda(argument))
                 return TranslateLambda((LambdaExpressionSyntax)argument.Expression);
-            return IsWidgetExtensionCall(inv, out var ma)
-                ? $"{Rewrite(ma.Expression)}.{ma.Name}({RewriteArguments(inv.ArgumentList)})"
-                : $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+            if (!IsWidgetExtensionCall(inv, out var ma))
+                return $"{inv.Expression}({RewriteArguments(inv.ArgumentList)})";
+
+            var receiver = Rewrite(ma.Expression);
+            var modifier = model.GetSymbolInfo(inv, ct).Symbol?.ContainingType.ToDisplayString() == "Hyper.WidgetModifiers";
+            if (modifier && HasWidgetHoleAtRoot(ma.Expression))
+            {
+                // Modifiers coalesce on the actual widget. Applying them to its marker instead puts them
+                // before the decorations already on the widget when the hole renders.
+                unbounded ??= "the widget modifier needs its live receiver.";
+                return inv.ToString();
+            }
+
+            if (modifier && ma.Name.Identifier.ValueText == "Class"
+                && inv.ArgumentList.Arguments is [var names] && IsData(names.Expression))
+            {
+                var classes = Hole("Str", names.Expression, emptyClass: true);
+                return $"{receiver}.{ma.Name}({names.NameColon}{classes})";
+            }
+
+            return $"{receiver}.{ma.Name}({RewriteArguments(inv.ArgumentList)})";
         }
+
+        private readonly HashSet<ExpressionSyntax> widgetHoles = [];
+
+        private bool HasWidgetHoleAtRoot(ExpressionSyntax expression) => expression switch
+        {
+            ParenthesizedExpressionSyntax p => HasWidgetHoleAtRoot(p.Expression),
+            ConditionalExpressionSyntax c => HasWidgetHoleAtRoot(c.WhenTrue) || HasWidgetHoleAtRoot(c.WhenFalse),
+            _ => widgetHoles.Contains(expression),
+        };
 
         /// <summary>
         /// A chained call such as <c>Text(Name).Class("x")</c>: an extension method on a widget. The widget it is called on
@@ -502,11 +529,15 @@ public sealed class TemplateGenerator : IIncrementalGenerator
             return inv.Expression is MemberAccessExpressionSyntax ma && !IsData(ma.Expression);
         }
 
-        private string Hole(string kind, ExpressionSyntax e)
+        private string Hole(string kind, ExpressionSyntax e, bool emptyClass = false)
         {
+            if (kind == "Widget") widgetHoles.Add(e);
             var index = holes++;
             if (index >= 255) Fail("the component has more than 255 holes.");
-            Add($"__v.{kind}({index}, {HoleCode(e)});", e);
+            var value = HoleCode(e);
+            // An empty class contributes no separator. Use the existing null-hole shape to record that case.
+            if (emptyClass) value = $"({value}) is {{ Length: > 0 }} __class{index} ? __class{index} : null";
+            Add($"__v.{kind}({index}, {value});", e);
             return $"__m.{kind}({index})";
         }
 
