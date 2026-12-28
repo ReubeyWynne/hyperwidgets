@@ -30,9 +30,9 @@ internal sealed record Attributes(Widget Child) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var next = key is null ? ctx : ForwardKey(ctx);
-        // A marked widget local can leave a class wrapped around a hole. Append it to the live widget's classes.
-        if (Classes.Count != 0 && Child is HoleWidget hole && hole.Values.Kinds[hole.Index] == HoleKind.Widget)
-            hole.Record(next.WithRootAttrs(Attrs, []), Classes);
+        // Factories and marked locals can wrap a hole. Coalesce the decorations with the live widget at replay.
+        if ((Attrs.Count != 0 || Classes.Count != 0) && Child is HoleWidget hole && hole.Values.Kinds[hole.Index] == HoleKind.Widget)
+            hole.Record(next, this);
         else
             Child.Render(next.WithRootAttrs(Attrs, Classes));
     }

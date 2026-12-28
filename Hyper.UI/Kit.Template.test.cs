@@ -43,6 +43,10 @@ public sealed class KitTemplateTests
     public void DecoratedWidgetLocalKeepsClassOrder() =>
         AssertTemplateParity(value => new LocalClasses(value), "consumer-base", "heading");
 
+    [Fact]
+    public void AppShellAppendsTheBrandPartAfterTheTitleAttributes() =>
+        AssertTemplateParity(value => new DecoratedShell(value), "consumer-base", "heading");
+
     private static string Chain(string classes) => classes.Length == 0 ? "middle last" : $"middle {classes} last";
 
     private static void AssertTemplateParity(Func<string, Component> build, string firstClass, string classes)
@@ -119,4 +123,14 @@ internal sealed partial record LocalClasses(string Value) : Component
         var label = Label(Value);
         return Column(children: [label.Class("heading")]);
     }
+}
+
+internal sealed partial record DecoratedShell(string Value) : Component
+{
+    private static Widget Label(string value) => Text(value).Class("consumer-base");
+
+    protected override Widget Build() => Kit.AppShell(
+        title: Label(Value).Class("heading").Attr("aria-label", Value),
+        navigation: Text("Navigation"),
+        body: Text("Body"));
 }

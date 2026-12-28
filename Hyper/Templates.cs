@@ -151,17 +151,29 @@ internal sealed record HoleWidget(int Index, TemplateValues Values, RenderContex
 
     protected internal override void RenderCore(RenderContext ctx) => Record(ctx);
 
-    internal void Record(RenderContext ctx, ImmutableList<string>? classes = null)
+    internal void Record(RenderContext ctx, Nodes.Attributes? wrapper = null)
     {
         var recording = ctx.Shared.Recording
             ?? throw new InvalidOperationException("A template hole rendered outside a template recording.");
-        var path = ctx.Shared.SnapshotPathWidgets(excludeLast: classes is null ? 1 : 0);
-        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, path, classes));
+        RecordedDecorations? decorations = null;
+        if (wrapper is not null)
+        {
+            // These values bypass the HTML parser, so a string marker here cannot be substituted at replay.
+            if (wrapper.Attrs.Any(a => HasMarker(a.Name) || HasMarker(a.Value)) || wrapper.Classes.Any(HasMarker))
+                throw new TemplateNotSupportedException("A widget hole wrapper requires live attribute values.");
+            decorations = new RecordedDecorations(wrapper.Attrs, wrapper.Classes);
+        }
+        var path = ctx.Shared.SnapshotPathWidgets(excludeLast: wrapper is null ? 1 : 0);
+        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, path, decorations));
         ctx.Out.Append(Markers.WidgetStart).Append((char)(Markers.IndexBase + Index)).Append(Markers.WidgetEnd);
     }
+
+    private static bool HasMarker(string? text) => text?.Contains(Markers.StringStart) == true;
 }
 
-internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, Widget[]? PathWidgets, ImmutableList<string>? Classes);
+internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, Widget[]? PathWidgets, RecordedDecorations? Decorations);
+
+internal sealed record RecordedDecorations(ImmutableList<(string Name, string? Value)> Attrs, ImmutableList<string> Classes);
 
 /// <summary>What a recording render collects besides its output.</summary>
 internal sealed class Recording
@@ -519,12 +531,16 @@ internal static class TemplateEngine
                             var holeValue = values.Holes[hole.Index];
                             if (holeValue is Widget widget)
                             {
-                                if (hole.Classes is { } classes)
+                                if (hole.Decorations is { } decorations)
                                 {
                                     if (widget is Nodes.Attributes attributes)
-                                        widget = attributes with { Classes = attributes.Classes.AddRange(classes) };
+                                        widget = attributes with
+                                        {
+                                            Attrs = attributes.Attrs.AddRange(decorations.Attrs),
+                                            Classes = attributes.Classes.AddRange(decorations.Classes),
+                                        };
                                     else
-                                        childCtx = childCtx.WithRootAttrs([], classes);
+                                        childCtx = childCtx.WithRootAttrs(decorations.Attrs, decorations.Classes);
                                 }
                                 widget.Render(childCtx);
                             }

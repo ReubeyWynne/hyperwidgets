@@ -1,6 +1,6 @@
 # Source files
 
-This table lists every source file in `Hyper`, `Hyper.UI` and `Hyper.Generators` and the types each file holds.
+This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Generators` and points to selected companion checks.
 
 ## Hyper (Core)
 
