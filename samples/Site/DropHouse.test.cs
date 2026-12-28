@@ -367,4 +367,72 @@ public sealed class DropHouseTests
             DropHousePalette.Greenhouse.Values[DropHousePalette.Face]);
     }
 
+
+    private static (DropHouseWorld World, FakeClock Clock, Floor First) WorldWithPartUnderTheChute(PartKind kind, double y, double angle)
+    {
+        var clock = new FakeClock();
+        var world = new DropHouseWorld(clock);
+        var first = world.Read().Floors[0];
+        foreach (var old in first.Parts) world.DeletePart(first.Id, old.Id, first.OwnerId);
+        var (part, _) = world.AddPart(first.Id, first.OwnerId, kind, first.EntryX, y, angle);
+        Assert.NotNull(part);
+        return (world, clock, world.Read().Floors[0]);
+    }
+
+    [Fact]
+    public void ASpringboardUnderTheChuteThrowsTheMarbleUpAndShouts()
+    {
+        var (world, clock, _) = WorldWithPartUnderTheChute(PartKind.Springboard, 140, 0);
+        var sawBoing = false;
+        for (var i = 0; i < 80 && !sawBoing; i++)
+        {
+            clock.TickMs += 50;
+            sawBoing = world.Read().RecentHits.Any(h => h.Word == HitWord.Boing);
+        }
+        Assert.True(sawBoing);
+    }
+
+    [Fact]
+    public void AConveyorUnderTheChuteCarriesTheMarbleAlongItsAngle()
+    {
+        var (world, clock, first) = WorldWithPartUnderTheChute(PartKind.Conveyor, 140, 0);
+        var farthest = 0.0;
+        for (var i = 0; i < 60; i++)
+        {
+            clock.TickMs += 50;
+            foreach (var marble in world.Read().Marbles.Where(m => m.FloorIndex == 0 && m.Y < 160))
+                farthest = Math.Max(farthest, marble.X - first.EntryX);
+        }
+        Assert.True(farthest > 25, $"The belt should push the marble to the right, but it moved {farthest:0.0}.");
+    }
+
+    [Fact]
+    public void AMagnetNearTheChutePullsMarblesAndLights()
+    {
+        var (world, clock, first) = WorldWithPartUnderTheChute(PartKind.Magnet, 120, 0);
+        var lit = false;
+        for (var i = 0; i < 60 && !lit; i++)
+        {
+            clock.TickMs += 50;
+            lit = world.Read().Floors[0].Parts.Any(p => p.Kind == PartKind.Magnet && p.ActiveUntilMs > clock.TickMs);
+        }
+        Assert.True(lit, "A marble inside the magnet's reach should set it pulling.");
+    }
+
+    [Fact]
+    public void APegUnderTheChuteDeflectsTheMarble()
+    {
+        var (world, clock, first) = WorldWithPartUnderTheChute(PartKind.Peg, 120, 0);
+        // The marble starts exactly above the peg's centre, so nudge the peg a little to one side.
+        var peg = world.Read().Floors[0].Parts.Single();
+        world.MovePart(first.Id, peg.Id, first.OwnerId, first.EntryX + 5, 120, 0, commit: true);
+        var sideways = 0.0;
+        for (var i = 0; i < 60; i++)
+        {
+            clock.TickMs += 50;
+            foreach (var marble in world.Read().Marbles.Where(m => m.FloorIndex == 0 && m.Y > 120))
+                sideways = Math.Max(sideways, Math.Abs(marble.X - first.EntryX));
+        }
+        Assert.True(sideways > 6, $"The marble should roll off the peg, but it moved {sideways:0.0} sideways.");
+    }
 }

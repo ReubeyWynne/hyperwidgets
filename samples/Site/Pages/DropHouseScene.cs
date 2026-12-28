@@ -132,6 +132,10 @@ public static partial class DropHouseScene
                     PartAddButton(floor.Id, PartKind.Bumper, "Bumper", visitorId, full),
                     PartAddButton(floor.Id, PartKind.Fan, "Fan", visitorId, full),
                     PartAddButton(floor.Id, PartKind.Flipper, "Flipper", visitorId, full),
+                    PartAddButton(floor.Id, PartKind.Peg, "Peg", visitorId, full),
+                    PartAddButton(floor.Id, PartKind.Springboard, "Spring", visitorId, full),
+                    PartAddButton(floor.Id, PartKind.Conveyor, "Belt", visitorId, full),
+                    PartAddButton(floor.Id, PartKind.Magnet, "Magnet", visitorId, full),
                 ]).Styled(DropHouseLook.PartsGrid),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
                     Text("Selected part:").Styled(DropHouseLook.ScrapTitle),
