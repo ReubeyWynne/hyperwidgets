@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 161 types and 1503 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 161 types and 1504 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -42,7 +42,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
-- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (1)
+- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (2)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
@@ -820,6 +820,7 @@ public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
 ```csharp
 public static class Hyper.DatastarChallenge
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
+    public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl, Hyper.Signal<bool> dirty, string lossWarning)
 ```
 
 <a id="hyper-decorationextensions"></a>
