@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1476 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1477 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -68,7 +68,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (38)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
@@ -1243,6 +1243,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddCss(string css)
     public Hyper.HyperOptions AddHeadElement(string html)
     public Hyper.HyperOptions AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver)
+    public Hyper.HyperOptions AddModule(System.Type owner, params string[] names)
     public Hyper.HyperOptions AddModule(string url)
     public Hyper.HyperOptions AddMotions(params Hyper.Motion[] animations)
     public Hyper.HyperOptions AddScript(string js)
