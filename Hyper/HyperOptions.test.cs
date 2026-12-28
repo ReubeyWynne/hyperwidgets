@@ -19,6 +19,46 @@ public sealed class HyperOptionsTests
         Assert.Throws<InvalidOperationException>(() => options.AddAssets(typeof(HyperOptions), "missing.css"));
     }
 
+    [Fact]
+    public async Task EmbeddedModulesKeepTheirOrderAndUseTheMappedPrefix()
+    {
+        var options = new HyperOptions();
+        options.AddModule("/first.js").AddModule(typeof(HyperOptions), "Scripts.hyper-clipboard.js")
+            .AddModule(typeof(HyperOptions), "Scripts.hyper-clipboard.js").AddModule("/last.js");
+        Assert.Equal(3, options.Modules.Count);
+        Assert.Throws<InvalidOperationException>(() => options.AddModule(typeof(HyperOptions), "missing.js"));
+        Assert.Throws<ArgumentException>(() => options.AddModule(typeof(HyperOptions), "Styles.reset.css"));
+        options.AssetPrefix = "/assets";
+        var module = options.Modules[1];
+        Assert.StartsWith("/assets/modules/", module);
+        Assert.Contains(".js?v=", module);
+        var asset = Assert.Single(options.EmbeddedModules);
+        Assert.Equal("text/javascript; charset=utf-8", asset.ContentType);
+        Assert.Contains(asset.Hash, module);
+        var services = Hosts.Services(o => o.AddModule(typeof(HyperOptions), "Scripts.hyper-clipboard.js"));
+        var http = Hosts.Context(services);
+        http.SetScriptNonce("abc123");
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        await new SimplePage(Text("x")).ExecuteAsync(http);
+        var html = Encoding.UTF8.GetString(body.ToArray());
+        Assert.Contains("<script nonce=\"abc123\" type=\"importmap\">", html);
+        Assert.Contains("<script nonce=\"abc123\" type=\"module\" src=\"/_hyper/modules/", html);
+        Assert.True(html.IndexOf("type=\"importmap\"", StringComparison.Ordinal) < html.IndexOf("src=\"/_hyper/modules/", StringComparison.Ordinal));
+        var scriptFreeHttp = Hosts.Context(services);
+        using var scriptFreeBody = new MemoryStream();
+        scriptFreeHttp.Response.Body = scriptFreeBody;
+        await new ScriptFreePage().ExecuteAsync(scriptFreeHttp);
+        Assert.DoesNotContain("<script", Encoding.UTF8.GetString(scriptFreeBody.ToArray()));
+    }
+
+    private sealed record ScriptFreePage : Page
+    {
+        public override string Title => "Simple";
+        public override PageScripts Scripts => PageScripts.None;
+        protected override Widget Scaffold() => Text("x");
+    }
+
     [SignalName("_panelPrefs")]
     private sealed class LocalPanelPrefs : ClientSignals
     {

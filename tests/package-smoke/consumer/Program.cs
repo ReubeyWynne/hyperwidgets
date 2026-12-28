@@ -20,7 +20,7 @@ if (!bound.Succeeded || bound.Model?.Lines is not [ReceiptLine("added.2", 2), Re
     throw new InvalidOperationException("The native form binder changed the submitted row order or values.");
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
+builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme).AddModule(typeof(Smoke.Plugin), "plugin.js"));
 
 var app = builder.Build();
 app.MapHyperAssets();
