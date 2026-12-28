@@ -275,8 +275,9 @@ public sealed class DropHouseTests
         await patch.ExecuteAsync(pHttp);
 
         var sse = Encoding.UTF8.GetString(pBody.ToArray());
-        Assert.Contains("dh-floor-4", sse);
-        Assert.Contains("dh-scrapbox", sse);
+        Assert.Equal(StatusCodes.Status200OK, pHttp.Response.StatusCode);
+        Assert.Empty(sse);
+        Assert.Contains(world.Read().Floors, f => f.OwnerId == "abc123" && !f.IsSeeded);
     }
 
     [Fact]
