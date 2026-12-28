@@ -1,4 +1,5 @@
 using Hyper.Generated;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Demo;
 using Demo.Layouts;
 using Demo.Pages;
@@ -33,6 +34,14 @@ builder.Services.AddHyper(options =>
     // Serve a local copy of Datastar if there is one in wwwroot, otherwise use the CDN.
     if (localDatastar) options.DatastarUrl = "/datastar.js";
 });
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(options => options.Cookie.Path = "/write-race");
+    builder.Services.AddAuthorization();
+    builder.Services.AddSingleton<WriteRaceStore>();
+}
 
 var app = builder.Build();
 
@@ -72,6 +81,12 @@ settings.MapRoutes("settings");
 // The sign-in routes have no layout, because every layout writes script.
 app.MapRoutes("login");
 app.MapRoutes("document-scroll");
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapRoutes("write-race-sign-in");
+    app.MapGroup("").RequireAuthorization().MapRoutes("write-race");
+}
 
 var portfolio = app.MapGroup("").WithLayout((body, _) => Portfolio.Layout(body));
 portfolio.MapRoutes("portfolio");
