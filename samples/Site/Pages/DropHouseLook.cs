@@ -522,6 +522,16 @@ internal static class DropHouseLook
         When = [("dh-on", new() { Opacity = 1 })],
     };
 
+    public static readonly StyleClass BumperBody = new("dh-bumper-body", new() { TransformBox = TransformBox.FillBox, Origin = OriginPoint.CenterBottom })
+    {
+        When = [("dh-active", new() { ScaleXY = ((Number)1.18, (Number)0.84) })],
+    };
+
+    public static readonly StyleClass FlipperArm = new("dh-flipper-arm", new() { OriginXY = (Px(-24), Px(0)) })
+    {
+        When = [("dh-active", new() { Rotate = -34 })],
+    };
+
     public static readonly StyleClass BumperSweat = new("dh-bumper-sweat", new() { Opacity = 0 })
     {
         When = [("dh-on", new() { Opacity = 1 })],

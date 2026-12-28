@@ -107,6 +107,7 @@ public static partial class DropHouseScene
                         .Styled(DropHouseLook.BumperSweat)
                         .ClassWhen("dh-on", () => (state.Value & 2) != 0),
                 ], ("class", "dh-bumper-body"))
+                    .Styled(DropHouseLook.BumperBody).Eases(Eased.Scale, 90.Ms(), Curve.EaseOut)
                     .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
 
@@ -151,6 +152,7 @@ public static partial class DropHouseScene
                     SvgNode.Circle(-24, 0, 4.8, new Stroke(Ink, 2.2), PartBase),
                     SvgNode.Circle(-24, 0, 1.8, ("fill", K(Ink))),
                 ], ("class", "dh-flipper-arm"))
+                    .Styled(DropHouseLook.FlipperArm).Eases(Eased.Rotate, 85.Ms(), new CubicBezier(0.2, 0.9, 0.2, 1.3))
                     .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
         }

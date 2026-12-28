@@ -7,6 +7,19 @@ namespace Hyper;
 /// <summary>How a value moves between two states. <c>Hold</c> keeps each pose and then jumps to the next.</summary>
 public enum Curve { Linear, EaseIn, EaseOut, EaseInOut, Hold }
 
+/// <summary>A CSS cubic-bezier easing with finite control points and x coordinates from 0 to 1.</summary>
+public readonly struct CubicBezier
+{
+    private readonly string? css;
+    internal string Css => css ?? "cubic-bezier(0,0,0,0)";
+    public CubicBezier(double x1, double y1, double x2, double y2)
+    {
+        if (!double.IsFinite(x1) || !double.IsFinite(y1) || !double.IsFinite(x2) || !double.IsFinite(y2) || x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1)
+            throw new ArgumentOutOfRangeException(nameof(x1), "Control points must be finite and x coordinates must be between 0 and 1.");
+        css = FormattableString.Invariant($"cubic-bezier({x1},{y1},{x2},{y2})");
+    }
+}
+
 /// <summary>A transition timing that the nearest theme supplies.</summary>
 public sealed class MotionRole
 {
@@ -22,7 +35,7 @@ public sealed class MotionRole
 }
 
 /// <summary>A property that <c>Eases</c> can move smoothly from its old value to its new one.</summary>
-public enum Eased { All, Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform }
+public enum Eased { All, Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform, Rotate }
 
 /// <summary>The scrolling that moves a motion on, in place of a clock.</summary>
 public enum ScrollTimeline
@@ -210,6 +223,21 @@ public static class MotionExtensions
     public static Widget Eases(this Widget child, Eased property, Duration duration, Curve? curve = null) =>
         Ease(child, property, Timing(duration, curve));
 
+    /// <summary>Eases a widget with a cubic-bezier curve.</summary>
+    public static Widget Eases(this Widget child, Eased property, Duration duration, CubicBezier curve)
+    {
+        return Ease(child, property, $"{duration.Css} {curve.Css}");
+    }
+
+    /// <summary>Eases an SVG node with a cubic-bezier curve.</summary>
+    public static SvgNode Eases(this SvgNode node, Eased property, Duration duration, CubicBezier curve)
+    {
+        SvgNode element = Element(node);
+        foreach (var name in Properties(property))
+            element = element.WithAttribute("style", $"--hw-ease-{name}:{duration.Css} {curve.Css}", ';');
+        return element.WithAttribute("class", "hw-motion", ' ');
+    }
+
     /// <summary>As <see cref="Eases(Widget, Eased, Duration, Curve?)"/>, with the time that the nearest theme gives the role.</summary>
     public static Widget Eases(this Widget child, Eased property, MotionRole role) => Ease(child, property, Timing(role));
 
@@ -390,6 +418,7 @@ public static class MotionExtensions
         Eased.Opacity => ["opacity"],
         Eased.Scale => ["scale"],
         Eased.Translate => ["translate"],
+        Eased.Rotate => ["rotate"],
         Eased.Filter => ["filter"],
         Eased.Fill => ["fill"],
         Eased.Stroke => ["stroke"],
