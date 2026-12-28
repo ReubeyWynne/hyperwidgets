@@ -52,7 +52,7 @@ public static class DatastarChallenge
         return true;
     }
 
-    private static string ReturnPath(HttpRequest request)
+    internal static string ReturnPath(HttpRequest request)
     {
         var fallback = request.PathBase.ToUriComponent() + "/";
         if (!Uri.TryCreate(request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)

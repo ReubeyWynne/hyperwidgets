@@ -499,6 +499,33 @@ public sealed class RouteGeneratorTests
 
     private static readonly Lazy<Assembly> RoundTripAssembly = new(() => Load(RoundTrip));
 
+    [Fact]
+    public async Task GeneratedSessionStreamRouteKeepsAuthorizationMetadata()
+    {
+        const string source = """
+            namespace StreamRoute;
+            [Route("GET /guarded")]
+            public partial record Watch
+            {
+                [Microsoft.AspNetCore.Authorization.Authorize, Hyper.SessionStream]
+                public static IResult Handle(Watch route) => Patch.Stream(_ => Feed());
+
+                private static async IAsyncEnumerable<Patch> Feed()
+                {
+                    await Task.CompletedTask;
+                    yield break;
+                }
+            }
+            """;
+        var assembly = Load(source);
+        await using var app = WebApplication.CreateBuilder().Build();
+        assembly.GetType("Hyper.Generated.GeneratedRoutes", throwOnError: true)!
+            .GetMethod("MapRoutes")!.Invoke(null, [(IEndpointRouteBuilder)app, null]);
+        var endpoint = Assert.Single(((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints));
+        Assert.NotNull(endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>());
+        Assert.NotNull(endpoint.Metadata.GetMetadata<SessionStreamAttribute>());
+    }
+
     // ---- Groups ----
 
     private const string Grouped = """

@@ -82,7 +82,8 @@
   scroll-margin-top: 20px;
   margin-top: 10px;
 }
-.site-anchor {
+.site-anchor,
+.site-api-lazy {
   color: var(--ui-ink-muted);
   font-weight: 500;
   text-decoration: none;
@@ -90,7 +91,9 @@
   border-radius: var(--hw-radius-sm);
 }
 .site-anchor:hover,
-.site-anchor:focus-visible {
+.site-anchor:focus-visible,
+.site-api-lazy:hover,
+.site-api-lazy:focus-visible {
   color: var(--hw-ink);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -295,8 +298,9 @@
   padding-inline-start: 0;
 }
 .site-api-lazy {
+  display: flex;
+  align-items: center;
   min-block-size: 3rem;
-  flex-wrap: wrap;
   border: 1px dashed var(--ui-border);
   border-radius: var(--hw-radius-md);
   padding: 10px 14px;

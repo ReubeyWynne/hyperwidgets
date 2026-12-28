@@ -525,7 +525,7 @@ public sealed partial class Patch : IResult
     private string[] PageKeys() => [.. steps.Where(step => step.Kind == PatchOpKind.PageElement).Select(step => step.Target!)];
 
     /// <summary>Renders each widget of the patch on its own, in the order of the steps.</summary>
-    internal async Task<List<Fragment>> RenderWidgets(HttpContext http)
+    internal async Task<List<Fragment>> RenderWidgets(HttpContext http, bool allowDeferred = true)
     {
         List<Fragment>? fragments = null;
         RenderRequest? request = null;
@@ -534,9 +534,24 @@ public sealed partial class Patch : IResult
             if (!RendersAlone(step)) continue;
             fragments ??= [];
             request ??= new RenderRequest(http);
-            fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http, request));
+            fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http, request, allowDeferred));
         }
         return fragments ?? [];
+    }
+
+    internal async ValueTask<(int Bytes, int Events)> StageAsync(HttpContext http, SseWriter writer, string? cursor, PatchStreamStats? stats = null)
+    {
+        if (page is not null)
+            throw new InvalidOperationException("Guarded streams support standalone patches only.");
+        if (cursor?.Any(c => c is '\r' or '\n' or '\0') == true)
+            throw new InvalidOperationException("Invalid guarded stream cursor.");
+
+        var started = Stopwatch.GetTimestamp();
+        var fragments = await RenderWidgets(http, allowDeferred: false);
+        if (fragments.Count > 0) stats?.AddRender(Stopwatch.GetElapsedTime(started));
+        var sent = WriteBuffered(writer, fragments);
+        if (cursor is not null) writer.WriteId(cursor);
+        return sent;
     }
 
     private (int Bytes, int Events) WriteBuffered(SseWriter sse, List<Fragment> fragments)
