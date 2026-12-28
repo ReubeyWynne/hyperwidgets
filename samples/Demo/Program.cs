@@ -71,6 +71,7 @@ settings.MapRoutes("settings");
 
 // The sign-in routes have no layout, because every layout writes script.
 app.MapRoutes("login");
+app.MapRoutes("document-scroll");
 
 var portfolio = app.MapGroup("").WithLayout((body, _) => Portfolio.Layout(body));
 portfolio.MapRoutes("portfolio");

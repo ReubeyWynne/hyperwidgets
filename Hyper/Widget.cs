@@ -123,6 +123,10 @@ public abstract record Page : IResult
     /// </remarks>
     public virtual int StatusCode => StatusCodes.Status200OK;
 
+    /// <summary>Let the document grow vertically and scroll instead of constraining the page to the viewport.</summary>
+    /// <remarks>The page and its layouts receive unbounded height. Expanded requires a bounded ancestor.</remarks>
+    public virtual bool DocumentScroll => false;
+
     /// <summary>Metadata to include in the head of a full document response.</summary>
     public virtual PageMetadata? Metadata => null;
 

@@ -99,7 +99,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Number`](#hyper-number) (3)
 - [`Hyper.NumberToken`](#hyper-numbertoken) (12)
-- [`Hyper.Page`](#hyper-page) (18)
+- [`Hyper.Page`](#hyper-page) (19)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.Paint`](#hyper-paint) (9)
@@ -1733,6 +1733,7 @@ public sealed record Hyper.NumberToken : Hyper.Token, System.IEquatable<Hyper.Nu
 public abstract record Hyper.Page : Microsoft.AspNetCore.Http.IResult, System.IEquatable<Hyper.Page>
     protected Page()
     protected Page(Hyper.Page original)
+    public virtual bool DocumentScroll { get; }
     protected virtual System.Type EqualityContract { get; }
     public virtual Hyper.PageMetadata? Metadata { get; }
     public virtual Hyper.PageScripts Scripts { get; }

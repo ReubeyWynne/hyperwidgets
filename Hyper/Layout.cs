@@ -52,7 +52,10 @@ public sealed record LayoutContext
     /// </summary>
     internal static LayoutContext Patch { get; } = Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: false, tightWidth: false, tightHeight: false, flexAxis: Axis.Vertical);
 
-    /// <summary>The context of the root element, which fills the browser viewport.</summary>
+    /// <summary>A document root fills the width and lets its content determine the height.</summary>
+    internal static LayoutContext Document { get; } = Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: false, tightWidth: true, tightHeight: false);
+
+    /// <summary>A viewport root fills both axes.</summary>
     internal static LayoutContext Viewport { get; } = Intern(ParentKind.FlexColumn, boundedWidth: true, boundedHeight: true, tightWidth: true, tightHeight: true);
 
     internal static LayoutContext Intern(

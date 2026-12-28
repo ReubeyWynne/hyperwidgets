@@ -819,7 +819,7 @@ public sealed partial class Patch : IResult
         var started = Stopwatch.GetTimestamp();
         HashSet<string>? capture = keys.Length == 1 ? null : keys.ToHashSet();
         var captureSingle = keys.Length == 1 ? keys[0] : null;
-        var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture, captureSingle: captureSingle);
+        var shared = PageRenderer.Render(PageRenderer.Compose(page!, http), http, capture, captureSingle: captureSingle, documentScroll: page!.DocumentScroll);
         if (!shared.HasPending && !viewTransition)
         {
             try

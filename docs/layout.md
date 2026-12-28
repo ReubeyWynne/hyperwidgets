@@ -26,6 +26,10 @@ Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
 5. `Patch.PageElements` renders the whole page again inside its layouts and sends only the keyed elements, so a partial gets the same CSS that it had in the full page in every case.
 6. Layouts come from route-group metadata, and nested groups nest their layouts.
 
+## Document scrolling
+
+A page normally fills the viewport. Override `public override bool DocumentScroll => true;` on a standalone page to let the document grow and scroll. The page and any route-group layouts receive a bounded width and an unbounded height. A vertical `Expanded` or a widget that asks for infinite height needs a bounded ancestor in that mode. The root still fills at least the viewport, and page-backed patches render with the same constraints. A change between document and viewport modes must replace the root, for example with `Patch.WholePage`, rather than patching individual elements. Use the default for viewport-bound layouts such as `AppShell`.
+
 ## A layout is an ordinary component with a slot for the page body
 
 A route group names its layout with `WithLayout`. A nested group adds a second layout inside the first:

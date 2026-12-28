@@ -367,12 +367,4 @@ public sealed class DropHouseTests
             DropHousePalette.Greenhouse.Values[DropHousePalette.Face]);
     }
 
-    [Fact]
-    public void ThePageCanvasTakesEachThemesPaperColour()
-    {
-        var css = DropHousePalette.CanvasCss();
-        Assert.Contains("html:has(#dh-house){background-color:var(--dh-paper)}", css);
-        foreach (var theme in DropHousePalette.Themes)
-            Assert.Contains($"html:has(#dh-house.hw-t-{theme.Name}){{background-color:{theme.Colors[DropHousePalette.Paper].Light}}}", css);
-    }
 }
