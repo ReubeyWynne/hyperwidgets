@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1476 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 158 types and 1477 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -41,6 +41,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
+- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (1)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
@@ -792,6 +793,15 @@ public sealed class Hyper.DatastarActionAttribute : System.Attribute
 public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
     public DatastarAttributeAttribute(string name)
     public string Name { get; }
+```
+
+<a id="hyper-datastarchallenge"></a>
+
+## Hyper.DatastarChallenge
+
+```csharp
+public static class Hyper.DatastarChallenge
+    public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
 ```
 
 <a id="hyper-decorationextensions"></a>

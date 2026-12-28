@@ -113,6 +113,39 @@ Set `options.Csrf = CsrfMode.Token` and call `app.MapHyperCsrf()` next to `MapHy
 
 Pages don't embed the token unless a form asks for it, so a cached page, a whole-page patch, a long-lived stream and a compiled template are the same for every viewer. Endpoints that call `DisableAntiforgery()` and endpoints with `[SkipCsrf]` skip the check. A form that posts without Datastar needs the token in a field, because the wrapper only changes `fetch`. The kit's `PostForm` adds it, and `CsrfToken()` adds it to any other native form. The field carries this viewer's token, so the response that holds it is sent with `Cache-Control: no-store`, and a template that contains it renders normally. In `Origin` and `Off` modes the field renders nothing. The demo turns Token mode on when `HYPER_CSRF=token`.
 
+## Send an expired Datastar command to sign-in
+
+When a write to an `[Authorize]` endpoint needs sign-in, an OpenID Connect challenge can redirect the Datastar fetch to another origin. Use `DatastarChallenge.TryRedirectAsync` in the host's `IAuthorizationMiddlewareResultHandler` to answer with a single `Patch.Redirect`. The browser loads your local sign-in page as a document. That page can then start the normal cookie or OpenID Connect flow.
+
+```csharp
+using Hyper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.AspNetCore.WebUtilities;
+
+// After registering authentication and authorization, before builder.Build().
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, CommandSignIn>();
+
+// Put this type after the app's top-level statements.
+sealed class CommandSignIn : IAuthorizationMiddlewareResultHandler
+{
+    private readonly AuthorizationMiddlewareResultHandler fallback = new();
+
+    public async Task HandleAsync(RequestDelegate next, HttpContext http, AuthorizationPolicy policy, PolicyAuthorizationResult result)
+    {
+        if (!await DatastarChallenge.TryRedirectAsync(http, result, returnTo =>
+            QueryHelpers.AddQueryString(http.Request.PathBase + "/sign-in", "returnTo", returnTo)))
+            await fallback.HandleAsync(next, http, policy, result);
+    }
+}
+```
+
+If the host already has a result handler, call the helper from that handler before it sends its challenge. Limit it to the browser endpoints that should use the local sign-in flow. The helper handles challenged Datastar writes and leaves successful requests, forbidden requests, document requests and live-stream GETs to the host's existing pipeline. The challenged command never reaches the endpoint and is never replayed after sign-in. Earlier middleware can still reject the request. In particular, if Token-mode CSRF runs before authorization, an expired identity-bound token can produce its existing 400 response before the challenge handler runs.
+
+The callback receives the referring page's path and query when its scheme, host and port match the request. It receives the application root when the browser omits the referrer or the address fails validation. Configure trusted forwarded headers before authentication when using a reverse proxy so the request reflects its public origin. Validate `returnTo` again in the sign-in endpoint, since a browser can call that endpoint directly. Configure that endpoint as accessible before sign-in and let it control the provider and allowed return pages.
+
+Sign-in loads a new document. Tell users when the form's unsaved values will be lost. Apps that provide drafts should opt specific fields into an account-scoped draft policy.
+
 <a id="usescriptnonces-sends-a-strict-script-policy"></a>
 
 ## Send a strict script policy
