@@ -86,4 +86,7 @@ ASPNETCORE_URLS=http://127.0.0.1:5199 "$work/out/App" &
 server=$!
 for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/page.html" && break; sleep 0.2; done
 grep -q "Count is 3" "$work/page.html" || { echo "the page did not render"; exit 1; }
+module_url="$(sed -n 's/.*src="\([^" ]*\/modules\/[^" ]*\)".*/\1/p' "$work/page.html" | head -n 1)"
+[ -n "$module_url" ] || { echo "the embedded module was not linked"; exit 1; }
+curl -fs "http://127.0.0.1:5199$module_url" | grep -q 'embedded smoke module' || { echo "the embedded module was not served"; exit 1; }
 echo "Package smoke test passed."

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Security.Cryptography;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -107,7 +108,7 @@ public sealed class HyperOptions
     /// Adds markup to the <c>&lt;head&gt;</c> of every page, after the title and before Hyper's styles and scripts. Use it for
     /// a favicon, a web manifest link or a meta tag. The markup is written as given, so pass only text that you wrote, never
     /// request data. A <c>script</c> element here has no nonce, so under <c>UseScriptNonces</c> load code with
-    /// <see cref="AddModule"/> instead.
+    /// <see cref="AddModule(string)"/> instead.
     /// </summary>
     public HyperOptions AddHeadElement(string html)
     {
@@ -186,7 +187,7 @@ public sealed class HyperOptions
     public string? AssetPrefix
     {
         get;
-        internal set { Change(); field = value; }
+        internal set { Change(); field = value; RefreshModules(); }
     }
 
     internal bool ViewerEnabled { get; private set; }
@@ -200,6 +201,12 @@ public sealed class HyperOptions
     }
 
     private ImmutableList<string> modules = [];
+    private readonly List<(string? Url, AssetFile? Asset)> moduleEntries = [];
+    private readonly HashSet<string> moduleResources = [];
+    internal IEnumerable<AssetFile> EmbeddedModules => moduleEntries.Where(e => e.Asset is not null).Select(e => e.Asset!).DistinctBy(ModuleId);
+
+    internal static string ModuleId(AssetFile asset) => Convert.ToHexStringLower(SHA256.HashData(asset.Utf8));
+    private void RefreshModules() => modules = moduleEntries.Select(e => e.Url ?? $"{AssetPrefix ?? "/_hyper"}/modules/{ModuleId(e.Asset!)}.js?v={e.Asset!.Hash}").ToImmutableList();
 
     /// <summary>The JavaScript modules that every page loads after Datastar, such as an app's own Datastar plugins.</summary>
     public IReadOnlyList<string> Modules => modules;
@@ -212,7 +219,37 @@ public sealed class HyperOptions
     public HyperOptions AddModule(string url)
     {
         Change();
-        if (!modules.Contains(url)) modules = modules.Add(url);
+        if (!moduleEntries.Any(e => e.Url == url))
+        {
+            moduleEntries.Add((url, null));
+            RefreshModules();
+        }
+        return this;
+    }
+
+    /// <summary>Loads embedded JavaScript modules from the owner's namespace. MapHyperAssets serves them.</summary>
+    public HyperOptions AddModule(Type owner, params string[] names)
+    {
+        Change();
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(names);
+        foreach (var name in names)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(name);
+            var resource = owner.Namespace is { } ns ? ns + "." + name : name;
+            if (Path.GetExtension(name) != ".js")
+                throw new ArgumentException($"Expected a JS module, got '{resource}'.", nameof(names));
+            var key = owner.Assembly.FullName + ":" + resource;
+            if (moduleResources.Contains(key)) continue;
+            using var stream = owner.Assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidOperationException($"Missing embedded asset '{resource}' in '{owner.Assembly.GetName().Name}'.");
+            using var reader = new StreamReader(stream);
+            var asset = AssetFile.Create(reader.ReadToEnd(), "text/javascript; charset=utf-8");
+            moduleResources.Add(key);
+            if (!moduleEntries.Any(e => e.Asset is { } existing && ModuleId(existing) == ModuleId(asset)))
+                moduleEntries.Add((null, asset));
+            RefreshModules();
+        }
         return this;
     }
 
