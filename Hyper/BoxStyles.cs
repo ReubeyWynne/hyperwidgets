@@ -72,6 +72,10 @@ public sealed class Paint
 
 public enum BoxDisplay { None, Block, Flex, InlineFlex, Grid }
 public enum BoxPosition { Static, Relative, Absolute, Fixed }
+/// <summary>The reference box for SVG transforms.</summary>
+public enum TransformBox { ViewBox, FillBox, StrokeBox }
+/// <summary>Named transform origins.</summary>
+public enum OriginPoint { Center, CenterTop, CenterBottom, LeftCenter, RightCenter, LeftTop, RightTop, LeftBottom, RightBottom }
 public enum FlexDirection { Row, Column, ColumnReverse }
 public enum Justify { Start, Center, SpaceBetween, End }
 public enum BoxOverflow { Visible, Hidden }
@@ -147,6 +151,14 @@ public sealed record BoxStyle
 
     public Number? Opacity { get; init; }
     public Number? Scale { get; init; }
+    /// <summary>Nonuniform scale, taking precedence over Scale.</summary>
+    public (Number X, Number Y)? ScaleXY { get; init; }
+    /// <summary>Rotation in degrees.</summary>
+    public Number? Rotate { get; init; }
+    public TransformBox? TransformBox { get; init; }
+    public OriginPoint? Origin { get; init; }
+    /// <summary>Origin as two lengths, taking precedence over Origin.</summary>
+    public (Length X, Length Y)? OriginXY { get; init; }
     public Number? Brightness { get; init; }
     /// <summary>Blurs what is behind the box, in pixels.</summary>
     public double? BackdropBlur { get; init; }
@@ -261,7 +273,10 @@ public sealed record BoxStyle
         Add("left", Left?.Css);
         Add("z-index", Layer?.ToString(CultureInfo.InvariantCulture));
         Add("opacity", Opacity is { } opacity ? opacity.Css : null);
-        Add("scale", Scale is { } scale ? scale.Css : null);
+        Add("scale", ScaleXY is { } pair ? $"{pair.X.Css} {pair.Y.Css}" : Scale is { } scale ? scale.Css : null);
+        Add("rotate", Rotate is { } rotate ? rotate.Degrees : null);
+        Add("transform-box", TransformBox switch { Hyper.TransformBox.ViewBox => "view-box", Hyper.TransformBox.FillBox => "fill-box", Hyper.TransformBox.StrokeBox => "stroke-box", _ => null });
+        Add("transform-origin", OriginXY is { } origin ? $"{origin.X.Css} {origin.Y.Css}" : Origin switch { OriginPoint.Center => "center", OriginPoint.CenterBottom => "center bottom", OriginPoint.CenterTop => "center top", OriginPoint.LeftCenter => "left center", OriginPoint.RightCenter => "right center", OriginPoint.LeftTop => "left top", OriginPoint.RightTop => "right top", OriginPoint.LeftBottom => "left bottom", OriginPoint.RightBottom => "right bottom", _ => null });
         Add("fill", Fill?.Css);
         Add("stroke", Stroke?.Css);
         Add("stroke-width", StrokeWidth is { } thick ? Num(thick) : null);

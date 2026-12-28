@@ -17,12 +17,31 @@ public static class DatastarChallenge
     /// Builds a root-relative URL to the host's sign-in page from the same-origin referring path and query.
     /// If that address is unavailable, the callback receives the application root instead.
     /// </param>
-    public static async Task<bool> TryRedirectAsync(HttpContext http, PolicyAuthorizationResult result, Func<string, string> signInUrl)
+    public static Task<bool> TryRedirectAsync(HttpContext http, PolicyAuthorizationResult result, Func<string, string> signInUrl) =>
+        TryRedirectCoreAsync(http, result, signInUrl, null, null);
+
+    /// <summary>
+    /// Asks before leaving a Datastar page when the host's client-only dirty flag is set. Cancelling leaves
+    /// the document and its unsaved values in place. The warning should explain that signing in discards those values.
+    /// </summary>
+    public static Task<bool> TryRedirectAsync(HttpContext http, PolicyAuthorizationResult result, Func<string, string> signInUrl,
+        Signal<bool> dirty, string lossWarning)
+    {
+        ArgumentNullException.ThrowIfNull(dirty);
+        ArgumentException.ThrowIfNullOrWhiteSpace(lossWarning);
+        if (dirty.Name is not ['_', _, ..] || dirty.Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+            throw new ArgumentException("Use a client-only signal with a name starting with an underscore.", nameof(dirty));
+
+        return TryRedirectCoreAsync(http, result, signInUrl, dirty, lossWarning);
+    }
+
+    private static async Task<bool> TryRedirectCoreAsync(HttpContext http, PolicyAuthorizationResult result,
+        Func<string, string> signInUrl, Signal<bool>? dirty, string? lossWarning)
     {
         if (!result.Challenged || http.Response.HasStarted || !PageRenderer.IsDatastarRequest(http) || CsrfCheck.IsSafe(http.Request.Method))
             return false;
 
-        var redirect = Patch.Redirect(signInUrl(ReturnPath(http.Request)));
+        var redirect = Patch.Redirect(signInUrl(ReturnPath(http.Request)), dirty, lossWarning);
         // The script carries a request-specific return address.
         http.Response.OnStarting(() =>
         {

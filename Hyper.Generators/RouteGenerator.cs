@@ -47,7 +47,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
 
     private static readonly DiagnosticDescriptor UnknownPlaceholder = Error(
         "HWR106", "Placeholder has no property",
-        "The template of route record {0} has the placeholder {{{1}}}, but the record has no property with that name");
+        "The template of route record {0} has the placeholder {{{1}}}, but the record has no property with that name. Add a positional property named {1}, or correct the placeholder spelling");
 
     private static readonly DiagnosticDescriptor BadProperty = Error(
         "HWR107", "Route property isn't supported",
@@ -195,6 +195,9 @@ public sealed class RouteGenerator : IIncrementalGenerator
         var fullName = type.ToDisplayString(Plain);
         var hintName = (fullName.StartsWith("global::", StringComparison.Ordinal) ? fullName["global::".Length..] : fullName) + ".Route.g.cs";
         var diagnostics = new List<DiagnosticInfo>();
+        var patternLocation = attribute.ApplicationSyntaxReference?.GetSyntax(ct) is AttributeSyntax routeAttribute
+            ? LocationInfo.From(routeAttribute.ArgumentList?.Arguments.FirstOrDefault()?.Expression.GetLocation())
+            : null;
 
         void Report(string id, LocationInfo? location, params string[] args) =>
             diagnostics.Add(new DiagnosticInfo(id, location ?? typeLocation, new EquatableArray<string>([.. args])));
@@ -260,7 +263,7 @@ public sealed class RouteGenerator : IIncrementalGenerator
         {
             var match = props.FirstOrDefault(p => p.Placeholder is null && string.Equals(p.Name, segment.Text, StringComparison.OrdinalIgnoreCase));
             if (match is not null) match.Placeholder = segment.Text;
-            else if (!unsupported.Contains(segment.Text)) Report("HWR106", null, name, segment.Text);
+            else if (!unsupported.Contains(segment.Text)) Report("HWR106", patternLocation, name, segment.Text);
         }
 
         foreach (var prop in props)

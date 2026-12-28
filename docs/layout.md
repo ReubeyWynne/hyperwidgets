@@ -316,3 +316,7 @@ var train = map.Follow(route, .4, Text("›"), orient: true, key: "train").Eases
 ```
 
 Build each route once. Progress runs from zero to one by distance. Each quadratic adds 24 straight segments. The browser interpolates directly between successive samples, so send a sample at sharp turns. Use `SvgNode.Group` for drawing layers and `SvgNode.Freeze` for static artwork.
+
+## SVG transforms
+
+`BoxStyle` supports `ScaleXY`, `Rotate`, `Origin` or `OriginXY`, and `TransformBox`. Individual CSS transforms apply in translate, rotate, scale order. Preserve an SVG part's placement `transform` on an outer group and put effects on a separate inner group; CSS transforms and motion on the same SVG element can replace its placement. `CubicBezier` supplies validated control points to `Eases`, alongside the existing `Curve` choices.

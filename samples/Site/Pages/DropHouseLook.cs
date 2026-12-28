@@ -522,6 +522,16 @@ internal static class DropHouseLook
         When = [("dh-on", new() { Opacity = 1 })],
     };
 
+    public static readonly StyleClass BumperBody = new("dh-bumper-body", new() { TransformBox = TransformBox.FillBox, Origin = OriginPoint.CenterBottom })
+    {
+        When = [("dh-active", new() { ScaleXY = ((Number)1.18, (Number)0.84) })],
+    };
+
+    public static readonly StyleClass FlipperArm = new("dh-flipper-arm", new() { OriginXY = (Px(-24), Px(0)) })
+    {
+        When = [("dh-active", new() { Rotate = -34 })],
+    };
+
     public static readonly StyleClass BumperSweat = new("dh-bumper-sweat", new() { Opacity = 0 })
     {
         When = [("dh-on", new() { Opacity = 1 })],
@@ -530,6 +540,18 @@ internal static class DropHouseLook
     public static readonly StyleClass BumperCap = new("dh-bumper-cap", new())
     {
         When = [("dh-tired", new() { Fill = TiredCap })],
+    };
+
+    /// <summary>The springboard's pad drops when a marble lands on it, then rebounds.</summary>
+    public static readonly StyleClass SpringPad = new("dh-spring-pad", new())
+    {
+        When = [("dh-active", new() { Translate = (Px(0), Px(4)) })],
+    };
+
+    /// <summary>A magnet's field shows faintly at rest and brightly while it pulls a marble.</summary>
+    public static readonly StyleClass MagnetField = new("dh-magnet-field", new() { Opacity = 0.3 })
+    {
+        When = [("dh-active", new() { Opacity = 1 })],
     };
 
     public static readonly StyleClass BellRays = new("dh-bell-rays", new() { Opacity = 0 })

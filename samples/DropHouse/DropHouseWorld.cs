@@ -483,7 +483,13 @@ public sealed class DropHouseWorld
             X = x,
             Y = y,
             AngleDeg = angleDeg,
-            Length = lengthOverride ?? (kind == PartKind.Flipper ? TowerConstants.FlipperLength : TowerConstants.RampDefaultLength),
+            Length = lengthOverride ?? kind switch
+            {
+                PartKind.Flipper => TowerConstants.FlipperLength,
+                PartKind.Springboard => TowerConstants.SpringLength,
+                PartKind.Conveyor => TowerConstants.ConveyorLength,
+                _ => TowerConstants.RampDefaultLength,
+            },
             OwnerId = ownerId,
             OwnerLabel = ownerLabel,
         };
@@ -509,12 +515,16 @@ public sealed class DropHouseWorld
         {
             PartKind.Bumper => TowerConstants.WallThickness + TowerConstants.BumperRadius + 4,
             PartKind.Fan => TowerConstants.WallThickness + TowerConstants.FanRadius + 6,
+            PartKind.Peg => TowerConstants.WallThickness + TowerConstants.PegRadius + 4,
+            PartKind.Magnet => TowerConstants.WallThickness + TowerConstants.MagnetBodyRadius + 6,
             _ => 34.0,
         };
         var padY = kind switch
         {
             PartKind.Bumper => TowerConstants.WallThickness + TowerConstants.BumperRadius + 4,
             PartKind.Fan => TowerConstants.WallThickness + TowerConstants.FanRadius + 6,
+            PartKind.Peg => TowerConstants.WallThickness + TowerConstants.PegRadius + 4,
+            PartKind.Magnet => TowerConstants.WallThickness + TowerConstants.MagnetBodyRadius + 6,
             _ => 34.0,
         };
 
@@ -617,8 +627,8 @@ public sealed class DropHouseWorld
             // Fan wind forces.
             foreach (var part in floor.Parts)
             {
-                if (part.Kind != PartKind.Fan) continue;
-                ApplyFanWind(m, floor, part, dt, nowMs);
+                if (part.Kind == PartKind.Fan) ApplyFanWind(m, floor, part, dt, nowMs);
+                else if (part.Kind == PartKind.Magnet) ApplyMagnetPull(m, part, dt, nowMs);
             }
 
             ClampMarbleSpeed(m);
@@ -643,6 +653,18 @@ public sealed class DropHouseWorld
                         break;
                     case PartKind.Flipper:
                         CollideFlipper(m, floor, part, nowMs);
+                        break;
+                    case PartKind.Peg:
+                        CollideCircleSolid(m, part.X, part.Y, TowerConstants.PegRadius, 0.72);
+                        break;
+                    case PartKind.Springboard:
+                        CollideSpringboard(m, floor, part, nowMs);
+                        break;
+                    case PartKind.Conveyor:
+                        CollideConveyor(m, part);
+                        break;
+                    case PartKind.Magnet:
+                        CollideCircleSolid(m, part.X, part.Y, TowerConstants.MagnetBodyRadius, 0.3);
                         break;
                 }
             }
@@ -843,6 +865,56 @@ public sealed class DropHouseWorld
         }
     }
 
+    /// <summary>A magnet pulls marbles toward its body, and more strongly the closer they are.</summary>
+    private static void ApplyMagnetPull(MutableMarble m, MutablePart magnet, double dt, long nowMs)
+    {
+        var dx = magnet.X - m.X;
+        var dy = magnet.Y - m.Y;
+        var distSq = dx * dx + dy * dy;
+        var reach = TowerConstants.MagnetReach;
+        if (distSq > reach * reach || distSq < 1) return;
+
+        var dist = Math.Sqrt(distSq);
+        var strength = 1.0 - dist / reach;
+        var accel = TowerConstants.MagnetAccel * strength;
+        m.Vx += dx / dist * accel * dt;
+        m.Vy += dy / dist * accel * dt;
+        magnet.ActiveUntilMs = nowMs + TowerConstants.ActiveMagnetMs;
+    }
+
+    /// <summary>A springboard throws a marble away from its pad, which sends it up when the pad lies flat.</summary>
+    private void CollideSpringboard(MutableMarble m, MutableFloor floor, MutablePart pad, long nowMs)
+    {
+        if (!CollideSegment(m, pad.X, pad.Y, pad.AngleDeg, pad.Length, TowerConstants.SpringHalfThickness, restitution: 0.6, tangentialDamp: 0.998, out var nx, out var ny))
+            return;
+        if (nowMs < pad.ActiveUntilMs - 60) return;
+
+        pad.ActiveUntilMs = nowMs + TowerConstants.ActiveSpringMs;
+        var along = m.Vx * nx + m.Vy * ny;
+        var push = Math.Max(TowerConstants.SpringKick - along, 0);
+        m.Vx += nx * push;
+        m.Vy += ny * push;
+        ClampMarbleSpeed(m);
+        EmitHitLocked(floor.Index, pad.X, pad.Y - 22, HitWord.Boing, HitSfx.Boing, floor.Index % 5);
+    }
+
+    /// <summary>A conveyor carries a marble that touches it toward its angle, up to a top speed.</summary>
+    private static void CollideConveyor(MutableMarble m, MutablePart belt)
+    {
+        if (!CollideSegment(m, belt.X, belt.Y, belt.AngleDeg, belt.Length, TowerConstants.ConveyorHalfThickness, restitution: 0.1, tangentialDamp: 1.0))
+            return;
+
+        var rad = belt.AngleDeg * Math.PI / 180.0;
+        var tx = Math.Cos(rad);
+        var ty = Math.Sin(rad);
+        var along = m.Vx * tx + m.Vy * ty;
+        if (along >= TowerConstants.ConveyorSpeed) return;
+
+        var gain = Math.Min(TowerConstants.ConveyorAccel * TowerConstants.StepDt, TowerConstants.ConveyorSpeed - along);
+        m.Vx += tx * gain;
+        m.Vy += ty * gain;
+    }
+
     private void CollideFlipper(MutableMarble m, MutableFloor floor, MutablePart flipper, long nowMs)
     {
         if (!CollideSegment(m, flipper.X, flipper.Y, flipper.AngleDeg, flipper.Length, TowerConstants.FlipperHalfThickness, restitution: 0.72, tangentialDamp: 0.995, out var nx, out var ny))
@@ -897,7 +969,7 @@ public sealed class DropHouseWorld
             if (m.FloorIndex != floorIndex) continue;
             var px = m.X - part.X;
             var py = m.Y - part.Y;
-            var reach = part.Kind is PartKind.Ramp or PartKind.Flipper ? part.Length * 0.5 + 20 : 38;
+            var reach = part.Kind is PartKind.Ramp or PartKind.Flipper or PartKind.Springboard or PartKind.Conveyor ? part.Length * 0.5 + 20 : 38;
             if (px * px + py * py <= reach * reach)
             {
                 m.Vx += impulseX;

@@ -141,6 +141,15 @@ try {
   await page2.waitForTimeout(200);
   check(true, 'tab 2 poked Floor 2 fan via Hyper CoordinateSpace button');
 
+  // Tab 1 adds each new part kind, and tab 2 sees them live.
+  for (const [label, kind] of [['Peg', 'Peg'], ['Spring', 'Springboard'], ['Belt', 'Conveyor'], ['Magnet', 'Magnet']]) {
+    const before = await page1.locator('#dh-floor-4 [data-dh-part]').count();
+    await page1.getByRole('button', { name: `Add ${label} to your floor` }).click();
+    await page1.waitForFunction((n) => document.querySelectorAll('#dh-floor-4 [data-dh-part]').length === n, before + 1, { timeout: 5000 });
+    await page2.waitForSelector(`#dh-floor-4 [data-dh-kind="${kind}"]`, { timeout: 5000 });
+    check(true, `${kind} added on Floor 4 and shown in tab 2`);
+  }
+
   // Verify swappable Hyper themes and persistence across reload.
   const scrapbookBg = await page1.locator('#dh-house').evaluate((el) => getComputedStyle(el).backgroundColor);
   await page1.getByRole('button', { name: 'Blueprint', exact: true }).click();

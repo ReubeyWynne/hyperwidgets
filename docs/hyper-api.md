@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1485 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 161 types and 1504 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -15,7 +15,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
 - [`Hyper.BoxShadow`](#hyper-boxshadow) (8)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (71)
+- [`Hyper.BoxStyle`](#hyper-boxstyle) (76)
 - [`Hyper.BoxTouch`](#hyper-boxtouch) (3)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
@@ -38,10 +38,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.CsrfMode`](#hyper-csrfmode) (4)
 - [`Hyper.Css`](#hyper-css) (5)
 - [`Hyper.CssStyle`](#hyper-cssstyle) (12)
+- [`Hyper.CubicBezier`](#hyper-cubicbezier) (2)
 - [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
-- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (1)
+- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (2)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
@@ -51,7 +52,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Duration`](#hyper-duration) (3)
 - [`Hyper.DurationExtensions`](#hyper-durationextensions) (1)
 - [`Hyper.DurationToken`](#hyper-durationtoken) (12)
-- [`Hyper.Eased`](#hyper-eased) (15)
+- [`Hyper.Eased`](#hyper-eased) (16)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
@@ -94,18 +95,19 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
 - [`Hyper.Motion`](#hyper-motion) (2)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (16)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (18)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Number`](#hyper-number) (3)
 - [`Hyper.NumberToken`](#hyper-numbertoken) (12)
+- [`Hyper.OriginPoint`](#hyper-originpoint) (10)
 - [`Hyper.Page`](#hyper-page) (19)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (33)
+- [`Hyper.Patch`](#hyper-patch) (32)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -133,7 +135,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
 - [`Hyper.Space`](#hyper-space) (19)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
-- [`Hyper.StreamAuthorizationLease`](#hyper-streamauthorizationlease) (5)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
@@ -157,6 +158,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeData`](#hyper-themedata) (25)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.Token`](#hyper-token) (14)
+- [`Hyper.TransformBox`](#hyper-transformbox) (4)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
@@ -375,6 +377,8 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.Length? MinWidth { get; init; }
     public bool? NoWrap { get; init; }
     public Hyper.Number? Opacity { get; init; }
+    public Hyper.OriginPoint? Origin { get; init; }
+    public (Hyper.Length X, Hyper.Length Y)? OriginXY { get; init; }
     public Hyper.BorderSide? Outline { get; init; }
     public double? OutlineOffset { get; init; }
     public Hyper.BoxOverflow? Overflow { get; init; }
@@ -383,8 +387,10 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.BoxPosition? Position { get; init; }
     public Hyper.Radius? Radius { get; init; }
     public Hyper.Length? Right { get; init; }
+    public Hyper.Number? Rotate { get; init; }
     public Hyper.Number? Saturation { get; init; }
     public Hyper.Number? Scale { get; init; }
+    public (Hyper.Number X, Hyper.Number Y)? ScaleXY { get; init; }
     public bool? SelectText { get; init; }
     public Hyper.BoxShadow[]? Shadows { get; init; }
     public bool? SizeContainer { get; init; }
@@ -394,6 +400,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public bool? Tabular { get; init; }
     public Hyper.Length? Top { get; init; }
     public Hyper.BoxTouch? TouchAction { get; init; }
+    public Hyper.TransformBox? TransformBox { get; init; }
     public (Hyper.Length X, Hyper.Length Y)? Translate { get; init; }
     public bool? Uppercase { get; init; }
     public Hyper.FontWeight? Weight { get; init; }
@@ -760,6 +767,16 @@ public sealed class Hyper.CssStyle
     public object? Width { get; init; }
 ```
 
+<a id="hyper-cubicbezier"></a>
+
+## Hyper.CubicBezier
+
+```csharp
+public readonly struct Hyper.CubicBezier
+    public CubicBezier()
+    public CubicBezier(double x1, double y1, double x2, double y2)
+```
+
 <a id="hyper-curve"></a>
 
 ## Hyper.Curve
@@ -803,6 +820,7 @@ public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
 ```csharp
 public static class Hyper.DatastarChallenge
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
+    public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl, Hyper.Signal<bool> dirty, string lossWarning)
 ```
 
 <a id="hyper-decorationextensions"></a>
@@ -928,6 +946,7 @@ public enum Hyper.Eased
     Filter = 8
     Opacity = 5
     Position = 12
+    Rotate = 14
     Scale = 6
     Shadows = 4
     StopColor = 11
@@ -1646,7 +1665,9 @@ public sealed class Hyper.Motion
 
 ```csharp
 public static class Hyper.MotionExtensions
+    public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, Hyper.Duration duration, Hyper.CubicBezier curve)
     public static Hyper.SvgNode Eases(this Hyper.SvgNode node, Hyper.Eased property, Hyper.Duration duration, Hyper.Curve? curve = null)
+    public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.Duration duration, Hyper.CubicBezier curve)
     public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.Duration duration, Hyper.Curve? curve = null)
     public static Hyper.Widget Eases(this Hyper.Widget child, Hyper.Eased property, Hyper.MotionRole role)
     public static Hyper.Widget Enters(this Hyper.Widget child, Hyper.Frame from, Hyper.Duration duration, Hyper.Curve? curve = null)
@@ -1724,6 +1745,24 @@ public sealed record Hyper.NumberToken : Hyper.Token, System.IEquatable<Hyper.Nu
     public override string ToString()
     public static bool operator ==(Hyper.NumberToken? left, Hyper.NumberToken? right)
     public static bool operator !=(Hyper.NumberToken? left, Hyper.NumberToken? right)
+```
+
+<a id="hyper-originpoint"></a>
+
+## Hyper.OriginPoint
+
+```csharp
+public enum Hyper.OriginPoint
+    public OriginPoint()
+    Center = 0
+    CenterBottom = 2
+    CenterTop = 1
+    LeftBottom = 7
+    LeftCenter = 3
+    LeftTop = 5
+    RightBottom = 8
+    RightCenter = 4
+    RightTop = 6
 ```
 
 <a id="hyper-page"></a>
@@ -1842,7 +1881,6 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Append(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
-    public static Microsoft.AspNetCore.Http.IResult GuardedStream(System.Func<Microsoft.AspNetCore.Http.HttpContext, System.Threading.Tasks.ValueTask<Hyper.StreamAuthorizationLease?>> authorize, System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed, Hyper.Patch terminal, string terminalCursor, int maxPatchBytes = 65536)
     public static Hyper.Patch Maybe<T>(System.Func<T> attempt, System.Func<T, Hyper.Patch> succeeded, System.Func<System.Exception, Hyper.Patch> failed)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Prepend(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
@@ -2324,19 +2362,6 @@ public enum Hyper.StackFit
     Loose = 0
 ```
 
-<a id="hyper-streamauthorizationlease"></a>
-
-## Hyper.StreamAuthorizationLease
-
-```csharp
-public sealed class Hyper.StreamAuthorizationLease : System.IDisposable
-    public StreamAuthorizationLease(System.TimeSpan lifetime, System.TimeProvider? clock = null)
-    public System.Threading.CancellationToken Lost { get; }
-    public void Dispose()
-    public void Revoke()
-    public bool TryRenew()
-```
-
 <a id="hyper-streamrequest"></a>
 
 ## Hyper.StreamRequest
@@ -2727,6 +2752,18 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public override string ToString()
     public static bool operator ==(Hyper.Token? left, Hyper.Token? right)
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
+```
+
+<a id="hyper-transformbox"></a>
+
+## Hyper.TransformBox
+
+```csharp
+public enum Hyper.TransformBox
+    public TransformBox()
+    FillBox = 1
+    StrokeBox = 2
+    ViewBox = 0
 ```
 
 <a id="hyper-viewer"></a>

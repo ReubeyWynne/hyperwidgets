@@ -31,6 +31,18 @@ public static class TowerConstants
     public const double FlipperHalfThickness = 6.5;
     public const double BellRadius = 18.0;
 
+    public const double PegRadius = 7.0;
+    public const double SpringLength = 60.0;
+    public const double SpringHalfThickness = 5.0;
+    public const double SpringKick = 430.0;
+    public const double ConveyorLength = 96.0;
+    public const double ConveyorHalfThickness = 5.5;
+    public const double ConveyorSpeed = 170.0;
+    public const double ConveyorAccel = 900.0;
+    public const double MagnetBodyRadius = 15.0;
+    public const double MagnetReach = 92.0;
+    public const double MagnetAccel = 760.0;
+
     public const double JamSeconds = 8.0;
     public const double JamMoveRadius = 24.0;
     public const long BypassDurationMs = 1500;
@@ -43,6 +55,8 @@ public static class TowerConstants
     public const long ActiveFlipperMs = 260;
     public const long ActiveFanBoostMs = 1200;
     public const long ActiveBumperMs = 220;
+    public const long ActiveSpringMs = 220;
+    public const long ActiveMagnetMs = 160;
     public const long BellLitMs = 900;
     public const long PokeCooldownMs = 1200;
 

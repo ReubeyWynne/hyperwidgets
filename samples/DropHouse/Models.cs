@@ -8,6 +8,10 @@ public enum PartKind
     Bumper,
     Fan,
     Flipper,
+    Peg,
+    Springboard,
+    Conveyor,
+    Magnet,
 }
 
 public sealed record TowerPart(

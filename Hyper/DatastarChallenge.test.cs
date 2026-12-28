@@ -125,6 +125,24 @@ public sealed class DatastarChallengeTests
         Assert.Equal(1, Volatile.Read(ref writes));
     }
 
+    [Fact]
+    public async Task AnOptedInChallengeChecksOnlyTheClientDirtyFlagBeforeNavigating()
+    {
+        var http = Hosts.Context(Hosts.Templates);
+        using var stream = new MemoryStream();
+        http.Response.Body = stream;
+        http.Request.Method = HttpMethods.Post;
+        http.Request.Headers["Datastar-Request"] = "true";
+        var dirty = new Signal<bool>("_noteDirty");
+        const string warning = "Sign in? Unsaved changes will be lost.";
+
+        Assert.True(await DatastarChallenge.TryRedirectAsync(http, PolicyAuthorizationResult.Challenge(), _ => "/sign-in", dirty, warning));
+
+        var body = WebUtility.HtmlDecode(System.Text.Encoding.UTF8.GetString(stream.ToArray()));
+        Assert.Contains("(!$_noteDirty || window.confirm(" + ClientJson.String(warning) + ")) && location.assign(", body);
+        Assert.DoesNotContain("datastar-patch-signals", body);
+    }
+
     [Theory]
     [InlineData("https://example.test:8443/app/a?value=%23#fragment", "/app/a?value=%23")]
     [InlineData("https://example.test:8443/app/%61?value=%7e", "/app/%61?value=%7e")]

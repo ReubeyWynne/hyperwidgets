@@ -29,6 +29,29 @@ public static partial class DropHouseScene
                 SvgNode.Line(5, 11, 15, 11, new Stroke(Ink, 2, StrokeCap.Round)),
                 SvgNode.Path("M19 8 L26 8 M20 12 L27 12", ("stroke", K(Cyan)), ("stroke-width", "2"), ("stroke-linecap", "round")),
             ],
+            PartKind.Peg =>
+            [
+                SvgNode.Circle(14, 11, 6, new Stroke(Ink, 2.4), PartBase),
+                SvgNode.Circle(12.5, 9.5, 1.8, ("fill", K(Glint))),
+            ],
+            PartKind.Springboard =>
+            [
+                SvgNode.Path("M8 19 L11 15 L17 13 L11 11 L17 9", ("fill", "none"), ("stroke", K(InkSoft)), ("stroke-width", "2"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")),
+                SvgNode.Rect(4, 5, 20, 5, new Stroke(Ink, 2.2), Yellow, radius: 2),
+            ],
+            PartKind.Conveyor =>
+            [
+                SvgNode.Rect(3, 8, 22, 8, new Stroke(Ink, 2.2), InkSoft, radius: 4),
+                SvgNode.Path("M9 12 L12 12 M14 12 L17 12", ("stroke", K(Yellow)), ("stroke-width", "2"), ("stroke-linecap", "round")),
+                SvgNode.Path("M19 10 L22 12 L19 14", ("fill", "none"), ("stroke", K(Yellow)), ("stroke-width", "1.8"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")),
+            ],
+            PartKind.Magnet =>
+            [
+                SvgNode.Path("M6 18 L6 10 A8 8 0 0 1 22 10 L22 18", ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "7"), ("stroke-linejoin", "round")),
+                SvgNode.Path("M6 18 L6 10 A8 8 0 0 1 22 10 L22 18", ("fill", "none"), ("stroke", K(Red)), ("stroke-width", "3.4"), ("stroke-linejoin", "round")),
+                SvgNode.Line(6, 18, 6, 21, new Stroke(Ink, 5)),
+                SvgNode.Line(22, 18, 22, 21, new Stroke(Ink, 5)),
+            ],
             _ =>
             [
                 SvgNode.Path("M4 14 L24 9 Q26 11 24 14 L5 18 Z", new Stroke(Ink, 2.1, StrokeCap.Butt, StrokeJoin.Round), Red),
@@ -45,6 +68,10 @@ public static partial class DropHouseScene
             PartKind.Ramp => "dh-part-ramp",
             PartKind.Bumper => "dh-part-bumper",
             PartKind.Fan => "dh-part-fan",
+            PartKind.Peg => "dh-part-peg",
+            PartKind.Springboard => "dh-part-springboard",
+            PartKind.Conveyor => "dh-part-conveyor",
+            PartKind.Magnet => "dh-part-magnet",
             _ => "dh-part-flipper",
         };
         var cls = kindClass;
@@ -107,6 +134,7 @@ public static partial class DropHouseScene
                         .Styled(DropHouseLook.BumperSweat)
                         .ClassWhen("dh-on", () => (state.Value & 2) != 0),
                 ], ("class", "dh-bumper-body"))
+                    .Styled(DropHouseLook.BumperBody).Eases(Eased.Scale, 90.Ms(), Curve.EaseOut)
                     .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
 
@@ -136,6 +164,66 @@ public static partial class DropHouseScene
                 children.Add(SvgNode.Circle(1.8, -0.8, 1.3, ("fill", K(Ink))));
                 break;
 
+            case PartKind.Peg:
+                children.Add(SvgNode.Circle(0, 0, TowerConstants.PegRadius + 5,
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", K(FocusBlue)), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
+                children.Add(SvgNode.Circle(1.5, 2.5, TowerConstants.PegRadius, ("fill", K(Ink)), ("opacity", "0.22")));
+                children.Add(SvgNode.Circle(0, 0, TowerConstants.PegRadius, new Stroke(Ink, 2.6), PartBase));
+                children.Add(SvgNode.Circle(-2.2, -2.4, 2, ("fill", K(Glint))));
+                break;
+
+            case PartKind.Springboard:
+                rotX = half + 16;
+                children.Add(SvgNode.Rect(-half - 5, -14, part.Length + 10, 30, ("rx", "9"),
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", K(FocusBlue)), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
+                children.Add(SvgNode.Rect(-half + 6, 8, part.Length - 12, 5, new Stroke(Ink, 2.2), WoodDark, radius: 2));
+                children.Add(SvgNode.Path($"M{N(-half + 12)} 8 L{N(-half + 20)} 2 L{N(-half + 28)} 8 L{N(half - 28)} 2 L{N(half - 20)} 8 L{N(half - 12)} 2",
+                    ("fill", "none"), ("stroke", K(InkSoft)), ("stroke-width", "2.6"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")));
+                children.Add(SvgNode.Group([
+                    SvgNode.Rect(-half, -8, part.Length, 9, new Stroke(Ink, 2.6), Yellow, radius: 4),
+                    SvgNode.Line(-half + 8, -5, half - 8, -5, new Stroke(WoodHighlight, 1.8, StrokeCap.Round)),
+                ]).Styled(DropHouseLook.SpringPad)
+                    .ClassWhen("dh-active", () => (state.Value & 1) != 0));
+                break;
+
+            case PartKind.Conveyor:
+                rotX = half + 16;
+                children.Add(SvgNode.Rect(-half - 6, -13, part.Length + 12, 26, ("rx", "12"),
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", K(FocusBlue)), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
+                children.Add(SvgNode.Rect(-half + 1, -2, part.Length, 12, ("rx", "6"), ("fill", K(Ink)), ("opacity", "0.2")));
+                children.Add(SvgNode.Rect(-half, -7, part.Length, 14, new Stroke(Ink, 2.6), InkSoft, radius: 7));
+                children.Add(SvgNode.Line(-half + 10, -3.5, half - 10, -3.5, new Stroke(Yellow, 2, StrokeCap.Butt, StrokeJoin.Miter, 8, 6))
+                    .Plays(DropHouseMotion.BeltRun, 500.Ms()));
+                children.Add(SvgNode.Circle(-half + 7, 0, 3, new Stroke(Ink, 1.6), PartBase));
+                children.Add(SvgNode.Circle(half - 7, 0, 3, new Stroke(Ink, 1.6), PartBase));
+                children.Add(SvgNode.Path($"M{N(half - 22)} 1 L{N(half - 16)} 4 L{N(half - 22)} 7", ("fill", "none"), ("stroke", K(Yellow)), ("stroke-width", "2"), ("stroke-linecap", "round"), ("stroke-linejoin", "round")));
+                break;
+
+            case PartKind.Magnet:
+                rotX = 30;
+                rotY = -22;
+                children.Add(SvgNode.Circle(0, 0, TowerConstants.MagnetBodyRadius + 6,
+                    ("class", "dh-sel-ring"), ("fill", "none"), ("stroke", K(FocusBlue)), ("stroke-width", "2.4"), ("stroke-dasharray", "5 3"))
+                    .Styled(DropHouseLook.SelRing)
+                    .ClassWhen("dh-selected", () => SelectedPart.Value == part.Id));
+                children.Add(SvgNode.Group([
+                    SvgNode.Circle(0, 0, 44, ("fill", "none"), ("stroke", K(Cyan)), ("stroke-width", "2"), ("stroke-dasharray", "3 7"), ("stroke-linecap", "round")),
+                    SvgNode.Circle(0, 0, 70, ("fill", "none"), ("stroke", K(Cyan)), ("stroke-width", "2"), ("stroke-dasharray", "3 9"), ("stroke-linecap", "round")),
+                ]).Styled(DropHouseLook.MagnetField)
+                    .ClassWhen("dh-active", () => (state.Value & 1) != 0));
+                children.Add(SvgNode.Circle(2, 3, TowerConstants.MagnetBodyRadius, ("fill", K(Ink)), ("opacity", "0.2")));
+                children.Add(SvgNode.Path("M-10 10 L-10 -2 A10 10 0 0 1 10 -2 L10 10", ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "10"), ("stroke-linejoin", "round")));
+                children.Add(SvgNode.Path("M-10 10 L-10 -2 A10 10 0 0 1 10 -2 L10 10", ("fill", "none"), ("stroke", K(Red)), ("stroke-width", "5.4"), ("stroke-linejoin", "round")));
+                children.Add(SvgNode.Rect(-12.7, 6, 5.4, 6, new Stroke(Ink, 1.6), PartBase, radius: 1));
+                children.Add(SvgNode.Rect(7.3, 6, 5.4, 6, new Stroke(Ink, 1.6), PartBase, radius: 1));
+                break;
+
             case PartKind.Flipper:
                 rotX = half + 14;
                 rotY = 0;
@@ -151,11 +239,12 @@ public static partial class DropHouseScene
                     SvgNode.Circle(-24, 0, 4.8, new Stroke(Ink, 2.2), PartBase),
                     SvgNode.Circle(-24, 0, 1.8, ("fill", K(Ink))),
                 ], ("class", "dh-flipper-arm"))
+                    .Styled(DropHouseLook.FlipperArm).Eases(Eased.Rotate, 85.Ms(), new CubicBezier(0.2, 0.9, 0.2, 1.3))
                     .ClassWhen("dh-active", () => (state.Value & 1) != 0));
                 break;
         }
 
-        if (isOwner)
+        if (isOwner && part.Kind != PartKind.Peg)
         {
             children.Add(SvgNode.Group([
                 SvgNode.Line(rotX - 10, rotY, rotX, rotY, new Stroke(Ink, 1.6, StrokeCap.Butt, StrokeJoin.Miter, 3, 2)),
