@@ -21,10 +21,30 @@ public sealed class SessionStreamsTests
     private sealed class Authority : ISessionStreamAuthority
     {
         public int Calls;
+        public int Disposed;
         public ValueTask<SessionStreamAccess> CheckAsync(SessionStreamContext stream, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
             return ValueTask.FromResult(stream.Path == "/feed/private" ? SessionStreamAccess.Forbidden : SessionStreamAccess.Granted);
+        }
+    }
+
+    private sealed class ScopedAuthority(Authority state) : ISessionStreamAuthority, IDisposable
+    {
+        public ValueTask<SessionStreamAccess> CheckAsync(SessionStreamContext stream, CancellationToken cancellationToken) =>
+            state.CheckAsync(stream, cancellationToken);
+
+        public void Dispose() => Interlocked.Increment(ref state.Disposed);
+    }
+
+    private sealed class CustomResultHandler(SessionStreamChallenge streams) : IAuthorizationMiddlewareResultHandler
+    {
+        private readonly AuthorizationMiddlewareResultHandler ordinary = new();
+
+        public async Task HandleAsync(RequestDelegate next, HttpContext http, AuthorizationPolicy policy, PolicyAuthorizationResult result)
+        {
+            if (!await streams.TryHandleAsync(http, result))
+                await ordinary.HandleAsync(next, http, policy, result);
         }
     }
 
@@ -55,6 +75,7 @@ public sealed class SessionStreamsTests
         using var services = new ServiceCollection().AddSessionStreams(o =>
         {
             o.RevalidationInterval = TimeSpan.FromSeconds(5);
+            o.MaximumGrantAge = TimeSpan.FromSeconds(10);
             o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"));
         }).AddSingleton<TimeProvider>(clock).AddScoped<ISessionStreamAuthority>(_ => authority).BuildServiceProvider();
         using var response = new MemoryStream();
@@ -66,7 +87,7 @@ public sealed class SessionStreamsTests
         var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
         http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
             new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddSeconds(30) }, "Cookies"))));
-        Assert.False(await DatastarChallenge.TryHandleStreamAsync(http, PolicyAuthorizationResult.Success()));
+        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
 
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         async IAsyncEnumerable<Patch> Follow(StreamRequest stream, [EnumeratorCancellation] CancellationToken ct = default)
@@ -76,7 +97,7 @@ public sealed class SessionStreamsTests
             yield break;
         }
 
-        var pumping = Patch.Stream(r => Follow(r), StreamAuthorization.Session).ExecuteAsync(http);
+        var pumping = Patch.Stream(r => Follow(r)).ExecuteAsync(http);
         await entered.Task.WaitAsync(http.RequestAborted);
         authority.Access = next;
         clock.Advance(TimeSpan.FromSeconds(5));
@@ -93,10 +114,191 @@ public sealed class SessionStreamsTests
         Assert.True(Volatile.Read(ref authority.Calls) >= 2);
     }
 
+    private sealed class SlowAuthority(GuardedStreamsTests.ManualClock clock) : ISessionStreamAuthority
+    {
+        public ValueTask<SessionStreamAccess> CheckAsync(SessionStreamContext stream, CancellationToken cancellationToken)
+        {
+            clock.Advance(TimeSpan.FromSeconds(4));
+            return ValueTask.FromResult(SessionStreamAccess.Granted);
+        }
+    }
+
+    [Fact]
+    public async Task InitialAuthorityGrantDoesNotExtendTheTicketDeadline()
+    {
+        var clock = new GuardedStreamsTests.ManualClock();
+        using var services = new ServiceCollection().AddSessionStreams(o =>
+        {
+            o.MaximumGrantAge = TimeSpan.FromSeconds(10);
+            o.RevalidationInterval = TimeSpan.FromSeconds(9);
+            o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"));
+        }).AddSingleton<TimeProvider>(clock).AddScoped<ISessionStreamAuthority>(_ => new SlowAuthority(clock)).BuildServiceProvider();
+        using var response = new MemoryStream();
+        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
+        http.Response.Body = response;
+        http.Request.Method = HttpMethods.Get;
+        http.Request.Headers["Datastar-Request"] = "true";
+        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
+        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
+        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
+            new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddSeconds(5) }, "Cookies"))));
+        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async IAsyncEnumerable<Patch> Feed(StreamRequest request, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            entered.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            yield break;
+        }
+
+        var pumping = Patch.Stream(r => Feed(r)).ExecuteAsync(http);
+        await entered.Task.WaitAsync(http.RequestAborted);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await pumping.WaitAsync(http.RequestAborted);
+        Assert.Contains("SignedOut", Encoding.UTF8.GetString(response.ToArray()));
+    }
+
+    [Fact]
+    public async Task CookieWithoutExpiryDoesNotOpenAFeed()
+    {
+        using var services = new ServiceCollection().AddSessionStreams(o =>
+            o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"))).BuildServiceProvider();
+        using var response = new MemoryStream();
+        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
+        http.Response.Body = response;
+        http.Request.Method = HttpMethods.Get;
+        http.Request.Headers["Datastar-Request"] = "true";
+        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
+        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
+        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
+            new AuthenticationTicket(viewer, new AuthenticationProperties(), "Cookies"))));
+        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
+        var invoked = false;
+        async IAsyncEnumerable<Patch> Feed(StreamRequest request)
+        {
+            invoked = true;
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        await Patch.Stream(Feed).ExecuteAsync(http);
+        Assert.False(invoked);
+        Assert.Contains("SignedOut", Encoding.UTF8.GetString(response.ToArray()));
+    }
+
+    [Fact]
+    public async Task CookieCapProvidesExplicitReconnectWithoutReloadingDocument()
+    {
+        var clock = new GuardedStreamsTests.ManualClock();
+        using var services = new ServiceCollection().AddSessionStreams(o => o.MaximumGrantAge = TimeSpan.FromSeconds(5))
+            .AddSingleton<TimeProvider>(clock).BuildServiceProvider();
+        using var response = new MemoryStream();
+        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
+        http.Response.Body = response;
+        http.Request.Method = HttpMethods.Get;
+        http.Request.Path = "/feed";
+        http.Request.QueryString = new QueryString("?room=one&datastar=%7B%7D");
+        http.Request.Headers["Datastar-Request"] = "true";
+        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
+        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
+        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
+            new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddMinutes(1) }, "Cookies"))));
+        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async IAsyncEnumerable<Patch> Feed(StreamRequest request, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            entered.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            yield break;
+        }
+
+        var pumping = Patch.Stream(r => Feed(r)).ExecuteAsync(http);
+        await entered.Task.WaitAsync(http.RequestAborted);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await pumping.WaitAsync(http.RequestAborted);
+        var body = WebUtility.HtmlDecode(Encoding.UTF8.GetString(response.ToArray()));
+        Assert.Contains("Reconnect", body);
+        Assert.Contains("/feed?room=one", body);
+        Assert.DoesNotContain("datastar=%7B", body);
+        Assert.DoesNotContain("location.assign", body);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AuthorizationMiddlewareOwnsOpeningAndReconnect(bool useAuthority)
+    public async Task MissingAuthorizationFeatureOrAnonymousMarkerFailsClosed(bool anonymous)
+    {
+        var http = new DefaultHttpContext { RequestAborted = TestContext.Current.CancellationToken };
+        http.Request.Method = HttpMethods.Get;
+        http.Request.Headers["Datastar-Request"] = "true";
+        http.Response.Body = new MemoryStream();
+        var metadata = anonymous
+            ? new EndpointMetadataCollection(new AuthorizeAttribute(), new AllowAnonymousAttribute(), new SessionStreamAttribute())
+            : new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute());
+        http.SetEndpoint(new Endpoint(null!, metadata, "stream"));
+        var invoked = false;
+        async IAsyncEnumerable<Patch> Feed(StreamRequest request)
+        {
+            invoked = true;
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Patch.Stream(Feed).ExecuteAsync(http));
+        Assert.False(invoked);
+        Assert.Empty(((MemoryStream)http.Response.Body).ToArray());
+    }
+
+    [Fact]
+    public async Task NativeAuthorizedStreamGets406WithoutStartingAFeed()
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Method = HttpMethods.Get;
+        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "stream"));
+        var invoked = false;
+        async IAsyncEnumerable<Patch> Feed(StreamRequest request)
+        {
+            invoked = true;
+            await Task.CompletedTask;
+            yield break;
+        }
+        await Patch.Stream(Feed).ExecuteAsync(http);
+        Assert.Equal(StatusCodes.Status406NotAcceptable, http.Response.StatusCode);
+        Assert.False(invoked);
+    }
+
+    [Fact]
+    public void ALeaseCannotExtendBeyondTheAssessmentStartOrReviveAfterDeadline()
+    {
+        var clock = new GuardedStreamsTests.ManualClock();
+        using var lease = new StreamAuthorizationLease(TimeSpan.FromSeconds(10), clock);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var started = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.True(lease.TryRenew(started));
+        clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.True(lease.IsActive);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.False(lease.IsActive);
+        Assert.False(lease.TryRenew(started));
+    }
+
+    [Fact]
+    public void AnAssessmentOlderThanItsGrantWindowCannotRenew()
+    {
+        var clock = new GuardedStreamsTests.ManualClock();
+        using var lease = new StreamAuthorizationLease(TimeSpan.FromSeconds(10), clock);
+        var started = clock.GetTimestamp();
+        clock.Advance(TimeSpan.FromSeconds(10), runTimer: false);
+        Assert.False(lease.TryRenew(started));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AuthorizationMiddlewareOwnsOpeningAndReconnect(bool useAuthority, bool customHandler)
     {
         var ct = TestContext.Current.CancellationToken;
         var authority = new Authority();
@@ -115,7 +317,8 @@ public sealed class SessionStreamsTests
             options.SignInUrl = path => "/sign-in";
             options.Notice = (access, url) => Patch.Widgets(Text(access + ":" + url, key: "notice"));
         });
-        if (useAuthority) builder.Services.AddScoped<ISessionStreamAuthority>(_ => authority);
+        if (useAuthority) builder.Services.AddScoped<ISessionStreamAuthority>(_ => new ScopedAuthority(authority));
+        if (customHandler) builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, CustomResultHandler>();
 
         await using var app = builder.Build();
         app.UseAuthentication();
@@ -133,8 +336,8 @@ public sealed class SessionStreamsTests
             await Task.CompletedTask;
         }
 
-        app.MapGet("/feed/{resource}", [Authorize, SessionStream] () => Patch.Stream(Follow, StreamAuthorization.Session));
-        app.MapGet("/policy", [Authorize(Roles = "Admin"), SessionStream] () => Patch.Stream(Follow, StreamAuthorization.Session));
+        app.MapGet("/feed/{resource}", [Authorize, SessionStream] () => Patch.Stream(Follow));
+        app.MapGet("/policy", [Authorize(Roles = "Admin"), SessionStream] () => Patch.Stream(Follow));
         app.MapGet("/unrelated", [Authorize] () => Results.Ok());
         await app.StartAsync(ct);
 
@@ -184,6 +387,7 @@ public sealed class SessionStreamsTests
             Assert.Contains("Forbidden:", await otherResource.Content.ReadAsStringAsync(ct));
             Assert.Equal(1, Volatile.Read(ref replays));
             Assert.Equal(2, Volatile.Read(ref authority.Calls));
+            Assert.Equal(2, Volatile.Read(ref authority.Disposed));
         }
     }
 }

@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1534 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1532 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -42,7 +42,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Curve`](#hyper-curve) (6)
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
-- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (3)
+- [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (2)
 - [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
@@ -108,7 +108,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (33)
+- [`Hyper.Patch`](#hyper-patch) (32)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -129,8 +129,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ScriptNonce`](#hyper-scriptnonce) (4)
 - [`Hyper.ScrollTimeline`](#hyper-scrolltimeline) (5)
 - [`Hyper.SemanticTag`](#hyper-semantictag) (27)
-- [`Hyper.SessionStreamAccess`](#hyper-sessionstreamaccess) (5)
+- [`Hyper.SessionStreamAccess`](#hyper-sessionstreamaccess) (6)
 - [`Hyper.SessionStreamAttribute`](#hyper-sessionstreamattribute) (1)
+- [`Hyper.SessionStreamChallenge`](#hyper-sessionstreamchallenge) (1)
 - [`Hyper.SessionStreamContext`](#hyper-sessionstreamcontext) (13)
 - [`Hyper.SessionStreamExtensions`](#hyper-sessionstreamextensions) (1)
 - [`Hyper.SessionStreamOptions`](#hyper-sessionstreamoptions) (5)
@@ -141,7 +142,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
 - [`Hyper.Space`](#hyper-space) (19)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
-- [`Hyper.StreamAuthorization`](#hyper-streamauthorization) (2)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
@@ -826,7 +826,6 @@ public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
 
 ```csharp
 public static class Hyper.DatastarChallenge
-    public static System.Threading.Tasks.Task<bool> TryHandleStreamAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result)
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl, Hyper.Signal<bool> dirty, string lossWarning)
 ```
@@ -1914,7 +1913,6 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
     public static Hyper.Patch Signals<T>(Hyper.Signal<T> signal, T value)
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)
-    public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed, Hyper.StreamAuthorization authorization)
     public static Hyper.Patch WholePage(Hyper.Page page)
     public static Hyper.Patch Widgets(params System.Collections.Generic.IEnumerable<Hyper.Widget?> widgets)
     public Hyper.PatchOrDocument WithDocument(Hyper.Page page)
@@ -2285,6 +2283,7 @@ public enum Hyper.SessionStreamAccess
     public SessionStreamAccess()
     Forbidden = 3
     Granted = 1
+    RefreshRequired = 4
     SignedOut = 2
     Unavailable = 0
 ```
@@ -2297,6 +2296,15 @@ public enum Hyper.SessionStreamAccess
 [System.AttributeUsageAttribute(System.AttributeTargets.Method)]
 public sealed class Hyper.SessionStreamAttribute : System.Attribute
     public SessionStreamAttribute()
+```
+
+<a id="hyper-sessionstreamchallenge"></a>
+
+## Hyper.SessionStreamChallenge
+
+```csharp
+public sealed class Hyper.SessionStreamChallenge
+    public System.Threading.Tasks.Task<bool> TryHandleAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result)
 ```
 
 <a id="hyper-sessionstreamcontext"></a>
@@ -2336,7 +2344,7 @@ public static class Hyper.SessionStreamExtensions
 ```csharp
 public sealed class Hyper.SessionStreamOptions
     public SessionStreamOptions()
-    public System.TimeSpan MaximumLifetime { get; set; }
+    public System.TimeSpan MaximumGrantAge { get; set; }
     public System.Func<Hyper.SessionStreamAccess, string?, Hyper.Patch>? Notice { get; set; }
     public System.TimeSpan RevalidationInterval { get; set; }
     public System.Func<string, string>? SignInUrl { get; set; }
@@ -2444,16 +2452,6 @@ public enum Hyper.StackFit
     public StackFit()
     Expand = 1
     Loose = 0
-```
-
-<a id="hyper-streamauthorization"></a>
-
-## Hyper.StreamAuthorization
-
-```csharp
-public enum Hyper.StreamAuthorization
-    public StreamAuthorization()
-    Session = 0
 ```
 
 <a id="hyper-streamrequest"></a>

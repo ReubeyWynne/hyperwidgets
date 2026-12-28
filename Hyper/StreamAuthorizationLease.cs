@@ -32,15 +32,18 @@ internal sealed class StreamAuthorizationLease : IDisposable
     public CancellationToken Lost => loss.Token;
 
     /// <summary>Extends an active lease by its configured interval. An ended lease cannot be revived.</summary>
-    public bool TryRenew()
+    public bool TryRenew(long? assessmentStarted = null)
     {
         lock (gate)
         {
             var now = clock.GetTimestamp();
             if (revoked || clock.GetElapsedTime(grantedAt, now) >= current) return false;
-            grantedAt = now;
+            var start = assessmentStarted ?? now;
+            var age = clock.GetElapsedTime(start, now);
+            if (age < TimeSpan.Zero || age >= lifetime) return false;
+            grantedAt = start;
             current = lifetime;
-            timer.Change(lifetime, Timeout.InfiniteTimeSpan);
+            timer.Change(lifetime - age, Timeout.InfiniteTimeSpan);
             return true;
         }
     }

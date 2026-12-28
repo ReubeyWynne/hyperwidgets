@@ -592,7 +592,7 @@ public static class Widgets
     public static Expr Submit(IRoute route) => Request(route, form: true, signals: null);
 
     /// <summary>
-    /// Opens the stream of a GET route, such as a <see cref="Patch.Stream(Func{StreamRequest, IAsyncEnumerable{Patch}})"/> endpoint that <c>Init</c> opens. The
+    /// Opens the stream of a GET route, such as a <see cref="Hyper.Patch.Stream"/> endpoint that <c>Init</c> opens. The
     /// browser closes it when the element that opened it leaves the page, for example after a link click shows another
     /// page. Use <see cref="Call(IRoute)"/> for a one-off request, because a response that replaces its own element would
     /// otherwise stop early.

@@ -20,29 +20,23 @@ public sealed partial class Patch
         return new FeedResult(feed);
     }
 
-    /// <summary>Streams bounded standalone patches under the host's session authorization.</summary>
-    public static IResult Stream(Func<StreamRequest, IAsyncEnumerable<Patch>> feed, StreamAuthorization authorization)
-    {
-        ArgumentNullException.ThrowIfNull(feed);
-        if (authorization != StreamAuthorization.Session) throw new ArgumentOutOfRangeException(nameof(authorization));
-        return new SessionFeedResult(feed);
-    }
-
     internal sealed class FeedResult(Func<StreamRequest, IAsyncEnumerable<Patch>> feed) : IResult
     {
         public async Task ExecuteAsync(HttpContext http)
         {
+            if (http.GetEndpoint()?.Metadata.GetMetadata<SessionStreamAttribute>() is not null)
+            {
+                await ExecuteSessionStreamAsync(http, feed);
+                return;
+            }
+
             NoteHttp1(http);
             var sse = SseWriter.Start(http);
             var stats = new PatchStreamStats();
             var request = new StreamRequest(http.Request.Headers["Last-Event-ID"] is { Count: > 0 } id ? id.ToString() : null, http.RequestServices, http.RequestAborted, stats);
             try
             {
-                await foreach (var patch in feed(request).WithCancellation(http.RequestAborted))
-                {
-                    if (patch.IsEmpty && patch.EventId is null) continue;
-                    await patch.WriteAsync(http, sse, stats);
-                }
+                await RunFeedAsync(request, feed, new DirectStreamSink(http, sse, stats));
             }
             catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
             {
@@ -57,6 +51,30 @@ public sealed partial class Patch
                 stats.AddPatches(error.Length);
                 await sse.PatchElements(error);
             }
+        }
+    }
+
+    private interface IStreamSink
+    {
+        ValueTask<bool> WriteAsync(Patch patch);
+    }
+
+    private readonly struct DirectStreamSink(HttpContext http, SseWriter sse, PatchStreamStats stats) : IStreamSink
+    {
+        public async ValueTask<bool> WriteAsync(Patch patch)
+        {
+            await patch.WriteAsync(http, sse, stats);
+            return true;
+        }
+    }
+
+    private static async Task RunFeedAsync<TSink>(StreamRequest request,
+        Func<StreamRequest, IAsyncEnumerable<Patch>> feed, TSink sink) where TSink : IStreamSink
+    {
+        await foreach (var patch in feed(request).WithCancellation(request.Aborted))
+        {
+            if (patch.IsEmpty && patch.EventId is null) continue;
+            if (!await sink.WriteAsync(patch)) break;
         }
     }
 

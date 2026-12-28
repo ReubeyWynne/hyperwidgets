@@ -1,7 +1,6 @@
 using System.Buffers;
 using System.IO.Pipelines;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Hyper;
@@ -10,112 +9,128 @@ public sealed partial class Patch
 {
     internal const int SessionPatchLimit = 65536;
 
-    private sealed class SessionFeedResult(Func<StreamRequest, IAsyncEnumerable<Patch>> feed) : IResult
+    private static async Task ExecuteSessionStreamAsync(HttpContext http, Func<StreamRequest, IAsyncEnumerable<Patch>> feed)
     {
-        public async Task ExecuteAsync(HttpContext http)
+        if (!SessionStreams.IsProtectedEndpoint(http))
+            throw new InvalidOperationException("Protected streams require [Authorize] and cannot allow anonymous access.");
+        if (!PageRenderer.IsDatastarRequest(http))
         {
-            if (!SessionStreams.IsEndpoint(http) || !http.Items.ContainsKey(SessionStreams.Authorized))
-                throw new InvalidOperationException("Protected streams require [Authorize], [SessionStream] and the session stream authorization result handler.");
+            http.Response.StatusCode = StatusCodes.Status406NotAcceptable;
+            return;
+        }
+        var feature = http.Features.Get<SessionAuthorizationFeature>()
+            ?? throw new InvalidOperationException("Protected streams require the session stream authorization result handler.");
+        var coordinator = feature.Coordinator;
+        var ticket = SessionStreams.Ticket(http);
+        if (ticket?.Succeeded != true || ticket.Principal is not { } viewer)
+        {
+            await WriteSessionTerminalAsync(http, SessionStreamAccess.SignedOut, coordinator);
+            return;
+        }
 
-            var ticket = SessionStreams.Ticket(http);
-            if (ticket?.Succeeded != true || ticket.Principal is not { } viewer)
-            {
-                await WriteSessionTerminalAsync(http, SessionStreamAccess.SignedOut);
-                return;
-            }
+        var options = coordinator.Options;
+        var clock = coordinator.Clock;
+        var logger = coordinator.Logger;
+        var lifetime = options.MaximumGrantAge;
+        var remaining = ticket.Properties?.ExpiresUtc - clock.GetUtcNow();
+        if (remaining is { } time && time <= TimeSpan.Zero)
+        {
+            await WriteSessionTerminalAsync(http, SessionStreamAccess.SignedOut, coordinator);
+            return;
+        }
 
-            var options = SessionStreams.Options(http);
-            var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
-            var logger = http.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Hyper.Stream");
-            var scopes = http.RequestServices.GetRequiredService<IServiceScopeFactory>();
-            var hasAuthority = http.RequestServices.GetService<IServiceProviderIsService>()?.IsService(typeof(ISessionStreamAuthority)) == true;
-            var lifetime = hasAuthority
-                ? TimeSpan.FromTicks(Math.Min(options.RevalidationInterval.Ticks * 2, options.MaximumLifetime.Ticks))
-                : options.MaximumLifetime;
-            var remaining = ticket.Properties?.ExpiresUtc - clock.GetUtcNow();
-            if ((!hasAuthority && remaining is null) || (remaining is { } time && time <= TimeSpan.Zero))
-            {
-                await WriteSessionTerminalAsync(http, SessionStreamAccess.SignedOut);
-                return;
-            }
+        var initial = remaining is { } left && left < lifetime ? left : lifetime;
+        using var lease = new StreamAuthorizationLease(lifetime, clock, initial);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, lease.Lost);
+        using var endMonitor = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+        var stream = new SessionStreamContext(viewer, ticket.Ticket!.AuthenticationScheme,
+            http.Request.PathBase.Add(http.Request.Path), http.Request.QueryString);
+        var reason = remaining is { } expiry && expiry <= options.MaximumGrantAge
+            ? SessionStreamAccess.SignedOut : SessionStreamAccess.RefreshRequired;
 
-            var initial = remaining is { } left && left < lifetime ? left : lifetime;
-            using var lease = new StreamAuthorizationLease(lifetime, clock, initial);
-            using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, lease.Lost);
-            using var endMonitor = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
-            var stream = new SessionStreamContext(viewer, ticket.Ticket!.AuthenticationScheme,
-                http.Request.PathBase.Add(http.Request.Path), http.Request.QueryString);
-            var reason = SessionStreamAccess.SignedOut;
+        async Task<SessionStreamAccess?> AssessAsync() =>
+            await coordinator.AssessAsync(stream, endMonitor.Token).WaitAsync(endMonitor.Token);
 
-            async Task<SessionStreamAccess> AssessAsync() =>
-                await SessionStreams.AssessAsync(scopes, stream, logger, endMonitor.Token).WaitAsync(endMonitor.Token);
-
-            async Task MonitorAsync()
-            {
-                try
-                {
-                    while (true)
-                    {
-                        await Task.Delay(TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, Math.Min(options.RevalidationInterval.Ticks, lifetime.Ticks / 2))), clock, endMonitor.Token);
-                        reason = SessionStreamAccess.Unavailable;
-                        var access = await AssessAsync();
-                        if (access == SessionStreamAccess.Unavailable) continue;
-                        if (access == SessionStreamAccess.Granted)
-                        {
-                            if (!lease.TryRenew()) return;
-                            reason = SessionStreamAccess.SignedOut;
-                            continue;
-                        }
-                        reason = access;
-                        lease.Revoke();
-                        return;
-                    }
-                }
-                catch (OperationCanceledException) when (endMonitor.IsCancellationRequested)
-                {
-                }
-            }
-
-            Task monitor = Task.CompletedTask;
+        async Task MonitorAsync()
+        {
             try
             {
-                if (hasAuthority)
+                while (true)
                 {
+                    await Task.Delay(TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, Math.Min(options.RevalidationInterval.Ticks, lifetime.Ticks / 2))), clock, endMonitor.Token);
                     reason = SessionStreamAccess.Unavailable;
+                    var started = clock.GetTimestamp();
                     var access = await AssessAsync();
-                    if (access != SessionStreamAccess.Granted)
+                    if (access is null or SessionStreamAccess.Unavailable) continue;
+                    if (access == SessionStreamAccess.Granted)
                     {
-                        await WriteSessionTerminalAsync(http, access);
-                        return;
+                        if (!lease.TryRenew(started)) return;
+                        reason = SessionStreamAccess.RefreshRequired;
+                        continue;
                     }
-                    if (lease.TryRenew())
-                    {
-                        reason = SessionStreamAccess.SignedOut;
-                        monitor = MonitorAsync();
-                    }
+                    reason = access.Value;
+                    lease.Revoke();
+                    return;
                 }
+            }
+            catch (OperationCanceledException) when (endMonitor.IsCancellationRequested)
+            {
+            }
+        }
 
-                if (await PumpSessionAsync(http, feed, lease, stop.Token))
-                    await WriteSessionTerminalAsync(http, reason);
-            }
-            catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        Task monitor = Task.CompletedTask;
+        try
+        {
+            reason = SessionStreamAccess.Unavailable;
+            var started = clock.GetTimestamp();
+            var access = await AssessAsync();
+            if (access is null)
             {
+                if (remaining is null)
+                {
+                    await WriteSessionTerminalAsync(http, SessionStreamAccess.SignedOut, coordinator);
+                    return;
+                }
+                reason = remaining <= options.MaximumGrantAge
+                    ? SessionStreamAccess.SignedOut : SessionStreamAccess.RefreshRequired;
             }
-            catch (OperationCanceledException) when (lease.Lost.IsCancellationRequested)
+            else
             {
-                await WriteSessionTerminalAsync(http, reason);
+                if (access != SessionStreamAccess.Granted)
+                {
+                    await WriteSessionTerminalAsync(http, access.Value, coordinator);
+                    return;
+                }
+                if (!lease.IsActive || clock.GetElapsedTime(started) >= lifetime)
+                {
+                    await WriteSessionTerminalAsync(http, SessionStreamAccess.Unavailable, coordinator);
+                    return;
+                }
+                reason = remaining is { } initialExpiry && initialExpiry <= options.MaximumGrantAge
+                    ? SessionStreamAccess.SignedOut : SessionStreamAccess.RefreshRequired;
+                monitor = MonitorAsync();
             }
-            catch (Exception ex) when (!http.RequestAborted.IsCancellationRequested)
-            {
-                var correlationId = ErrorCorrelation.IdFor(http);
-                logger?.LogError(ex, "A patch stream failed (CorrelationId: {CorrelationId}).", correlationId);
-                await WriteSessionTerminalAsync(http, SessionStreamAccess.Unavailable);
-            }
-            finally
-            {
-                await endMonitor.CancelAsync();
-                await monitor;
-            }
+
+            if (await PumpSessionAsync(http, feed, lease, stop.Token))
+                await WriteSessionTerminalAsync(http, reason, coordinator);
+        }
+        catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        {
+        }
+        catch (OperationCanceledException) when (lease.Lost.IsCancellationRequested)
+        {
+            await WriteSessionTerminalAsync(http, reason, coordinator);
+        }
+        catch (Exception ex) when (!http.RequestAborted.IsCancellationRequested)
+        {
+            var correlationId = ErrorCorrelation.IdFor(http);
+            logger?.LogError(ex, "A patch stream failed (CorrelationId: {CorrelationId}).", correlationId);
+            await WriteSessionTerminalAsync(http, SessionStreamAccess.Unavailable, coordinator);
+        }
+        finally
+        {
+            await endMonitor.CancelAsync();
+            await monitor;
         }
     }
 
@@ -130,42 +145,52 @@ public sealed partial class Patch
         var staged = new SseWriter(buffer);
         var cursor = http.Request.Headers["Last-Event-ID"].ToString();
         var request = new StreamRequest(cursor.Length == 0 ? null : cursor, http.RequestServices, stop, new PatchStreamStats());
+        var sink = new ProtectedStreamSink(http, lease, stop, writer, buffer, staged, request.Stats);
         try
         {
-            await foreach (var patch in feed(request).WithCancellation(stop))
-            {
-                if (!lease.IsActive) break;
-                if (patch.EventId == SessionStreams.TerminalCursor)
-                    throw new InvalidOperationException("A protected patch cannot use the terminal cursor.");
-                if (patch.IsEmpty && patch.EventId is null) continue;
-                buffer.Reset();
-                var sent = await patch.StageAsync(http, staged, patch.EventId, request.Stats);
-                if (!lease.TryCommit(writer, buffer.Written, http.RequestAborted, out var flush)) break;
-                FlushResult flushed;
-                try
-                {
-                    flushed = flush.IsCompletedSuccessfully ? flush.Result : await flush.AsTask().WaitAsync(stop);
-                }
-                catch (OperationCanceledException) when (stop.IsCancellationRequested)
-                {
-                    // A blocked transport cannot accept a terminal event. Abort it and authorize any reconnect afresh.
-                    http.Abort();
-                    return false;
-                }
-                if (flushed.IsCompleted || flushed.IsCanceled) return false;
-                request.Stats.AddPatches(sent);
-            }
+            await RunFeedAsync(request, feed, sink);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
         }
-        return !lease.IsActive && !http.RequestAborted.IsCancellationRequested;
+        return !sink.TransportAborted && !lease.IsActive && !http.RequestAborted.IsCancellationRequested;
     }
 
-    internal static async Task WriteSessionTerminalAsync(HttpContext http, SessionStreamAccess access)
+    private sealed class ProtectedStreamSink(HttpContext http, StreamAuthorizationLease lease, CancellationToken stop,
+        PipeWriter writer, StagedPatchBuffer buffer, SseWriter staged, PatchStreamStats stats) : IStreamSink
+    {
+        public bool TransportAborted { get; private set; }
+
+        public async ValueTask<bool> WriteAsync(Patch patch)
+        {
+            if (!lease.IsActive) return false;
+            if (patch.EventId == SessionStreams.TerminalCursor)
+                throw new InvalidOperationException("A protected patch cannot use the terminal cursor.");
+            buffer.Reset();
+            var sent = await patch.StageAsync(http, staged, patch.EventId, stats);
+            if (!lease.TryCommit(writer, buffer.Written, http.RequestAborted, out var flush)) return false;
+            FlushResult flushed;
+            try
+            {
+                flushed = flush.IsCompletedSuccessfully ? flush.Result : await flush.AsTask().WaitAsync(stop);
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                // A blocked transport cannot accept a terminal event. Abort it and authorize any reconnect afresh.
+                TransportAborted = true;
+                http.Abort();
+                return false;
+            }
+            if (flushed.IsCompleted || flushed.IsCanceled) return false;
+            stats.AddPatches(sent);
+            return true;
+        }
+    }
+
+    internal static async Task WriteSessionTerminalAsync(HttpContext http, SessionStreamAccess access, SessionStreamCoordinator coordinator)
     {
         if (http.RequestAborted.IsCancellationRequested) return;
-        var terminal = SessionStreams.Notice(http, access);
+        var terminal = SessionStreams.Notice(http, access, coordinator);
         if (terminal.IsEmpty || terminal.EventId is not null)
             throw new InvalidOperationException("A stream notice must be a non-empty standalone patch without a cursor.");
         using var buffer = new StagedPatchBuffer(SessionPatchLimit);

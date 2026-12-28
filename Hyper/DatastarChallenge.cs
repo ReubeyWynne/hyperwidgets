@@ -52,23 +52,6 @@ public static class DatastarChallenge
         return true;
     }
 
-    /// <summary>
-    /// Handles terminal and failed authorization for marked Datastar stream GETs. Call for all outcomes
-    /// before the ordinary handler, including successful authorization.
-    /// </summary>
-    public static async Task<bool> TryHandleStreamAsync(HttpContext http, PolicyAuthorizationResult result)
-    {
-        if (http.Response.HasStarted || !SessionStreams.IsEndpoint(http)) return false;
-        if (SessionStreams.TryStop(http)) return true;
-        if (result.Succeeded)
-        {
-            http.Items[SessionStreams.Authorized] = true;
-            return false;
-        }
-        await Patch.WriteSessionTerminalAsync(http, result.Forbidden ? SessionStreamAccess.Forbidden : SessionStreamAccess.SignedOut);
-        return true;
-    }
-
     internal static string ReturnPath(HttpRequest request)
     {
         var fallback = request.PathBase.ToUriComponent() + "/";
