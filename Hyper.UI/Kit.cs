@@ -530,18 +530,20 @@ public static partial class Kit
     // Navigation
 
     /// <summary>A navigation link. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, string href, bool active, Key? key = null, SvgIcon? icon = null)
+    public static Widget NavItem(string label, string href, bool active, Key? key = null, SvgIcon? icon = null,
+        LinkNavigation navigation = LinkNavigation.Datastar)
     {
         Widget content = icon is { } drawing
             ? Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(drawing), Text(label)])
             : Text(label);
-        var link = Link(href, content, key).Class("ui-nav-item").Attr("data-hw", "nav-item");
+        var link = Link(href, content, key, navigation).Class("ui-nav-item").Attr("data-hw", "nav-item");
         return active ? link.Attr("aria-current", "page") : link;
     }
 
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
-    public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, SvgIcon? icon = null) =>
-        NavItem(label, route.Url, active, key, icon);
+    public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, SvgIcon? icon = null,
+        LinkNavigation navigation = LinkNavigation.Datastar) =>
+        NavItem(label, route.Url, active, key, icon, navigation);
 
     /// <summary>
     /// The path to the current page, as a labelled navigation landmark that holds an ordered list. Pass the steps from the
