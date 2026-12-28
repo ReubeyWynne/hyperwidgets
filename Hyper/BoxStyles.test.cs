@@ -28,6 +28,23 @@ public sealed class BoxStyleTests
     }
 
     [Fact]
+    public void SvgEffectsKeepPlacementOnTheOuterGroup()
+    {
+        var effect = new StyleClass("effect", new() { TransformBox = TransformBox.FillBox, Origin = OriginPoint.CenterBottom })
+        {
+            When = [("active", new() { ScaleXY = ((Number)1.18, (Number)0.84), Rotate = -34 })],
+        };
+        Assert.Equal(".hw-s-effect.hw-s-effect{transform-box:fill-box;transform-origin:center bottom;}"
+            + ".hw-s-effect.hw-s-effect.active{scale:1.18 0.84;rotate:-34deg;}", effect.ToCss());
+        var html = KitRendering.Html(Widgets.Svg(100, 100, [
+            SvgNode.Group([SvgNode.Group([SvgNode.Circle(0, 0, 3)], ("class", "inner")).Styled(effect)], ("transform", "translate(20 30) rotate(45)")),
+        ]));
+        Assert.Contains("transform=\"translate(20 30) rotate(45)\"", html);
+        Assert.Contains("class=\"inner hw-s-effect\"", html);
+        Assert.Contains("transform-origin:-24px 0px;", new StyleClass("origin", new() { OriginXY = (Length.Px(-24), Length.Px(0)) }).ToCss());
+    }
+
+    [Fact]
     public void AGlowIsAFilterThatTheBrowserAccepts()
     {
         var css = new StyleClass("lit", new() { Glow = [new(Color.Hex("#ffffff"), blur: 9)] }).ToCss();

@@ -34,6 +34,15 @@ public sealed class MotionVerbTests
         Assert.Contains($"--hw-loop:{hop.SvgName} ", whole);
     }
 
+    [Fact]
+    public void CubicBezierValidatesControlPointsAndEasesSvgRotation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CubicBezier(-0.1, 0, 1, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CubicBezier(0, double.NaN, 1, 1));
+        var html = KitRendering.Html(Svg(10, 10, [SvgNode.Circle(5, 5, 2).Eases(Eased.Rotate, TimeSpan.FromMilliseconds(85), new CubicBezier(0.2, 0.9, 0.2, 1.3))]));
+        Assert.Contains("--hw-ease-rotate:85ms cubic-bezier(0.2,0.9,0.2,1.3)", html);
+    }
+
     internal static readonly Motion Pop = Motion.WhileClass("popped", new Frame(Opacity: 0, Scale: 0.5), new Frame(Opacity: 1, Scale: 1));
 
     [Fact]

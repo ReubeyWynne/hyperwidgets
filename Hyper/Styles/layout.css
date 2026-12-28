@@ -203,6 +203,7 @@
   --hw-ease-left: initial;
   --hw-ease-top: initial;
   --hw-ease-transform: initial;
+  --hw-ease-rotate: initial;
   --hw-enter: initial;
   --hw-exit: initial;
   --hw-from-opacity: initial;
@@ -225,7 +226,7 @@
       opacity var(--hw-enter, var(--hw-ease-opacity, 0s)),
       scale var(--hw-enter, var(--hw-ease-scale, 0s)),
       translate var(--hw-enter, var(--hw-ease-translate, 0s)),
-      rotate var(--hw-enter, 0s),
+      rotate var(--hw-enter, var(--hw-ease-rotate, 0s)),
       filter var(--hw-ease-filter, 0s),
       fill var(--hw-ease-fill, 0s),
       stroke var(--hw-ease-stroke, 0s),
