@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Text;
 
 namespace Hyper;
@@ -148,16 +149,19 @@ internal sealed record HoleWidget(int Index, TemplateValues Values, RenderContex
         return Values.ExpandOfHole(Index, OwnerCtx);
     }
 
-    protected internal override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx) => Record(ctx);
+
+    internal void Record(RenderContext ctx, ImmutableList<string>? classes = null)
     {
         var recording = ctx.Shared.Recording
             ?? throw new InvalidOperationException("A template hole rendered outside a template recording.");
-        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, ctx.Shared.SnapshotPathWidgets(excludeLast: 1)));
+        var path = ctx.Shared.SnapshotPathWidgets(excludeLast: classes is null ? 1 : 0);
+        recording.WidgetHoles.Add(new RecordedHole(Index, ctx.Layout, ctx.Root, path, classes));
         ctx.Out.Append(Markers.WidgetStart).Append((char)(Markers.IndexBase + Index)).Append(Markers.WidgetEnd);
     }
 }
 
-internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, Widget[]? PathWidgets);
+internal sealed record RecordedHole(int Index, LayoutContext Layout, RootAttrs Root, Widget[]? PathWidgets, ImmutableList<string>? Classes);
 
 /// <summary>What a recording render collects besides its output.</summary>
 internal sealed class Recording
@@ -514,7 +518,16 @@ internal static class TemplateEngine
                         {
                             var holeValue = values.Holes[hole.Index];
                             if (holeValue is Widget widget)
+                            {
+                                if (hole.Classes is { } classes)
+                                {
+                                    if (widget is Nodes.Attributes attributes)
+                                        widget = attributes with { Classes = attributes.Classes.AddRange(classes) };
+                                    else
+                                        childCtx = childCtx.WithRootAttrs([], classes);
+                                }
                                 widget.Render(childCtx);
+                            }
                             else if (holeValue is IReadOnlyList<Widget?> list)
                                 for (var i = 0; i < list.Count; i++) list[i]?.Render(childCtx);
                             else if (holeValue is IEnumerable<Widget?> seq)

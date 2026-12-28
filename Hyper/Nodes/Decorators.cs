@@ -27,8 +27,15 @@ internal sealed record Attributes(Widget Child) : Widget
     internal override Key? RegionKey => Key ?? Child.RegionKey;
     public override Key? ElementId => Key ?? Attrs.FirstOrDefault(a => a.Name.Equals("id", StringComparison.OrdinalIgnoreCase)).Value ?? Child.ElementId;
 
-    protected internal override void RenderCore(RenderContext ctx) =>
-        Child.Render((key is null ? ctx : ForwardKey(ctx)).WithRootAttrs(Attrs, Classes));
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var next = key is null ? ctx : ForwardKey(ctx);
+        // A marked widget local can leave a class wrapped around a hole. Append it to the live widget's classes.
+        if (Classes.Count != 0 && Child is HoleWidget hole && hole.Values.Kinds[hole.Index] == HoleKind.Widget)
+            hole.Record(next.WithRootAttrs(Attrs, []), Classes);
+        else
+            Child.Render(next.WithRootAttrs(Attrs, Classes));
+    }
 
     internal Attributes Add(string name, string? value)
     {
