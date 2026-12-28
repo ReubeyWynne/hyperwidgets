@@ -221,10 +221,8 @@ public sealed partial record ApiReferenceRegion(string Slug, string? Q = null, s
     /// same details without JavaScript, and it retries a request that failed.
     /// </summary>
     private Widget RenderPlaceholder(ApiTypeDoc type, bool showBoilerplate) =>
-        Row(key: DetailsKey(type), crossAxisAlignment: CrossAxisAlignment.Center, children: [
-            Link(TypeUrl(type, DetailsKey(type).Value), Text("Open full details"), navigation: LinkNavigation.Document)
-                .Class("site-anchor"),
-        ])
+        Link(TypeUrl(type, DetailsKey(type).Value), Text("Open full details"),
+            key: DetailsKey(type), navigation: LinkNavigation.Document)
             .Class("site-api-lazy")
             // Listen stops the read when the reader leaves the page before it ends.
             .Attr("data-on-intersect__once", Listen(new ReadDetails(Slug, type.AnchorId, showBoilerplate)));
