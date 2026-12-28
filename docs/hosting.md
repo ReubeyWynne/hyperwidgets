@@ -145,7 +145,22 @@ If the host already has a result handler, call the helper from that handler befo
 
 The callback receives the referring page's path and query when its scheme, host and port match the request. It receives the application root when the browser omits the referrer or the address fails validation. Configure trusted forwarded headers before authentication when using a reverse proxy so the request reflects its public origin. Validate `returnTo` again in the sign-in endpoint, since a browser can call that endpoint directly. Configure that endpoint as accessible before sign-in and let it control the provider and allowed return pages.
 
-Sign-in loads a new document. Tell users when the form's unsaved values will be lost. Apps that provide drafts should opt specific fields into an account-scoped draft policy.
+Sign-in loads a new document. A host can pass a client-only `Signal<bool>` and a loss warning to `DatastarChallenge.TryRedirectAsync` for a command that edits a form. Set the flag on the form's input and change events, including for native named inputs submitted through Datastar. Track edits only. Leave the field values in their original controls. Use a distinct flag for each independently submitted form.
+
+```csharp
+private static readonly Signal<bool> NoteDirty = new("_noteDirty");
+
+// Apply to the form widget that calls the protected command.
+form.Signals(NoteDirty, false, ifMissing: true)
+    .On(Events.Input, _ => NoteDirty.Value = true)
+    .On(Events.Change, _ => NoteDirty.Value = true);
+
+// In the authorization result handler for the note command.
+await DatastarChallenge.TryRedirectAsync(http, result, signInUrl, NoteDirty,
+    "Sign in again? Leaving this page will discard your unsaved changes.");
+```
+
+The browser asks before navigating from a dirty form. Cancelling keeps the document and its inputs. A clean form goes directly to sign-in. Clear the flag after confirmed save or explicit discard, and set it for programmatic edits that do not dispatch an input or change event. The flag stays in browser memory. A native document post has its usual authorization flow. Put a visible warning before submission on script-free forms that can lose their input during sign-in.
 
 <a id="usescriptnonces-sends-a-strict-script-policy"></a>
 

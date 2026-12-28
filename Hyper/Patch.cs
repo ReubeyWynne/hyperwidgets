@@ -267,12 +267,14 @@ public sealed partial class Patch : IResult
     /// </summary>
     /// <param name="url">A path on this server, such as <c>/play/abc</c>. It must start with one slash.</param>
     /// <exception cref="ArgumentException">The URL is empty, has no leading slash, starts with <c>//</c> or <c>/\</c>, or contains a control character.</exception>
-    public static Patch Redirect(string url)
+    public static Patch Redirect(string url) => Redirect(url, null, null);
+
+    internal static Patch Redirect(string url, Signal<bool>? dirty, string? lossWarning)
     {
         ArgumentNullException.ThrowIfNull(url);
         if (url.Length == 0 || url[0] != '/' || (url.Length > 1 && url[1] is '/' or '\\') || url.Any(char.IsControl))
             throw new ArgumentException("A redirect must go to a path on this server, such as \"/play\". It cannot be an absolute URL, start with \"//\" or contain control characters.", nameof(url));
-        return new Patch(null, [new Step(PatchOpKind.Script, null, null, new RedirectTarget(url))]);
+        return new Patch(null, [new Step(PatchOpKind.Script, null, null, new RedirectTarget(url, dirty, lossWarning))]);
     }
 
     /// <summary>Sends the browser to the page that <paramref name="route"/> names. See <see cref="Redirect(string)"/>.</summary>
@@ -282,7 +284,12 @@ public sealed partial class Patch : IResult
         return Redirect(route.Url);
     }
 
-    private sealed record RedirectTarget(string Url);
+    private sealed record RedirectTarget(string Url, Signal<bool>? Dirty, string? LossWarning)
+    {
+        public string Script() => Dirty is null
+            ? $"location.assign({ClientJson.String(Url)})"
+            : $"(!{Dirty.Ref.Code} || window.confirm({ClientJson.String(LossWarning!)})) && location.assign({ClientJson.String(Url)})";
+    }
 
     /// <summary>
     /// Adds a browser history entry for <paramref name="url"/> without loading anything. Pair it with the patch that shows
@@ -575,7 +582,7 @@ public sealed partial class Patch : IResult
             events++;
             sse.WriteScript(step.Value switch
             {
-                RedirectTarget redirect => $"location.assign({ClientJson.String(redirect.Url)})",
+                RedirectTarget redirect => redirect.Script(),
                 Command command => command.Script(),
                 var js => (string)js!,
             });
