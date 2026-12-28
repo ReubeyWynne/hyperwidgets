@@ -374,13 +374,13 @@ public sealed class DropHouseWorld
             if (part.Kind == PartKind.Flipper)
             {
                 part.ActiveUntilMs = now + TowerConstants.ActiveFlipperMs;
-                EmitHitLocked(floor.Index, part.X, part.Y - 18, "KRONK!", "kronk", floor.Index % 5);
+                EmitHitLocked(floor.Index, part.X, part.Y - 18, HitWord.Kronk, HitSfx.Kronk, floor.Index % 5);
                 ApplyFlipperKickToNearbyMarbles(floor, part, now);
             }
             else
             {
                 part.ActiveUntilMs = now + TowerConstants.ActiveFanBoostMs;
-                EmitHitLocked(floor.Index, part.X, part.Y - 16, "FWOOSH!", "whoosh", floor.Index % 5);
+                EmitHitLocked(floor.Index, part.X, part.Y - 16, HitWord.Fwoosh, HitSfx.Whoosh, floor.Index % 5);
             }
             frameRev++;
             return (true, SnapshotLocked());
@@ -659,7 +659,7 @@ public sealed class DropHouseWorld
                     m.BellsHit++;
                     floor.BellLitUntilMs = nowMs + TowerConstants.BellLitMs;
                     m.TouchBuilder(floor.OwnerLabel);
-                    EmitHitLocked(floor.Index, floor.BellX, floor.BellY - 18, "DING!", "ding", floor.Index % 5);
+                    EmitHitLocked(floor.Index, floor.BellX, floor.BellY - 18, HitWord.Ding, HitSfx.Ding, floor.Index % 5);
                 }
             }
 
@@ -740,7 +740,7 @@ public sealed class DropHouseWorld
                 floor.JamStreak++;
                 m.LastMovedAtMs = nowMs;
                 m.Vy = Math.Max(m.Vy, 190);
-                EmitHitLocked(floor.Index, m.X, Math.Max(42, m.Y - 22), "JAMMED!", "jam", 0);
+                EmitHitLocked(floor.Index, m.X, Math.Max(42, m.Y - 22), HitWord.Jammed, HitSfx.Jam, 0);
                 structuralRev++;
             }
         }
@@ -757,7 +757,7 @@ public sealed class DropHouseWorld
         if (bestRun is null || credit.Score > bestRun.Score || (credit.Score == bestRun.Score && credit.DurationMs < bestRun.DurationMs))
             bestRun = credit;
 
-        EmitHitLocked(lastFloor.Index, lastFloor.ExitX, TowerConstants.FloorHeight - 46, "GOAL!", "goal", 4);
+        EmitHitLocked(lastFloor.Index, lastFloor.ExitX, TowerConstants.FloorHeight - 46, HitWord.Goal, HitSfx.Goal, 4);
         nextRespawnAtMs = nowMs + TowerConstants.RespawnDelayMs;
         structuralRev++;
     }
@@ -785,7 +785,7 @@ public sealed class DropHouseWorld
         if (!lastFanWhoosh.TryGetValue(key, out var prev) || nowMs - prev >= 900)
         {
             lastFanWhoosh[key] = nowMs;
-            EmitHitLocked(floor.Index, fan.X + dirX * 36, fan.Y + dirY * 36 - 10, "FWOOSH!", "whoosh", floor.Index % 5);
+            EmitHitLocked(floor.Index, fan.X + dirX * 36, fan.Y + dirY * 36 - 10, HitWord.Fwoosh, HitSfx.Whoosh, floor.Index % 5);
         }
     }
 
@@ -835,11 +835,11 @@ public sealed class DropHouseWorld
         {
             bumper.TiredUntilMs = nowMs + TowerConstants.TiredDurationMs;
             list.Clear();
-            EmitHitLocked(floor.Index, bumper.X, bumper.Y - 26, "TIRED!", "tired", 0);
+            EmitHitLocked(floor.Index, bumper.X, bumper.Y - 26, HitWord.Tired, HitSfx.Tired, 0);
         }
         else
         {
-            EmitHitLocked(floor.Index, bumper.X, bumper.Y - 26, "BOING!", "boing", floor.Index % 5);
+            EmitHitLocked(floor.Index, bumper.X, bumper.Y - 26, HitWord.Boing, HitSfx.Boing, floor.Index % 5);
         }
     }
 
@@ -863,7 +863,7 @@ public sealed class DropHouseWorld
             m.Vx += kickX * 260;
             m.Vy = Math.Min(m.Vy, -260) + kickY * 210;
             ClampMarbleSpeed(m);
-            EmitHitLocked(floor.Index, flipper.X, flipper.Y - 20, "KRONK!", "kronk", floor.Index % 5);
+            EmitHitLocked(floor.Index, flipper.X, flipper.Y - 20, HitWord.Kronk, HitSfx.Kronk, floor.Index % 5);
         }
     }
 

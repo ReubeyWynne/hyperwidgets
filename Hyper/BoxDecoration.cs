@@ -18,12 +18,25 @@ public sealed class BoxShadow
         (Color, X, Y, Blur, Spread, Inset) = (color, x, y, blur, spread, inset);
     }
 
-    internal string Value => (Inset ? "inset " : "") + $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}";
+    private readonly (Length X, Length Y, Length Blur, Length Spread)? lengths;
+
+    /// <summary>A shadow whose offsets and blur are lengths, such as theme tokens, so that a theme can reshape it.</summary>
+    public BoxShadow(Color color, Length x, Length y, Length blur, Length spread = default, bool inset = false)
+    {
+        (Color, Inset) = (color, inset);
+        lengths = (x, y, blur, spread);
+    }
+
+    internal string Value => (Inset ? "inset " : "") + (lengths is var (x, y, blur, spread)
+        ? $"{x.Css} {y.Css} {blur.Css} {spread.Css} {Color.Css}"
+        : $"{Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Css.Px(Spread)} {Color.Css}");
 
     // drop-shadow() takes no spread and no inset, and the browser drops the whole filter if it gets one.
-    internal string DropShadow => Inset || Spread != 0
+    internal string DropShadow => Inset || Spread != 0 || lengths is { Spread.IsZero: false }
         ? throw new ArgumentException("A glow takes no spread and can't be inset.")
-        : $"drop-shadow({Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Color.Css})";
+        : lengths is var (x, y, blur, _)
+            ? $"drop-shadow({x.Css} {y.Css} {blur.Css} {Color.Css})"
+            : $"drop-shadow({Css.Px(X)} {Css.Px(Y)} {Css.Px(Blur)} {Color.Css})";
 }
 
 /// <summary>Typed visual properties applied to a widget's root element.</summary>

@@ -33,6 +33,13 @@ public sealed class Paint
         return new($"url(\"{url}\") 0 0 / {tileWidth.Css} {tileHeight.Css} repeat");
     }
 
+    /// <summary>A picture that a theme supplies through an image token, repeated in tiles of this size.</summary>
+    public static Paint Image(ImageToken token, Length tileWidth, Length tileHeight)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        return new($"{token.Var} 0 0 / {tileWidth.Css} {tileHeight.Css} repeat");
+    }
+
     /// <summary>A gradient along a line. 180 degrees runs from the top to the bottom.</summary>
     public static Paint Linear(double degrees, params ColorStop[] stops) =>
         new($"linear-gradient({Num(degrees)}deg,{Join(stops)})");
@@ -68,6 +75,12 @@ public enum BoxPosition { Static, Relative, Absolute, Fixed }
 public enum FlexDirection { Row, Column, ColumnReverse }
 public enum Justify { Start, Center, SpaceBetween, End }
 public enum BoxOverflow { Visible, Hidden }
+
+/// <summary>The mouse pointer over a box.</summary>
+public enum BoxCursor { Pointer, Grab, Grabbing }
+
+/// <summary>Which touch gestures the browser keeps for itself. <see cref="None"/> hands them all to the page's own code.</summary>
+public enum BoxTouch { None, PanY }
 
 /// <summary>Elements inside a styled box that the app doesn't build one by one, such as the buttons in a panel.</summary>
 public enum Part { Children, Buttons, FocusedButtons, PressedButtons, ButtonDrawings, Drawings, Links }
@@ -138,6 +151,12 @@ public sealed record BoxStyle
     /// <summary>Blurs what is behind the box, in pixels.</summary>
     public double? BackdropBlur { get; init; }
     public bool? Clickable { get; init; }
+    /// <summary>The mouse pointer over the box. <see cref="Clickable"/> is the short form of a pointing hand.</summary>
+    public BoxCursor? Cursor { get; init; }
+    /// <summary>Which touch gestures the browser keeps, such as <see cref="BoxTouch.PanY"/> for a drawing that scrolls the page.</summary>
+    public BoxTouch? TouchAction { get; init; }
+    /// <summary>False stops a drag from selecting text or shapes in the box.</summary>
+    public bool? SelectText { get; init; }
     /// <summary>Lets the children size themselves from this box's width, in <c>cqi</c> units.</summary>
     public bool? SizeContainer { get; init; }
     /// <summary>False lets clicks and touches pass through to what is behind.</summary>
@@ -258,7 +277,15 @@ public sealed record BoxStyle
         Add("filter", filter.Length > 0 ? filter : null);
         Add("pointer-events", HitTest switch { true => "auto", false => "none", _ => null });
         Add("backdrop-filter", BackdropBlur is { } blur ? $"blur({Hyper.Css.Px(blur)})" : null);
-        Add("cursor", Clickable == true ? "pointer" : null);
+        Add("cursor", Cursor switch
+        {
+            BoxCursor.Pointer => "pointer",
+            BoxCursor.Grab => "grab",
+            BoxCursor.Grabbing => "grabbing",
+            _ => Clickable == true ? "pointer" : null,
+        });
+        Add("touch-action", TouchAction switch { BoxTouch.None => "none", BoxTouch.PanY => "pan-y", _ => null });
+        Add("user-select", SelectText switch { false => "none", true => "text", _ => null });
         return css.ToString();
     }
 

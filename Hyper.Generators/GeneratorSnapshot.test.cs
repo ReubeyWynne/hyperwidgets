@@ -124,6 +124,28 @@ public sealed class GeneratorSnapshotTests
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "HW0002");
     }
 
+    [Theory]
+    [InlineData("(Big.Value & 1) != 0")]
+    [InlineData("(Unsigned.Value | 1u) != 0")]
+    [InlineData("(Big.Value << 1) != 0")]
+    public void ClientGeneratorRejectsBitwiseOperatorsOnAnythingButInt(string expression)
+    {
+        var compilation = Compile($$"""
+            public partial class Example
+            {
+                private static readonly Signal<long> Big = new("big");
+                private static readonly Signal<uint> Unsigned = new("unsigned");
+                public Widget Build() => Text("example").Show(() => {{expression}});
+            }
+            """);
+        var result = CSharpGeneratorDriver
+            .Create([new ClientGenerator().AsSourceGenerator()], parseOptions: Parse)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken)
+            .GetRunResult();
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "HW0002" && diagnostic.GetMessage().Contains("bitwise"));
+    }
+
     [Fact]
     public void ClientGeneratorAcceptsAWideningCast()
     {

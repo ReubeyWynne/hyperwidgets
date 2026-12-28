@@ -7,6 +7,7 @@ namespace Site.Pages;
 public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot State, string VisitorId) : Page
 {
     private const string VisitorCookie = "dh_visitor";
+    private const double PartMargin = 30;
 
     public override string Title => "Drop House | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/drophouse",
@@ -26,11 +27,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                     BottomCta(State, VisitorId, myFloor is not null),
                     CreditsWall(State),
                     SizedBox(height: 0, key: "dh-subscription")
-                        .Init(Listen(new Live(VisitorId), reopen: true)),
+                        .Init(Listen(new Live(), reopen: true)),
                 ]).Styled(DropHouseLook.Column)),
             key: HouseId)
             .Styled(DropHouseLook.House)
-            .Attr("data-dh-visitor", VisitorId)
             .Signals(Muted, false, ifMissing: true)
             .Signals(Following, false, ifMissing: true)
             .PersistedSignals(ActiveTheme, "scrapbook", "dh-theme")
@@ -40,15 +40,17 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             .Signals(DropHouseFrame.From(State), ifMissing: true)
             .Signals(DragSignal, ifMissing: true)
             .Sfx(FrameSignal, Muted.Name)
-            .SvgInterp(FrameSignal, Following.Name, ".dh-floor", "dhIndex", ".dh-m-slot", TowerConstants.FloorHeight)
-            .SvgDrag(DragSignal, ".dh-part-owned", ".dh-rot-handle", "dh-selected", "dh-moved")
+            .SvgInterp(FrameSignal, Following.Name, "[data-dh-index]", "dhIndex", ".dh-m-slot", TowerConstants.FloorHeight)
+            .SvgDrag(DragSignal, "[data-dh-owned]", "[data-dh-rotate]", "dh-selected", "dh-moved",
+                minX: PartMargin, maxX: TowerConstants.FloorWidth - PartMargin,
+                minY: PartMargin, maxY: TowerConstants.FloorHeight - PartMargin)
             .DropHouseFx(FrameSignal)
             .On(DropHouseEvent.PartSelected, e =>
             {
                 SelectedFloor.Value = e.FloorId;
                 SelectedPart.Value = e.PartId;
             })
-            .On(DropHouseEvent.PartMoved, () => Call(new MovePart(VisitorId), SignalFilter.Only(DragSignal)))
+            .On(DropHouseEvent.PartMoved, () => Call(new MovePart(), SignalFilter.Only(DragSignal)))
             .AttrFrom("data-dh-theme", () => ActiveTheme.Value)
             .ClassWhen("hw-t-dh-blueprint", () => ActiveTheme.Value == "blueprint")
             .ClassWhen("hw-t-dh-arcade", () => ActiveTheme.Value == "arcade")
@@ -63,6 +65,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         var chars = raw.Where(char.IsAsciiLetterOrDigit).Take(12).ToArray();
         return chars.Length == 0 ? "guest" : new string(chars);
     }
+
+    /// <summary>Reads the visitor from the HttpOnly cookie. A request without the cookie acts as the shared guest.</summary>
+    public static string VisitorFrom(HttpContext http) =>
+        NormalizeVisitor(http.Request.Cookies[VisitorCookie]);
 
     private static string ReadOrIssueVisitor(HttpContext http)
     {
@@ -132,7 +138,10 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
 
         if (previous is null || previous.FrameRev != next.FrameRev)
+        {
+            patch += DropHouseState.Changes(previous, next);
             patch += Patch.Signals(world is not null ? DropHouseFrame.From(world, next) : DropHouseFrame.From(next));
+        }
 
         return patch;
     }
@@ -165,36 +174,36 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         return false;
     }
 
-    [Route("POST /drophouse/floor/add/{VisitorId}", Group = "drophouse")]
-    public sealed partial record ClaimFloor(string VisitorId)
+    [Route("POST /drophouse/floor/add", Group = "drophouse")]
+    public sealed partial record ClaimFloor
     {
-        public static Patch Handle(ClaimFloor route, DropHouseWorld world)
+        public static Patch Handle(ClaimFloor route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var (_, _, after) = world.ClaimOrAddFloor(visitor, null);
             return Reflect(before, after, visitor, world);
         }
     }
 
-    [Route("POST /drophouse/floor/claim-jammed/{FloorId}/{VisitorId}", Group = "drophouse")]
-    public sealed partial record ClaimJammed(int FloorId, string VisitorId)
+    [Route("POST /drophouse/floor/claim-jammed/{FloorId}", Group = "drophouse")]
+    public sealed partial record ClaimJammed(int FloorId)
     {
-        public static Patch Handle(ClaimJammed route, DropHouseWorld world)
+        public static Patch Handle(ClaimJammed route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var (_, after) = world.ClaimJammedFloor(route.FloorId, visitor, null);
             return Reflect(before, after, visitor, world);
         }
     }
 
-    [Route("POST /drophouse/part/add/{FloorId}/{Kind}/{VisitorId}", Group = "drophouse")]
-    public sealed partial record AddPart(int FloorId, PartKind Kind, string VisitorId)
+    [Route("POST /drophouse/part/add/{FloorId}/{Kind}", Group = "drophouse")]
+    public sealed partial record AddPart(int FloorId, PartKind Kind)
     {
-        public static Patch Handle(AddPart route, DropHouseWorld world)
+        public static Patch Handle(AddPart route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var floor = before.Floors.FirstOrDefault(f => f.Id == route.FloorId);
             var count = floor?.Parts.Length ?? 0;
@@ -215,15 +224,15 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
     }
 
-    [Route("POST /drophouse/part/move/{VisitorId}", Group = "drophouse")]
-    public sealed partial record MovePart(string VisitorId)
+    [Route("POST /drophouse/part/move", Group = "drophouse")]
+    public sealed partial record MovePart
     {
-        public static Patch Handle(MovePart route, Signals signals, DropHouseWorld world)
+        public static Patch Handle(MovePart route, Signals signals, DropHouseWorld world, HttpContext http)
         {
             var drag = signals.Get<DropHouseDrag>();
             if (drag is null || drag.FloorId <= 0 || drag.PartId <= 0) return Patch.None;
 
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             if (!drag.Commit)
             {
                 world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: false);
@@ -235,53 +244,54 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
     }
 
-    [Route("POST /drophouse/part/rotate/{VisitorId}/{Delta}", Group = "drophouse")]
-    public sealed partial record RotateSelected(string VisitorId, int Delta)
+    [Route("POST /drophouse/part/rotate/{Delta}", Group = "drophouse")]
+    public sealed partial record RotateSelected(int Delta)
     {
-        public static Patch Handle(RotateSelected route, Signals signals, DropHouseWorld world)
+        public static Patch Handle(RotateSelected route, Signals signals, DropHouseWorld world, HttpContext http)
         {
             var floorId = signals.Get(SelectedFloor);
             var partId = signals.Get(SelectedPart);
             if (floorId <= 0 || partId <= 0) return Patch.None;
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var (_, after) = world.RotatePartBy(floorId, partId, visitor, route.Delta);
             return Reflect(before, after, visitor, world);
         }
     }
 
-    [Route("POST /drophouse/part/delete-selected/{VisitorId}", Group = "drophouse")]
-    public sealed partial record DeleteSelected(string VisitorId)
+    [Route("POST /drophouse/part/delete-selected", Group = "drophouse")]
+    public sealed partial record DeleteSelected
     {
-        public static Patch Handle(DeleteSelected route, Signals signals, DropHouseWorld world)
+        public static Patch Handle(DeleteSelected route, Signals signals, DropHouseWorld world, HttpContext http)
         {
             var floorId = signals.Get(SelectedFloor);
             var partId = signals.Get(SelectedPart);
             if (floorId <= 0 || partId <= 0) return Patch.None;
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var (_, after) = world.DeletePart(floorId, partId, visitor);
             return Patch.Signals(SelectedFloor, 0) + Patch.Signals(SelectedPart, 0) + Reflect(before, after, visitor, world);
         }
     }
 
-    [Route("POST /drophouse/part/poke/{FloorId}/{PartId}/{VisitorId}", Group = "drophouse")]
-    public sealed partial record PokePart(int FloorId, int PartId, string VisitorId)
+    [Route("POST /drophouse/part/poke/{FloorId}/{PartId}", Group = "drophouse")]
+    public sealed partial record PokePart(int FloorId, int PartId)
     {
-        public static Patch Handle(PokePart route, DropHouseWorld world)
+        public static Patch Handle(PokePart route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
+            var before = world.Read();
             var (_, after) = world.PokePart(route.FloorId, route.PartId, visitor);
-            return Patch.Signals(DropHouseFrame.From(world, after));
+            return DropHouseState.Changes(before, after) + Patch.Signals(DropHouseFrame.From(world, after));
         }
     }
 
-    [Route("POST /drophouse/handle/{VisitorId}", Group = "drophouse")]
-    public sealed partial record SetHandle(string VisitorId)
+    [Route("POST /drophouse/handle", Group = "drophouse")]
+    public sealed partial record SetHandle
     {
-        public static Patch Handle(SetHandle route, Signals signals, DropHouseWorld world)
+        public static Patch Handle(SetHandle route, Signals signals, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(route.VisitorId);
+            var visitor = VisitorFrom(http);
             var before = world.Read();
             var draft = signals.Get(HandleDraft);
             var (_, after) = world.SetHandle(visitor, draft);
@@ -289,15 +299,17 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         }
     }
 
-    [Route("GET /drophouse/live/{VisitorId}", Group = "drophouse")]
-    public sealed partial record Live(string VisitorId)
+    [Route("GET /drophouse/live", Group = "drophouse")]
+    public sealed partial record Live
     {
-        public static IResult Handle(Live route, DropHouseWorld world) =>
-            Patch.Stream(request => route.Feed(world, request));
-
-        private async IAsyncEnumerable<Patch> Feed(DropHouseWorld world, StreamRequest request)
+        public static IResult Handle(Live route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = NormalizeVisitor(VisitorId);
+            var visitor = VisitorFrom(http);
+            return Patch.Stream(request => Feed(world, visitor, request));
+        }
+
+        private static async IAsyncEnumerable<Patch> Feed(DropHouseWorld world, string visitor, StreamRequest request)
+        {
             TowerSnapshot? previous = null;
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(40));
             do

@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 155 types and 1458 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1476 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -9,12 +9,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.AnchorSide`](#hyper-anchorside) (5)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
+- [`Hyper.BoxCursor`](#hyper-boxcursor) (4)
 - [`Hyper.BoxDecoration`](#hyper-boxdecoration) (8)
 - [`Hyper.BoxDisplay`](#hyper-boxdisplay) (6)
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
-- [`Hyper.BoxShadow`](#hyper-boxshadow) (7)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (68)
+- [`Hyper.BoxShadow`](#hyper-boxshadow) (8)
+- [`Hyper.BoxStyle`](#hyper-boxstyle) (71)
+- [`Hyper.BoxTouch`](#hyper-boxtouch) (3)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -90,8 +92,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.LoadAttribute`](#hyper-loadattribute) (1)
 - [`Hyper.MainAxisAlignment`](#hyper-mainaxisalignment) (7)
 - [`Hyper.MainAxisSize`](#hyper-mainaxissize) (3)
-- [`Hyper.Motion`](#hyper-motion) (1)
-- [`Hyper.MotionExtensions`](#hyper-motionextensions) (14)
+- [`Hyper.Motion`](#hyper-motion) (2)
+- [`Hyper.MotionExtensions`](#hyper-motionextensions) (16)
 - [`Hyper.MotionRole`](#hyper-motionrole) (7)
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Number`](#hyper-number) (3)
@@ -99,10 +101,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
-- [`Hyper.Paint`](#hyper-paint) (8)
+- [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (31)
+- [`Hyper.Patch`](#hyper-patch) (32)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -136,7 +138,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
-- [`Hyper.SvgNode`](#hyper-svgnode) (24)
+- [`Hyper.SvgNode`](#hyper-svgnode) (26)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
@@ -242,6 +244,18 @@ public sealed record Hyper.BorderSide : System.IEquatable<Hyper.BorderSide>
     public static bool operator !=(Hyper.BorderSide? left, Hyper.BorderSide? right)
 ```
 
+<a id="hyper-boxcursor"></a>
+
+## Hyper.BoxCursor
+
+```csharp
+public enum Hyper.BoxCursor
+    public BoxCursor()
+    Grab = 1
+    Grabbing = 2
+    Pointer = 0
+```
+
 <a id="hyper-boxdecoration"></a>
 
 ## Hyper.BoxDecoration
@@ -302,6 +316,7 @@ public enum Hyper.BoxPosition
 
 ```csharp
 public sealed class Hyper.BoxShadow
+    public BoxShadow(Hyper.Color color, Hyper.Length x, Hyper.Length y, Hyper.Length blur, Hyper.Length spread = default(Hyper.Length), bool inset = false)
     public BoxShadow(Hyper.Color color, double x = 0, double y = 0, double blur = 0, double spread = 0, bool inset = false)
     public double Blur { get; }
     public Hyper.Color Color { get; }
@@ -331,6 +346,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public bool? Clickable { get; init; }
     public Hyper.Color? Color { get; init; }
     public int? Columns { get; init; }
+    public Hyper.BoxCursor? Cursor { get; init; }
     public Hyper.FlexDirection? Direction { get; init; }
     public Hyper.BoxDisplay? Display { get; init; }
     public bool? Ellipsis { get; init; }
@@ -367,6 +383,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public Hyper.Length? Right { get; init; }
     public Hyper.Number? Saturation { get; init; }
     public Hyper.Number? Scale { get; init; }
+    public bool? SelectText { get; init; }
     public Hyper.BoxShadow[]? Shadows { get; init; }
     public bool? SizeContainer { get; init; }
     public Hyper.Color? StopColor { get; init; }
@@ -374,6 +391,7 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public double? StrokeWidth { get; init; }
     public bool? Tabular { get; init; }
     public Hyper.Length? Top { get; init; }
+    public Hyper.BoxTouch? TouchAction { get; init; }
     public (Hyper.Length X, Hyper.Length Y)? Translate { get; init; }
     public bool? Uppercase { get; init; }
     public Hyper.FontWeight? Weight { get; init; }
@@ -385,6 +403,17 @@ public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
     public override string ToString()
     public static bool operator ==(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
     public static bool operator !=(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
+```
+
+<a id="hyper-boxtouch"></a>
+
+## Hyper.BoxTouch
+
+```csharp
+public enum Hyper.BoxTouch
+    public BoxTouch()
+    None = 0
+    PanY = 1
 ```
 
 <a id="hyper-breakpoint"></a>
@@ -1596,6 +1625,7 @@ public enum Hyper.MainAxisSize
 ```csharp
 public sealed class Hyper.Motion
     public static Hyper.Motion Frames(params Hyper.Frame[] frames)
+    public static Hyper.Motion WhileClass(string className, params Hyper.Frame[] frames)
 ```
 
 <a id="hyper-motionextensions"></a>
@@ -1617,6 +1647,8 @@ public static class Hyper.MotionExtensions
     public static Hyper.SvgNode Plays(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, Hyper.ScrollTimeline over, bool when = true)
     public static Hyper.Widget Plays(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 0, bool when = true)
+    public static Hyper.SvgNode PlaysWhile(this Hyper.SvgNode node, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 1)
+    public static Hyper.Widget PlaysWhile(this Hyper.Widget child, Hyper.Motion motion, System.TimeSpan every, Hyper.Curve curve = Linear, int steps = 0, System.TimeSpan delay = default(System.TimeSpan), bool alternate = false, int times = 1)
     public static Hyper.Widget Transform(this Hyper.Widget child, double rotation = 0, double scale = 1, double x = 0, double y = 0)
 ```
 
@@ -1745,6 +1777,7 @@ public enum Hyper.PageScripts
 
 ```csharp
 public sealed class Hyper.Paint
+    public static Hyper.Paint Image(Hyper.ImageToken token, Hyper.Length tileWidth, Hyper.Length tileHeight)
     public static Hyper.Paint Image(string url, Hyper.Length tileWidth, Hyper.Length tileHeight)
     public static Hyper.Paint Layers(params Hyper.Paint[] layers)
     public static Hyper.Paint Linear(double degrees, params Hyper.ColorStop[] stops)
@@ -1808,6 +1841,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Run(Hyper.Command command)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)
+    public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, int> values)
     public static Hyper.Patch Signals(string group, System.Collections.Generic.IReadOnlyDictionary<string, string?> values)
     public static Hyper.Patch Signals<T>(Hyper.Signal<T> signal, T value)
     public static Microsoft.AspNetCore.Http.IResult Stream(System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed)
@@ -2393,8 +2427,10 @@ public abstract record Hyper.SvgNode : System.IEquatable<Hyper.SvgNode>
     public static Hyper.SvgNode Path(string d, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Path(string d, params (string Name, string Value)[] attrs)
     public static string Points(System.Collections.Generic.IEnumerable<(double X, double Y)> points)
+    public static Hyper.SvgNode Polygon(System.Collections.Generic.IEnumerable<(double X, double Y)> points, Hyper.Stroke stroke, Hyper.Color? fill = null)
     public static Hyper.SvgNode Polygon(System.Collections.Generic.IEnumerable<(double X, double Y)> points, params (string Name, string Value)[] attrs)
     protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    public static Hyper.SvgNode Rect(double x, double y, double width, double height, Hyper.Stroke stroke, Hyper.Color? fill = null, double radius = 0)
     public static Hyper.SvgNode Rect(double x, double y, double width, double height, params (string Name, string Value)[] attrs)
     public static Hyper.SvgNode Text(double x, double y, string text, params (string Name, string Value)[] attrs)
     public override string ToString()

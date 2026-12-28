@@ -86,7 +86,30 @@ public sealed class Motion
     // of a `translate`, `scale` or `rotate` one. This names the same poses written with `transform`.
     internal string SvgName { get; }
 
-    private Motion(string name, string svgName, string css) => (Name, SvgName, Css) = (name, svgName, css);
+    // The class that a play-while motion waits for. A plain motion has none.
+    internal string? WhileClassName { get; }
+    // Registration treats two motions as one only when both the poses and the class agree.
+    internal string Key => WhileClassName is null ? Name : Name + "@" + WhileClassName;
+
+    private Motion(string name, string svgName, string css, string? whileClass = null) =>
+        (Name, SvgName, Css, WhileClassName) = (name, svgName, css, whileClass);
+
+    /// <summary>
+    /// A one-shot motion that plays whenever the element gets a class, such as one that a script or <c>ClassWhen</c> adds.
+    /// Take the class off and add it again to play it again. Play it with <c>PlaysWhile</c>. It never runs for a viewer who
+    /// asks for reduced motion.
+    /// </summary>
+    /// <param name="className">The class that starts the motion.</param>
+    public static Motion WhileClass(string className, params Frame[] frames)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(className);
+        if (Hyper.Css.Ident(className) != className) throw new ArgumentException($"'{className}' isn't a CSS identifier.", nameof(className));
+        var motion = Frames(frames);
+        var rule = $".hw-w-{className}.{className}{{animation:var(--hw-w-{className})}}";
+        // Frames wraps its keyframes in one media query. The rule goes inside the same one.
+        var css = motion.Css[..^1] + rule + "}";
+        return new(motion.Name, motion.SvgName, css, className);
+    }
 
     public static Motion Frames(params Frame[] frames)
     {
@@ -164,6 +187,9 @@ public sealed class Motion
     // A scroll timeline ignores the time, but Firefox runs nothing without one.
     internal string Scrubbed(string name) => $"{name} 1ms linear both";
 
+    internal string ValueWhile(string name, TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times) =>
+        Value(name, every, curve, steps, delay, alternate, times) + " forwards";
+
     internal string Value(string name, TimeSpan every, Curve curve, int steps, TimeSpan delay, bool alternate, int times)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(every, TimeSpan.Zero);
@@ -218,6 +244,32 @@ public static class MotionExtensions
         var element = Element(node);
         return element.WithAttribute("class", "hw-loop", ' ')
             .WithAttribute("style", "--hw-loop:" + motion.Value(NameOn(element, motion), every, curve, steps, delay, alternate, times), ';');
+    }
+
+    /// <summary>Plays a <see cref="Motion.WhileClass"/> motion once each time the element gets its class, and holds the last pose.</summary>
+    /// <param name="every">How long one play takes.</param>
+    /// <param name="times">How often it plays. 0 repeats for as long as the element has the class.</param>
+    public static Widget PlaysWhile(this Widget child, Motion motion, TimeSpan every, Curve curve = Curve.Linear,
+        int steps = 0, TimeSpan delay = default, bool alternate = false, int times = 1)
+    {
+        var name = WhileName(motion);
+        return child.Var($"--hw-w-{name}", motion.ValueWhile(NameOn(child, motion), every, curve, steps, delay, alternate, times)).Class("hw-w-" + name);
+    }
+
+    /// <inheritdoc cref="PlaysWhile(Widget, Motion, TimeSpan, Curve, int, TimeSpan, bool, int)"/>
+    public static SvgNode PlaysWhile(this SvgNode node, Motion motion, TimeSpan every, Curve curve = Curve.Linear,
+        int steps = 0, TimeSpan delay = default, bool alternate = false, int times = 1)
+    {
+        var name = WhileName(motion);
+        var element = Element(node);
+        return element.WithAttribute("class", "hw-w-" + name, ' ')
+            .WithAttribute("style", $"--hw-w-{name}:" + motion.ValueWhile(NameOn(element, motion), every, curve, steps, delay, alternate, times), ';');
+    }
+
+    private static string WhileName(Motion motion)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        return motion.WhileClassName ?? throw new ArgumentException("Declare the motion with Motion.WhileClass to play it with PlaysWhile.", nameof(motion));
     }
 
     /// <summary>

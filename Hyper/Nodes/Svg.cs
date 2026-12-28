@@ -113,6 +113,13 @@ public abstract record SvgNode
     public static SvgNode Circle(double cx, double cy, double r, Stroke stroke, Color? fill = null) =>
         Circle(cx, cy, r, stroke.Attributes(fill));
 
+    public static SvgNode Polygon(IEnumerable<(double X, double Y)> points, Stroke stroke, Color? fill = null) =>
+        Polygon(points, stroke.Attributes(fill));
+
+    /// <summary>A rectangle with a stroke and a fill. A radius above 0 rounds the corners.</summary>
+    public static SvgNode Rect(double x, double y, double width, double height, Stroke stroke, Color? fill = null, double radius = 0) =>
+        Rect(x, y, width, height, radius > 0 ? [("rx", Num(radius)), .. stroke.Attributes(fill)] : stroke.Attributes(fill));
+
     public static SvgNode Circle(double cx, double cy, double r, params (string Name, string Value)[] attrs) =>
         new SvgElement("circle", [("cx", Num(cx)), ("cy", Num(cy)), ("r", Num(r)), .. attrs], [], null);
 

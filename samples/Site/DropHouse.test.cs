@@ -221,7 +221,7 @@ public sealed class DropHouseTests
         Assert.Contains("data-drop-house-fx=", html);
         Assert.Contains("data-signals:_dh-frame", html);
         Assert.Contains("data-signals:_dh-theme__ifmissing", html);
-        Assert.Contains("dh-burst-inner", html);
+        Assert.Contains("data-dh-pop", html);
         Assert.Contains("hw-t-dh-blueprint", html);
         Assert.Contains("hw-t-dh-arcade", html);
         Assert.Contains("hw-t-dh-greenhouse", html);
@@ -230,10 +230,11 @@ public sealed class DropHouseTests
         Assert.DoesNotContain("id=\"site-nav\"", html);
         Assert.Same(DropHouseFrame.From(world, before), DropHouseFrame.From(world, before));
 
-        var patch = DropHousePage.ClaimFloor.Handle(new("abc123"), world);
         var pHttp = new DefaultHttpContext { RequestServices = provider };
         pHttp.Request.Method = "POST";
-        pHttp.Request.Path = "/drophouse/floor/add/abc123";
+        pHttp.Request.Path = "/drophouse/floor/add";
+        pHttp.Request.Headers.Cookie = "dh_visitor=abc123";
+        var patch = DropHousePage.ClaimFloor.Handle(new(), world, pHttp);
         using var pBody = new MemoryStream();
         pHttp.Response.Body = pBody;
         await patch.ExecuteAsync(pHttp);
@@ -241,5 +242,137 @@ public sealed class DropHouseTests
         var sse = Encoding.UTF8.GetString(pBody.ToArray());
         Assert.Contains("dh-floor-4", sse);
         Assert.Contains("dh-scrapbox", sse);
+    }
+
+    [Fact]
+    public async Task APlayerActsAsTheVisitorInTheirCookieAndNotAsOneInTheAddress()
+    {
+        var clock = new FakeClock();
+        var world = new DropHouseWorld(clock);
+        var services = new ServiceCollection();
+        services.AddSingleton(world);
+        services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
+        services.AddHyper(options => SiteUi.Configure(options));
+        await using var provider = services.BuildServiceProvider();
+
+        static DefaultHttpContext As(string? cookie, IServiceProvider services)
+        {
+            var http = new DefaultHttpContext { RequestServices = services };
+            if (cookie is not null) http.Request.Headers.Cookie = "dh_visitor=" + cookie;
+            return http;
+        }
+
+        Assert.Equal("alice", DropHousePage.VisitorFrom(As("alice", provider)));
+        Assert.Equal("guest", DropHousePage.VisitorFrom(As(null, provider)));
+
+        // The routes carry no visitor, so a request cannot name another player. The cookie decides who builds.
+        _ = DropHousePage.ClaimFloor.Handle(new(), world, As("alice", provider));
+        Assert.Contains(world.Read().Floors, f => f.OwnerId == "alice");
+        Assert.DoesNotContain(world.Read().Floors, f => f.OwnerId == "mallory");
+
+        var html = await RenderPage(provider, world, "alice");
+        Assert.DoesNotContain("data-dh-visitor", html);
+        Assert.DoesNotContain("/alice", html);
+    }
+
+    private static async Task<string> RenderPage(string visitor)
+    {
+        var world = new DropHouseWorld(new FakeClock());
+        var services = new ServiceCollection();
+        services.AddSingleton(world);
+        services.AddSingleton(new SiteOrigin(new Uri("https://example.test")));
+        services.AddHyper(options => SiteUi.Configure(options));
+        await using var provider = services.BuildServiceProvider();
+        return await RenderPage(provider, world, visitor);
+    }
+
+    private static async Task<string> RenderPage(ServiceProvider provider, DropHouseWorld world, string visitor)
+    {
+        var page = new DropHousePage(provider.GetRequiredService<SiteOrigin>(), world.Read(), visitor);
+        var http = new DefaultHttpContext { RequestServices = provider };
+        http.Request.Method = "GET";
+        http.Request.Path = "/drophouse";
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        await page.ExecuteAsync(http);
+        return Encoding.UTF8.GetString(body.ToArray());
+    }
+
+    [Fact]
+    public async Task EveryHitWordAndSoundHasADrawingAndAVoice()
+    {
+        var voices = File.ReadAllText(Path.Combine(Hyper.Tests.Repo.Root, "samples", "Site", "wwwroot", "drophouse-sfx.js"));
+        foreach (var sound in HitSfx.All)
+            Assert.Matches($@"\b{sound}\(", voices);
+
+        var html = await RenderPage("someone");
+        foreach (var word in HitWord.All)
+            Assert.Contains($"data-dh-word=\"{word}\"", html);
+    }
+
+    [Fact]
+    public async Task AFloorSpendsNoHexColoursOnItsDrawing()
+    {
+        var html = await RenderPage("someone");
+
+        Assert.DoesNotMatch("(fill|stroke)=\"#", html);
+        Assert.Contains("var(--dh-ink)", html);
+    }
+
+    [Fact]
+    public void StateSignalsAreSentOnlyWhenTheyChangeAndEndAsZero()
+    {
+        var clock = new FakeClock();
+        var world = new DropHouseWorld(clock);
+        var flipper = world.Read().Floors.SelectMany(f => f.Parts.Where(p => p.Kind == PartKind.Flipper).Select(p => (Floor: f, Part: p))).First();
+
+        var before = world.Read();
+        Assert.Equal(Patch.None, DropHouseState.Changes(before, before));
+
+        var (poked, after) = world.PokePart(flipper.Floor.Id, flipper.Part.Id, "someone");
+        Assert.True(poked);
+        var started = Encoding.UTF8.GetString(Render(DropHouseState.Changes(before, after)));
+        Assert.Contains($"\"p{flipper.Floor.Id}x{flipper.Part.Id}\":1", started);
+
+        clock.TickMs += 5_000;
+        var later = world.Read();
+        var ended = Encoding.UTF8.GetString(Render(DropHouseState.Changes(after, later)));
+        Assert.Contains($"\"p{flipper.Floor.Id}x{flipper.Part.Id}\":0", ended);
+    }
+
+    private static byte[] Render(Patch patch)
+    {
+        var services = new ServiceCollection().AddHyper(options => SiteUi.Configure(options)).BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = services };
+        using var body = new MemoryStream();
+        http.Response.Body = body;
+        patch.ExecuteAsync(http).GetAwaiter().GetResult();
+        return body.ToArray();
+    }
+
+    [Fact]
+    public void EveryThemeSetsItsOwnShapeTypeAndMotion()
+    {
+        foreach (var theme in DropHousePalette.Themes)
+        {
+            foreach (var token in new Token[]
+            {
+                DropHousePalette.Round, DropHousePalette.Lift, DropHousePalette.Face,
+                DropHousePalette.Tile, DropHousePalette.PopScale, DropHousePalette.SnapTime,
+            })
+                Assert.True(theme.Values.ContainsKey(token), $"{theme.Name} sets {token.Name}");
+        }
+        Assert.NotEqual(
+            DropHousePalette.Blueprint.Values[DropHousePalette.Face],
+            DropHousePalette.Greenhouse.Values[DropHousePalette.Face]);
+    }
+
+    [Fact]
+    public void ThePageCanvasTakesEachThemesPaperColour()
+    {
+        var css = DropHousePalette.CanvasCss();
+        Assert.Contains("html:has(#dh-house){background-color:var(--dh-paper)}", css);
+        foreach (var theme in DropHousePalette.Themes)
+            Assert.Contains($"html:has(#dh-house.hw-t-{theme.Name}){{background-color:{theme.Colors[DropHousePalette.Paper].Light}}}", css);
     }
 }

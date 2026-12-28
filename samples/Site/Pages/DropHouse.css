@@ -1,125 +1,38 @@
 @layer hw.app {
-  /* Remaining rules Hyper cannot express yet: #app height override, SVG drag cursors/touch-action, ancestor states, and one-shot bursts. */
-  html:has(#dh-house),
-  body:has(#dh-house) {
-    background-color: #f4ebd4;
-  }
-  html:has(#dh-house[data-dh-theme='blueprint']),
-  body:has(#dh-house[data-dh-theme='blueprint']) {
-    background-color: #0e2747;
-  }
-  html:has(#dh-house[data-dh-theme='arcade']),
-  body:has(#dh-house[data-dh-theme='arcade']) {
-    background-color: #121024;
-  }
-  html:has(#dh-house[data-dh-theme='greenhouse']),
-  body:has(#dh-house[data-dh-theme='greenhouse']) {
-    background-color: #e7efe6;
-  }
-  #dh-house {
-    height: auto;
-    min-height: 100dvh;
-  }
-  .dh-floor-scene svg {
-    width: 100%;
-    height: auto;
-    display: block;
-    touch-action: pan-y;
-    user-select: none;
-  }
-  .dh-part-owned {
-    cursor: grab;
-    touch-action: none;
-  }
-  .dh-part-owned:active {
-    cursor: grabbing;
-  }
-  .dh-part-owned:hover .dh-rot-handle {
-    opacity: 1;
-  }
+  /*
+   * What stays here has no typed Hyper form yet: the squash and flip of two parts, which need a transform origin,
+   * and the rule that hides an SVG group with the hidden attribute. A part's tired, lit and open states are
+   * signals that each shape reads for itself, and the burst is a Motion. Their styles are in DropHouseLook and
+   * DropHouseMotion.
+   */
 
-  .dh-part.dh-tired .dh-bumper-sweat,
-  .dh-part.dh-tired .dh-eye-shut,
-  .dh-part.dh-active .dh-eye-shut,
-  .dh-bell.dh-lit .dh-bell-rays,
-  .dh-floor-scene svg.dh-floor-bypass .dh-trapdoor {
-    opacity: 1;
-  }
-  .dh-part.dh-tired .dh-eye-open,
-  .dh-part.dh-active .dh-eye-open {
-    opacity: 0;
-  }
-  .dh-part.dh-tired .dh-bumper-cap {
-    fill: var(--dh-tired-cap);
-  }
-  .dh-bell.dh-lit .dh-bell-dome {
-    fill: var(--dh-bell-lit);
-  }
-  .dh-floor-scene svg.dh-floor-bypass .dh-floor-slab-solid {
-    opacity: 0.25;
-  }
-
-  .dh-part-bumper .dh-bumper-body {
+  .dh-bumper-body {
     transform-box: fill-box;
     transform-origin: center bottom;
     transition: transform 90ms ease-out;
   }
-  .dh-part-bumper.dh-active .dh-bumper-body {
+  .dh-bumper-body.dh-active {
     transform: scale(1.18, 0.84);
   }
-  .dh-part-flipper .dh-flipper-arm {
+  .dh-flipper-arm {
     transform-origin: -24px 0;
     transition: transform 85ms cubic-bezier(0.2, 0.9, 0.2, 1.3);
   }
-  .dh-part-flipper.dh-active .dh-flipper-arm {
+  .dh-flipper-arm.dh-active {
     transform: rotate(-34deg);
   }
 
   .dh-m-slot[hidden],
-  .dh-burst[hidden],
-  .dh-burst-word {
+  .dh-burst[hidden] {
     display: none;
   }
   .dh-burst {
     pointer-events: none;
   }
-  .dh-burst[data-word='BOING!'] .dh-w-boing,
-  .dh-burst[data-word='KRONK!'] .dh-w-kronk,
-  .dh-burst[data-word='FWOOSH!'] .dh-w-fwoosh,
-  .dh-burst[data-word='DING!'] .dh-w-ding,
-  .dh-burst[data-word='TIRED!'] .dh-w-tired,
-  .dh-burst[data-word='JAMMED!'] .dh-w-jammed,
-  .dh-burst[data-word='GOAL!'] .dh-w-goal {
-    display: inline;
-  }
-  .dh-burst.dh-pop .dh-burst-inner {
-    animation: dh-pop 0.58s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
-  }
 
-  @keyframes dh-pop {
-    0% {
-      transform: scale(0.35) rotate(-8deg);
-      opacity: 0;
-    }
-    22% {
-      transform: scale(1.16) rotate(4deg);
-      opacity: 1;
-    }
-    72% {
-      transform: scale(1) rotate(-2deg);
-      opacity: 1;
-    }
-    100% {
-      transform: scale(0.92) translateY(-14px);
-      opacity: 0;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .dh-burst.dh-pop .dh-burst-inner {
-      animation: none;
-    }
-    .dh-part-bumper .dh-bumper-body,
-    .dh-part-flipper .dh-flipper-arm {
+    .dh-bumper-body,
+    .dh-flipper-arm {
       transition: none;
     }
   }
