@@ -215,6 +215,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 PartKind.Ramp => (count % 2 == 0 ? 18 : -18),
                 PartKind.Flipper => (count % 2 == 0 ? 12 : -12),
                 PartKind.Fan => (count % 2 == 0 ? 0 : 180),
+                PartKind.Conveyor => (count % 2 == 0 ? 12 : 168),
                 _ => 0,
             };
             var (part, after) = world.AddPart(route.FloorId, visitor, route.Kind, offsetX, offsetY, angle);

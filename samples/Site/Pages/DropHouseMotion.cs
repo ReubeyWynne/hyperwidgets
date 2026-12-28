@@ -16,6 +16,11 @@ internal static class DropHouseMotion
         new Frame(Opacity: 0.95, X: Px(7)),
         new Frame(Opacity: 0.5, X: Px(0)));
 
+    /// <summary>Stripes on a conveyor belt slide along it, one dash length for each turn of the loop.</summary>
+    public static readonly Motion BeltRun = Motion.Frames(
+        new Frame(DashOffset: 0),
+        new Frame(DashOffset: -14));
+
     /// <summary>The comic burst for a hit. It plays each time a script gives the burst the class <c>dh-pop</c>.</summary>
     public static readonly Motion Pop = Motion.WhileClass("dh-pop",
         new Frame(At: 0, Opacity: 0, Scale: PopFrom, Rotate: PopTiltFrom),
