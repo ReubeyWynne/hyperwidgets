@@ -129,7 +129,7 @@ internal static class CsrfCheck
         }
     }
 
-    private static bool IsSafe(string method) =>
+    internal static bool IsSafe(string method) =>
         HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method) || HttpMethods.IsTrace(method);
 
     private static bool IsSameOrigin(HttpRequest request, string origin)

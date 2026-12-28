@@ -32,6 +32,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
 | `Hyper/Testing/PatchMirror.cs`, `Hyper/Testing/TestDom.cs` | Applies patches to a test page and compares it with a fresh render |
 | `Hyper/Csrf.cs` | `UseHyperCsrf`, `MapHyperCsrf`, `CsrfMode` and `[SkipCsrf]` |
+| `Hyper/DatastarChallenge.cs` | `DatastarChallenge.TryRedirectAsync` sends challenged Datastar writes to the host's sign-in page |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |
 | `Hyper/Hosting.cs` | `UseHttp2`, which serves the app over HTTPS so that browsers use HTTP/2 |
 | `Hyper/Overlays.cs`, `Hyper/Nodes/Overlays.cs` | Invoker commands (`Command`), `RawDialog`, popover modes and custom properties on an element |
@@ -140,6 +141,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/CssContract.test.cs` | Css Contract |
 | `Hyper/CssLayer.test.cs` | Css Layer |
 | `Hyper/DatastarAsset.test.cs` | Datastar Asset |
+| `Hyper/DatastarChallenge.test.cs` | Expired Datastar commands, safe return URLs and native authorization fallback |
 | `Hyper/Deferred.test.cs` | Deferred |
 | `Hyper/FailureIsolation.test.cs` | Failure Isolation |
 | `Hyper/GridLayout.test.cs` | Grid Layout |
