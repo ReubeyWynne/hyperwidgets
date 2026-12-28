@@ -7,14 +7,16 @@ namespace Site.Pages;
 /// <summary>Drop House's cream graph paper, timber beams, masking tape and chunky ink buttons as typed Hyper styles.</summary>
 internal static class DropHouseLook
 {
-    private static BorderSide Line(Color colour, double px = 2.5) => new(colour, Px(px));
-    private static BoxShadow Hard(double y, double x = 0) => new(Ink, x: x, y: y, blur: 0);
-    private static BoxShadow Soft(double x, double y) => new(Color.Mix(Ink, Color.Transparent, 24), x: x, y: y, blur: 0);
-    private static BoxStyle FocusRing => new() { Outline = Line(FocusBlue, 3), OutlineOffset = 2 };
+    private static Length LiftLength => Lift;
+    private static BorderSide Line(Color colour, Length width) => new(colour, width);
+    private static BorderSide Line(Color colour, double px = 2.5) => new(colour, px switch { >= 3 => Heavy, >= 2.5 => Firm, _ => Light });
 
-    // 96px graph-paper tile (24px minor grid, 96px major grid), URL-encoded for Paint.Image.
-    private const string GraphTile =
-        "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27 fill=%27none%27%3E%3Cpath d=%27M24 0V96M48 0V96M72 0V96M0 24H96M0 48H96M0 72H96%27 stroke=%27%23547c9e%27 stroke-opacity=%270.18%27 stroke-width=%271%27/%3E%3Cpath d=%27M96 0V96M0 96H96M0 0H96M0 0V96%27 stroke=%27%23547c9e%27 stroke-opacity=%270.28%27 stroke-width=%271%27/%3E%3C/svg%3E";
+    // The offset scales with the theme's lift and the blur comes from the theme, so one theme sets a hard print shadow,
+    // another a neon glow and another a soft blur.
+    private static BoxShadow Hard(double y, double x = 0) => new(Shadow, LiftLength * (x / 4), LiftLength * (y / 4), (Length)Blur);
+    private static BoxShadow Soft(double x, double y) => new(ShadowSoft, LiftLength * (x / 4), LiftLength * (y / 4), (Length)Blur);
+    private static (Length, Length) Press(double y) => (Px(0), LiftLength * (y / 4));
+    private static BoxStyle FocusRing => new() { Outline = Line(FocusBlue, 3), OutlineOffset = 2 };
 
     public static readonly StyleClass House = new("dh-house", new()
     {
@@ -26,8 +28,9 @@ internal static class DropHouseLook
         MinHeight = ViewportHeight(100),
         Padding = EdgeInsets.Only(bottom: 48),
         Color = Ink,
-        Background = Paint.Layers(Paint.Image(GraphTile, Px(96), Px(96)), Paper),
-        FontFamily = "'Trebuchet MS', 'Segoe UI', system-ui, sans-serif",
+        Background = Paint.Layers(Paint.Image(Tile, Px(96), Px(96)), Paper),
+        FontFamily = Face.Var,
+        LetterSpacing = Tracking,
     });
 
     public static readonly StyleClass Column = new("dh-column", new()
@@ -55,11 +58,11 @@ internal static class DropHouseLook
     {
         Background = Paint.Layers(
             Paint.RepeatingLinear(90,
-                new(Color.Mix(WoodDark, Color.Transparent, 14), Px(0), Px(18)),
+                new(Grain, Px(0), Px(18)),
                 new(Color.Transparent, Px(18), Px(46))),
             Wood),
         Border = Line(Ink, 3),
-        Radius = 6,
+        Radius = RoundBig,
         Shadows = [Hard(4)],
         Padding = EdgeInsets.All(10),
         Display = BoxDisplay.Flex,
@@ -79,13 +82,13 @@ internal static class DropHouseLook
         Color = Ink,
         Background = Tape,
         Border = Line(Ink, 2.5),
-        Radius = 4,
+        Radius = Round,
         Shadows = [Hard(2)],
         NoWrap = true,
     })
     {
         Hover = new() { Background = TapeHover },
-        Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(0)] },
+        Pressed = new() { Translate = Press(2), Shadows = [Hard(0)] },
         Focused = FocusRing,
     };
 
@@ -106,7 +109,7 @@ internal static class DropHouseLook
         Padding = EdgeInsets.Symmetric(horizontal: 8, vertical: 4),
         Background = LedBg,
         Border = Line(Ink, 2.5),
-        Radius = 4,
+        Radius = Round,
         Color = LedGreen,
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -123,7 +126,7 @@ internal static class DropHouseLook
         Padding = EdgeInsets.Symmetric(horizontal: 8, vertical: 4),
         Background = FlipBg,
         Border = Line(Ink, 2.5),
-        Radius = 4,
+        Radius = Round,
         Color = FlipInk,
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -142,7 +145,7 @@ internal static class DropHouseLook
         Background = Tape,
         Color = Ink,
         Border = Line(Ink, 2.5),
-        Radius = 4,
+        Radius = Round,
         Shadows = [Hard(2)],
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -151,7 +154,7 @@ internal static class DropHouseLook
     })
     {
         Hover = new() { Background = TapeHover },
-        Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(0)] },
+        Pressed = new() { Translate = Press(2), Shadows = [Hard(0)] },
         Focused = FocusRing,
         When = [("dh-on", new() { Background = Yellow, Color = OnYellow })],
     };
@@ -166,7 +169,7 @@ internal static class DropHouseLook
         Background = Tape,
         Color = Ink,
         Border = Line(Ink, 2),
-        Radius = 4,
+        Radius = Round,
         Shadows = [Hard(2)],
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -175,7 +178,7 @@ internal static class DropHouseLook
     })
     {
         Hover = new() { Background = TapeHover },
-        Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(0)] },
+        Pressed = new() { Translate = Press(2), Shadows = [Hard(0)] },
         Focused = FocusRing,
         When = [("dh-on", new() { Background = Yellow, Color = OnYellow })],
     };
@@ -211,7 +214,7 @@ internal static class DropHouseLook
     {
         Position = BoxPosition.Relative,
         Border = Line(Ink, 3),
-        Radius = 6,
+        Radius = RoundBig,
         Background = CardBg,
         Shadows = [Soft(4, 4)],
         Overflow = BoxOverflow.Hidden,
@@ -254,7 +257,7 @@ internal static class DropHouseLook
         Background = Red,
         Color = OnRed,
         Border = Line(Ink, 2),
-        Radius = 3,
+        Radius = Round,
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
         Tabular = true,
@@ -267,7 +270,7 @@ internal static class DropHouseLook
         Background = Red,
         Color = OnRed,
         Border = Line(Ink, 2),
-        Radius = 4,
+        Radius = Round,
         Shadows = [Hard(2)],
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -299,7 +302,7 @@ internal static class DropHouseLook
         Background = Paint.Linear(180, new(ScrapTop), new(ScrapBottom)),
         Border = Line(Ink, 3),
         BorderTop = Line(Color.Transparent, 0),
-        Radius = 4,
+        Radius = Round,
         Padding = EdgeInsets.All(10),
         Display = BoxDisplay.Flex,
         Direction = FlexDirection.Column,
@@ -323,7 +326,7 @@ internal static class DropHouseLook
         Background = Tape,
         Border = Line(Ink, 2),
         Padding = EdgeInsets.Symmetric(horizontal: 7, vertical: 1),
-        Radius = 3,
+        Radius = Round,
     });
 
     public static readonly StyleClass PartsGrid = new("dh-parts-grid", new()
@@ -345,7 +348,7 @@ internal static class DropHouseLook
         Background = CardBg,
         Color = Ink,
         Border = Line(Ink, 2.5),
-        Radius = 5,
+        Radius = Round,
         Shadows = [Hard(3)],
         FontSize = Rem(0.8125),
         Weight = FontWeight.Bold,
@@ -353,7 +356,7 @@ internal static class DropHouseLook
     })
     {
         Hover = new() { Background = TapeHover },
-        Pressed = new() { Translate = (Px(0), Px(2)), Shadows = [Hard(1)] },
+        Pressed = new() { Translate = Press(2), Shadows = [Hard(1)] },
         Focused = FocusRing,
     };
 
@@ -379,7 +382,7 @@ internal static class DropHouseLook
         Color = Ink,
         Background = CardBg,
         Border = Line(Ink, 2.5),
-        Radius = 4,
+        Radius = Round,
     })
     {
         Focused = FocusRing,
@@ -407,7 +410,7 @@ internal static class DropHouseLook
         Background = Red,
         Color = OnRed,
         Border = Line(Ink, 3),
-        Radius = 6,
+        Radius = RoundBig,
         Shadows = [Hard(4)],
         FontSize = Rem(1),
         Weight = FontWeight.Bold,
@@ -415,7 +418,7 @@ internal static class DropHouseLook
     })
     {
         Hover = new() { Background = RedHover },
-        Pressed = new() { Translate = (Px(0), Px(3)), Shadows = [Hard(1)] },
+        Pressed = new() { Translate = Press(3), Shadows = [Hard(1)] },
         Focused = FocusRing,
     };
 
@@ -423,7 +426,7 @@ internal static class DropHouseLook
     {
         Background = CardBg,
         Border = Line(Ink, 3),
-        Radius = 6,
+        Radius = RoundBig,
         Shadows = [Soft(3, 3)],
         Padding = EdgeInsets.All(12),
         Display = BoxDisplay.Flex,

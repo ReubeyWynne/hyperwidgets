@@ -1,5 +1,6 @@
 using Hyper;
 using static Hyper.Length;
+using static Site.Pages.DropHousePalette;
 
 namespace Site.Pages;
 
@@ -17,12 +18,12 @@ internal static class DropHouseMotion
 
     /// <summary>The comic burst for a hit. It plays each time a script gives the burst the class <c>dh-pop</c>.</summary>
     public static readonly Motion Pop = Motion.WhileClass("dh-pop",
-        new Frame(At: 0, Opacity: 0, Scale: 0.35, Rotate: -8),
-        new Frame(At: 22, Opacity: 1, Scale: 1.16, Rotate: 4),
-        new Frame(At: 72, Opacity: 1, Scale: 1, Rotate: -2),
-        new Frame(At: 100, Opacity: 0, Scale: 0.92, Rotate: 0, Y: Px(-14)));
+        new Frame(At: 0, Opacity: 0, Scale: PopFrom, Rotate: PopTiltFrom),
+        new Frame(At: 22, Opacity: 1, Scale: PopScale, Rotate: PopTilt),
+        new Frame(At: 72, Opacity: 1, Scale: 1, Rotate: 0),
+        new Frame(At: 100, Opacity: 0, Scale: 0.92, Rotate: 0, Y: PopRise));
 
     public static Widget Snaps(this Widget child) => child
-        .Eases(Eased.Background, 90.Ms(), Curve.EaseOut)
-        .Eases(Eased.Scale, 90.Ms(), Curve.EaseOut);
+        .Eases(Eased.Background, SnapTime, Curve.EaseOut)
+        .Eases(Eased.Scale, SnapTime, Curve.EaseOut);
 }

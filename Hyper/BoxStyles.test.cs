@@ -118,4 +118,21 @@ public sealed class BoxStyleTests
         Assert.Contains("<rect x=\"1\" y=\"2\" width=\"8\" height=\"6\" rx=\"3\" stroke=\"#111111\" stroke-width=\"2\" fill=\"#eeeeee\" stroke-linecap=\"round\" stroke-linejoin=\"round\"", html);
         Assert.Contains("<polygon points=\"0,0 4,0 2,3\" stroke=\"#111111\" stroke-width=\"1.5\"", html);
     }
+
+    [Fact]
+    public void AShadowTakesThemeTokensForItsOffsetsAndBlur()
+    {
+        var lift = new LengthToken("tests-lift");
+        var blur = new LengthToken("tests-blur");
+        var style = new StyleClass("tokened", new BoxStyle
+        {
+            Shadows = [new BoxShadow(Color.Hex("#102030"), (Length)lift, (Length)lift * 0.5, blur)],
+            Background = Paint.Image(new ImageToken("tests-tile"), Length.Px(96), Length.Px(96)),
+        });
+
+        var css = Hosts.Services(o => o.AddStyles(style)).Options().Stylesheet;
+
+        Assert.Contains("box-shadow:var(--tests-lift) calc((var(--tests-lift)) * 0.5) var(--tests-blur) 0px #102030", css);
+        Assert.Contains("background:var(--tests-tile) 0 0 / 96px 96px repeat", css);
+    }
 }

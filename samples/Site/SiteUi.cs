@@ -151,6 +151,7 @@ public static class SiteUi
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
         foreach (var theme in Pages.DropHousePalette.Themes)
             options.AddTheme(theme);
+        options.AddCss(Pages.DropHousePalette.CanvasCss());
 
         options.AddCss(string.Join("\n", Profiles.Select(profile =>
             "[data-motion=" + profile.Values[MotionStyles.Profile] + "]{" +

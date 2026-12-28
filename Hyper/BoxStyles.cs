@@ -33,6 +33,13 @@ public sealed class Paint
         return new($"url(\"{url}\") 0 0 / {tileWidth.Css} {tileHeight.Css} repeat");
     }
 
+    /// <summary>A picture that a theme supplies through an image token, repeated in tiles of this size.</summary>
+    public static Paint Image(ImageToken token, Length tileWidth, Length tileHeight)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        return new($"{token.Var} 0 0 / {tileWidth.Css} {tileHeight.Css} repeat");
+    }
+
     /// <summary>A gradient along a line. 180 degrees runs from the top to the bottom.</summary>
     public static Paint Linear(double degrees, params ColorStop[] stops) =>
         new($"linear-gradient({Num(degrees)}deg,{Join(stops)})");

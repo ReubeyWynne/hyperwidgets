@@ -349,4 +349,30 @@ public sealed class DropHouseTests
         patch.ExecuteAsync(http).GetAwaiter().GetResult();
         return body.ToArray();
     }
+
+    [Fact]
+    public void EveryThemeSetsItsOwnShapeTypeAndMotion()
+    {
+        foreach (var theme in DropHousePalette.Themes)
+        {
+            foreach (var token in new Token[]
+            {
+                DropHousePalette.Round, DropHousePalette.Lift, DropHousePalette.Face,
+                DropHousePalette.Tile, DropHousePalette.PopScale, DropHousePalette.SnapTime,
+            })
+                Assert.True(theme.Values.ContainsKey(token), $"{theme.Name} sets {token.Name}");
+        }
+        Assert.NotEqual(
+            DropHousePalette.Blueprint.Values[DropHousePalette.Face],
+            DropHousePalette.Greenhouse.Values[DropHousePalette.Face]);
+    }
+
+    [Fact]
+    public void ThePageCanvasTakesEachThemesPaperColour()
+    {
+        var css = DropHousePalette.CanvasCss();
+        Assert.Contains("html:has(#dh-house){background-color:var(--dh-paper)}", css);
+        foreach (var theme in DropHousePalette.Themes)
+            Assert.Contains($"html:has(#dh-house.hw-t-{theme.Name}){{background-color:{theme.Colors[DropHousePalette.Paper].Light}}}", css);
+    }
 }

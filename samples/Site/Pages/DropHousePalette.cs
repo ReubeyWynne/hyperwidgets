@@ -51,6 +51,27 @@ public static class DropHousePalette
     public static readonly ColorToken TiredCap = new("dh-tired-cap");
     public static readonly ColorToken PartBase = new("dh-part-base");
 
+    // Shape tokens. Each theme sets its own corners, line weights, shadow depth, type face and motion.
+    public static readonly LengthToken Round = new("dh-round");
+    public static readonly LengthToken RoundBig = new("dh-round-big");
+    public static readonly LengthToken Heavy = new("dh-line-heavy");
+    public static readonly LengthToken Firm = new("dh-line-firm");
+    public static readonly LengthToken Light = new("dh-line-light");
+    public static readonly LengthToken Lift = new("dh-lift");
+    public static readonly LengthToken Blur = new("dh-blur");
+    public static readonly LengthToken Tracking = new("dh-tracking");
+    public static readonly FontToken Face = new("dh-font");
+    public static readonly ColorToken Shadow = new("dh-shadow");
+    public static readonly ColorToken ShadowSoft = new("dh-shadow-soft");
+    public static readonly ColorToken Grain = new("dh-grain");
+    public static readonly ImageToken Tile = new("dh-tile");
+    public static readonly NumberToken PopFrom = new("dh-pop-from");
+    public static readonly NumberToken PopTiltFrom = new("dh-pop-tilt-from");
+    public static readonly NumberToken PopScale = new("dh-pop-scale");
+    public static readonly NumberToken PopTilt = new("dh-pop-tilt");
+    public static readonly LengthToken PopRise = new("dh-pop-rise");
+    public static readonly DurationToken SnapTime = new("dh-snap-time");
+
     public static readonly ColorToken Glint = Marble("dh-glint", "#ffffff");
     public static readonly ColorToken MarbleRed = Marble("dh-marble-red", "#e04f3e");
     public static readonly ColorToken MarbleRedStripe = Marble("dh-marble-red-stripe", "#fff3cf");
@@ -68,6 +89,12 @@ public static class DropHousePalette
     public static readonly ColorToken MarbleTealStripe = Marble("dh-marble-teal-stripe", "#e0fbff");
     public static readonly ColorToken MarbleCoal = Marble("dh-marble-coal", "#2e2a27");
     public static readonly ColorToken MarbleGold = Marble("dh-marble-gold", "#f7c93e");
+
+    // 96px tiles, URL-encoded for a CSS url(). Each theme draws its own paper.
+    private const string TILE_SCRAP = "url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27 fill=%27none%27%3E%3Cpath d=%27M24 0V96M48 0V96M72 0V96M0 24H96M0 48H96M0 72H96%27 stroke=%27%23547c9e%27 stroke-opacity=%270.18%27/%3E%3Cpath d=%27M96 0V96M0 96H96M0 0H96M0 0V96%27 stroke=%27%23547c9e%27 stroke-opacity=%270.28%27/%3E%3C/svg%3E\")";
+    private const string TILE_BLUE = "url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27 fill=%27none%27%3E%3Cpath d=%27M12 0V96M24 0V96M36 0V96M48 0V96M60 0V96M72 0V96M84 0V96M0 12H96M0 24H96M0 36H96M0 48H96M0 60H96M0 72H96M0 84H96%27 stroke=%27%23ffffff%27 stroke-opacity=%270.07%27/%3E%3Cpath d=%27M0 0V96M0 0H96%27 stroke=%27%23ffffff%27 stroke-opacity=%270.26%27 stroke-width=%271.5%27/%3E%3Cpath d=%27M-4 0H4M0 -4V4%27 stroke=%27%23ffffff%27 stroke-opacity=%270.5%27/%3E%3C/svg%3E\")";
+    private const string TILE_ARCADE = "url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27 fill=%27none%27%3E%3Cpath d=%27M0 0V96M0 0H96%27 stroke=%27%23ff3df5%27 stroke-opacity=%270.22%27/%3E%3Cpath d=%27M48 0V96M0 48H96%27 stroke=%27%2322d3ee%27 stroke-opacity=%270.14%27/%3E%3C/svg%3E\")";
+    private const string TILE_GREEN = "url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27 fill=%27none%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%271.6%27 fill=%27%232f6b45%27 fill-opacity=%270.22%27/%3E%3Ccircle cx=%2760%27 cy=%2736%27 r=%271.6%27 fill=%27%232f6b45%27 fill-opacity=%270.22%27/%3E%3Ccircle cx=%2736%27 cy=%2780%27 r=%271.6%27 fill=%27%232f6b45%27 fill-opacity=%270.22%27/%3E%3Ccircle cx=%2784%27 cy=%2764%27 r=%271.6%27 fill=%27%232f6b45%27 fill-opacity=%270.22%27/%3E%3C/svg%3E\")";
 
     public static readonly (string Id, string Label)[] ThemeChoices =
     [
@@ -119,7 +146,26 @@ public static class DropHousePalette
         .With(BurstInk, "#1a1612")
         .With(BellLit, "#ffe875")
         .With(TiredCap, "#c9b896")
-        .With(PartBase, "#f4e7c8");
+        .With(PartBase, "#f4e7c8")
+        .With(Shadow, "#1a1612")
+        .With(ShadowSoft, "#1a16123d")
+        .With(Grain, "#9e6b3424")
+        .With(Round, Length.Px(4))
+        .With(RoundBig, Length.Px(6))
+        .With(Heavy, Length.Px(3))
+        .With(Firm, Length.Px(2.5))
+        .With(Light, Length.Px(2))
+        .With(Lift, Length.Px(4))
+        .With(Blur, Length.Zero)
+        .With(Tracking, Length.Zero)
+        .With(Face, "'Trebuchet MS', 'Segoe UI', system-ui, sans-serif")
+        .With(Tile, TILE_SCRAP)
+        .With(PopFrom, 0.35)
+        .With(PopTiltFrom, -8)
+        .With(PopScale, 1.16)
+        .With(PopTilt, 4)
+        .With(PopRise, Length.Px(-14))
+        .With(SnapTime, TimeSpan.FromMilliseconds(90));
 
     public static readonly ThemeData Blueprint = ThemeData.Default.Named("dh-blueprint")
         .With(Paper, "#0e2747")
@@ -156,7 +202,25 @@ public static class DropHousePalette
         .With(BurstInk, "#0b1c33")
         .With(BellLit, "#fff0a6")
         .With(TiredCap, "#4e6785")
-        .With(PartBase, "#d8e8fa");
+        .With(PartBase, "#d8e8fa")
+        .With(Shadow, "#0000")
+        .With(ShadowSoft, "#0000")
+        .With(Grain, "#0000")
+        .With(Round, Length.Zero)
+        .With(RoundBig, Length.Zero)
+        .With(Heavy, Length.Px(2))
+        .With(Firm, Length.Px(1.5))
+        .With(Light, Length.Px(1))
+        .With(Lift, Length.Zero)
+        .With(Tracking, Length.Em(0.05))
+        .With(Face, "'Cascadia Mono', 'SF Mono', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace")
+        .With(Tile, TILE_BLUE)
+        .With(PopFrom, 1)
+        .With(PopTiltFrom, 0)
+        .With(PopScale, 1)
+        .With(PopTilt, 0)
+        .With(PopRise, Length.Zero)
+        .With(SnapTime, TimeSpan.Zero);
 
     public static readonly ThemeData Arcade = ThemeData.Default.Named("dh-arcade")
         .With(Paper, "#121024")
@@ -193,7 +257,26 @@ public static class DropHousePalette
         .With(BurstInk, "#140e24")
         .With(BellLit, "#fff3a1")
         .With(TiredCap, "#564d75")
-        .With(PartBase, "#e8e0ff");
+        .With(PartBase, "#e8e0ff")
+        .With(Shadow, "#ff3df5cc")
+        .With(ShadowSoft, "#22d3ee99")
+        .With(Grain, "#0000")
+        .With(Round, Length.Px(2))
+        .With(RoundBig, Length.Px(3))
+        .With(Heavy, Length.Px(2))
+        .With(Firm, Length.Px(2))
+        .With(Light, Length.Px(1.5))
+        .With(Lift, Length.Zero)
+        .With(Blur, Length.Px(12))
+        .With(Tracking, Length.Em(0.08))
+        .With(Face, "Verdana, 'DejaVu Sans', system-ui, sans-serif")
+        .With(Tile, TILE_ARCADE)
+        .With(PopFrom, 0.15)
+        .With(PopTiltFrom, -20)
+        .With(PopScale, 1.5)
+        .With(PopTilt, 12)
+        .With(PopRise, Length.Px(-30))
+        .With(SnapTime, TimeSpan.FromMilliseconds(50));
 
     public static readonly ThemeData Greenhouse = ThemeData.Default.Named("dh-greenhouse")
         .With(Paper, "#e7efe6")
@@ -230,7 +313,38 @@ public static class DropHousePalette
         .With(BurstInk, "#15281c")
         .With(BellLit, "#fff0a1")
         .With(TiredCap, "#b5aa98")
-        .With(PartBase, "#f2ead9");
+        .With(PartBase, "#f2ead9")
+        .With(Shadow, "#15281c3d")
+        .With(ShadowSoft, "#15281c29")
+        .With(Grain, "#0000")
+        .With(Round, Length.Px(14))
+        .With(RoundBig, Length.Px(22))
+        .With(Heavy, Length.Px(1.5))
+        .With(Firm, Length.Px(1.5))
+        .With(Light, Length.Px(1))
+        .With(Lift, Length.Px(6))
+        .With(Blur, Length.Px(16))
+        .With(Tracking, Length.Em(0.01))
+        .With(Face, "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif")
+        .With(Tile, TILE_GREEN)
+        .With(PopFrom, 0.6)
+        .With(PopTiltFrom, 0)
+        .With(PopScale, 1.06)
+        .With(PopTilt, 0)
+        .With(PopRise, Length.Px(-24))
+        .With(SnapTime, TimeSpan.FromMilliseconds(220));
 
     public static readonly ThemeData[] Themes = [Blueprint, Arcade, Greenhouse];
+
+    /// <summary>
+    /// The page behind the house is an ancestor of every theme scope, so it can't read the theme's tokens.
+    /// This writes one rule per theme from the same paper colours, so the colours live in one place.
+    /// </summary>
+    public static string CanvasCss()
+    {
+        var rules = new List<string> { "html:has(#dh-house){background-color:var(--dh-paper)}" };
+        foreach (var theme in Themes)
+            rules.Add($"html:has(#dh-house.hw-t-{theme.Name}){{background-color:{theme.Colors[Paper].Light}}}");
+        return string.Join("\n", rules);
+    }
 }

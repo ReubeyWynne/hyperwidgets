@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1474 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 157 types and 1476 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -14,7 +14,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.BoxDisplay`](#hyper-boxdisplay) (6)
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
-- [`Hyper.BoxShadow`](#hyper-boxshadow) (7)
+- [`Hyper.BoxShadow`](#hyper-boxshadow) (8)
 - [`Hyper.BoxStyle`](#hyper-boxstyle) (71)
 - [`Hyper.BoxTouch`](#hyper-boxtouch) (3)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
@@ -101,7 +101,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Page`](#hyper-page) (18)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
-- [`Hyper.Paint`](#hyper-paint) (8)
+- [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
 - [`Hyper.Patch`](#hyper-patch) (32)
@@ -316,6 +316,7 @@ public enum Hyper.BoxPosition
 
 ```csharp
 public sealed class Hyper.BoxShadow
+    public BoxShadow(Hyper.Color color, Hyper.Length x, Hyper.Length y, Hyper.Length blur, Hyper.Length spread = default(Hyper.Length), bool inset = false)
     public BoxShadow(Hyper.Color color, double x = 0, double y = 0, double blur = 0, double spread = 0, bool inset = false)
     public double Blur { get; }
     public Hyper.Color Color { get; }
@@ -1776,6 +1777,7 @@ public enum Hyper.PageScripts
 
 ```csharp
 public sealed class Hyper.Paint
+    public static Hyper.Paint Image(Hyper.ImageToken token, Hyper.Length tileWidth, Hyper.Length tileHeight)
     public static Hyper.Paint Image(string url, Hyper.Length tileWidth, Hyper.Length tileHeight)
     public static Hyper.Paint Layers(params Hyper.Paint[] layers)
     public static Hyper.Paint Linear(double degrees, params Hyper.ColorStop[] stops)
