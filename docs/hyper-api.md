@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 158 types and 1479 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1485 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -105,7 +105,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
 - [`Hyper.Part`](#hyper-part) (8)
-- [`Hyper.Patch`](#hyper-patch) (32)
+- [`Hyper.Patch`](#hyper-patch) (33)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -133,6 +133,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.SkipCsrfAttribute`](#hyper-skipcsrfattribute) (1)
 - [`Hyper.Space`](#hyper-space) (19)
 - [`Hyper.StackFit`](#hyper-stackfit) (3)
+- [`Hyper.StreamAuthorizationLease`](#hyper-streamauthorizationlease) (5)
 - [`Hyper.StreamRequest`](#hyper-streamrequest) (13)
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
@@ -1841,6 +1842,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Append(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
+    public static Microsoft.AspNetCore.Http.IResult GuardedStream(System.Func<Microsoft.AspNetCore.Http.HttpContext, System.Threading.Tasks.ValueTask<Hyper.StreamAuthorizationLease?>> authorize, System.Func<Hyper.StreamRequest, System.Collections.Generic.IAsyncEnumerable<Hyper.Patch>> feed, Hyper.Patch terminal, string terminalCursor, int maxPatchBytes = 65536)
     public static Hyper.Patch Maybe<T>(System.Func<T> attempt, System.Func<T, Hyper.Patch> succeeded, System.Func<System.Exception, Hyper.Patch> failed)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Prepend(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
@@ -2320,6 +2322,19 @@ public enum Hyper.StackFit
     public StackFit()
     Expand = 1
     Loose = 0
+```
+
+<a id="hyper-streamauthorizationlease"></a>
+
+## Hyper.StreamAuthorizationLease
+
+```csharp
+public sealed class Hyper.StreamAuthorizationLease : System.IDisposable
+    public StreamAuthorizationLease(System.TimeSpan lifetime, System.TimeProvider? clock = null)
+    public System.Threading.CancellationToken Lost { get; }
+    public void Dispose()
+    public void Revoke()
+    public bool TryRenew()
 ```
 
 <a id="hyper-streamrequest"></a>

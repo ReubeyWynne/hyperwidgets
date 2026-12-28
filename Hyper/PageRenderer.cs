@@ -94,7 +94,7 @@ internal static class PageRenderer
     /// Renders one keyed widget on its own, in the layout context of a patch, and returns its HTML with every deferred
     /// section inside it loaded. No page renders around it, so the widget must render the same alone as in the page.
     /// </summary>
-    public static Task<Fragment> AloneAsync(Widget widget, HttpContext http, RenderRequest? request = null)
+    public static Task<Fragment> AloneAsync(Widget widget, HttpContext http, RenderRequest? request = null, bool allowDeferred = true)
     {
         var key = widget.RegionKey!.Value;
         var shared = new RenderShared { CaptureSingle = key };
@@ -124,6 +124,11 @@ internal static class PageRenderer
             {
                 shared.Out.Dispose();
             }
+        }
+        if (!allowDeferred)
+        {
+            shared.Out.Dispose();
+            throw new InvalidOperationException("Guarded streams cannot render deferred widgets.");
         }
         return ResolveAloneAsync(shared, widget, key, http.RequestAborted);
     }
@@ -676,7 +681,7 @@ internal readonly struct Utf8Writer(PipeWriter writer)
 }
 
 /// <summary>Writes Datastar's two SSE event types. This is the whole server side of the protocol.</summary>
-internal sealed class SseWriter(HttpResponse response)
+internal sealed class SseWriter(PipeWriter writer)
 {
     /// <summary>Whether Datastar applies each element patch inside a view transition.</summary>
     public bool UseViewTransition { get; set; }
@@ -686,7 +691,7 @@ internal sealed class SseWriter(HttpResponse response)
 
     public Task FlushAsync()
     {
-        var vt = response.BodyWriter.FlushAsync();
+        var vt = writer.FlushAsync();
         return vt.IsCompletedSuccessfully ? Task.CompletedTask : vt.AsTask();
     }
 
@@ -696,7 +701,7 @@ internal sealed class SseWriter(HttpResponse response)
     /// </summary>
     public void WriteId(string id)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         w.WriteBytes("id: "u8);
         w.Write(id);
         w.WriteBytes("\n\n"u8);
@@ -714,12 +719,12 @@ internal sealed class SseWriter(HttpResponse response)
         http.Response.Headers.CacheControl = "no-cache";
         // Each event must reach the browser when it is flushed, even behind middleware that buffers responses.
         http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-        return new SseWriter(http.Response);
+        return new SseWriter(http.Response.BodyWriter);
     }
 
     public Task PatchElements(string html, string? selector = null, string? mode = null)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         WriteElements(w, html.AsSpan(), selector, mode, UseViewTransition ? Transition : null, last: true);
         return FlushAsync();
     }
@@ -730,7 +735,7 @@ internal sealed class SseWriter(HttpResponse response)
     /// </summary>
     public void WriteElements(ReadOnlySpan<byte> html, bool svg = false, string? selector = null, string? mode = null)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         w.WriteBytes("event: datastar-patch-elements\n"u8);
         if (selector is not null) { w.WriteBytes("data: selector "u8); w.Write(selector); w.WriteBytes("\n"u8); }
         if (mode is not null) { w.WriteBytes("data: mode "u8); w.Write(mode); w.WriteBytes("\n"u8); }
@@ -802,7 +807,7 @@ internal sealed class SseWriter(HttpResponse response)
     /// <summary>Buffers removal of the elements that match a CSS selector without flushing.</summary>
     public void WriteRemoveElements(string selector)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         w.WriteBytes("event: datastar-patch-elements\ndata: selector "u8);
         w.Write(selector);
         w.WriteBytes("\ndata: mode remove\n"u8);
@@ -827,7 +832,7 @@ internal sealed class SseWriter(HttpResponse response)
 
     public void WriteSignals(string json)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         w.WriteBytes("event: datastar-patch-signals\ndata: signals "u8);
         w.Write(json);
         w.WriteBytes("\n\n"u8);
@@ -842,7 +847,7 @@ internal sealed class SseWriter(HttpResponse response)
     /// <summary>Buffers a script event without flushing.</summary>
     public void WriteScript(string js)
     {
-        var w = new Utf8Writer(response.BodyWriter);
+        var w = new Utf8Writer(writer);
         WriteElements(w, $"<div hidden data-init=\"{Html.Attr(js + "; el.remove()")}\"></div>".AsSpan(), "body", "append", UseViewTransition ? Transition : null, last: true);
     }
 
