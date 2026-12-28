@@ -159,6 +159,37 @@ public sealed class DropHouseTests
     }
 
     [Fact]
+    public void LiveMutationMethodsPreserveOwnershipAndRevisionRulesWithoutSnapshotResults()
+    {
+        var clock = new FakeClock();
+        var world = new DropHouseWorld(clock);
+        var (floor, _, before) = world.ClaimOrAddFloor("alice", "Alice");
+        var original = floor.Parts[0];
+
+        Assert.False(world.TryMovePart(floor.Id, original.Id, "bob", 210, 130, 28, commit: true));
+        Assert.False(world.TryRotatePartBy(floor.Id, original.Id, "bob", 15));
+        Assert.False(world.TryDeletePart(floor.Id, original.Id, "bob"));
+        Assert.False(world.TryAddPart(floor.Id, "bob", PartKind.Bumper, 210, 130, 0, out var rejected));
+        Assert.Null(rejected);
+
+        Assert.True(world.TryMovePart(floor.Id, original.Id, "alice", 210, 130, 28, commit: false));
+        var dragged = world.Read();
+        Assert.Equal(before.StructuralRev, dragged.StructuralRev);
+        Assert.True(dragged.FrameRev > before.FrameRev);
+        Assert.Single(dragged.LiveDragOverrides);
+
+        Assert.True(world.TryMovePart(floor.Id, original.Id, "alice", 210, 130, 28, commit: true));
+        Assert.True(world.TryRotatePartBy(floor.Id, original.Id, "alice", 15));
+        var committed = world.Read();
+        Assert.True(committed.StructuralRev > before.StructuralRev);
+        Assert.Empty(committed.LiveDragOverrides);
+        Assert.True(world.TryAddPart(floor.Id, "alice", PartKind.Flipper, 180, 180, 10, out var flipper));
+        Assert.NotNull(flipper);
+        Assert.True(world.TryPokePart(floor.Id, flipper!.Id));
+        Assert.True(world.TryDeletePart(floor.Id, flipper.Id, "alice"));
+    }
+
+    [Fact]
     public void JammedFloorOpensBypassAndBecomesClaimableAfterThreeJams()
     {
         var clock = new FakeClock();
@@ -244,8 +275,9 @@ public sealed class DropHouseTests
         await patch.ExecuteAsync(pHttp);
 
         var sse = Encoding.UTF8.GetString(pBody.ToArray());
-        Assert.Contains("dh-floor-4", sse);
-        Assert.Contains("dh-scrapbox", sse);
+        Assert.Equal(StatusCodes.Status200OK, pHttp.Response.StatusCode);
+        Assert.Empty(sse);
+        Assert.Contains(world.Read().Floors, f => f.OwnerId == "abc123" && !f.IsSeeded);
     }
 
     [Fact]

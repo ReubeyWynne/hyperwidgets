@@ -181,9 +181,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         public static Patch Handle(ClaimFloor route, DropHouseWorld world, HttpContext http)
         {
             var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var (_, _, after) = world.ClaimOrAddFloor(visitor, null);
-            return Reflect(before, after, visitor, world);
+            world.ClaimOrAddFloorLive(visitor, null);
+            return Patch.None;
         }
     }
 
@@ -193,9 +192,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         public static Patch Handle(ClaimJammed route, DropHouseWorld world, HttpContext http)
         {
             var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var (_, after) = world.ClaimJammedFloor(route.FloorId, visitor, null);
-            return Reflect(before, after, visitor, world);
+            world.TryClaimJammedFloor(route.FloorId, visitor, null);
+            return Patch.None;
         }
     }
 
@@ -205,9 +203,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         public static Patch Handle(AddPart route, DropHouseWorld world, HttpContext http)
         {
             var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var floor = before.Floors.FirstOrDefault(f => f.Id == route.FloorId);
-            var count = floor?.Parts.Length ?? 0;
+            var count = world.GetPartCount(route.FloorId);
             var offsetX = 82 + (count % 3) * 112;
             var offsetY = 178 + ((count / 3) % 2) * 44;
             var angle = route.Kind switch
@@ -218,11 +214,9 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 PartKind.Conveyor => (count % 2 == 0 ? 12 : 168),
                 _ => 0,
             };
-            var (part, after) = world.AddPart(route.FloorId, visitor, route.Kind, offsetX, offsetY, angle);
-            var patch = Reflect(before, after, visitor, world);
-            if (part is not null)
-                patch += Patch.Signals(SelectedFloor, route.FloorId) + Patch.Signals(SelectedPart, part.Id);
-            return patch;
+            if (!world.TryAddPart(route.FloorId, visitor, route.Kind, offsetX, offsetY, angle, out var part) || part is null)
+                return Patch.None;
+            return Patch.Signals(SelectedFloor, route.FloorId) + Patch.Signals(SelectedPart, part.Id);
         }
     }
 
@@ -235,14 +229,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             if (drag is null || drag.FloorId <= 0 || drag.PartId <= 0) return Patch.None;
 
             var visitor = VisitorFrom(http);
-            if (!drag.Commit)
-            {
-                world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: false);
-                return Patch.None;
-            }
-            var before = world.Read();
-            var (_, after) = world.MovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, commit: true);
-            return Reflect(before, after, visitor, world);
+            world.TryMovePart(drag.FloorId, drag.PartId, visitor, drag.X, drag.Y, drag.Angle, drag.Commit);
+            return Patch.None;
         }
     }
 
@@ -255,9 +243,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var partId = signals.Get(SelectedPart);
             if (floorId <= 0 || partId <= 0) return Patch.None;
             var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var (_, after) = world.RotatePartBy(floorId, partId, visitor, route.Delta);
-            return Reflect(before, after, visitor, world);
+            world.TryRotatePartBy(floorId, partId, visitor, route.Delta);
+            return Patch.None;
         }
     }
 
@@ -270,9 +257,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             var partId = signals.Get(SelectedPart);
             if (floorId <= 0 || partId <= 0) return Patch.None;
             var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var (_, after) = world.DeletePart(floorId, partId, visitor);
-            return Patch.Signals(SelectedFloor, 0) + Patch.Signals(SelectedPart, 0) + Reflect(before, after, visitor, world);
+            world.TryDeletePart(floorId, partId, visitor);
+            return Patch.Signals(SelectedFloor, 0) + Patch.Signals(SelectedPart, 0);
         }
     }
 
@@ -281,10 +267,8 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
     {
         public static Patch Handle(PokePart route, DropHouseWorld world, HttpContext http)
         {
-            var visitor = VisitorFrom(http);
-            var before = world.Read();
-            var (_, after) = world.PokePart(route.FloorId, route.PartId, visitor);
-            return DropHouseState.Changes(before, after) + Patch.Signals(DropHouseFrame.From(world, after));
+            world.TryPokePart(route.FloorId, route.PartId);
+            return Patch.None;
         }
     }
 
@@ -294,10 +278,9 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
         public static Patch Handle(SetHandle route, Signals signals, DropHouseWorld world, HttpContext http)
         {
             var visitor = VisitorFrom(http);
-            var before = world.Read();
             var draft = signals.Get(HandleDraft);
-            var (_, after) = world.SetHandle(visitor, draft);
-            return Patch.Signals(HandleDraft, "") + Reflect(before, after, visitor, world);
+            world.SetHandleLive(visitor, draft);
+            return Patch.Signals(HandleDraft, "");
         }
     }
 
