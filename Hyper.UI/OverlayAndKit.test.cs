@@ -116,6 +116,37 @@ public sealed class OverlayAndKitTests
         Assert.Equal(1, html.Split("aria-current=\"page\"").Length - 1);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void NavItemForHrefUsesTheRequestedNavigationAndKeepsItsActiveState(bool document, bool datastar)
+    {
+        var item = document
+            ? Hyper.UI.Kit.NavItem("Home", "/", active: true, navigation: LinkNavigation.Document)
+            : Hyper.UI.Kit.NavItem("Home", "/", active: true);
+        var html = Html(item);
+
+        Assert.Contains("href=\"/\"", html);
+        Assert.Contains("aria-current=\"page\"", html);
+        Assert.Equal(datastar, html.Contains("data-on:click=", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void NavItemForRouteUsesTheRequestedNavigationAndKeepsItsActiveState(bool document, bool datastar)
+    {
+        var route = new NavRoute("/");
+        var item = document
+            ? Hyper.UI.Kit.NavItem("Home", route, active: true, navigation: LinkNavigation.Document)
+            : Hyper.UI.Kit.NavItem("Home", route, active: true);
+        var html = Html(item);
+
+        Assert.Contains("href=\"/\"", html);
+        Assert.Contains("aria-current=\"page\"", html);
+        Assert.Equal(datastar, html.Contains("data-on:click=", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void AButtonWithACommandNamesItsTargetAndIsEnabled()
     {
@@ -826,6 +857,11 @@ public sealed class OverlayAndKitTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", 10, max: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", 10, max: double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.Progress("Bad", double.PositiveInfinity));
+    }
+
+    private sealed record NavRoute(string Url) : IRoute
+    {
+        public string Method => "GET";
     }
 }
 
