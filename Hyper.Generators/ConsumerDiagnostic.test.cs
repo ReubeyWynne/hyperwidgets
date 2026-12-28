@@ -10,11 +10,11 @@ public sealed class ConsumerDiagnosticTests
     private static readonly CSharpParseOptions Parse = new(LanguageVersion.Latest);
 
     [Fact]
-    public void BrowserLambdaErrorPointsToConsumerCallAndExplainsUnsupportedOperation()
+    public void BrowserLambdaErrorPointsToLambdaAndExplainsUnsupportedOperation()
     {
         var (diagnostic, path, source) = Run("BrowserLambda.cs", new ClientGenerator());
 
-        AssertLocation(diagnostic, path, source, expectedLine: 11, expectedText: "Text(\"value\").Show(() => Math.Round(Value.Value, 2) > 0)");
+        AssertLocation(diagnostic, path, source, expectedLine: 11, expectedText: "() => Math.Round(Value.Value, 2) > 0");
         Assert.Equal("HW0002", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("Math.Round", diagnostic.GetMessage());
