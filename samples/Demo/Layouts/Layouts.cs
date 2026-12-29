@@ -44,7 +44,7 @@ public sealed record NavLink(string Label, IRoute Route, string? ActivePrefix = 
     {
         var path = context.Request.PagePath;
         bool active = ActivePrefix is not null ? path.StartsWith(ActivePrefix, StringComparison.Ordinal) : path == Route.Url;
-        RenderChild(NavItem(Label, Route.Url, active), ForwardKey(context));
+        RenderChild(NavItem(Label, Route.Url, active, navigation: LinkNavigation.Datastar), ForwardKey(context));
     }
 }
 

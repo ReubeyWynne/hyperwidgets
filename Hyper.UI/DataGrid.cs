@@ -515,7 +515,7 @@ public static partial class Kit
                 Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
                     Label(col.Column.Header),
                     indicator,
-                ]))
+                ]), navigation: LinkNavigation.Datastar)
                 .Class("ui-grid-sort")
                 .Part("data-grid-sort");
         }
@@ -572,7 +572,7 @@ public static partial class Kit
                         continue;
                     activeCount++;
                     actionWidgets.Add(
-                        Link(link(query.WithFilter(col.Key, null)), Text($"Clear {col.Column.Header}"))
+                        Link(link(query.WithFilter(col.Key, null)), Text($"Clear {col.Column.Header}"), navigation: LinkNavigation.Datastar)
                             .Class("ui-btn ui-outline ui-grid-filter-clear")
                             .Part("data-grid-filter-clear")
                             .Attr("aria-label", $"Clear {col.Column.Header} filter"));
@@ -580,7 +580,7 @@ public static partial class Kit
                 if (activeCount >= 2)
                 {
                     actionWidgets.Add(
-                        Link(baseRoute, Text("Clear all"))
+                        Link(baseRoute, Text("Clear all"), navigation: LinkNavigation.Datastar)
                             .Class("ui-btn ui-ghost ui-grid-filter-clear"));
                 }
 

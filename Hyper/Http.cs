@@ -59,6 +59,10 @@ internal sealed record LayoutMetadata(LayoutBuilder Build);
 
 public static class HyperEndpointExtensions
 {
+    /// <summary>Whether this request was sent by Datastar.</summary>
+    public static bool IsDatastarRequest(this HttpContext http) =>
+        http.Request.Headers["Datastar-Request"] == "true";
+
     /// <summary>
     /// Wraps every page in this route group (or endpoint) in a layout. Nested groups nest their layouts,
     /// so <c>/settings</c> pages get the site shell and then the settings sidebar.

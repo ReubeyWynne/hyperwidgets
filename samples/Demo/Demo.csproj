@@ -6,6 +6,7 @@
     <InlayTest Include="../../tests/browser/forms.test.mjs" Framework="node" Verifies="Demo.Pages.FormsPage" />
     <InlayTest Include="../../tests/browser/login.test.mjs" Framework="node" Verifies="Demo.Pages.LoginForm" />
     <InlayTest Include="../../tests/browser/login-token.test.mjs" Framework="node" Verifies="Demo.Pages.LoginForm" />
+    <InlayTest Include="../../tests/browser/navigation.test.mjs" Framework="node" Verifies="Demo.Pages.NavigationFixture" />
     <InlayTest Include="../../tests/browser/grid.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/grid-history.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/import.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />

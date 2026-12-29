@@ -532,7 +532,7 @@ public static partial class Kit
 
     /// <summary>A navigation link. The current page gets <c>aria-current</c> and the accent rule.</summary>
     public static Widget NavItem(string label, string href, bool active, Key? key = null, SvgIcon? icon = null,
-        LinkNavigation navigation = LinkNavigation.Datastar)
+        LinkNavigation navigation = LinkNavigation.Document)
     {
         Widget content = icon is { } drawing
             ? Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Icon(drawing), Text(label)])
@@ -543,7 +543,7 @@ public static partial class Kit
 
     /// <summary>A navigation link to a typed route. The current page gets <c>aria-current</c> and the accent rule.</summary>
     public static Widget NavItem(string label, IRoute route, bool active, Key? key = null, SvgIcon? icon = null,
-        LinkNavigation navigation = LinkNavigation.Datastar) =>
+        LinkNavigation navigation = LinkNavigation.Document) =>
         NavItem(label, route.Url, active, key, icon, navigation);
 
     /// <summary>
@@ -1159,15 +1159,15 @@ public sealed record MenuItem(string Label, Expr? OnPressed = null)
     public string? Href { get; init; }
 
     /// <summary>How a link item navigates. It applies only when <see cref="Href"/> is set.</summary>
-    public LinkNavigation Navigation { get; init; }
+    public LinkNavigation Navigation { get; init; } = LinkNavigation.Document;
 
     /// <summary>The key of the item's element, for patches.</summary>
     public Key? Key { get; init; }
 
-    public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
+    public static MenuItem Link(string label, string href, LinkNavigation navigation = LinkNavigation.Document, Key? key = null) =>
         new(label) { Href = href, Navigation = navigation, Key = key };
 
-    public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar, Key? key = null) =>
+    public static MenuItem Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Document, Key? key = null) =>
         Link(label, route.Url, navigation, key);
 }
 
@@ -1178,7 +1178,7 @@ public sealed record PaletteCommand(string Label, Expr? OnPressed = null)
     public string? Href { get; init; }
 
     /// <summary>How a link command navigates. It applies only when <see cref="Href"/> is set.</summary>
-    public LinkNavigation Navigation { get; init; }
+    public LinkNavigation Navigation { get; init; } = LinkNavigation.Document;
 
     /// <summary>Optional short explanation shown beneath the label.</summary>
     public string? Description { get; init; }
@@ -1199,13 +1199,13 @@ public sealed record PaletteCommand(string Label, Expr? OnPressed = null)
     public Key? Key { get; init; }
 
     /// <summary>Creates a command that navigates to a URL.</summary>
-    public static PaletteCommand Link(string label, string href, LinkNavigation navigation = LinkNavigation.Datastar,
+    public static PaletteCommand Link(string label, string href, LinkNavigation navigation = LinkNavigation.Document,
         string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
         bool disabled = false, Key? key = null) =>
         new(label) { Href = href, Navigation = navigation, Description = description, Group = group, Shortcut = shortcut, Icon = icon, Disabled = disabled, Key = key };
 
     /// <summary>Creates a command that navigates to a typed route.</summary>
-    public static PaletteCommand Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Datastar,
+    public static PaletteCommand Link(string label, IRoute route, LinkNavigation navigation = LinkNavigation.Document,
         string? description = null, string? group = null, string? shortcut = null, SvgIcon? icon = null,
         bool disabled = false, Key? key = null) =>
         Link(label, route.Url, navigation, description, group, shortcut, icon, disabled, key);
@@ -1245,7 +1245,7 @@ public sealed record TreeNode(Key Key, string Label)
     public string? Href { get; init; }
 
     /// <summary>How a link node navigates. Applies only when <see cref="Href"/> is set.</summary>
-    public LinkNavigation Navigation { get; init; }
+    public LinkNavigation Navigation { get; init; } = LinkNavigation.Document;
 
     /// <summary>Optional typed route fetched when this branch expands and has not yet loaded children.</summary>
     public IRoute? LoadChildren { get; init; }

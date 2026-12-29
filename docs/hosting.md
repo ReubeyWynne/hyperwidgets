@@ -235,7 +235,7 @@ Pass `datastarFile` to serve a different local bundle. Hyper computes its integr
 
 Override `Page.Metadata` with a `PageMetadata` value to emit a `<meta name="description">`, canonical link, and Open Graph `og:image` in the initial document HTML. `Page.Title` supplies both the document title and `og:title`. Omit any metadata field that the page does not need, and pass absolute public URLs for canonical and social image links rather than inferring hosts per request.
 
-Datastar navigation updates `<title>` without replacing other head tags. Use `LinkNavigation.Document` on links whose destination should perform a full document load with fresh head metadata.
+Links load a full document by default, including fresh head metadata. Opt into `LinkNavigation.Datastar` only when the destination returns a navigation patch. Datastar navigation updates `<title>` without replacing other head tags.
 
 <a id="the-site-publishes-with-native-aot"></a>
 

@@ -123,7 +123,7 @@ public static partial class Kit
                 var isCurrent = size == page.Size;
                 sizeItems.Add(isCurrent
                     ? Text(text).Class("ui-btn ui-primary ui-pager-link ui-pager-current").Attr("aria-current", "true").Attr("aria-label", $"{size} per page")
-                    : Link(link(new GridPage(1, size, null)), Text(text))
+                    : Link(link(new GridPage(1, size, null)), Text(text), navigation: LinkNavigation.Datastar)
                         .Class("ui-btn ui-outline ui-pager-link")
                         .Attr("aria-label", $"{size} per page"));
             }
@@ -198,7 +198,7 @@ public static partial class Kit
         }
         else
         {
-            widget = Link(route, Text(text)).Class("ui-btn ui-outline ui-pager-link");
+            widget = Link(route, Text(text), navigation: LinkNavigation.Datastar).Class("ui-btn ui-outline ui-pager-link");
         }
 
         return ariaLabel is null ? widget : widget.Attr("aria-label", ariaLabel);

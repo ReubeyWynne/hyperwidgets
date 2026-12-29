@@ -85,7 +85,7 @@ public sealed record NotFoundPage : Page
 }
 ```
 
-A Datastar navigation, such as a link click, always answers `200`. The browser's fetch drops the body of a failed response, so the page would not appear. A layout error still answers `500` on a full page load.
+A Datastar navigation, such as a link with `navigation: LinkNavigation.Datastar`, always answers `200`. The browser's fetch drops the body of a failed response, so the page would not appear. A layout error still answers `500` on a full page load.
 
 ## `Patch.Redirect` sends the browser to another page of the app
 
@@ -135,6 +135,8 @@ public static PatchOrDocument Handle(GridView route)
 The click sends only the grid, not the page. `PushUrl` adds no entry when the browser is already at the URL, as after Back or Forward, and it follows the rules of `Patch.Redirect` for the path: one leading slash, no `//`, `/\` or control characters. Returning a `Page` also pushes the URL, but it renders and sends the whole `app` element.
 
 ## URL, scroll, focus and history
+
+Links load documents by default. To migrate a link whose destination deliberately returns a navigation patch, pass `navigation: LinkNavigation.Datastar`. Enhanced link requests send no signals by default. A dual-mode filter route using `WithDocument` or `WithDocumentAt` should be reached from another page by a document link; use Datastar requests for its in-page patches. `http.IsDatastarRequest()` exposes the same request check used by Hyper.
 
 Every navigation update emits a `hyper:navigate` event on `window` with `{ type, scope, previousUrl, url }`. `type` is `push` when Hyper pushes a URL and `pop` on `popstate`. `scope` is `'page'` for a returned `Page` and `'patch'` for `Patch.PushUrl`.
 

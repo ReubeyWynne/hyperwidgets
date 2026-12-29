@@ -100,7 +100,7 @@ public sealed record NavLink(string Label, IRoute Route, SvgIcon? Icon = null) :
     {
         var path = context.Request.PagePath;
         var active = string.Equals(path, Route.Url, StringComparison.OrdinalIgnoreCase);
-        RenderChild(NavItem(Label, Route, active, icon: Icon), ForwardKey(context));
+        RenderChild(NavItem(Label, Route, active, icon: Icon, navigation: LinkNavigation.Datastar), ForwardKey(context));
     }
 }
 

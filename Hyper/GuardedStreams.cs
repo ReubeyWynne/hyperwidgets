@@ -13,7 +13,7 @@ public sealed partial class Patch
     {
         if (!SessionStreams.IsProtectedEndpoint(http))
             throw new InvalidOperationException("Protected streams require [Authorize] and cannot allow anonymous access.");
-        if (!PageRenderer.IsDatastarRequest(http))
+        if (!http.IsDatastarRequest())
         {
             http.Response.StatusCode = StatusCodes.Status406NotAcceptable;
             return;
