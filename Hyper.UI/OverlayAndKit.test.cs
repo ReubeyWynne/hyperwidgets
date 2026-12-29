@@ -122,8 +122,8 @@ public sealed class OverlayAndKitTests
     public void NavItemForHrefUsesTheRequestedNavigationAndKeepsItsActiveState(bool document, bool datastar)
     {
         var item = document
-            ? Hyper.UI.Kit.NavItem("Home", "/", active: true, navigation: LinkNavigation.Document)
-            : Hyper.UI.Kit.NavItem("Home", "/", active: true);
+            ? Hyper.UI.Kit.NavItem("Home", "/", active: true)
+            : Hyper.UI.Kit.NavItem("Home", "/", active: true, navigation: LinkNavigation.Datastar);
         var html = Html(item);
 
         Assert.Contains("href=\"/\"", html);
@@ -138,8 +138,8 @@ public sealed class OverlayAndKitTests
     {
         var route = new NavRoute("/");
         var item = document
-            ? Hyper.UI.Kit.NavItem("Home", route, active: true, navigation: LinkNavigation.Document)
-            : Hyper.UI.Kit.NavItem("Home", route, active: true);
+            ? Hyper.UI.Kit.NavItem("Home", route, active: true)
+            : Hyper.UI.Kit.NavItem("Home", route, active: true, navigation: LinkNavigation.Datastar);
         var html = Html(item);
 
         Assert.Contains("href=\"/\"", html);

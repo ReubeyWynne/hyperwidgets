@@ -500,12 +500,12 @@ public static class Widgets
         return new Nodes.RawCheckbox(null, label) { FieldName = name, Checked = isChecked, Value = value, Key = key };
     }
 
-    /// <summary>A link that fetches a patch by default or loads a document with <see cref="LinkNavigation.Document"/>.</summary>
-    public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    /// <summary>A link that loads a document by default. Opt into patch navigation with <see cref="LinkNavigation.Datastar"/>.</summary>
+    public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Document) =>
         new Nodes.Link(href, child) { Key = key, Navigation = navigation };
 
     /// <summary>A link to a route's URL.</summary>
-    public static Widget Link(IRoute route, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    public static Widget Link(IRoute route, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Document) =>
         Link(route.Url, child, key, navigation);
 
     /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
@@ -678,7 +678,7 @@ public static class Widgets
             "if (!evt.defaultPrevented && evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey && " +
             "!a.hasAttribute('download') && (!a.target || a.target.toLowerCase() === '_self') && " +
             "(u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin && !u.href.includes('#')) " +
-            "{ evt.preventDefault(); @get(u.href) }");
+            "{ evt.preventDefault(); @get(u.href, {filterSignals: {include: /(?!)/}}) }");
 
     /// <summary>A raw Datastar expression. Prefer a lambda, which the generator translates and checks.</summary>
     public static Expr Js(string code) => new(code);

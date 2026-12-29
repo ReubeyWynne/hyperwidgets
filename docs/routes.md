@@ -177,9 +177,7 @@ The widget helpers take the record instead of a string:
 | `Listen(route)` | The stream of a GET route, which the browser closes when the element that opened it leaves the page |
 | `Listen(route, reopen: true)` | The same stream, which the browser also opens again whenever it ends |
 
-`Link` normally fetches eligible clicks as Datastar patches. Pass `navigation: LinkNavigation.Document`
-to let the browser load the destination document, including its `<head>`. This works with either
-a route record or a URL string.
+`Link` loads the destination document by default, including its `<head>`. Pass `navigation: LinkNavigation.Datastar` for a destination that returns a navigation patch. This works with either a route record or a URL string.
 
 `Call`, `Submit` and `Listen` return an `Expr`, so they work wherever an action goes. They also work inside a translated lambda, for a route record that you declare. The source needs no `: IRoute`, because the generator adds it. There the route is a server value, so its URL goes in as a JSON literal, and the verb picks `@get`, `@post`, `@put`, `@patch` or `@delete`. A call that the translator can't bind reports `HW0002`, so a page never ships with a lambda that was skipped without warning:
 

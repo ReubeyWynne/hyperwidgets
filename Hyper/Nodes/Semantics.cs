@@ -394,8 +394,6 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
     {
         o.AppendUtf8("<a href=\""u8);
         Html.AppendAttr(o, Href);
-        o.AppendUtf8("\" data-on:click=\""u8);
-        Html.AppendAttr(o, Widgets.Navigate().Code);
         o.Append('"');
         WriteStyle(o, Style);
         o.Append('>');

@@ -17,9 +17,6 @@ using Microsoft.Extensions.Logging;
 namespace Hyper;
 internal static class PageRenderer
 {
-    public static bool IsDatastarRequest(HttpContext http) =>
-        http.Request.Headers["Datastar-Request"] == "true";
-
     /// <summary>
     /// The address of the page that a request shows: its path and query string, without the <c>datastar</c>
     /// parameter, which carries the signals of a Datastar GET request.
@@ -314,7 +311,7 @@ internal static class PageRenderer
 
     public static async Task WritePageAsync(Page page, HttpContext http)
     {
-        if (IsDatastarRequest(http))
+        if (http.IsDatastarRequest())
         {
             // A link click: morph the new page into the old one, then update the title and the URL.
             // A Back or Forward fetch already shows its URL, so the comparison stops it from adding an entry.

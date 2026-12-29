@@ -38,7 +38,7 @@ public static class DatastarChallenge
     private static async Task<bool> TryRedirectCoreAsync(HttpContext http, PolicyAuthorizationResult result,
         Func<string, string> signInUrl, Signal<bool>? dirty, string? lossWarning)
     {
-        if (!result.Challenged || http.Response.HasStarted || !PageRenderer.IsDatastarRequest(http) || CsrfCheck.IsSafe(http.Request.Method))
+        if (!result.Challenged || http.Response.HasStarted || !http.IsDatastarRequest() || CsrfCheck.IsSafe(http.Request.Method))
             return false;
 
         var redirect = Patch.Redirect(signInUrl(ReturnPath(http.Request)), dirty, lossWarning);

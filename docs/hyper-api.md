@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1532 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1533 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -68,7 +68,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.GridLayoutModifiers`](#hyper-gridlayoutmodifiers) (3)
 - [`Hyper.GridTrack`](#hyper-gridtrack) (9)
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
-- [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
+- [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
 - [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
@@ -1232,6 +1232,7 @@ public enum Hyper.HeadingLevel
 
 ```csharp
 public static class Hyper.HyperEndpointExtensions
+    public static bool IsDatastarRequest(this Microsoft.AspNetCore.Http.HttpContext http)
     public static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapHyperAssets(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix = "/_hyper", string? datastarFile = null)
     public static TBuilder WithLayout<TBuilder>(this TBuilder builder, Hyper.LayoutBuilder layout) where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
 ```
@@ -3010,8 +3011,8 @@ public static class Hyper.Widgets
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)
-    public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
-    public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
+    public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Document)
+    public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Document)
     public static Hyper.Expr Listen(Hyper.IRoute route, Hyper.SignalFilter signals, bool reopen = false)
     public static Hyper.Expr Listen(Hyper.IRoute route, bool reopen = false)
     public static Hyper.Expr Listen(string url, bool reopen = false)

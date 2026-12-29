@@ -30,7 +30,7 @@ public sealed class PatchOrDocument : IResult
     {
         ArgumentNullException.ThrowIfNull(httpContext);
         httpContext.Response.Headers.Append("Vary", "Datastar-Request");
-        IResult answer = PageRenderer.IsDatastarRequest(httpContext) ? Patch : Document;
+        IResult answer = httpContext.IsDatastarRequest() ? Patch : Document;
         return answer.ExecuteAsync(httpContext);
     }
 }

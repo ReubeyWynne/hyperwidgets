@@ -741,7 +741,7 @@ public sealed partial class Patch : IResult
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
         var sse = existing;
-        if (existing is null && !PageRenderer.IsDatastarRequest(http))
+        if (existing is null && !http.IsDatastarRequest())
         {
             if (Array.Find(steps, s => s.Value is RedirectTarget) is { Value: RedirectTarget target })
             {

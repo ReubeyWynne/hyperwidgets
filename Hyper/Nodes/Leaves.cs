@@ -60,7 +60,7 @@ internal sealed record Text : Widget
 }
 
 /// <summary>
-/// A link that works without JavaScript. By default, Datastar fetches eligible clicks as patches.
+/// A link that works without JavaScript. By default, the browser loads a document.
 /// </summary>
 internal sealed record Link(string Href, Widget Child) : Widget
 {
