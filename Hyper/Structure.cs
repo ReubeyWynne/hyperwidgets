@@ -14,6 +14,7 @@ internal static class Structure
             case AutoGrid g: return Present(g.Children);
             case Split s: return [s.Primary, s.Secondary];
             case RawTable t: return Present(t.Headers.Concat(t.Rows.SelectMany(row => row)));
+            case Details d: return [d.Summary, d.Content];
             default:
                 var child = widget switch
                 {

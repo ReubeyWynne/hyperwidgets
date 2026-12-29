@@ -77,10 +77,12 @@ A later layer overrides an earlier one without `!important`. The layers give an 
 
 `using static Hyper.Widgets` brings these factory methods into scope:
 
+`Details(summary, content, open: false)` emits native `<details><summary>…</summary>…</details>`. The browser supplies disclosure state and keyboard activation, including when the page has no script.
+
 | Group | Widgets |
 |---|---|
 | Layout | `Column`, `Row`, `Stack`, `Positioned`, `Expanded`, `Flexible`, `Spacer`, `SizedBox`, `ConstrainedBox`, `Padding`, `Center`, `Align`, `Container`, `Scroll`, `Wrap`, `AutoGrid`, `Split` |
-| Structure and prose | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Text`, `RichText`, `Span`, `Strong`, `Em`, `Code`, `InlineLink`, `Link`, `Svg` |
+| Structure and prose | `Main`, `Nav`, `Header`, `Footer`, `Section`, `Heading`, `Details`, `Text`, `RichText`, `Span`, `Strong`, `Em`, `Code`, `InlineLink`, `Link`, `Svg` |
 | Media | `Image`, `Picture` |
 | Interaction | `RawButton`, `RawForm`, `RawInput`, `RawValueInput`, `RawFileInput`, `RawTextArea`, `RawSelect`, `RawRadioGroup`, `RawCheckbox`, `RawTable`, `RawDialog`, `Deferred`, `Theme` |
 | Actions | `Call`, `Submit`, `Listen`, `Get`, `Post`, `Put`, `Delete`, `Js` |

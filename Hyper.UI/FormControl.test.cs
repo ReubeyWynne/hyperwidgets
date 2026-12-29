@@ -25,6 +25,48 @@ public sealed class FormControlTests
     }
 
     [Fact]
+    public void SubmitButtonsRenderOnlyTheirOptionalSuccessfulSubmitterAttributes()
+    {
+        var html = Html(Column(children: [
+            Hyper.UI.Kit.SubmitButton("Save", name: "op", value: "save"),
+            Hyper.UI.Kit.Button("Cancel"),
+        ]));
+
+        var saveLabel = html.IndexOf("Save", StringComparison.Ordinal);
+        var submitStart = html.LastIndexOf("<button", saveLabel, StringComparison.Ordinal);
+        var submitEnd = html.IndexOf("</button>", saveLabel, StringComparison.Ordinal) + "</button>".Length;
+        var submit = html[submitStart..submitEnd];
+        Assert.Contains("type=\"submit\"", submit);
+        Assert.Contains("name=\"op\"", submit);
+        Assert.Contains("value=\"save\"", submit);
+        var cancelLabel = html.IndexOf("Cancel", StringComparison.Ordinal);
+        var cancelStart = html.LastIndexOf("<button", cancelLabel, StringComparison.Ordinal);
+        var cancel = html[cancelStart..];
+        Assert.Contains("type=\"button\"", cancel);
+        Assert.Contains("disabled", cancel);
+        Assert.DoesNotContain("name=\"op\"", cancel);
+    }
+
+    [Fact]
+    public void DetailsUsesNativeSummaryAndKeepsKeyAttributesAndOpenState()
+    {
+        var html = Html(Hyper.Widgets.Details(Text("More information"), Text("Details content"), open: true, key: "more")
+            .Class("disclosure").Attr("data-example", "native"));
+
+        var detailsStart = html.IndexOf("<details", StringComparison.Ordinal);
+        var detailsEnd = html.IndexOf(">", detailsStart, StringComparison.Ordinal) + 1;
+        var details = html[detailsStart..detailsEnd];
+        Assert.Contains("id=\"more\"", details);
+        Assert.Contains("disclosure", details);
+        Assert.Contains("data-example=\"native\"", details);
+        Assert.Contains("open", details);
+        Assert.Contains("<summary", html);
+        Assert.Contains("More information", html);
+        Assert.Contains("</summary>", html);
+        Assert.Contains("Details content", html);
+    }
+
+    [Fact]
     public void KitTextFieldAndTextAreaWithoutASignalRenderNoBindingAndKeepTheirValue()
     {
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

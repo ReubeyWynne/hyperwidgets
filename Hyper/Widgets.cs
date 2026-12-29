@@ -212,8 +212,13 @@ public static class Widgets
     public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
     public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
-    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null, bool submit = false) =>
-        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit };
+    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null,
+        bool submit = false, string? name = null, string? value = null) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit, Name = name, Value = value };
+
+    /// <summary>A native disclosure with a keyboard-operable summary and content revealed by the browser.</summary>
+    public static Widget Details(Widget summary, Widget content, bool open = false, Key? key = null) =>
+        new Nodes.Details(summary, content) { Open = open, Key = key };
 
     /// <summary>
     /// An unstyled native form. When the viewer submits it with a <see cref="RawButton"/> that has <c>submit: true</c>,
