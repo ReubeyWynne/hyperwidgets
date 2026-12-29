@@ -84,6 +84,7 @@ app.MapRoutes("document-scroll");
 
 if (app.Environment.IsDevelopment())
 {
+    app.MapRoutes("navigation-fixture");
     app.MapRoutes("write-race-sign-in");
     app.MapGroup("").RequireAuthorization().MapRoutes("write-race");
 }

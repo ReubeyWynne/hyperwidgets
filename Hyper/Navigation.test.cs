@@ -28,6 +28,8 @@ public sealed class NavigationTests
         var code = Navigate().Code;
 
         Assert.Contains("!evt.defaultPrevented", code);
+        Assert.Contains("evt.button === 0", code);
+        Assert.Contains("!evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey", code);
         Assert.Contains("!a.hasAttribute('download')", code);
         Assert.Contains("!u.href.includes('#')", code);
         Assert.Contains("u.origin === location.origin", code);
