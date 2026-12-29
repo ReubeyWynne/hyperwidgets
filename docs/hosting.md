@@ -162,6 +162,12 @@ await DatastarChallenge.TryRedirectAsync(http, result, signInUrl, NoteDirty,
 
 The browser asks before navigating from a dirty form. Cancelling keeps the document and its inputs. A clean form goes directly to sign-in. Clear the flag after confirmed save or explicit discard, and set it for programmatic edits that do not dispatch an input or change event. The flag stays in browser memory. A native document post has its usual authorization flow. Put a visible warning before submission on script-free forms that can lose their input during sign-in.
 
+## End live streams when the session ends
+
+A live stream is a long GET, so a cookie that expires or a sign-out would otherwise leave it open. Call `AddSessionStreams` after `AddAuthorization` and mark the stream's GET with `[Authorize, SessionStream]`. Hyper then gives each stream a lease that ends at the authentication ticket's expiry or after the host's maximum interval (five minutes by default), whichever comes first. When the lease ends, Hyper cancels the feed and sends a notice that stays in the current document, so unsaved input remains.
+
+`AddSessionStreams` replaces the registered `IAuthorizationMiddlewareResultHandler`. A host that has its own handler, such as the one above, registers it afterwards and calls `SessionStreamChallenge.TryHandleAsync` first. Register an `ISessionStreamAuthority` when the host can check the current session and the requested resource. The [patches and streams guide](patches-and-streams.md#authorize-a-live-stream-with-the-viewers-session) describes the options, the 64 KiB patch limit and the reconnect rules.
+
 <a id="usescriptnonces-sends-a-strict-script-policy"></a>
 
 ## Send a strict script policy
