@@ -5,6 +5,8 @@ namespace Hyper;
 
 public enum Axis { Horizontal, Vertical }
 
+internal enum AxisBounds { Unbounded, Finite, Unknown }
+
 /// <summary>The kind of CSS container that the parent element is.</summary>
 public enum ParentKind { FlexColumn, FlexRow, Grid }
 
@@ -33,7 +35,18 @@ public sealed record LayoutContext
     internal Axis? FlexAxis { get; init; }
 
     /// <summary>Whether that Row or Column has a bounded main axis, which Expanded requires.</summary>
-    internal bool FlexMainBounded { get; init; }
+    internal AxisBounds FlexMainBounds { get; init; }
+    internal bool WidthUnknown { get; init; }
+    internal bool HeightUnknown { get; init; }
+
+    internal static LayoutContext CssChildren { get; } = new()
+    {
+        BoundedWidth = false, BoundedHeight = false, WidthUnknown = true, HeightUnknown = true,
+    };
+
+    internal AxisBounds Bounds(Axis axis) => axis == Axis.Horizontal
+        ? BoundedWidth ? AxisBounds.Finite : WidthUnknown ? AxisBounds.Unknown : AxisBounds.Unbounded
+        : BoundedHeight ? AxisBounds.Finite : HeightUnknown ? AxisBounds.Unknown : AxisBounds.Unbounded;
 
     /// <summary>The flex factor that an Expanded or Flexible parent set, or 0.</summary>
     internal int FlexFactor { get; init; }
@@ -44,7 +57,7 @@ public sealed record LayoutContext
     /// <summary>Whether the parent is a Stack, which Positioned requires.</summary>
     internal bool InStack { get; init; }
 
-    private static readonly LayoutContext?[] Interned = new LayoutContext?[1024];
+    private static readonly LayoutContext?[] Interned = new LayoutContext?[2048];
 
     /// <summary>
     /// The context in which a patch renders a widget on its own: a block in a column with a definite width and an open
@@ -65,7 +78,7 @@ public sealed record LayoutContext
         bool tightWidth,
         bool tightHeight,
         Axis? flexAxis = null,
-        bool flexMainBounded = false,
+        AxisBounds flexMainBounds = AxisBounds.Unbounded,
         bool inStack = false)
     {
         var axisCode = flexAxis is null ? 0 : flexAxis == Axis.Horizontal ? 1 : 2;
@@ -75,9 +88,9 @@ public sealed record LayoutContext
             | (tightWidth ? 16 : 0)
             | (tightHeight ? 32 : 0)
             | (axisCode << 6)
-            | (flexMainBounded ? 256 : 0)
-            | (inStack ? 512 : 0);
-        return Volatile.Read(ref Interned[index]) ?? CreateInterned(index, parent, boundedWidth, boundedHeight, tightWidth, tightHeight, flexAxis, flexMainBounded, inStack);
+            | ((int)flexMainBounds << 8)
+            | (inStack ? 1024 : 0);
+        return Volatile.Read(ref Interned[index]) ?? CreateInterned(index, parent, boundedWidth, boundedHeight, tightWidth, tightHeight, flexAxis, flexMainBounds, inStack);
     }
 
     private static LayoutContext CreateInterned(
@@ -88,7 +101,7 @@ public sealed record LayoutContext
         bool tightWidth,
         bool tightHeight,
         Axis? flexAxis,
-        bool flexMainBounded,
+        AxisBounds flexMainBounds,
         bool inStack)
     {
         var created = new LayoutContext
@@ -99,7 +112,7 @@ public sealed record LayoutContext
             TightWidth = tightWidth,
             TightHeight = tightHeight,
             FlexAxis = flexAxis,
-            FlexMainBounded = flexMainBounded,
+            FlexMainBounds = flexMainBounds,
             InStack = inStack,
         };
         Volatile.Write(ref Interned[index], created);

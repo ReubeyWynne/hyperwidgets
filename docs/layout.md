@@ -1,6 +1,6 @@
 # Layout
 
-Widgets in hyperwidgets lay out the way that Flutter's widgets do. Each parent tells its children how much space they have, and the renderer turns that into CSS classes. The server renders one tree for every screen width, and the browser resolves the responsive parts in CSS.
+Hyper renders one HTML tree for every screen width. The browser lays out flex, grid and scrolling content in CSS. The server tracks enough information to report invalid widget placement or a missing bound where it can prove one.
 
 ## Each parent passes a layout context to its children
 
@@ -21,7 +21,7 @@ Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
 
 1. Every widget element gets the class `w`, which makes the element a flex column that does not shrink or stretch by default. Structural properties such as `flex`, `flex-direction`, `align-items`, `justify-content`, `align-self`, `display: grid`, `place-items` and `overflow` live as short utility classes in `@layer hw.layout`.
 2. Wrapper widgets such as `Expanded`, `Flexible`, `Positioned`, `Show` and `On` render no element. They add classes, styles or attributes to the element that their child renders, so they don't break the chain of flex containers.
-3. The renderer throws a `LayoutException` for a tree that Flutter also rejects. Examples are an `Expanded` inside a scrolling `Column` or `Wrap`, and a text input in a `Row` without `Expanded` or `Flexible`. The page shows the error where the widget would be, and the demo's `/broken` page shows one. The error shows its reason and widget path only in the Development environment, or when `ShowLayoutErrorDetails` is on in `AddHyper`. Elsewhere the page shows a generic message, and the server logs the full error.
+3. The renderer throws a `LayoutException` for misplaced flex children, demonstrably unbounded scroll viewports and contradictory explicit pixel bounds. A text input or grid can use its intrinsic width in a row. The page shows the error where the widget would be, and the demo's `/broken` page shows one. The error shows its reason and widget path only in the Development environment, or when `ShowLayoutErrorDetails` is on in `AddHyper`. Elsewhere the page shows a generic message, and the server logs the full error.
 4. An element's fill classes say what it fills, `hw-fw` for its width and `hw-fh` for its height, and the parent's CSS decides how: a stretch across a column, a share of a row, or a whole grid cell. A Stack places its children with its own CSS too. An element therefore renders the same alone as inside its parent, which lets a patch render one widget without the page. A flex factor from `Expanded` or `Flexible` is the one class that belongs to the parent.
 5. `Patch.PageElements` renders the whole page again inside its layouts and sends only the keyed elements, so a partial gets the same CSS that it had in the full page in every case.
 6. Layouts come from route-group metadata, and nested groups nest their layouts.
@@ -127,16 +127,40 @@ Pass `SemanticTag` via the `tag` argument on `Column`, `Row`, or `Container` whe
 | Tables | `Table`, `TableHead` (`thead`), `TableBody` (`tbody`), `TableFoot` (`tfoot`), `TableRow` (`tr`), `TableHeaderCell` (`th`), `TableCell` (`td`) |
 | Default | `Div` |
 
+## Custom HTML with authored CSS
+
+A custom widget that renders its own HTML can use `context.Element(tag, Key)` for browser sizing and `context.Child()` for content with unknown bounds. Previously a widget such as an accordion often overrode `Expands`, calculated a fill tuple and built a child `LayoutContext` to describe CSS sizing. For a browser-sized wrapper that plumbing can be removed.
+
+```csharp
+sealed record Fold(string Title, Widget Content) : Widget
+{
+    protected override void RenderCore(RenderContext context)
+    {
+        var root = context.Element("details", Key).Class("fold");
+        root.Open();
+        var child = context.Child();
+        var summary = child.Element("summary");
+        summary.Open();
+        RenderChild(Text(Title), child);
+        summary.Close();
+        RenderChild(Content, child);
+        root.Close();
+    }
+}
+```
+
+Supply any dimensions in CSS. If a custom widget forwards to a built-in widget without rendering an outer element, continue to use `ForwardKey`. `ExpandsCached` is now internal. Custom widgets that deliberately participate in Hyper's fill calculations can still override `Expands`; custom wrappers sized by CSS can omit it.
+
 ## Common `LayoutException` errors
 
 | Error | Why it throws | Fix |
 |---|---|---|
-| `RawInput`, `RawTextArea`, `RawSelect`, `RawFileInput`, or `DataList` in `Row` | Expanding controls need a bounded width, and `Row` gives children unbounded main-axis width | Wrap the widget in `Expanded(...)` or `Flexible(...)`, or give it a bounded `SizedBox` |
+| `DataList` in `Row` | The kit table needs a bounded width for its responsive layout | Wrap the widget in `Expanded(...)` or `Flexible(...)`, or give it a bounded `SizedBox` |
 | `Expanded` or `Flexible` inside `Scroll` or `Wrap` | Scrolling axes and `Wrap` are unbounded, so there is no remaining space to share | Remove `Expanded`, or bound the child with a fixed `SizedBox` |
 | `Scroll` inside `Column` or `Row` without bounds | A vertical `Scroll` needs bounded height (`Column`), and a horizontal `Scroll` needs bounded width (`Row`) | Wrap the `Scroll` in `Expanded(...)` or a sized container |
 | `Positioned` outside `Stack` | `Positioned` uses grid-stack absolute coordinates | Make `Positioned` a direct child of `Stack` |
 | `Container(width: Length.Infinity)` in unbounded parent | Infinite extent cannot resolve without an outer bound | Wrap in `Expanded`, or pass a finite `Length` |
-| `Column`/`Row` with `CrossAxisAlignment.Stretch` in unbounded parent | Stretching across an unbounded cross axis has no size target | Pass `CrossAxisAlignment.Start`/`Center` or bound the parent axis |
+| `ConstrainedBox` has a pixel minimum above its pixel maximum | The declared limits contradict one another | Correct the explicit limits |
 | `RawDialog` or `Deferred` without `Key` | Both require an HTML `id` for invoker commands or out-of-order streaming replacement | Pass a non-empty `key` |
 
 ## The `Svg` widget draws typed shapes

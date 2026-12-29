@@ -43,7 +43,6 @@ public sealed partial record LayoutLabRegion(
     string? SplitBp = null,
     string? Probe = null) : Region
 {
-    private static readonly Signal<string> DummyFieldSignal = new("layoutProbeField");
 
     public override Key? Key => "layout-lab";
 
@@ -62,7 +61,7 @@ public sealed partial record LayoutLabRegion(
         var activeAlign = Align is "center" or "between" or "evenly" ? Align : "start";
         var bp = SplitBp == "sm" ? Breakpoint.Sm : Breakpoint.Md;
         var activeBp = SplitBp == "sm" ? "sm" : "md";
-        var activeProbe = Probe is "positioned" or "textfield" ? Probe : "expanded";
+        var activeProbe = Probe is "positioned" or "bounds" ? Probe : "expanded";
 
         var probeResult = await RunProbeAsync(http, activeProbe);
 
@@ -223,7 +222,7 @@ public sealed partial record LayoutLabRegion(
                     RawTable(
                         headers: [Text("Primitive"), Text("Element"), Text("Constraint rule")],
                         rows: [
-                            [CodeCell("Row / Column"), CodeCell("div"), Text("Loose main axis; Column stretch uses CSS; Row stretch needs bounded height")],
+                            [CodeCell("Row / Column"), CodeCell("div"), Text("Loose main axis; Column stretch uses CSS; Row stretch uses CSS for intrinsic height")],
                             [CodeCell("Expanded"), Text("Forwarding (no DOM node)"), Text("Direct child of bounded Row or Column")],
                             [CodeCell("Positioned"), Text("Any child"), Text("Direct child of Stack")],
                         ],
@@ -242,7 +241,7 @@ public sealed partial record LayoutLabRegion(
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                     ProbeButton("Expanded in unbounded Column", "expanded", activeProbe),
                     ProbeButton("Positioned outside Stack", "positioned", activeProbe),
-                    ProbeButton("TextField directly in Row", "textfield", activeProbe),
+                    ProbeButton("Minimum width exceeds maximum", "bounds", activeProbe),
                 ]),
                 LabError(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                     StatusDot(Status.Danger, "LayoutException caught on server"),
@@ -317,18 +316,10 @@ public sealed partial record LayoutLabRegion(
                     Positioned(Text("Overlay"), top: 8, left: 8),
                 ]))
                 """),
-            "textfield" => (
-                Row(children: [TextField(DummyFieldSignal, placeholder: "Name")]),
-                """
-                Row(children: [
-                    TextField(NameSignal, placeholder: "Name"),
-                ])
-                """,
-                """
-                Row(children: [
-                    Expanded(TextField(NameSignal, placeholder: "Name")),
-                ])
-                """),
+            "bounds" => (
+                ConstrainedBox(minWidth: 200, maxWidth: 120, child: Text("Body")),
+                """ConstrainedBox(minWidth: 200, maxWidth: 120, child: Text("Body"))""",
+                """ConstrainedBox(minWidth: 120, maxWidth: 200, child: Text("Body"))"""),
             _ => (
                 Scroll(Column(children: [Expanded(Text("Body"))])),
                 """

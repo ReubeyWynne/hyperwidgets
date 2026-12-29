@@ -102,6 +102,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 800 
   if (!hok) failures++;
   console.log(`${hok ? 'PASS' : 'FAIL'} [${viewport.width}] Scroll horizontal keeps 200 px and scrolls 500 px ${hok ? '' : JSON.stringify(scrollH)}`);
 
+  await check('A custom HTML viewport sizes its scroller through CSS', 'css-scroll', 'css-scroll', { width: 200, height: 120 });
+  await check('A CSS sized scroller retains its tall content', 'css-scroll', 'css-scroll-content', { height: 500 });
+
   // Wrap: 80 + 10 + 80 fits in 200 px, a third child needs 260 px, so the runs hold two children each.
   await check('Wrap first run, first child', 'wrap', 'wrap-0', { x: 0, y: 0, width: 80, height: 30 });
   await check('Wrap first run, second child', 'wrap', 'wrap-1', { x: 90, y: 0 });

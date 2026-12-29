@@ -30,6 +30,29 @@ public sealed record RenderContext
     /// <summary>Starts an element. The element takes the fill styles and any pending root attributes.</summary>
     public El Element(string tag, Key? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
 
+    /// <summary>Starts an element whose size is controlled by the browser.</summary>
+    public El Element(string tag, Key? key = null) => Element(tag, key, (false, false));
+
+    /// <summary>Starts a child inside authored HTML whose dimensions Hyper cannot infer.</summary>
+    public RenderContext Child() => Child(LayoutContext.CssChildren);
+
+    internal AxisBounds Bounds(Axis axis)
+    {
+        var bounds = Layout.Bounds(axis);
+        // Authored CSS can supply a size independently of the widget tree.
+        return bounds == AxisBounds.Unbounded && !ReferenceEquals(Root, RootAttrs.Empty) &&
+            (Root.Classes.Count != 0 || Root.Attrs.Any(a => a.Name is "class" or "style" or "id") ||
+             Root.Styles.Any(s => s.Name is "width" or "height" or "max-width" or "max-height" or "inline-size" or "block-size"))
+            ? AxisBounds.Unknown : bounds;
+    }
+
+    internal LayoutContext InheritCssBounds(LayoutContext child)
+    {
+        var width = !child.BoundedWidth && Bounds(Axis.Horizontal) == AxisBounds.Unknown;
+        var height = !child.BoundedHeight && Bounds(Axis.Vertical) == AxisBounds.Unknown;
+        return width || height ? child with { WidthUnknown = width, HeightUnknown = height } : child;
+    }
+
     internal FastEl FastElement(string tag, Key? key, (bool Width, bool Height) fill) => new(this, tag, key, fill);
 
     /// <summary>A context for a child element: new constraints and no pending root attributes.</summary>

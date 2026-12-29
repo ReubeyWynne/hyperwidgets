@@ -32,6 +32,36 @@ public sealed class PatchMirrorTests
         await mirror.AssertMatchesFreshRender();
     }
 
+    private sealed record CssPanel(string Caption) : Widget
+    {
+        public override Key? Key => "css-panel";
+
+        protected internal override void RenderCore(RenderContext ctx)
+        {
+            var panel = ctx.Element("section", Key).Style("height", "8rem");
+            panel.Open();
+            RenderChild(Scroll(Text(Caption)).Class("css-scroll"), ctx.Child());
+            panel.Close();
+        }
+    }
+
+    private sealed record CssPanelPage(string Caption) : Page
+    {
+        public override string Title => "CSS panel";
+        protected override Widget Scaffold() => Column(children: [new CssPanel(Caption)]);
+    }
+
+    [Fact]
+    public async Task CssSizedCustomWidgetPatchMatchesAFreshRender()
+    {
+        var caption = "Before";
+        var mirror = await PatchMirror.Open(Services, () => new CssPanelPage(caption));
+        caption = "After";
+
+        await mirror.Apply(Patch.Widgets(new CssPanel(caption)));
+        await mirror.AssertMatchesFreshRender();
+    }
+
     [Fact]
     public async Task AForgottenWidgetFails()
     {

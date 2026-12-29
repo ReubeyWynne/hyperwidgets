@@ -81,6 +81,9 @@ public readonly record struct Length
     // A calc() inside another calc() needs no second calc keyword.
     private static string Inner(Length l) => l.Css.StartsWith("calc(", StringComparison.Ordinal) ? l.Css[4..] : l.Css;
 
+    internal bool ExceedsPixels(Length other) =>
+        css is null && other.css is null && double.IsFinite(other.px) && px > other.px;
+
     public bool IsZero => css is null && px == 0;
     public bool IsInfinity => css is null && double.IsInfinity(px);
 

@@ -89,7 +89,7 @@ public sealed partial class SemanticsTests
         Assert.DoesNotContain("class=\"w hw-fw field\"", html);
         Assert.Matches("<label[^>]*><input type=\"checkbox\" data-bind:agree>", html);
 
-        Assert.Throws<LayoutException>(() => Html(Row(children: [RawInput(Email)])));
+        Assert.Contains("data-bind:email", Html(Row(children: [RawInput(Email)])));
     }
 
     [Fact]
