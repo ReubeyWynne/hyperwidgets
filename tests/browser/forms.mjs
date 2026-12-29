@@ -239,7 +239,7 @@ check('an empty name is not sent', guestPosts.length === 0 && await isOpen());
 await guest.fill('#guest-form input[name=guest]', 'Grace & Co');
 await guest.click('#guest-form button[type=submit]');
 await guest.waitForSelector('#guest-list > :has-text("Grace & Co"), #guest-list > :text("Grace & Co")');
-check('the form sends only its own fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co', String(guestPosts[0]?.postData()));
+check('enhanced Submit sends the clicked named submitter and form fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co&op=sign', String(guestPosts[0]?.postData()));
 await guest.waitForFunction(() => !document.getElementById('guest-sign').open);
 check('the answer closes the dialog', !(await isOpen()));
 check('the guest book has no script errors', guestErrors.length === 0, guestErrors.join('; '));
