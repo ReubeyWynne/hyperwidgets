@@ -14,11 +14,11 @@ public sealed partial class RouteClientTests
 
     [Theory]
     [InlineData("GET", "@get(\"/todos/5/toggle\", {filterSignals: {include: /(?!)/}})")]
-    [InlineData("POST", "@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("PUT", "@put(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("PATCH", "@patch(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("DELETE", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("delete", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("POST", "@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("PUT", "@put(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("PATCH", "@patch(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("DELETE", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("delete", "@delete(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
     public void CallUsesTheVerbOfTheRoute(string method, string code) =>
         Assert.Equal(code, Call(new TestRoute(method, "/todos/5/toggle")).Code);
 
@@ -72,9 +72,9 @@ public sealed partial class RouteClientTests
     }
 
     [Theory]
-    [InlineData("PATCH", "@patch(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("PUT", "@put(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
-    [InlineData("DELETE", "@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0})")]
+    [InlineData("PATCH", "@patch(\"/a/1\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("PUT", "@put(\"/a/1\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
+    [InlineData("DELETE", "@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})")]
     public void PatchPutAndDeleteRoutesTranslate(string method, string code)
     {
         var route = new TestRoute(method, "/a/1");
@@ -96,7 +96,7 @@ public sealed partial class RouteClientTests
     {
         var route = new TestRoute("DELETE", "/a/1");
         var widget = Text("x").On(Events.Click, () => { Call(route); Get("/b"); Post("/c"); });
-        Assert.Equal("@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0}); @get(\"/b\", {filterSignals: {include: /(?!)/}}); @post(\"/c\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
+        Assert.Equal("@delete(\"/a/1\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}}); @get(\"/b\", {filterSignals: {include: /(?!)/}}); @post(\"/c\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(widget, "data-on:click"));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed partial class RouteClientTests
     {
         var route = new TestRoute("DELETE", "/x?q=\"@post('/evil')");
         var widget = Text("x").On(Events.Click, () => Call(route));
-        Assert.Equal("@delete(\"/x?q=\\u0022\\u0040post(\\u0027/evil\\u0027)\", {retry: 'never', retryMaxCount: 0})", Attr(widget, "data-on:click"));
+        Assert.Equal("@delete(\"/x?q=\\u0022\\u0040post(\\u0027/evil\\u0027)\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(widget, "data-on:click"));
     }
 
     [Theory]
@@ -211,14 +211,14 @@ public sealed class RouteClientGeneratorTests
                 public static Widget Mixed() => Text("x").On(Events.Click, () => { Call(new Toggle(1)); Post("/b"); });
             }
             """);
-        Assert.Equal("@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Direct"), "data-on:click"));
-        Assert.Equal("@patch(\"/todos/7?name=a%20b\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Captured", 7), "data-on:click"));
+        Assert.Equal("@post(\"/todos/5/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(Build(assembly, "Board", "Direct"), "data-on:click"));
+        Assert.Equal("@patch(\"/todos/7?name=a%20b\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(Build(assembly, "Board", "Captured", 7), "data-on:click"));
         Assert.Equal("@get(\"/todos/live\", {requestCancellation: 'cleanup'})", Attr(Build(assembly, "Board", "Stream"), "data-init"));
         Assert.Equal(Listen("/todos/live", reopen: true).Code, Attr(Build(assembly, "Board", "Page"), "data-init"));
         const string form = "@post(\"/todos/2/toggle\", {contentType: 'form', retry: 'never', retryMaxCount: 0})";
         Assert.Equal(form, Attr(Build(assembly, "Board", "Form"), "data-on:submit"));
         Assert.Equal(form, Attr(Build(assembly, "Board", "Action"), "data-on:click"));
-        Assert.Equal("@post(\"/todos/1/toggle\", {retry: 'never', retryMaxCount: 0}); @post(\"/b\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Board", "Mixed"), "data-on:click"));
+        Assert.Equal("@post(\"/todos/1/toggle\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}}); @post(\"/b\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(Build(assembly, "Board", "Mixed"), "data-on:click"));
     }
 
     [Fact]
@@ -245,8 +245,8 @@ public sealed class RouteClientGeneratorTests
                 public static Widget Make() => new Card { Action = new Outer.Inner.Remove(9) }.Build();
             }
             """);
-        Assert.Equal("@delete(\"/items/3\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Demo.App.Outer+Inner", "Nested"), "data-on:click"));
-        Assert.Equal("@delete(\"/items/9\", {retry: 'never', retryMaxCount: 0})", Attr(Build(assembly, "Demo.App.Card", "Make"), "data-on:click"));
+        Assert.Equal("@delete(\"/items/3\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(Build(assembly, "Demo.App.Outer+Inner", "Nested"), "data-on:click"));
+        Assert.Equal("@delete(\"/items/9\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Attr(Build(assembly, "Demo.App.Card", "Make"), "data-on:click"));
     }
 
     [Fact]

@@ -155,7 +155,7 @@ public sealed partial record KitPage(
             ])),
 
             ToastRegion("kit-toasts", maxVisible: 3),
-            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Call(new SaveDate()), children: [
+            Panel("Date entry", Form(spacing: Space.Sm, onSubmit: Call(new SaveDate(), SignalFilter.Only(ReleaseDate)), children: [
                 Field("Release date", DateField(ReleaseDate, min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
                     required: true, key: "kit-date"), hint: "Accepts dates from 2024 to 2026, including leap days."),
                 Row(spacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -165,7 +165,7 @@ public sealed partial record KitPage(
                 ]),
             ]).Signals("{releaseDate: '2024-02-29', savedDate: ''}", ifMissing: true)),
 
-            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Call(new SaveRange()), children: [
+            Panel("Date range", Form(spacing: Space.Sm, onSubmit: Call(new SaveRange(), SignalFilter.Only(RangeStart, RangeEnd)), children: [
                 DateRange("kit-range", "Release window", RangeStart, RangeEnd,
                     min: new DateOnly(2024, 1, 1), max: new DateOnly(2026, 12, 31),
                     allowOpenStart: true, allowOpenEnd: true,
@@ -223,7 +223,7 @@ public sealed partial record KitPage(
             ], "Project files")),
 
             Panel("Searchable selection", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-                Form(spacing: Space.Sm, onSubmit: Call(new SaveReviewer()), children: [
+                Form(spacing: Space.Sm, onSubmit: Call(new SaveReviewer(), SignalFilter.Only(SelectedReviewer)), children: [
                     Field("Reviewer", SearchChoice(SelectedReviewer, null, "reviewer", ReviewerChoices,
                         placeholder: "Search reviewers...", key: "kit-combobox"),
                         controlId: "kit-combobox-input",
@@ -234,7 +234,7 @@ public sealed partial record KitPage(
                             .Show(() => SavedReviewer.Value != ""),
                     ]),
                 ]).Signals("{selectedReviewer: '', savedReviewer: ''}", ifMissing: true),
-                Form(spacing: Space.Sm, onSubmit: Call(new SaveRemoteReviewer()), children: [
+                Form(spacing: Space.Sm, onSubmit: Call(new SaveRemoteReviewer(), SignalFilter.Only(RemoteReviewer)), children: [
                     Field("Remote reviewer", SearchChoice(RemoteReviewer, null, "remoteReviewer",
                         q => new LookupReviewers(q.Text, q.Limit, q.Cursor),
                         placeholder: "Search remote reviewers...",

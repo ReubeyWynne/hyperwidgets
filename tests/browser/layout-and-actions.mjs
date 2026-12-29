@@ -48,9 +48,21 @@ check('scroll area fills remaining height', Math.abs(scroll.y + scroll.height - 
 check('menu button hidden on a wide window', !(await page.locator('.ui-shell-menu').isVisible()));
 
 // Counter: server state patched by key.
+await page.evaluate(() => {
+  const probe = document.createElement('span');
+  probe.id = 'signal-transport-probe';
+  probe.setAttribute('data-signals', '{transportProbe: "unrelated-test-value"}');
+  probe.setAttribute('data-text', '$transportProbe');
+  document.body.append(probe);
+});
+await page.waitForFunction(() => document.getElementById('signal-transport-probe')?.textContent === 'unrelated-test-value');
+const counterWrite = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/counter/inc');
 await page.getByRole('button', { name: 'Increase count' }).click();
 await page.getByRole('button', { name: 'Increase count' }).click();
 await page.waitForTimeout(400);
+const write = await counterWrite;
+check('counter write leaves unrelated page signals out of body and query',
+  Object.keys(write.postDataJSON() ?? {}).length === 0 && !new URL(write.url()).searchParams.has('datastar'));
 const count = await page.locator('#counter span.hw-t').nth(1).innerText();
 check('counter patched', count === '2', count);
 await page.screenshot({ path: '/tmp/pwtest/home.png' });

@@ -29,10 +29,11 @@ public sealed partial class SignalFilterTests
     }
 
     [Fact]
-    public void AWriteSendsEverySignalUnlessTheCallNamesThem()
+    public void AWriteSendsNoSignalsUnlessTheCallNamesThem()
     {
         var route = new TestRoute("POST", "/save");
-        Assert.Equal("@post(\"/save\", {retry: 'never', retryMaxCount: 0})", Call(route).Code);
+        Assert.Equal("@post(\"/save\", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})", Call(route).Code);
+        Assert.Equal("@post(\"/save\", {retry: 'never', retryMaxCount: 0})", Call(route, SignalFilter.All).Code);
         Assert.Equal($"@post(\"/save\", {{retry: 'never', retryMaxCount: 0, {Sends}}})", Call(route, Named).Code);
         Assert.Equal($"@post(\"/save\", {{retry: 'never', retryMaxCount: 0, {Sends}}})", Post("/save", Named).Code);
     }

@@ -48,7 +48,9 @@ Column(children: [TextField(Query), Text(() => "Searching for " + Query.Value)])
 
 ## A request chooses the signals that it sends
 
-A `GET` request puts its signals in the address, so `Call` and `Get` send none unless you name them. `Post`, `Put`, `Delete` and a write through `Call` send every signal. `Listen` also sends every signal, so filter a stream that doesn't need them.
+`Call`, `Get`, `Post`, `Put` and `Delete` send no signals by default. Pass `SignalFilter.Only(...)` when the endpoint reads signals. `Listen` still defaults to all non-local signals, so filter streams that need fewer.
+
+When upgrading an existing app, match the filter to what its handler reads. For example, Platform's session lab can use `Call(new SaveLabNote(), SignalFilter.Only(Note))` and `Call(new SaveLabNoteHandled(Shown.KeepDraft), SignalFilter.Only(Note))`. Platform's named forms and Finder already use `Submit`, so their transport needs no migration.
 
 ```csharp title="SearchButton.cs"
 Call(new Search(), SignalFilter.Only(Query, Page))      // two signals

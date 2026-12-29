@@ -378,7 +378,11 @@ const ignored = m => {
     check('date field submits leap day as invariant ISO value', (await p.locator('text=Saved date: 2024-02-29').count()) === 1);
     await p.fill('#kit-range-start', '2024-06-10');
     await p.fill('#kit-range-end', '2024-06-05');
+    const rangeWrite = p.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/kit/date-range');
     await p.click('button:has-text("Save range")');
+    const rangeSignals = (await rangeWrite).postDataJSON();
+    check('date range write sends only its two named signals',
+      Object.keys(rangeSignals).sort().join(',') === 'rangeEnd,rangeStart', JSON.stringify(rangeSignals));
     await p.waitForTimeout(200);
     const rangeErr = await p.locator('#kit-range-description').textContent();
     const startInvalid = await p.locator('#kit-range-start').getAttribute('aria-invalid');

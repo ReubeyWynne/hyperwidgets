@@ -575,8 +575,7 @@ public static class Widgets
 
     /// <summary>
     /// Makes one request to a route, with the route's own verb, such as
-    /// <c>@post("/todos/5/toggle", {retry: 'never', retryMaxCount: 0})</c>. A <c>GET</c> request sends no signals, and other
-    /// requests send every signal. Use <see cref="Call(IRoute, SignalFilter)"/> to choose. Use it as an action, or inside a translated
+    /// <c>POST /todos/5/toggle</c>. GET and write requests omit signals by default. Use <see cref="Call(IRoute, SignalFilter)"/> to choose. Use it as an action, or inside a translated
     /// lambda, where the route is a server value. The browser never repeats a write by itself. A route whose verb isn't
     /// GET, POST, PUT, PATCH or DELETE throws.
     /// </summary>
@@ -667,9 +666,9 @@ public static class Widgets
     /// <summary>Datastar's options for one request, with the comma before them, or nothing when it needs none.</summary>
     internal static string RouteOptionsText(string verb, bool form, SignalFilter? signals = null)
     {
-        // A form request sends its fields and no signals. A GET puts its signals in the address, so it sends none unless asked.
+        // A form request sends its fields and no signals. Other requests send only explicitly selected signals.
         if (form) return verb == "get" ? ", {contentType: 'form'}" : ", {contentType: 'form', retry: 'never', retryMaxCount: 0}";
-        var filter = (signals ?? (verb == "get" ? SignalFilter.None : SignalFilter.All)).Option;
+        var filter = (signals ?? SignalFilter.None).Option;
         if (verb == "get") return filter is null ? "" : ", {" + filter + "}";
         return filter is null ? ", " + NoRetry : ", " + NoRetry[..^1] + ", " + filter + "}";
     }

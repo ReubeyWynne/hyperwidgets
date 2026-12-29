@@ -237,9 +237,25 @@ await guest.click('#guest-form button[type=submit]');
 await guest.waitForTimeout(200);
 check('an empty name is not sent', guestPosts.length === 0 && await isOpen());
 await guest.fill('#guest-form input[name=guest]', 'Grace & Co');
+await guest.locator('#guest-form').evaluate(form => {
+  for (const [name, value, checked] of [
+    ['tags', 'first'], ['tags', 'second'], ['selected', 'yes', true], ['omitted', 'no', false],
+  ]) {
+    const input = document.createElement('input');
+    input.type = checked === undefined ? 'hidden' : 'checkbox';
+    input.name = name;
+    input.value = value;
+    input.checked = checked ?? false;
+    form.append(input);
+  }
+});
 await guest.click('#guest-form button[type=submit]');
 await guest.waitForSelector('#guest-list > :has-text("Grace & Co"), #guest-list > :text("Grace & Co")');
-check('enhanced Submit sends the clicked named submitter and form fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co&op=sign', String(guestPosts[0]?.postData()));
+const guestFields = new URLSearchParams(guestPosts[0]?.postData() ?? '');
+check('enhanced Submit sends the clicked named submitter and successful form fields',
+  guestPosts.length === 1 && guestFields.size === 5 && guestFields.get('guest') === 'Grace & Co'
+  && guestFields.get('op') === 'sign' && guestFields.getAll('tags').join(',') === 'first,second'
+  && guestFields.get('selected') === 'yes' && !guestFields.has('omitted'), guestFields.toString());
 await guest.waitForFunction(() => !document.getElementById('guest-sign').open);
 check('the answer closes the dialog', !(await isOpen()));
 check('the guest book has no script errors', guestErrors.length === 0, guestErrors.join('; '));
