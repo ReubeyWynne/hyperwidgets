@@ -25,6 +25,29 @@ public sealed class FormControlTests
     }
 
     [Fact]
+    public void SubmitButtonsRenderOnlyTheirOptionalSuccessfulSubmitterAttributes()
+    {
+        var html = Html(Column(children: [
+            Hyper.UI.Kit.SubmitButton("Save", name: "op", value: "save"),
+            Hyper.UI.Kit.Button("Cancel"),
+        ]));
+
+        Assert.Contains("<button type=\"submit\" name=\"op\" value=\"save\" class=", html);
+        Assert.Contains("<button type=\"button\" disabled class=", html);
+        Assert.DoesNotContain("name=\"op\"", html[(html.IndexOf("Cancel", StringComparison.Ordinal))..]);
+    }
+
+    [Fact]
+    public void DetailsUsesNativeSummaryAndKeepsKeyAttributesAndOpenState()
+    {
+        var html = Html(Hyper.Widgets.Details(Text("More information"), Text("Details content"), open: true, key: "more")
+            .Class("disclosure").Attr("data-example", "native"));
+
+        Assert.Contains("<details id=\"more\" class=\"disclosure\" data-example=\"native\" open>", html);
+        Assert.Contains("<summary>More information</summary>Details content</details>", html);
+    }
+
+    [Fact]
     public void KitTextFieldAndTextAreaWithoutASignalRenderNoBindingAndKeepTheirValue()
     {
         var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

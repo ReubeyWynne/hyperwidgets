@@ -87,9 +87,10 @@ public static partial class Kit
         Command? command = null, Key? key = null) =>
         RawButton(label, onPressed, command, key).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
 
-    /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields.</summary>
-    public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null) =>
-        RawButton(Text(label), key: key, submit: true).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
+    /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields. Optional <paramref name="name"/> and <paramref name="value"/> are sent as the clicked submitter's successful form value.</summary>
+    public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null,
+        string? name = null, string? value = null) =>
+        RawButton(Text(label), key: key, submit: true, name: name, value: value).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
 
     private static string VariantName(ButtonVariant variant) => variant switch
     {
