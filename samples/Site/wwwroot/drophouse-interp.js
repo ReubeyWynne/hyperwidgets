@@ -2,9 +2,6 @@ import { attribute, effect, root } from 'datastar';
 
 const MIN_INTERVAL_MS = 16;
 const MAX_INTERVAL_MS = 120;
-const FOLLOW_EVERY_MS = 450;
-const FOLLOW_MIN_DISTANCE = 70;
-const FOLLOW_VIEW_FRACTION = 0.45;
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 const snapshot = (m) => ({
@@ -29,7 +26,8 @@ attribute({
     let previousAt = 0;
     let currentAt = 0;
     let rafId = 0;
-    let lastScroll = 0;
+    let followedMarble = null;
+    let followedFloor = null;
     let floors = null;
     const visible = new Set();
 
@@ -53,9 +51,8 @@ attribute({
     const viewObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const index = entry.target.dataset[options.indexAttr];
-          if (entry.isIntersecting) visible.add(index);
-          else visible.delete(index);
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
         }
         wake();
       },
@@ -64,10 +61,21 @@ attribute({
 
     const watch = () => {
       viewObserver.disconnect();
-      for (const { node } of floors.values()) viewObserver.observe(node);
+      visible.clear();
+      for (const { node } of floors.values()) {
+        const box = node.getBoundingClientRect();
+        if (box.bottom >= -200 && box.top <= window.innerHeight + 200) visible.add(node);
+        viewObserver.observe(node);
+      }
     };
 
     const mutations = new MutationObserver(() => {
+      if (!floors) return;
+      const nodes = el.querySelectorAll(options.containerSelector);
+      if (nodes.length === floors.size && [...nodes].every(node => {
+        const floor = floors.get(node.dataset[options.indexAttr]);
+        return floor?.node === node && floor.slots.every(slot => slot.group.isConnected);
+      })) return;
       floors = null;
       wake();
     });
@@ -81,6 +89,11 @@ attribute({
       previousAt = currentAt;
       current = new Map((frame.marbles || []).map((m) => [m.id, snapshot(m)]));
       currentAt = performance.now();
+      wake();
+    });
+
+    const stopFollowEffect = effect(() => {
+      void root[options.followSignal];
       wake();
     });
 
@@ -122,21 +135,25 @@ attribute({
       }
     };
 
-    const follow = (now) => {
-      if (!root[options.followSignal] || current.size === 0 || now - lastScroll < FOLLOW_EVERY_MS) return;
-      lastScroll = now;
-      const first = current.values().next().value;
-      const svg = floors?.get(String(first.floorIndex))?.svg;
-      if (!svg) return;
-      const box = svg.getBoundingClientRect();
-      const top =
-        box.top +
-        window.scrollY +
-        (first.y / options.roomHeight) * box.height -
-        window.innerHeight * FOLLOW_VIEW_FRACTION;
-      if (Math.abs(top - window.scrollY) > FOLLOW_MIN_DISTANCE) {
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    const follow = () => {
+      if (!root[options.followSignal]) {
+        followedMarble = null;
+        followedFloor = null;
+        return;
       }
+      const marble = current.get(followedMarble) ?? current.values().next().value;
+      if (!marble) {
+        followedMarble = null;
+        followedFloor = null;
+        return;
+      }
+      if (followedMarble === marble.id && followedFloor === marble.floorIndex) return;
+      const node = floors?.get(String(marble.floorIndex))?.node;
+      if (!node) return;
+      followedMarble = marble.id;
+      followedFloor = marble.floorIndex;
+      const box = node.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, window.scrollY + box.top + box.height / 2 - window.innerHeight / 2), behavior: 'instant' });
     };
 
     function tick(now) {
@@ -159,7 +176,7 @@ attribute({
       let shownAny = false;
       for (const [index, floor] of floors) {
         const marbles = byFloor.get(index) ?? [];
-        if (!visible.has(index)) {
+        if (!visible.has(floor.node)) {
           // Off screen: keep the slots hidden and skip the work.
           for (const slot of floor.slots) setSlot(slot, false, '');
           continue;
@@ -178,7 +195,7 @@ attribute({
         });
       }
 
-      follow(now);
+      follow();
       // Between frames there is nothing to move once the marbles have settled on the latest one.
       if (shownAny && alpha < 1) wake();
     }
@@ -191,7 +208,8 @@ attribute({
     const stopFollowing = () => {
       if (!root[options.followSignal]) return;
       root[options.followSignal] = false;
-      window.scrollTo({ top: window.scrollY });
+      followedMarble = null;
+      followedFloor = null;
     };
     const onKey = (event) => {
       if (SCROLL_KEYS.has(event.key) && !(event.target instanceof HTMLInputElement)) stopFollowing();
@@ -204,6 +222,7 @@ attribute({
 
     return () => {
       stopFrames();
+      stopFollowEffect();
       mutations.disconnect();
       viewObserver.disconnect();
       cancelAnimationFrame(rafId);

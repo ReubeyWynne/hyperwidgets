@@ -53,6 +53,14 @@ try {
   const secondContext = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   const first = await firstContext.newPage();
   const second = await secondContext.newPage();
+  await second.addInitScript(() => {
+    window.__partAnimations = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.matches('[data-dh-part]')) window.__partAnimations.push({ frames, options });
+      return animate.call(this, frames, options);
+    };
+  });
   const firstWire = await watch(firstContext, first);
   const secondWire = await watch(secondContext, second);
   await first.goto(`${base}/drophouse`, { waitUntil: 'load' });
@@ -119,10 +127,13 @@ try {
   const box = await flipper.boundingBox();
   assert.ok(box, 'flipper is visible for drag');
   firstWire.clear(); secondWire.clear();
+  await second.evaluate(() => { window.__partAnimations = []; });
   const oldTransform = await flipper.getAttribute('transform');
   await first.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await first.mouse.down();
   await first.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 18, { steps: 12 });
+  assert.equal(firstWire.posts.filter(post => post.url.includes('/part/move')).length, 0, 'dragging sends no intermediate moves');
+  assert.equal(await second.locator('#dh-floor-4 [data-dh-part]').last().getAttribute('transform'), oldTransform, 'other viewer sees the committed pose while dragging');
   await first.mouse.up();
   await first.waitForFunction(old => [...document.querySelectorAll('#dh-floor-4 [data-dh-part]')].at(-1)?.getAttribute('transform') !== old, oldTransform, { timeout: 5000 });
   try {
@@ -136,6 +147,14 @@ try {
   }
   await first.waitForTimeout(120);
   const moves = noWorldPatch(firstWire.posts, '/part/move');
+  assert.equal(moves.length, 1, 'one final move is sent');
+  assert.equal(await first.locator('[data-dh-preview]').count(), 0, 'preview is removed after the stream update');
+  assert.ok(await second.evaluate(() => window.__partAnimations.length > 0), 'other viewer animates committed movement');
+  await second.emulateMedia({ reducedMotion: 'reduce' });
+  const reducedAnimations = await second.evaluate(() => window.__partAnimations.length);
+  await second.locator('#dh-floor-4 [data-dh-part]').last().evaluate(part => part.setAttribute('transform', 'translate(200 140) rotate(25)'));
+  await second.waitForTimeout(50);
+  assert.equal(await second.evaluate(() => window.__partAnimations.length), reducedAnimations, 'reduced motion skips part interpolation');
   assert.ok(moves.every(post => post.body.length === 0), 'drag and commit POSTs have no response patches');
   assert.equal(firstWire.largeStreamUpdates(), 1, 'drag commit DOM update arrives once on owner stream');
   assert.equal(secondWire.largeStreamUpdates(), 1, 'drag commit DOM update arrives once on second viewer stream');

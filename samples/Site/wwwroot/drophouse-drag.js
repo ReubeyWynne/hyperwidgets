@@ -14,6 +14,7 @@ attribute({
     const options = rx();
     let drag = null;
     let pendingFocus = null;
+    let pending = null;
 
     const clamp = (x, y) => ({
       x: Math.max(options.minX, Math.min(options.maxX, x)),
@@ -30,9 +31,11 @@ attribute({
 
     // The part's own transform is the one place that holds where it is, so the plugin asks the drawing for it.
     const poseOf = (part) => {
-      const matrix = part.transform.baseVal.consolidate()?.matrix;
-      if (!matrix)
+      const transforms = part.transform.baseVal;
+      if (!transforms.numberOfItems)
         return { x: (options.minX + options.maxX) / 2, y: (options.minY + options.maxY) / 2, a: 0 };
+      let matrix = new DOMMatrix();
+      for (let i = 0; i < transforms.numberOfItems; i++) matrix = matrix.multiply(transforms.getItem(i).matrix);
       return { x: matrix.e, y: matrix.f, a: (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI };
     };
 
@@ -66,14 +69,13 @@ attribute({
       el.querySelector(`${options.targetSelector}[data-dh-floor="${floorId}"][data-dh-part="${partId}"]`);
 
     const onDown = (event) => {
-      if (drag || !event.isPrimary) return;
+      if (drag || pending || !event.isPrimary) return;
       const part = event.target.closest?.(options.targetSelector);
       const svg = part?.closest('svg');
       if (!part || !svg || !el.contains(part)) return;
       const pose = poseOf(part);
       const point = svgPoint(svg, event.clientX, event.clientY);
       select(part);
-      part.setAttribute('data-dragging', '1');
       drag = {
         pointerId: event.pointerId,
         floorId: part.dataset.dhFloor,
@@ -83,8 +85,10 @@ attribute({
         turning: Boolean(event.target.closest(options.rotateHandleSelector)),
         start: point,
         origin: pose,
+        originalTransform: part.getAttribute('transform'),
+        startAngle: Math.atan2(point.y - pose.y, point.x - pose.x),
         pose,
-        lastSent: 0,
+        preview: null,
         moved: false,
       };
       part.setPointerCapture?.(event.pointerId);
@@ -98,8 +102,31 @@ attribute({
       if (!part) return false;
       drag.part = part;
       drag.svg = part.closest('svg');
-      part.setAttribute('data-dragging', '1');
       return true;
+    };
+
+    const showPreview = (item) => {
+      if (!item.part.isConnected) return;
+      if (!item.preview?.isConnected) {
+        const preview = item.part.cloneNode(true);
+        for (const node of [preview, ...preview.querySelectorAll('*')]) {
+          for (const attr of [...node.attributes])
+            if (attr.name === 'id' || attr.name.startsWith('data-') || attr.name === 'tabindex') node.removeAttribute(attr.name);
+        }
+        preview.setAttribute('aria-hidden', 'true');
+        preview.setAttribute('data-dh-preview', '');
+        preview.style.pointerEvents = 'none';
+        preview.style.visibility = 'visible';
+        item.part.parentNode.append(preview);
+        item.preview = preview;
+      }
+      item.part.style.visibility = 'hidden';
+      draw(item.preview, item.pose);
+    };
+
+    const clearPreview = (item) => {
+      item.preview?.remove();
+      if (item.part.isConnected) item.part.style.removeProperty('visibility');
     };
 
     const onMove = (event) => {
@@ -109,24 +136,19 @@ attribute({
         return;
       }
       const point = svgPoint(drag.svg, event.clientX, event.clientY);
+      if (!drag.moved && Math.hypot(point.x - drag.start.x, point.y - drag.start.y) <= DRAG_START_DISTANCE) return;
+      drag.moved = true;
       if (drag.turning) {
         drag.pose = {
           ...drag.pose,
-          a: (Math.atan2(point.y - drag.origin.y, point.x - drag.origin.x) * 180) / Math.PI,
+          a: drag.origin.a + (Math.atan2(point.y - drag.origin.y, point.x - drag.origin.x) - drag.startAngle) * 180 / Math.PI,
         };
-        drag.moved = true;
       } else {
         const dx = point.x - drag.start.x;
         const dy = point.y - drag.start.y;
-        if (Math.hypot(dx, dy) > DRAG_START_DISTANCE) drag.moved = true;
         drag.pose = { ...drag.pose, ...clamp(drag.origin.x + dx, drag.origin.y + dy) };
       }
-      draw(drag.part, drag.pose);
-      const now = performance.now();
-      if (drag.moved && now - drag.lastSent > options.throttleMs) {
-        drag.lastSent = now;
-        send(drag.part, drag.pose, false);
-      }
+      showPreview(drag);
     };
 
     const finish = (event) => {
@@ -134,8 +156,17 @@ attribute({
       const done = drag;
       drag = null;
       rebindTo(done);
-      done.part.removeAttribute('data-dragging');
-      if (done.moved) send(done.part, done.pose, true);
+      if (!done.moved || event.type === 'pointercancel') {
+        clearPreview(done);
+        return;
+      }
+      pending = done;
+      send(done.part, done.pose, true);
+      setTimeout(() => {
+        if (pending !== done) return;
+        clearPreview(done);
+        pending = null;
+      }, 5000);
     };
 
     const rebindTo = (done) => {
@@ -174,6 +205,14 @@ attribute({
     };
 
     const refocus = new MutationObserver(() => {
+      const item = drag ?? pending;
+      if (item) {
+        rebindTo(item);
+        if (pending && item.part.getAttribute('transform') !== item.originalTransform) {
+          clearPreview(item);
+          pending = null;
+        } else if (item.moved) showPreview(item);
+      }
       if (!pendingFocus) return;
       const part = findPart(pendingFocus.floorId, pendingFocus.partId);
       if (!part) return;
@@ -181,6 +220,13 @@ attribute({
       part.focus({ preventScroll: true });
     });
     refocus.observe(el, { childList: true, subtree: true });
+
+    const onFetch = (event) => {
+      if (!pending || event.detail?.el !== el || !['error', 'retries-failed'].includes(event.detail.type)) return;
+      clearPreview(pending);
+      pending = null;
+    };
+    document.addEventListener('datastar-fetch', onFetch);
 
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('keydown', onKey);
@@ -190,8 +236,11 @@ attribute({
 
     return () => {
       drag?.part.removeAttribute('data-dragging');
+      if (drag) clearPreview(drag);
+      if (pending) clearPreview(pending);
       drag = null;
       refocus.disconnect();
+      document.removeEventListener('datastar-fetch', onFetch);
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('keydown', onKey);
       document.removeEventListener('pointermove', onMove);
