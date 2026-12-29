@@ -499,6 +499,22 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     /// The mode that the user picked goes into the first response, so the page never shows the other mode
     /// before a script runs.
     /// </summary>
+    private static bool IsValidIntegrity(string value)
+    {
+        var tokens = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0) return false;
+        foreach (var token in tokens)
+        {
+            var dash = token.IndexOf('-');
+            if (dash < 0) return false;
+            var size = token[..dash] switch { "sha256" => 32, "sha384" => 48, "sha512" => 64, _ => 0 };
+            if (size == 0) return false;
+            try { if (Convert.FromBase64String(token[(dash + 1)..]).Length != size) return false; }
+            catch (FormatException) { return false; }
+        }
+        return true;
+    }
+
     public static DocumentHead For(HyperOptions options, ThemeMode mode, bool withoutScript = false)
     {
         var cache = withoutScript ? options.ScriptFreeHeads : options.Heads;
@@ -506,6 +522,12 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var lang = options.Language;
         var dir = options.Direction;
         var integrity = options.DatastarIntegrity;
+        if (!withoutScript && (!url.StartsWith('/') || url.StartsWith("//", StringComparison.Ordinal) || url.Contains('\\')))
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var remote) || remote.Scheme != Uri.UriSchemeHttps
+                || string.IsNullOrWhiteSpace(integrity) || !IsValidIntegrity(integrity))
+                throw new InvalidOperationException("A remote Datastar URL requires HTTPS and a valid Subresource Integrity hash.");
+        }
         var extra = options.HeadElements;
         var css = options.StylesheetAsset;
         var prefix = options.AssetPrefix;
@@ -552,7 +574,8 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
               <style>{css.Text}</style>
               <script{NonceMarker}>{js.Text}</script>
               """;
-        var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}}";
+        var importMap = "{\"imports\":{\"datastar\":" + HyperJson.String(url) + "}"
+            + (integrity is null ? "" : ",\"integrity\":{" + HyperJson.String(url) + ":" + HyperJson.String(integrity) + "}") + "}";
         var regionAsset = RegionAsset;
         // Only the region module imports Datastar, so its actions exist before Datastar runs the first data-init.
         var regionScript = prefix is not null

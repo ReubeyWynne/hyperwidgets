@@ -66,12 +66,14 @@ public sealed class HyperOptions
 
     internal bool IsTrustedOrigin(string origin) => trustedOrigins.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The URL of the Datastar script that every page loads.</summary>
+    internal const string DefaultDatastarUrl = "/_hyper/datastar.js";
+
+    /// <summary>The URL of the Datastar script. MapHyperAssets serves the bundled version by default.</summary>
     public string DatastarUrl
     {
         get;
         set { Change(); field = value; }
-    } = "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
+    } = DefaultDatastarUrl;
 
     /// <summary>
     /// The Subresource Integrity value of the Datastar script, such as <c>sha384-...</c>, or null for none. The browser
