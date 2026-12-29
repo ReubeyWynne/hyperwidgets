@@ -7,8 +7,8 @@ public interface INamedSignal
 }
 
 /// <summary>
-/// Which signals a request sends. A <c>GET</c> request sends <see cref="None"/> unless you give a filter, because its
-/// signals go into the address. Other requests send <see cref="All"/>. Signals whose names start with an underscore never
+/// Which signals a request sends. Calls and verb helpers default to <see cref="None"/>. Streams opened with
+/// <c>Listen</c> default to <see cref="All"/>. Signals whose names start with an underscore never
 /// leave the browser, whatever the filter says.
 /// </summary>
 public sealed class SignalFilter

@@ -194,10 +194,10 @@ public static partial class ClockworkScene
                 Text(noteText).Styled(etched ? ClockworkLook.PlateNote : ClockworkLook.PlateEmpty),
                 SizedBox(width: 224, child:
                     TextField(StarDraft, placeholder: "Up to 48 chars...",
-                        onSubmit: Call(new ClockworkPage.SetStar(index, visitorId)))
+                        onSubmit: Call(new ClockworkPage.SetStar(index, visitorId), SignalFilter.Only(StarDraft)))
                     .Class("cw-pop-input").Styled(ClockworkLayout.PopInput)),
                 Row(spacing: 8, children: [
-                    Expanded(RawButton(Text("Etch note"), Call(new ClockworkPage.SetStar(index, visitorId)))
+                    Expanded(RawButton(Text("Etch note"), Call(new ClockworkPage.SetStar(index, visitorId), SignalFilter.Only(StarDraft)))
                         .Styled(ClockworkLook.PopPrimary)
                         .Attr("data-cw-sfx", "star")),
                     RawButton(Text("Close"), command: Command.HidePopover(popKey))

@@ -685,7 +685,7 @@ internal sealed class ClientTranslator(SemanticModel model, CancellationToken ct
             : filter is not null ? ServerValue(filter, signalRef: false, format: "@url-options:" + verb)
             // The same text as Widgets.RouteOptionsText gives without a filter.
             : verb == "get" ? ", {filterSignals: {include: /(?!)/}}"
-            : ", {retry: 'never', retryMaxCount: 0}";
+            : ", {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}}";
         return $"@{verb}({Unwrap(Expression(target))}{options})";
     }
 
