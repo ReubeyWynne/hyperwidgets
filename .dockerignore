@@ -2,6 +2,7 @@
 !global.json
 !Directory.Build.props
 !Hyper.Shared.props
+!Hyper.AdjacentCss.targets
 !Hyper/
 !Hyper/**
 !Hyper.Generators/
@@ -13,6 +14,10 @@
 !assets/
 !assets/**
 !samples/
+!samples/Clockwork/
+!samples/Clockwork/**
+!samples/DropHouse/
+!samples/DropHouse/**
 !samples/HyperRail/
 !samples/HyperRail/**
 !samples/Site/
