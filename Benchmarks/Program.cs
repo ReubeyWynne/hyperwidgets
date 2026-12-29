@@ -37,6 +37,7 @@ static class Server
         if (Environment.GetEnvironmentVariable("HYPER_INLINE") == "1")
             builder.WebHost.UseSockets(o => o.UnsafePreferInlineScheduling = true);
         var app = builder.Build();
+        app.MapHyperAssets();
 
         // Baselines: the cost of Kestrel and routing alone, and of sending the same bytes as /small without rendering.
         app.MapGet("/plain", () => Results.Text("hello"));

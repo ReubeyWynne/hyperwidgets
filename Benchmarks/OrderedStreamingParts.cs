@@ -280,6 +280,6 @@ sealed record ArticleLinksPage : Page
 
     protected override Widget Scaffold() =>
         Column(spacing: 8, children: [
-            .. new[] { "buffered", "deferred-all", "chain-10" }.Select(v => Link($"/article/{v}?sections=300&latency=20", Text(v))),
+            .. new[] { "buffered", "deferred-all", "chain-10" }.Select(v => Link($"/article/{v}?sections=300&latency=20", Text(v), navigation: LinkNavigation.Datastar)),
         ]);
 }

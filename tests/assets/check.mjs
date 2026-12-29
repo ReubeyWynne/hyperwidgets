@@ -18,7 +18,7 @@ const files = globSync(
     'samples/Skirmish/Ui/*.css',
     'tests/assets/*.mjs',
   ],
-  { exclude: ['**/node_modules/**', '**/bin/**', '**/obj/**'] },
+  { exclude: ['**/node_modules/**', '**/bin/**', '**/obj/**', 'Hyper/Scripts/datastar.js'] },
 ).sort();
 const css = files.filter((file) => file.endsWith('.css'));
 const write = process.argv.includes('--write');

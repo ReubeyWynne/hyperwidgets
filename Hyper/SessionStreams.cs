@@ -129,7 +129,7 @@ internal static class SessionStreams
 
 
     internal static bool IsEndpoint(HttpContext http) =>
-        PageRenderer.IsDatastarRequest(http) && IsProtectedEndpoint(http);
+        http.IsDatastarRequest() && IsProtectedEndpoint(http);
 
     internal static bool IsProtectedEndpoint(HttpContext http) =>
         HttpMethods.IsGet(http.Request.Method) && http.GetEndpoint()?.Metadata is { } metadata

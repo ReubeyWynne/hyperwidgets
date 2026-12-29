@@ -1,5 +1,26 @@
 namespace Hyper.Nodes;
 
+/// <summary>A native disclosure using HTML <c>&lt;details&gt;</c> and its keyboard-operable <c>&lt;summary&gt;</c>.</summary>
+internal sealed record Details(Widget Summary, Widget Content) : Widget
+{
+    public bool Open { get; init; }
+
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Content.ExpandsCached(ctx);
+
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.FastElement("details", Key, ctx.Layout.Fill(Expands(ctx)));
+        if (Open) el.Attr("open");
+        el.Open();
+        var summary = ctx.FastElement("summary", null, (false, false));
+        summary.Open();
+        Summary.Render(ctx.Child(ctx.Layout.SingleChild((false, false))));
+        summary.Close();
+        Content.Render(ctx.Child(ctx.Layout.SingleChild(Expands(ctx))));
+        el.Close();
+    }
+}
+
 /// <summary>
 /// An unstyled native button element (<c>&lt;button type="button"&gt;</c>). It gives keyboard focus, Enter/Space
 /// activation and disabled behaviour without imposing visual styling. Design-system buttons and custom clickable
@@ -18,6 +39,12 @@ internal sealed record RawButton(Widget Child) : Widget
     /// <summary>Makes the button submit its form, so the browser checks the form's fields first. It needs no action of its own.</summary>
     public bool Submit { get; init; }
 
+    /// <summary>The successful-control name for a submit button.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>The successful-control value for a submit button.</summary>
+    public string? Value { get; init; }
+
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     protected internal override void RenderCore(RenderContext ctx)
@@ -25,6 +52,8 @@ internal sealed record RawButton(Widget Child) : Widget
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.FastElement("button", Key, fill);
         el.Attr("type", Submit ? "submit" : "button");
+        if (Submit && Name is not null) el.Attr("name", Name);
+        if (Submit && Value is not null) el.Attr("value", Value);
         if (Command is { } command)
         {
             el.Attr("commandfor", command.Target.Value);
@@ -394,8 +423,6 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
     {
         o.AppendUtf8("<a href=\""u8);
         Html.AppendAttr(o, Href);
-        o.AppendUtf8("\" data-on:click=\""u8);
-        Html.AppendAttr(o, Widgets.Navigate().Code);
         o.Append('"');
         WriteStyle(o, Style);
         o.Append('>');

@@ -128,7 +128,8 @@ public sealed partial class SemanticsTests
         Assert.Contains("href=\"/work?sort=date&amp;page=2\">", typed);
         Assert.DoesNotContain("data-on:click", direct);
         Assert.DoesNotContain("data-on:click", typed);
-        Assert.Contains("data-on:click", Html(Link(href, Text("Work"))));
+        Assert.DoesNotContain("data-on:click", Html(Link(href, Text("Work"))));
+        Assert.Contains("data-on:click", Html(Link(href, Text("Work"), navigation: LinkNavigation.Datastar)));
     }
 
     [Fact]
@@ -144,7 +145,7 @@ public sealed partial class SemanticsTests
             Span("."),
         ]));
 
-        Assert.Contains("<p class=\"w hw-fw hw-fh hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\" data-on:click=\"", html);
+        Assert.Contains("<p class=\"w hw-fw hw-fh hw-t hw-prose\">Read <strong>A &amp; B</strong> in <code>&lt;docs&gt;</code> or <a href=\"/guide\">", html);
         Assert.Contains("\">the guide</a>.</p>", html);
     }
 }

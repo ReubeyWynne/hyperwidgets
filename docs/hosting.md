@@ -43,8 +43,8 @@ site.MapRoutes();                                   // the routes that have no g
 | `Csrf` | How `UseHyperCsrf` protects unsafe requests: `Origin` (the default), `Token` or `Off`. |
 | `CsrfHeaderName`, `CsrfTokenUrl` | The header that carries the antiforgery token (`X-CSRF-TOKEN`) and the URL that serves it (`/_hyper/csrf`). |
 | `AddTrustedOrigin(origin)` | Lets pages at another origin send unsafe requests. |
-| `DatastarUrl` | The URL of the Datastar script. The default is Datastar 1.0.2 on jsDelivr. |
-| `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The default is none. |
+| `DatastarUrl` | The URL of the Datastar script. The default is bundled Datastar 1.0.2 served by `MapHyperAssets`. |
+| `DatastarIntegrity` | The Subresource Integrity hash of the Datastar script, written with `crossorigin="anonymous"`. The bundled asset receives a SHA-384 hash. |
 | `Language`, `Direction` | The `lang` (default `en`) and `dir` attributes of `<html>`. Null leaves an attribute out. |
 | `AddHeadElement(html)` | Adds markup, such as a favicon or manifest link, to the head of every page. |
 | `AssetPrefix` | The URL prefix of the cached assets (default `/_hyper` when `MapHyperAssets` is called), or null to inline them. |
@@ -225,22 +225,9 @@ builder.Services.AddHyper(options =>
 
 Hyper writes head elements as given, so pass only markup that you wrote. A `script` element there gets no nonce, so load code with `AddModule` when `UseScriptNonces` is on.
 
-Hyper does not ship or redistribute Datastar. Pages load it from jsDelivr unless you change `DatastarUrl`, which can name any CDN link. To serve a bundle that you provide, download the version that you want and pass its path to `MapHyperAssets`:
+Hyper bundles Datastar 1.0.2 and `MapHyperAssets()` serves it from the app at a SHA-256 content-addressed path with SHA-384 integrity. Call `MapHyperAssets()` for the default to work. The package includes the upstream MIT licence. The bundle is from [v1.0.2](https://github.com/starfederation/datastar/tree/v1.0.2/bundles/datastar.js), commit `e24f04d43ca4445d662b4a035e5bfe9ed68de57c`; its SHA-256 is `2837d87acf6ee0ba8e4e63765926c25a98d63883b02f88be194a86b81d3fd24a` and SHA-384 SRI is `sha384-SnyFlWTdFL3c8+9/1WsPuMFBq6AQOGC1LmS9upY4YkM3En3wZr5q2UvydHaMgOVG`.
 
-```csharp
-app.MapHyperAssets(datastarFile: "datastar.js");
-```
-
-Hyper then serves the file at `/_hyper/datastar.js?v=<hash>` with the same caching as its other assets, points `DatastarUrl` there, and sets `DatastarIntegrity` to the SHA-384 hash of the file unless you set it. A missing file stops the app at start-up. To use your own static file route instead, put the bundle in `wwwroot/datastar.js` and point the option at it:
-
-```csharp
-options.DatastarUrl = "/datastar.js";
-```
-
-Place the downloaded bundle in `wwwroot/datastar.js` when self-hosting. To keep a CDN copy while refusing a tampered or modified file, set `DatastarIntegrity` to the release's SHA-384 hash (prefixed with `sha384-`).
-
-> [!TIP]
-> Compute the SRI digest from your local bundle with `openssl dgst -sha384 -binary datastar.js | openssl base64 -A` whenever upgrading Datastar.
+Pass `datastarFile` to serve a different local bundle. Hyper computes its integrity from the bytes it serves. A missing file fails at startup. Alternatively set `DatastarUrl` to a root-relative local route. An explicit remote URL must use HTTPS and specify a valid `DatastarIntegrity` value; the remote server must allow cross-origin requests for the browser's integrity check. Pin the release and compute its digest independently. Hyper never falls back to a CDN.
 
 <a id="page-metadata-and-open-graph-shares"></a>
 
@@ -248,7 +235,7 @@ Place the downloaded bundle in `wwwroot/datastar.js` when self-hosting. To keep 
 
 Override `Page.Metadata` with a `PageMetadata` value to emit a `<meta name="description">`, canonical link, and Open Graph `og:image` in the initial document HTML. `Page.Title` supplies both the document title and `og:title`. Omit any metadata field that the page does not need, and pass absolute public URLs for canonical and social image links rather than inferring hosts per request.
 
-Datastar navigation updates `<title>` without replacing other head tags. Use `LinkNavigation.Document` on links whose destination should perform a full document load with fresh head metadata.
+Links load a full document by default, including fresh head metadata. Opt into `LinkNavigation.Datastar` only when the destination returns a navigation patch. Datastar navigation updates `<title>` without replacing other head tags.
 
 <a id="the-site-publishes-with-native-aot"></a>
 

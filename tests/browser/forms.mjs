@@ -16,6 +16,14 @@ await p.goto(base + '/forms');
 await p.waitForSelector('form input[name=name]');
 await p.waitForTimeout(500);
 
+const disclosure = p.locator('details summary').first();
+await disclosure.focus();
+check('the disclosure summary is keyboard focusable', await disclosure.evaluate(e => document.activeElement === e));
+await p.keyboard.press('Enter');
+check('Enter toggles the native disclosure', await disclosure.locator('xpath=..').evaluate(e => e.open));
+await p.keyboard.press('Space');
+check('Space toggles the native disclosure closed', !(await disclosure.locator('xpath=..').evaluate(e => e.open)));
+
 const types = await p.$$eval('form input,form textarea', e => e.map(x => `${x.type}:${x.name}`));
 check('the form has text, number, date and text area fields', ['text:name', 'number:quantity', 'date:delivery', 'textarea:notes'].every(t => types.includes(t)), types.join(' '));
 
@@ -42,6 +50,7 @@ check('no console errors', errs.length === 0, errs.join('; '));
 
 // Keyed order lines (plain POST round-trip: add, fill, move up, remove, save)
 await p.click('#lines-form button[value="add"]');
+check('the clicked named submitter is sent in the native form post', new URLSearchParams(posts.at(-1) ?? '').get('op') === 'add', posts.at(-1) ?? '');
 await p.waitForSelector('#line-row-k3');
 await p.fill('#lines-form input[name="Lines[k3].Label"]', 'Steel bolt');
 await p.fill('#lines-form input[name="Lines[k3].Quantity"]', '7');
@@ -230,7 +239,7 @@ check('an empty name is not sent', guestPosts.length === 0 && await isOpen());
 await guest.fill('#guest-form input[name=guest]', 'Grace & Co');
 await guest.click('#guest-form button[type=submit]');
 await guest.waitForSelector('#guest-list > :has-text("Grace & Co"), #guest-list > :text("Grace & Co")');
-check('the form sends only its own fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co', String(guestPosts[0]?.postData()));
+check('enhanced Submit sends the clicked named submitter and form fields', guestPosts.length === 1 && guestPosts[0].postData() === 'guest=Grace+%26+Co&op=sign', String(guestPosts[0]?.postData()));
 await guest.waitForFunction(() => !document.getElementById('guest-sign').open);
 check('the answer closes the dialog', !(await isOpen()));
 check('the guest book has no script errors', guestErrors.length === 0, guestErrors.join('; '));

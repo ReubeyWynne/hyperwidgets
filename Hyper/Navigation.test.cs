@@ -28,11 +28,25 @@ public sealed class NavigationTests
         var code = Navigate().Code;
 
         Assert.Contains("!evt.defaultPrevented", code);
+        Assert.Contains("evt.button === 0", code);
+        Assert.Contains("!evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey", code);
         Assert.Contains("!a.hasAttribute('download')", code);
         Assert.Contains("!u.href.includes('#')", code);
         Assert.Contains("u.origin === location.origin", code);
         Assert.Contains("u.protocol === 'http:' || u.protocol === 'https:'", code);
-        Assert.EndsWith("{ evt.preventDefault(); @get(u.href) }", code);
+        Assert.EndsWith("{ evt.preventDefault(); @get(u.href, {filterSignals: {include: /(?!)/}}) }", code);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    [InlineData("", false)]
+    public void DatastarRequestPredicateUsesTheProtocolValue(string? header, bool expected)
+    {
+        var http = new DefaultHttpContext();
+        if (header is not null) http.Request.Headers["Datastar-Request"] = header;
+        Assert.Equal(expected, http.IsDatastarRequest());
     }
 
     [Theory]

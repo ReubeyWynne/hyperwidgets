@@ -37,6 +37,7 @@ public sealed partial record FormsPage : Page
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Forms"),
+            Details(Text("About these forms"), Text("The line actions are ordinary named submit buttons. This section uses the browser's built-in disclosure behaviour.")),
             ConstrainedBox(maxWidth: 480, child: new OrderFormRegion()),
             ConstrainedBox(maxWidth: 480, child: AttachmentUpload.Panel()),
             ConstrainedBox(maxWidth: 640, child: RenderLinesPanel()),
@@ -86,8 +87,8 @@ public sealed partial record FormsPage : Page
                         inputMode: "numeric")),
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
-                    i > 0 ? new SubmitOpButton("Move up", $"up:{line.Key}", ButtonVariant.Outline) : null,
-                    new SubmitOpButton("Remove", $"remove:{line.Key}", ButtonVariant.Ghost),
+                    i > 0 ? SubmitButton("Move up", ButtonVariant.Outline, name: "op", value: $"up:{line.Key}") : null,
+                    SubmitButton("Remove", ButtonVariant.Ghost, name: "op", value: $"remove:{line.Key}"),
                 ]),
             ]), key: $"line-row-{line.Key}"));
         }
@@ -101,8 +102,8 @@ public sealed partial record FormsPage : Page
             FormField("Customer", customerPath, Attempt, Errors, modelValue: Draft.Customer),
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
-                new SubmitOpButton("Add line", "add", ButtonVariant.Outline),
-                new SubmitOpButton("Save lines", "save", ButtonVariant.Primary),
+                SubmitButton("Add line", ButtonVariant.Outline, name: "op", value: "add"),
+                SubmitButton("Save lines", ButtonVariant.Primary, name: "op", value: "save"),
             ]),
             SavedSummary is not null
                 ? Text(SavedSummary, key: "lines-summary", style: TextStyle.Muted)
@@ -119,7 +120,7 @@ public sealed partial record FormsPage : Page
     private static Widget RenderOtherUserPanel() =>
         Panel("Concurrent edit", PostForm(new SaveAsOtherUser(), [
             Text("Save a change as another user, then save the form above to see a conflict.", style: TextStyle.Muted),
-            new SubmitOpButton("Save as another user", "other", ButtonVariant.Outline),
+            SubmitButton("Save as another user", ButtonVariant.Outline, name: "op", value: "other"),
         ], key: "other-user-form"));
 
     public static FormsPage Handle(FormsPage route)
@@ -128,29 +129,6 @@ public sealed partial record FormsPage : Page
         return route with { Draft = current.Draft, Version = current.Version, SavedSummary = current.Summary };
     }
 
-    private sealed record SubmitOpButton(string Label, string Op, ButtonVariant Variant) : Widget
-    {
-        protected override void RenderCore(RenderContext ctx)
-        {
-            var variantClass = Variant switch
-            {
-                ButtonVariant.Primary => "ui-primary",
-                ButtonVariant.Accent => "ui-accent",
-                ButtonVariant.Outline => "ui-outline",
-                ButtonVariant.Danger => "ui-danger",
-                _ => "ui-ghost",
-            };
-            var el = ctx.Element("button", Key, (false, false))
-                .Class("ui-btn").Class(variantClass)
-                .Attr("data-hw", "button")
-                .Attr("type", "submit")
-                .Attr("name", "op")
-                .Attr("value", Op);
-            el.Open();
-            RenderChild(Text(Label), ctx.Child(ctx.Layout.SingleChild((false, false))));
-            el.Close();
-        }
-    }
 }
 
 /// <summary>A single keyed line item in the plain POST forms demo.</summary>

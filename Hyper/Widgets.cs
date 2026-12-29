@@ -212,8 +212,13 @@ public static class Widgets
     public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
     public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
-    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null, bool submit = false) =>
-        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit };
+    public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null,
+        bool submit = false, string? name = null, string? value = null) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit, Name = name, Value = value };
+
+    /// <summary>A native disclosure with a keyboard-operable summary and content revealed by the browser.</summary>
+    public static Widget Details(Widget summary, Widget content, bool open = false, Key? key = null) =>
+        new Nodes.Details(summary, content) { Open = open, Key = key };
 
     /// <summary>
     /// An unstyled native form. When the viewer submits it with a <see cref="RawButton"/> that has <c>submit: true</c>,
@@ -500,12 +505,12 @@ public static class Widgets
         return new Nodes.RawCheckbox(null, label) { FieldName = name, Checked = isChecked, Value = value, Key = key };
     }
 
-    /// <summary>A link that fetches a patch by default or loads a document with <see cref="LinkNavigation.Document"/>.</summary>
-    public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    /// <summary>A link that loads a document by default. Opt into patch navigation with <see cref="LinkNavigation.Datastar"/>.</summary>
+    public static Widget Link(string href, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Document) =>
         new Nodes.Link(href, child) { Key = key, Navigation = navigation };
 
     /// <summary>A link to a route's URL.</summary>
-    public static Widget Link(IRoute route, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Datastar) =>
+    public static Widget Link(IRoute route, Widget child, Key? key = null, LinkNavigation navigation = LinkNavigation.Document) =>
         Link(route.Url, child, key, navigation);
 
     /// <summary>A native image. Pass an empty <paramref name="alt"/> for a decorative image.</summary>
@@ -678,7 +683,7 @@ public static class Widgets
             "if (!evt.defaultPrevented && evt.button === 0 && !evt.metaKey && !evt.ctrlKey && !evt.shiftKey && !evt.altKey && " +
             "!a.hasAttribute('download') && (!a.target || a.target.toLowerCase() === '_self') && " +
             "(u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin && !u.href.includes('#')) " +
-            "{ evt.preventDefault(); @get(u.href) }");
+            "{ evt.preventDefault(); @get(u.href, {filterSignals: {include: /(?!)/}}) }");
 
     /// <summary>A raw Datastar expression. Prefer a lambda, which the generator translates and checks.</summary>
     public static Expr Js(string code) => new(code);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright-core';
 
 const base = process.env.BASE_URL ?? 'https://localhost:5085';
@@ -7,14 +8,19 @@ try {
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 }, ignoreHTTPSErrors: true, bypassCSP: true });
     await page.route('**/drophouse/live**', route => route.abort());
-    // Keep the interpolation test deterministic when the public Datastar CDN is unavailable.
-    await page.route('**/datastar.js**', route => route.fulfill({
-      contentType: 'text/javascript',
-      headers: { 'access-control-allow-origin': '*' },
-      body: `const listeners = new Set();
+    // The isolated interpolation fixture uses a stub, so its document must carry the stub's digest.
+    const stub = `const listeners = new Set();
         export const root = new Proxy({}, { set(target, key, value) { target[key] = value; for (const fn of listeners) fn(); return true; } });
         export function effect(fn) { listeners.add(fn); fn(); return () => listeners.delete(fn); }
-        export function attribute(plugin) { window.followPlugin = plugin; }`,
+        export function attribute(plugin) { window.followPlugin = plugin; }`;
+    const integrity = 'sha384-' + createHash('sha384').update(stub).digest('base64');
+    await page.route('**/drophouse', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll(/sha384-[A-Za-z0-9+/=]+/g, integrity);
+      await route.fulfill({ response, body });
+    });
+    await page.route('**/datastar.js**', route => route.fulfill({
+      contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: stub,
     }));
     await page.route('**/drophouse.js', route => route.abort());
     await page.goto(`${base}/drophouse`);

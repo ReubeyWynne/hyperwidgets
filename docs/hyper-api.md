@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1532 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1534 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -68,7 +68,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.GridLayoutModifiers`](#hyper-gridlayoutmodifiers) (3)
 - [`Hyper.GridTrack`](#hyper-gridtrack) (9)
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
-- [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (2)
+- [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
 - [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
@@ -171,7 +171,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
-- [`Hyper.Widgets`](#hyper-widgets) (79)
+- [`Hyper.Widgets`](#hyper-widgets) (80)
 
 <a id="hyper-alignment"></a>
 
@@ -1232,6 +1232,7 @@ public enum Hyper.HeadingLevel
 
 ```csharp
 public static class Hyper.HyperEndpointExtensions
+    public static bool IsDatastarRequest(this Microsoft.AspNetCore.Http.HttpContext http)
     public static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapHyperAssets(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string prefix = "/_hyper", string? datastarFile = null)
     public static TBuilder WithLayout<TBuilder>(this TBuilder builder, Hyper.LayoutBuilder layout) where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder
 ```
@@ -2994,6 +2995,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Deferred<T>(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, System.Func<T, Hyper.Widget> build, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Expr Delete(string url)
     public static Hyper.Expr Delete(string url, Hyper.SignalFilter signals)
+    public static Hyper.Widget Details(Hyper.Widget summary, Hyper.Widget content, bool open = false, Hyper.Key? key = null)
     public static Hyper.TextSpan Em(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, Hyper.Key? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, Hyper.Key? key = null)
@@ -3010,8 +3012,8 @@ public static class Hyper.Widgets
     public static Hyper.Expr Js([ClientLambda] System.Action action)
     public static Hyper.Expr Js(string code)
     public static Hyper.Expr Js<T>([ClientLambda] System.Func<T> value)
-    public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
-    public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Datastar)
+    public static Hyper.Widget Link(Hyper.IRoute route, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Document)
+    public static Hyper.Widget Link(string href, Hyper.Widget child, Hyper.Key? key = null, Hyper.LinkNavigation navigation = Document)
     public static Hyper.Expr Listen(Hyper.IRoute route, Hyper.SignalFilter signals, bool reopen = false)
     public static Hyper.Expr Listen(Hyper.IRoute route, bool reopen = false)
     public static Hyper.Expr Listen(string url, bool reopen = false)
@@ -3024,7 +3026,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Post(string url, Hyper.SignalFilter signals)
     public static Hyper.Expr Put(string url)
     public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
-    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false)
+    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false, string? name = null, string? value = null)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
