@@ -218,7 +218,7 @@ public abstract record Region : Widget
             BoundedHeight = boundedHeight,
             TightHeight = fixedHeight,
             FlexAxis = Axis.Vertical,
-            FlexMainBounded = boundedHeight,
+            FlexMainBounds = boundedHeight ? AxisBounds.Finite : AxisBounds.Unbounded,
         };
         RenderChild(body, ctx.Child(childLayout));
         ctx.Out.AppendUtf8("<div hidden data-hyper-error>"u8);
@@ -245,7 +245,7 @@ public abstract record Region : Widget
                 BoundedHeight = FixedHeight,
                 TightHeight = FixedHeight,
                 FlexAxis = Axis.Vertical,
-                FlexMainBounded = FixedHeight,
+                FlexMainBounds = FixedHeight ? AxisBounds.Finite : AxisBounds.Unbounded,
             }));
             el.Close();
         }

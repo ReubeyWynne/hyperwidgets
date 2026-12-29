@@ -172,8 +172,8 @@ public sealed class FormControlTests
     [Fact]
     public void ANewControlInsideAnUnboundedRowThrows()
     {
-        Assert.Throws<LayoutException>(() => Html(Row(children: [RawTextArea(Bio)])));
-        Assert.Throws<LayoutException>(() => Html(Row(children: [RawSelect(Plan, Plans)])));
+        Assert.Contains("data-bind:bio", Html(Row(children: [RawTextArea(Bio)])));
+        Assert.Contains("data-bind:plan", Html(Row(children: [RawSelect(Plan, Plans)])));
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class FormControlTests
         Assert.Contains("multiple", html);
         Assert.Contains("name=\"photos\"", html);
         Assert.Contains("required", html);
-        Assert.Throws<LayoutException>(() => Html(Row(children: [RawFileInput("files")])));
+        Assert.Contains("type=\"file\"", Html(Row(children: [RawFileInput("files")])));
         Assert.Throws<ArgumentException>(() => RawFileInput(" "));
     }
 

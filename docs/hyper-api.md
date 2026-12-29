@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1534 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1535 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -122,7 +122,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Region`](#hyper-region) (33)
 - [`Hyper.RegionAttribute`](#hyper-regionattribute) (3)
 - [`Hyper.RegionLoad`](#hyper-regionload) (3)
-- [`Hyper.RenderContext`](#hyper-rendercontext) (14)
+- [`Hyper.RenderContext`](#hyper-rendercontext) (16)
 - [`Hyper.RenderRequest`](#hyper-renderrequest) (5)
 - [`Hyper.ResponsiveLength`](#hyper-responsivelength) (3)
 - [`Hyper.RouteAttribute`](#hyper-routeattribute) (4)
@@ -169,7 +169,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
-- [`Hyper.Widget`](#hyper-widget) (21)
+- [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
 - [`Hyper.Widgets`](#hyper-widgets) (80)
 
@@ -2167,7 +2167,9 @@ public sealed record Hyper.RenderContext : System.IEquatable<Hyper.RenderContext
     public string Path { get; }
     public required Hyper.RenderRequest Request { get; init; }
     public Hyper.RenderContext <Clone>$()
+    public Hyper.RenderContext Child()
     public Hyper.RenderContext Child(Hyper.LayoutContext layout)
+    public Hyper.El Element(string tag, Hyper.Key? key = null)
     public Hyper.El Element(string tag, Hyper.Key? key, (bool Width, bool Height) fill)
     public bool Equals(Hyper.RenderContext? other)
     public override bool Equals(object? obj)
@@ -2917,7 +2919,6 @@ public abstract record Hyper.Widget : System.IEquatable<Hyper.Widget>
     public override bool Equals(object? obj)
     public virtual bool Equals(Hyper.Widget? other)
     protected internal virtual (bool Width, bool Height) Expands(Hyper.RenderContext ctx)
-    protected internal (bool Width, bool Height) ExpandsCached(Hyper.RenderContext ctx)
     protected Hyper.RenderContext ForwardKey(Hyper.RenderContext ctx)
     public override int GetHashCode()
     public System.Collections.Generic.IEnumerable<Hyper.Widget> LayoutChildren()

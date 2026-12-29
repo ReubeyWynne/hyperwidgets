@@ -18,6 +18,11 @@ internal sealed record ConstrainedBox(Widget? Child) : Widget
     protected internal override void RenderCore(RenderContext ctx)
     {
         var layout = ctx.Layout;
+        if (MinWidth is { } minWidth && MaxWidth is { } maxWidth && minWidth.ExceedsPixels(maxWidth))
+            throw ctx.Error("ConstrainedBox minWidth exceeds maxWidth.");
+        if (MinHeight is { } minHeight && MaxHeight is { } maxHeight && minHeight.ExceedsPixels(maxHeight))
+            throw ctx.Error("ConstrainedBox minHeight exceeds maxHeight.");
+
         var hasMaxWidth = MaxWidth is { } mw && !mw.IsInfinity;
         var hasMaxHeight = MaxHeight is { } mh && !mh.IsInfinity;
 
@@ -37,7 +42,7 @@ internal sealed record ConstrainedBox(Widget? Child) : Widget
                 layout.BoundedHeight || hasMaxHeight,
                 fill.Width,
                 fill.Height);
-            child.Render(ctx.Child(inner));
+            child.Render(ctx.Child(ctx.InheritCssBounds(inner)));
         }
         el.Close();
     }
@@ -106,8 +111,6 @@ internal sealed record AutoGrid(Length MinChildWidth, IReadOnlyList<Widget?> Chi
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("AutoGrid has an unbounded width. Inside a Row, wrap it in Expanded or a ConstrainedBox.");
 
         var fill = ctx.Layout.Fill(Expands(ctx));
         var el = ctx.FastElement("div", Key, fill);
@@ -147,8 +150,6 @@ internal sealed record Split(Breakpoint Breakpoint, Widget Primary, Widget Secon
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("Split has an unbounded width. Inside a Row, wrap it in Expanded or a ConstrainedBox.");
         if (!Breakpoint.BuiltIn && !ctx.Request.Options.HasBreakpoint(Breakpoint))
             throw new InvalidOperationException(
                 $"The breakpoint '{Breakpoint.Name}' isn't registered. Call options.AddBreakpoint in AddHyper.");

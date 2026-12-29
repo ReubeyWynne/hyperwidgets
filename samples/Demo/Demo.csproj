@@ -21,6 +21,7 @@
     <InlayTest Include="../../tests/browser/streams.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
     <InlayTest Include="../../tests/browser/semantics.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <EmbeddedResource Include="Pages/Portfolio.css" LogicalName="Demo.Pages.Portfolio.css" />
+    <EmbeddedResource Include="Pages/LayoutLab.css" LogicalName="Demo.Pages.LayoutLab.css" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
     <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />

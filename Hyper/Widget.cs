@@ -58,7 +58,7 @@ public abstract record Widget
     /// <see cref="Expands"/> with a cache for the current render. A parent asks its child, and the child then asks
     /// itself while it renders, so a chain of wrappers would otherwise repeat the walk at every level.
     /// </summary>
-    protected internal (bool Width, bool Height) ExpandsCached(RenderContext ctx) => ctx.Shared.Expands(this, ctx);
+    internal (bool Width, bool Height) ExpandsCached(RenderContext ctx) => ctx.Shared.Expands(this, ctx);
 
     /// <summary>Renders a child widget. Widgets in other assemblies, such as a kit's, render their children with it.</summary>
     protected static void RenderChild(Widget child, RenderContext ctx) => child.Render(ctx);

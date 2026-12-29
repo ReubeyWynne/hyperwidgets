@@ -24,6 +24,7 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(Ui.AppTheme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
     options.AddTheme(Ui.Promo);
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
+    options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";

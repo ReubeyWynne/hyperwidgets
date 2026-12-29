@@ -92,9 +92,6 @@ internal sealed record RawInput(Signal<string>? Bind) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("RawInput has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
-
         if (Bind is null && string.IsNullOrEmpty(FieldName))
             throw ctx.Error("A RawInput without a signal needs a name, because the browser leaves an unnamed field out of the form.");
         if (Bind is not null && Value is not null)
@@ -179,9 +176,6 @@ internal sealed record RawFileInput(string FieldName) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("RawFileInput has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
-
         var el = ctx.FastElement("input", Key, ctx.Layout.Fill(Expands(ctx)));
         el.Attr("type", "file");
         el.Attr("name", FieldName);
@@ -210,9 +204,6 @@ internal sealed record RawTextArea(Signal<string>? Bind) : Widget
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("RawTextArea has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
-
         if (Bind is null && string.IsNullOrEmpty(FieldName))
             throw ctx.Error("A RawTextArea without a signal needs a name, because the browser leaves an unnamed field out of the form.");
         if (Bind is not null && Value is not null)
@@ -247,9 +238,6 @@ internal sealed record RawSelect(Signal<string>? Bind, IReadOnlyList<ChoiceOptio
 
     protected internal override void RenderCore(RenderContext ctx)
     {
-        if (!ctx.Layout.BoundedWidth)
-            throw ctx.Error("RawSelect has an unbounded width. Inside a Row, wrap it in Expanded or Flexible.");
-
         if (Bind is null && string.IsNullOrEmpty(FieldName))
             throw ctx.Error("A RawSelect without a signal needs a name, because the browser leaves an unnamed field out of the form.");
         if (Bind is not null && Selected is not null)

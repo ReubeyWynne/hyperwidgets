@@ -28,12 +28,9 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
     protected internal override void RenderCore(RenderContext ctx)
     {
         var layout = ctx.Layout;
-        bool mainBounded = Vertical ? layout.BoundedHeight : layout.BoundedWidth;
+        var mainBounds = ctx.Bounds(Direction);
         bool crossBounded = Vertical ? layout.BoundedWidth : layout.BoundedHeight;
         bool stretch = CrossAxisAlignment == CrossAxisAlignment.Stretch;
-
-        if (!Vertical && stretch && !crossBounded)
-            throw ctx.Error("Row stretches its children across an unbounded height.");
 
         var fill = layout.Fill(Expands(ctx));
         var el = ctx.FastElement(Tag.Tag, Key, fill);
@@ -51,9 +48,12 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
             Vertical && crossBounded,
             !Vertical && crossBounded,
             tightWidth: false,
-            !Vertical && stretch,
+            !Vertical && stretch && crossBounded,
             flexAxis: Direction,
-            flexMainBounded: mainBounded);
+            flexMainBounds: mainBounds);
+        var crossBounds = ctx.Bounds(Vertical ? Axis.Horizontal : Axis.Vertical);
+        if (crossBounds == AxisBounds.Unknown)
+            childLayout = childLayout with { WidthUnknown = Vertical, HeightUnknown = !Vertical };
         var childCtx = ctx.Child(childLayout);
         foreach (var child in Children)
             child?.Render(childCtx);
@@ -67,27 +67,8 @@ internal sealed record Expanded(Widget Child, int Flex = 1) : Widget
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
-    protected internal override void RenderCore(RenderContext ctx)
-    {
-        var layout = ctx.Layout;
-        if (layout.FlexAxis is not { } axis)
-            throw ctx.Error("Expanded must be a direct child of a Row or Column.");
-
-        if (!layout.FlexMainBounded)
-        {
-            var (parent, dimension) = axis == Axis.Vertical ? ("Column", "height") : ("Row", "width");
-            throw ctx.Error(
-                $"Expanded is inside a {parent} that has an unbounded {dimension}, so there is no remaining space to fill. " +
-                $"This happens when the {parent} is inside a Scroll or inside another {parent} without Expanded.");
-        }
-
-        // Expanded renders no element. It changes the constraints of its child's element instead,
-        // because a wrapper div would break the chain of flex containers.
-        var inner = axis == Axis.Vertical
-            ? layout with { BoundedHeight = true, TightHeight = true }
-            : layout with { BoundedWidth = true, TightWidth = true };
-        Child.Render(ForwardKey(ctx) with { Layout = inner with { FlexAxis = null, FlexFactor = Flex, FlexFit = FlexFit.Tight } });
-    }
+    protected internal override void RenderCore(RenderContext ctx) =>
+        Flexible.RenderItem(Child, Flex, FlexFit.Tight, "Expanded", ForwardKey(ctx));
 }
 
 /// <summary>
@@ -99,24 +80,28 @@ internal sealed record Flexible(Widget Child, int Flex = 1, FlexFit Fit = FlexFi
 {
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
-    protected internal override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx) =>
+        RenderItem(Child, Flex, Fit, "Flexible", ForwardKey(ctx));
+
+    internal static void RenderItem(Widget child, int factor, FlexFit fit, string name, RenderContext ctx)
     {
         var layout = ctx.Layout;
         if (layout.FlexAxis is not { } axis)
-            throw ctx.Error("Flexible must be a direct child of a Row or Column.");
+            throw ctx.Error($"{name} must be a direct child of a Row or Column.");
 
-        if (!layout.FlexMainBounded)
+        if (layout.FlexMainBounds == AxisBounds.Unbounded)
         {
             var (parent, dimension) = axis == Axis.Vertical ? ("Column", "height") : ("Row", "width");
+            var action = name == "Expanded" ? "fill" : "share";
             throw ctx.Error(
-                $"Flexible is inside a {parent} that has an unbounded {dimension}, so there is no remaining space to share. " +
+                $"{name} is inside a {parent} that has an unbounded {dimension}, so there is no remaining space to {action}. " +
                 $"This happens when the {parent} is inside a Scroll or inside another {parent} without Expanded.");
         }
 
-        var tight = Fit == FlexFit.Tight;
+        var tight = fit == FlexFit.Tight;
         var inner = axis == Axis.Vertical
             ? layout with { BoundedHeight = true, TightHeight = tight }
             : layout with { BoundedWidth = true, TightWidth = tight };
-        Child.Render(ForwardKey(ctx) with { Layout = inner with { FlexAxis = null, FlexFactor = Flex, FlexFit = Fit } });
+        child.Render(ctx with { Layout = inner with { FlexAxis = null, FlexFactor = factor, FlexFit = fit } });
     }
 }

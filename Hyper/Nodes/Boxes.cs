@@ -69,7 +69,7 @@ internal sealed record Box : Widget
                 layout.BoundedHeight || fixedHeight,
                 fill.Width || fixedWidth,
                 fill.Height || fixedHeight);
-            child.Render(ctx.Child(inner));
+            child.Render(ctx.Child(ctx.InheritCssBounds(inner)));
         }
         el.Close();
     }
@@ -203,7 +203,7 @@ internal sealed record Scroll(Widget Child, Axis Direction = Axis.Vertical) : Wi
     protected internal override void RenderCore(RenderContext ctx)
     {
         var layout = ctx.Layout;
-        if (Vertical ? !layout.BoundedHeight : !layout.BoundedWidth)
+        if (ctx.Bounds(Direction) == AxisBounds.Unbounded)
         {
             var (dimension, parent) = Vertical ? ("height", "Column") : ("width", "Row");
             throw ctx.Error(

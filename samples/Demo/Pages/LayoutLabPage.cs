@@ -96,6 +96,10 @@ public sealed partial record LayoutLabPage : Page
             Host("scroll-v", 200, 120, Scroll(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [Box("scroll-v-content", null, 500)]))),
             Host("scroll-h", 200, 60, Scroll(Row(children: [Box("scroll-h-content", 500, 30)]), direction: Axis.Horizontal)),
 
+            new CssViewport("css-scroll-host",
+                Scroll(Column(children: [Box("css-scroll-content", null, 500)]), key: "css-scroll")
+                    .Class("lab-css-scroll")),
+
             // Wrap: children fill a run, then start the next one.
             Host("wrap", 200, 150,
                 Align(Alignment.TopLeft, Wrap(spacing: 10, runSpacing: 5, children: [
@@ -118,6 +122,18 @@ public sealed partial record LayoutLabPage : Page
             Column(key: "split-page", crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Split(Breakpoint.Md, secondaryWidth: 200, spacing: 16, primary: Box("split-page-primary", null, 50), secondary: Box("split-page-secondary", null, 50))]),
         ]);
+
+    // A custom HTML widget delegates sizing to CSS and passes no invented bounds to its content.
+    private sealed record CssViewport(string Id, Widget Content) : Widget
+    {
+        protected override void RenderCore(RenderContext context)
+        {
+            var viewport = context.Element("section", Id).Style("width", "200px").Style("height", "120px");
+            viewport.Open();
+            RenderChild(Content, context.Child());
+            viewport.Close();
+        }
+    }
 
     private static Widget Host(string key, double width, double height, Widget child) =>
         Container(key: key + "-host", width: width, height: height, color: Colors.Border, child: child);

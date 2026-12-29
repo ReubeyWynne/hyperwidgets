@@ -73,9 +73,9 @@ public sealed partial class ResponsiveTests
     }
 
     [Fact]
-    public void AutoGridRejectsUnboundedWidth()
+    public void AutoGridCanUseIntrinsicWidthInARow()
     {
-        Assert.Throws<LayoutException>(() => Html(Row(children: [AutoGrid(200, children: [Text("x")])])));
+        Assert.Contains("grid-template-columns:repeat(auto-fit", Html(Row(children: [AutoGrid(200, children: [Text("x")])])));
     }
 
     [Fact]
@@ -90,6 +90,32 @@ public sealed partial class ResponsiveTests
         Assert.Contains("hw-fa hw-t", html);
         Assert.Contains("hw-f1", html);
         Assert.Throws<LayoutException>(() => Html(Scroll(Column(children: [Flexible(Text("Bad"))]))));
+    }
+
+    [Fact]
+    public void CssSizedFlexAndScrollCanUseBoundsTheServerCannotKnow()
+    {
+        var flex = Column(children: [Expanded(Text("CSS sized"))]).Class("css-flex");
+        Assert.Contains("hw-f1", Html(Column(children: [flex])));
+
+        var scroll = Scroll(Text("Scroll content")).Class("css-scroll");
+        Assert.Contains("hw-sy", Html(Column(children: [scroll])));
+
+        Assert.Contains("hw-sy", Html(Column(children: [
+            Container(Scroll(Text("CSS sized parent"))).Class("scroll-viewport"),
+        ])));
+        Assert.Throws<LayoutException>(() => Html(Column(children: [Scroll(Text("Missing bound"))])));
+        Assert.Throws<LayoutException>(() => Html(Expanded(Text("Missing flex parent")).Class("authored")));
+    }
+
+    [Fact]
+    public void ContradictoryPixelBoundsReportTheAxisAndCssExpressionsRemainLegal()
+    {
+        Assert.Contains("minWidth exceeds maxWidth", Assert.Throws<LayoutException>(
+            () => Html(ConstrainedBox(minWidth: 200, maxWidth: 120))).Message);
+        Assert.Contains("minHeight exceeds maxHeight", Assert.Throws<LayoutException>(
+            () => Html(ConstrainedBox(minHeight: 100, maxHeight: 80))).Message);
+        Assert.Contains("min-width:200px", Html(ConstrainedBox(minWidth: 200, maxWidth: Length.Rem(20))));
     }
 
     [Fact]
