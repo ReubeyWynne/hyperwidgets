@@ -34,10 +34,12 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
         return Create(reader.ReadToEnd(), contentType);
     }
 
-    public Task WriteAsync(HttpContext http)
+    public Task WriteAsync(HttpContext http) => WriteAsync(http, false);
+
+    public Task WriteAsync(HttpContext http, bool contentAddressed)
     {
         http.Response.Headers.ETag = ETag;
-        http.Response.Headers.CacheControl = http.Request.Query["v"] == Hash
+        http.Response.Headers.CacheControl = contentAddressed || http.Request.Query["v"] == Hash
             ? "public, max-age=31536000, immutable"
             : "no-cache";
         if (http.Request.Headers.IfNoneMatch.Contains(ETag))
@@ -95,9 +97,9 @@ public static class HyperEndpointExtensions
             var bytes = asset.Utf8;
             var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
             asset = asset with { Hash = hash, ETag = $"\"{hash}\"" };
-            options.DatastarUrl = $"{clean}/datastar.js?v={asset.Hash}";
+            options.DatastarUrl = $"{clean}/{asset.Hash}/datastar.js";
             options.DatastarIntegrity = "sha384-" + Convert.ToBase64String(SHA384.HashData(bytes));
-            endpoints.MapGet($"{clean}/datastar.js", asset.WriteAsync);
+            endpoints.MapGet(options.DatastarUrl, (HttpContext http) => asset.WriteAsync(http, contentAddressed: true));
         }
         return endpoints;
     }

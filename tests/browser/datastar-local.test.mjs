@@ -16,7 +16,7 @@ try {
     }
     return route.continue();
   });
-  const runtime = page.waitForResponse(response => new URL(response.url()).pathname === '/_hyper/datastar.js');
+  const runtime = page.waitForResponse(response => /^\/_hyper\/[0-9a-f]{64}\/datastar\.js$/.test(new URL(response.url()).pathname));
   await page.goto(base + '/');
   const response = await runtime;
   assert.equal(response.status(), 200);

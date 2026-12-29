@@ -100,7 +100,7 @@ ASPNETCORE_URLS=http://127.0.0.1:5199 "${app_command[@]}" &
 server=$!
 for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/page.html" && break; sleep 0.2; done
 grep -q "Count is 3" "$work/page.html" || { echo "the page did not render"; exit 1; }
-datastar_url="$(sed -n 's/.*href="\([^" ]*\/datastar\.js?[^" ]*\)".*/\1/p' "$work/page.html" | head -n 1)"
+datastar_url="$(sed -n 's/.*href="\([^" ]*\/datastar\.js\)".*/\1/p' "$work/page.html" | head -n 1)"
 [ -n "$datastar_url" ] || { echo "bundled Datastar not linked"; exit 1; }
 curl -fs "http://127.0.0.1:5199$datastar_url" -o "$work/datastar.js"
 printf '%s  %s\n' 2837d87acf6ee0ba8e4e63765926c25a98d63883b02f88be194a86b81d3fd24a "$work/datastar.js" | sha256sum -c -

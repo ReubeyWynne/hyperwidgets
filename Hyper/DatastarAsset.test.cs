@@ -23,7 +23,7 @@ public sealed class DatastarAssetTests
             app.MapHyperAssets(datastarFile: file);
 
             var options = app.Services.GetRequiredService<HyperOptions>();
-            Assert.StartsWith("/_hyper/datastar.js?v=", options.DatastarUrl);
+            Assert.StartsWith("/_hyper/", options.DatastarUrl);
             Assert.StartsWith("sha384-", options.DatastarIntegrity);
         }
         finally
@@ -44,9 +44,11 @@ public sealed class DatastarAssetTests
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         using var client = new HttpClient { BaseAddress = new Uri(address) };
         var options = app.Services.GetRequiredService<HyperOptions>();
-        Assert.StartsWith("/assets/datastar.js?v=", options.DatastarUrl);
+        Assert.StartsWith("/assets/", options.DatastarUrl);
         using var response = await client.GetAsync(options.DatastarUrl, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
+        using var missing = await client.GetAsync("/assets/" + new string('0', 64) + "/datastar.js", TestContext.Current.CancellationToken);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, missing.StatusCode);
         var bytes = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         Assert.Equal("sha384-" + Convert.ToBase64String(System.Security.Cryptography.SHA384.HashData(bytes)), options.DatastarIntegrity);
         Assert.Contains("immutable", response.Headers.CacheControl!.ToString());
