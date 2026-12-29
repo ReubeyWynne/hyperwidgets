@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { SseEvents, sceneRoot } from './sse-events.mjs';
 
 const base = (process.env.BASE_URL ?? 'https://localhost:5085').replace(/\/$/, '');
 const browser = await chromium.launch({
@@ -11,6 +12,8 @@ async function watch(context, page) {
   const cdp = await context.newCDPSession(page);
   const streams = new Set();
   const chunks = [];
+  const events = [];
+  const parsers = new Map();
   const posts = [];
   const pendingPosts = new Map();
   page.on('request', request => {
@@ -25,14 +28,31 @@ async function watch(context, page) {
   cdp.on('Network.requestWillBeSent', event => {
     if (event.request.url.includes('/drophouse/live')) streams.add(event.requestId);
   });
+  cdp.on('Network.responseReceived', async event => {
+    if (!streams.has(event.requestId)) return;
+    const parser = new SseEvents(name => events.push(name));
+    const pending = [];
+    parsers.set(event.requestId, { parser, pending });
+    const { bufferedData } = await cdp.send('Network.streamResourceContent', { requestId: event.requestId });
+    if (bufferedData) parser.push(Buffer.from(bufferedData, 'base64'));
+    for (const data of pending) parser.push(data);
+    parsers.get(event.requestId).pending = null;
+  });
   cdp.on('Network.dataReceived', event => {
-    if (streams.has(event.requestId)) chunks.push(event.encodedDataLength);
+    if (!streams.has(event.requestId)) return;
+    chunks.push(event.encodedDataLength);
+    if (event.data) {
+      const entry = parsers.get(event.requestId);
+      const data = Buffer.from(event.data, 'base64');
+      if (entry?.pending) entry.pending.push(data);
+      else entry?.parser.push(data);
+    }
   });
   return cdp.send('Network.enable').then(() => ({
-    clear() { chunks.length = 0; posts.length = 0; },
+    clear() { chunks.length = 0; posts.length = 0; events.length = 0; },
     posts,
     chunks,
-    largeStreamUpdates() { return chunks.filter(bytes => bytes >= 4096).length; },
+    largeStreamUpdates() { return events.filter(event => sceneRoot(event, 4)).length; },
   }));
 }
 
