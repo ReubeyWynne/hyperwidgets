@@ -319,7 +319,7 @@ dotnet run --project samples/Skirmish/Skirmish.csproj # https://localhost:5090
 cd tests/browser && npm install && npm run test:site  # Playwright checks against samples/Site
 ```
 
-The samples serve `wwwroot/datastar.js` if present locally (git-ignored) and otherwise load Datastar 1.0.2 from jsDelivr.
+The samples serve `wwwroot/datastar.js` if present locally (git-ignored) and otherwise use the bundled Datastar 1.0.2 through `MapHyperAssets()`.
 
 ## Documentation
 

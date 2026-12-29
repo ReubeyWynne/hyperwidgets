@@ -1,0 +1,6 @@
+Datastar v1.0.2, Copyright © Star Federation, distributed under the MIT licence.
+Source: https://github.com/starfederation/datastar/blob/e24f04d43ca4445d662b4a035e5bfe9ed68de57c/bundles/datastar.js
+Release: https://github.com/starfederation/datastar/releases/tag/v1.0.2
+Licence: https://github.com/starfederation/datastar/blob/e24f04d43ca4445d662b4a035e5bfe9ed68de57c/LICENSE.md
+SHA-256: 2837d87acf6ee0ba8e4e63765926c25a98d63883b02f88be194a86b81d3fd24a
+SHA-384 SRI: sha384-SnyFlWTdFL3c8+9/1WsPuMFBq6AQOGC1LmS9upY4YkM3En3wZr5q2UvydHaMgOVG
