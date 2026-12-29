@@ -171,7 +171,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (21)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
-- [`Hyper.Widgets`](#hyper-widgets) (79)
+- [`Hyper.Widgets`](#hyper-widgets) (80)
 
 <a id="hyper-alignment"></a>
 
@@ -2995,6 +2995,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Deferred<T>(Hyper.Key key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, System.Func<T, Hyper.Widget> build, Hyper.Widget placeholder, System.Func<System.Exception, Hyper.Widget>? onError = null)
     public static Hyper.Expr Delete(string url)
     public static Hyper.Expr Delete(string url, Hyper.SignalFilter signals)
+    public static Hyper.Widget Details(Hyper.Widget summary, Hyper.Widget content, bool open = false, Hyper.Key? key = null)
     public static Hyper.TextSpan Em(string value, Hyper.TextStyle? style = null)
     public static Hyper.Widget Expanded(Hyper.Widget child, int flex = 1, Hyper.Key? key = null)
     public static Hyper.Widget Flexible(Hyper.Widget child, int flex = 1, Hyper.FlexFit fit = Loose, Hyper.Key? key = null)
@@ -3025,7 +3026,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Post(string url, Hyper.SignalFilter signals)
     public static Hyper.Expr Put(string url)
     public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
-    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false)
+    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false, string? name = null, string? value = null)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)

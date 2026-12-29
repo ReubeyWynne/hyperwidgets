@@ -12,7 +12,7 @@ public static partial class GuestBook
         Button("Sign the guest book", command: Command.ShowModal(SignDialog)),
         Dialog(SignDialog, "Sign the guest book", Form([
             Field("Name", FormTextInput(new FieldPath(NameField), required: true)),
-            SubmitButton("Sign"),
+            SubmitButton("Sign", name: "op", value: "sign"),
         ], onSubmit: Submit(new Sign()), key: "guest-form")),
     ]));
 

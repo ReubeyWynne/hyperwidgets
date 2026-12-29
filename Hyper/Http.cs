@@ -34,10 +34,12 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
         return Create(reader.ReadToEnd(), contentType);
     }
 
-    public Task WriteAsync(HttpContext http)
+    public Task WriteAsync(HttpContext http) => WriteAsync(http, false);
+
+    public Task WriteAsync(HttpContext http, bool contentAddressed)
     {
         http.Response.Headers.ETag = ETag;
-        http.Response.Headers.CacheControl = http.Request.Query["v"] == Hash
+        http.Response.Headers.CacheControl = contentAddressed || http.Request.Query["v"] == Hash
             ? "public, max-age=31536000, immutable"
             : "no-cache";
         if (http.Request.Headers.IfNoneMatch.Contains(ETag))
@@ -72,9 +74,8 @@ public static class HyperEndpointExtensions
     /// <summary>
     /// Maps cacheable, content-hashed endpoints for Hyper's stylesheet (<c>styles.css</c>) and browser scripts
     /// (<c>hyper.js</c> and <c>hyper-regions.js</c>). Once mapped, pages link to these URLs instead of inlining them
-    /// in <c>&lt;head&gt;</c>. Hyper does not ship Datastar. Pass <paramref name="datastarFile"/>, the path of a Datastar
-    /// bundle that the app provides, to serve it at <c>datastar.js</c> under the prefix and load it from there with its
-    /// integrity hash. Otherwise pages load <see cref="HyperOptions.DatastarUrl"/>, which is a CDN link by default.
+    /// in <c>&lt;head&gt;</c>. Serves the bundled Datastar by default. Pass <paramref name="datastarFile"/>
+    /// to serve another local bundle, or set <see cref="HyperOptions.DatastarUrl"/> to use another endpoint.
     /// </summary>
     public static IEndpointRouteBuilder MapHyperAssets(this IEndpointRouteBuilder endpoints, string prefix = "/_hyper", string? datastarFile = null)
     {
@@ -90,15 +91,19 @@ public static class HyperEndpointExtensions
             endpoints.MapGet($"{clean}/modules/{HyperOptions.ModuleId(asset)}.js", asset.WriteAsync);
         if (options.ViewerEnabled)
             endpoints.MapGet($"{clean}/hyper-viewer.js", Viewer.Module.Asset.WriteAsync);
-        if (datastarFile is not null)
+        if (datastarFile is not null || options.DatastarUrl == HyperOptions.DefaultDatastarUrl)
         {
-            if (!File.Exists(datastarFile))
+            if (datastarFile is not null && !File.Exists(datastarFile))
                 throw new FileNotFoundException("MapHyperAssets can't find the Datastar bundle that it was given.", datastarFile);
-            var bytes = File.ReadAllBytes(datastarFile);
-            var asset = AssetFile.Create(Encoding.UTF8.GetString(bytes), "text/javascript; charset=utf-8");
-            options.DatastarUrl = $"{clean}/datastar.js?v={asset.Hash}";
-            options.DatastarIntegrity ??= "sha384-" + Convert.ToBase64String(SHA384.HashData(bytes));
-            endpoints.MapGet($"{clean}/datastar.js", asset.WriteAsync);
+            var asset = datastarFile is null
+                ? AssetFile.FromResource(typeof(HyperOptions).Assembly, "Hyper.Scripts.datastar.js", "text/javascript; charset=utf-8")
+                : AssetFile.Create(File.ReadAllText(datastarFile), "text/javascript; charset=utf-8");
+            var bytes = asset.Utf8;
+            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            asset = asset with { Hash = hash, ETag = $"\"{hash}\"" };
+            options.DatastarUrl = $"{clean}/{asset.Hash}/datastar.js";
+            options.DatastarIntegrity = "sha384-" + Convert.ToBase64String(SHA384.HashData(bytes));
+            endpoints.MapGet(options.DatastarUrl, (HttpContext http) => asset.WriteAsync(http, contentAddressed: true));
         }
         return endpoints;
     }

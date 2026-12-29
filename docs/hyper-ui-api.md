@@ -834,7 +834,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget SiteHero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.SiteHeroLayout layout = Split, Hyper.Key? key = null)
     public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, Hyper.Key? key = null)
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, Hyper.Key? key = null)
-    public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null)
+    public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null, string? name = null, string? value = null)
     public static Hyper.Widget Switch(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget Switch(string name, string label, bool isChecked = false, string value = "true", Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget Tabs(Hyper.Key key, Hyper.Signal<string> selected, System.Collections.Generic.IReadOnlyList<Hyper.UI.TabPanel> tabs, string label)
