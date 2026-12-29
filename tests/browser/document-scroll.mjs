@@ -9,7 +9,8 @@ try {
     const page = await browser.newPage({ viewport });
     const path = site ? '/drophouse' : '/document-scroll';
     const background = site ? '#dh-house' : '#document-background';
-    assert.equal((await page.goto(base + path, { waitUntil: 'domcontentloaded' })).status(), 200);
+    // Measure after stylesheets load, including on pages without scripts to delay DOMContentLoaded.
+    assert.equal((await page.goto(base + path, { waitUntil: 'load' })).status(), 200);
     const tall = await page.evaluate(selector => {
       const app = document.querySelector('#app');
       const bg = document.querySelector(selector);
@@ -37,7 +38,7 @@ try {
     console.log(`PASS ${path} paints and scrolls through the document at ${viewport.width}`);
 
     const fixed = site ? '/clockwork' : '/layout-lab';
-    assert.equal((await page.goto(base + fixed, { waitUntil: 'domcontentloaded' })).status(), 200);
+    assert.equal((await page.goto(base + fixed, { waitUntil: 'load' })).status(), 200);
     const sizes = await page.evaluate(() => ({
       app: document.querySelector('#app').getBoundingClientRect().height,
       shell: document.querySelector('.ui-shell')?.getBoundingClientRect().height,
