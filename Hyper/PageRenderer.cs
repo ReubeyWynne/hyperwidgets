@@ -501,16 +501,18 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
     /// </summary>
     private static bool IsValidIntegrity(string value)
     {
-        foreach (var token in value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        var tokens = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0) return false;
+        foreach (var token in tokens)
         {
             var dash = token.IndexOf('-');
-            if (dash < 0) continue;
+            if (dash < 0) return false;
             var size = token[..dash] switch { "sha256" => 32, "sha384" => 48, "sha512" => 64, _ => 0 };
-            if (size == 0) continue;
-            try { if (Convert.FromBase64String(token[(dash + 1)..]).Length == size) return true; }
-            catch (FormatException) { }
+            if (size == 0) return false;
+            try { if (Convert.FromBase64String(token[(dash + 1)..]).Length != size) return false; }
+            catch (FormatException) { return false; }
         }
-        return false;
+        return true;
     }
 
     public static DocumentHead For(HyperOptions options, ThemeMode mode, bool withoutScript = false)
