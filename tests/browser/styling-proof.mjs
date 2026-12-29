@@ -9,6 +9,20 @@ try {
   const card = page.locator('#proof-vault');
   assert.equal(await card.getAttribute('data-palette'), 'vault');
   assert.equal(await card.getAttribute('data-hw'), 'card');
+  const inherited = await card.evaluate(e => {
+    const parent = e.parentElement;
+    const before = parent.getAttribute('style');
+    try {
+      parent.style.color = 'rgb(10, 70, 100)';
+      parent.style.fontFamily = 'monospace';
+      const style = getComputedStyle(e);
+      return [style.color, style.fontFamily];
+    } finally {
+      if (before === null) parent.removeAttribute('style');
+      else parent.setAttribute('style', before);
+    }
+  });
+  assert.deepEqual(inherited, ['rgb(10, 70, 100)', 'monospace']);
   const appearance = await card.evaluate(e => {
     const style = getComputedStyle(e);
     return [style.backgroundColor, style.borderBlockStartWidth, style.borderBlockEndWidth,

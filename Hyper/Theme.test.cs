@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using Hyper.UI;
@@ -371,6 +372,22 @@ public sealed class StyleContractTests
         Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(ThemeData.Default.Include(
             new StyleContract("acme.foreign", new ThemeData().With(source, Length.Px(1)))), []));
         Assert.Throws<ArgumentException>(() => new StyleContract("hyper.kit", new ThemeData()));
+    }
+
+    [Fact]
+    public void ValueOnlyPaletteWritesOnlyItsExplicitPropertiesInEveryMode()
+    {
+        var palette = ThemeValues.Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
+        var legacy = Drafting.Theme.Named("legacy");
+        var css = ThemeCss.Build(Drafting.Theme.Include(StageAStyles.Contract), [palette.Data, legacy]);
+        var rules = Regex.Matches(css, @"\.hw-t-vault\{([^}]*)\}")
+            .Select(match => match.Groups[1].Value).ToArray();
+
+        Assert.Equal(4, rules.Length);
+        Assert.Equal("--ui-surface:light-dark(#eeeeee,#222222);", rules[0]);
+        Assert.Equal("--ui-surface:#eeeeee;", rules[1]);
+        Assert.All(rules.Skip(2), rule => Assert.Equal("--ui-surface:#222222;", rule));
+        Assert.Matches(@"\.hw-t-legacy\{[^}]*color:var\(--hw-ink\);font-family:var\(--hw-font-family\)", css);
     }
 
     [Fact]

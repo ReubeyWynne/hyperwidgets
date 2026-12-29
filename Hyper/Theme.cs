@@ -369,14 +369,15 @@ internal static class ThemeCss
         sb.Append("html[data-theme=light]{color-scheme:light}\nhtml[data-theme=dark]{color-scheme:dark}\n");
 
         // A scope changes tokens or the colour scheme further down the tree, but `color` was already resolved
-        // at the body and is inherited as a fixed colour. Each scope therefore sets it again.
+        // at the body and is inherited as a fixed colour. Mode and legacy named themes set it again.
         sb.Append(".hw-light{color-scheme:light;color:var(--hw-ink)}\n");
         sb.Append(".hw-dark{color-scheme:dark;color:var(--hw-ink)}\n");
         foreach (var theme in scoped)
         {
             sb.Append(".hw-t-").Append(theme.Name).Append('{');
             AppendTokens(sb, theme);
-            sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)}\n");
+            if (!theme.IsValueScope) sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)");
+            sb.Append("}\n");
         }
 
         // Browsers before April 2026 lack contrast-color(). Fall back first to light-dark(#fff,#000), and then to

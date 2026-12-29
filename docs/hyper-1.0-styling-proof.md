@@ -32,7 +32,7 @@ The rendered Vault Card and nested Ghost button start with these tags.
 The ruled stylesheet emits these rules. The existing named-theme class remains the selector for Vault's values, while `data-palette` records the palette on the owning element.
 
 ```css
-.hw-t-vault{--ui-border:light-dark(#cfc6b5,#3d352d);--ui-border-strong:light-dark(#8c2424,#e07668);--ui-surface:light-dark(#ede8de,#211d19);--ui-surface-subtle:light-dark(#e5dfd2,#2a2520);color:var(--hw-ink);font-family:var(--hw-font-family)}
+.hw-t-vault{--ui-border:light-dark(#cfc6b5,#3d352d);--ui-border-strong:light-dark(#8c2424,#e07668);--ui-surface:light-dark(#ede8de,#211d19);--ui-surface-subtle:light-dark(#e5dfd2,#2a2520);}
 @layer hw.theme{
 .ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:1px solid var(--hw-edge-color,currentColor);border-radius:0;box-shadow:none;}
 }
