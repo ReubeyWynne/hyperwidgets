@@ -5,6 +5,8 @@ namespace Site.Pages;
 
 public sealed partial record StreamsPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Streams and patches | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/streams",
         "Deferred SSR streaming, per-job HTTP/2 Patch.Stream updates and sparse keyed list edits.");

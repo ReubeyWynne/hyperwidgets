@@ -2,7 +2,7 @@ namespace Hyper;
 
 /// <summary>
 /// Factory methods for every built-in widget. With <c>using static Hyper.Widgets;</c> a widget tree reads
-/// like Flutter: no <c>new</c>, named arguments, and defaults that match Flutter's defaults.
+/// like Flutter: no <c>new</c>, named arguments, and defaults suited to web layouts.
 /// The records in <see cref="Nodes"/> stay plain data, and the factories own the defaults and overloads.
 /// </summary>
 public static class Widgets
@@ -31,7 +31,7 @@ public static class Widgets
     public static Widget Column(
         IReadOnlyList<Widget?> children,
         MainAxisAlignment mainAxisAlignment = MainAxisAlignment.Start,
-        CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Center,
+        CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.Stretch,
         MainAxisSize mainAxisSize = MainAxisSize.Max,
         Space spacing = default,
         SemanticTag tag = default,

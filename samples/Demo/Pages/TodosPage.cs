@@ -3,6 +3,8 @@ namespace Demo.Pages;
 [Route("GET /todos")]
 public sealed partial record TodosPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Todos";
 
     protected override Widget Scaffold() =>

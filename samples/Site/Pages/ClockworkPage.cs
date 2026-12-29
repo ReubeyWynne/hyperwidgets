@@ -5,6 +5,8 @@ namespace Site.Pages;
 
 public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot State, string VisitorId) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "No. 7 Clockwork House | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/clockwork",
         "An interactive Victorian clockpunk cutaway house built with Hyper, SVG, PathGeometry, InteractiveViewer, Web Audio and live HTTP/2 streams.");

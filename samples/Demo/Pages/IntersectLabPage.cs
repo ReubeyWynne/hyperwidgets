@@ -7,6 +7,8 @@ namespace Demo.Pages;
 /// </summary>
 public sealed partial record IntersectLabPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Intersect lab";
 
     protected override Widget Scaffold() =>

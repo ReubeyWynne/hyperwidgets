@@ -4,6 +4,8 @@ namespace Demo.Pages;
 
 public sealed partial record ImportPage(ImportJob? Job) : Page
 {
+    public override bool DocumentScroll => false;
+
     public static ImportPage From(ImportJobs jobs) => new(jobs.Latest);
 
     public override string Title => "Import";

@@ -4,6 +4,8 @@ namespace Site.Pages;
 
 public sealed partial record BenchmarksPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Benchmarks | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/benchmarks",
         "Measured rendering throughput, allocations, Native AOT builds and 900-stream fan-out latency.");

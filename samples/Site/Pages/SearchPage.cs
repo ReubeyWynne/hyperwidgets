@@ -220,6 +220,8 @@ public sealed record HighlightedText(string Content, string Query) : Widget
 
 public sealed partial record SearchPage(SiteOrigin Origin, string? Q = null, string? Scope = null) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => string.IsNullOrWhiteSpace(Q) ? "Search | hyperwidgets" : $"Search: {Q.Trim()} | hyperwidgets";
 
     public override PageMetadata Metadata => MetadataFor(Origin, "/search",

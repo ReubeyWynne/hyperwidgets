@@ -5,6 +5,8 @@ namespace Site.Pages;
 
 public sealed partial record LayoutLabPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Layout lab | hyperwidgets";
 
     public override PageMetadata Metadata => MetadataFor(Origin, "/layout",

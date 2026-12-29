@@ -7,6 +7,8 @@ namespace Demo.Pages;
 /// </summary>
 public sealed partial record LayoutLabPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Layout lab";
 
     protected override Widget Scaffold() =>

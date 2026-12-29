@@ -28,7 +28,7 @@ Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
 
 ## Document scrolling
 
-A page normally fills the viewport. Override `public override bool DocumentScroll => true;` on a standalone page to let the document grow and scroll. The page and any route-group layouts receive a bounded width and an unbounded height. A vertical `Expanded` or a widget that asks for infinite height needs a bounded ancestor in that mode. The root still fills at least the viewport, and page-backed patches render with the same constraints. A change between document and viewport modes must replace the root, for example with `Patch.WholePage`, rather than patching individual elements. Use the default for viewport-bound layouts such as `AppShell`.
+A page normally grows and scrolls with the document. Override `public override bool DocumentScroll => false;` on a page that needs a viewport-bounded layout, such as `AppShell` or a canvas. The page and any route-group layouts receive a bounded width and an unbounded height. A vertical `Expanded` or a widget that asks for infinite height needs a bounded ancestor in that mode. The root still fills at least the viewport, and page-backed patches render with the same constraints. A change between document and viewport modes must replace the root, for example with `Patch.WholePage`, rather than patching individual elements. When migrating, add the false override to each page rendered inside a viewport-bound layout. `Column` now stretches its children across the cross axis by default; pass `crossAxisAlignment: CrossAxisAlignment.Center` where centred children are intentional. `Row` still defaults to centre.
 
 ## A layout is an ordinary component with a slot for the page body
 

@@ -8,6 +8,8 @@ namespace Skirmish.Ui;
 /// </summary>
 public sealed partial record GamePage(Snapshot S, Player Player, Forecasts Forecasts) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Skirmish";
 
     private string Token => Player.Token;

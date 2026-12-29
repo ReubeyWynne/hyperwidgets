@@ -70,6 +70,7 @@ public sealed partial record AppLayout(Widget Body) : Component
 
 public sealed partial record HomePage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "CounterApp";
 
     protected override Widget Scaffold() =>

@@ -6,6 +6,8 @@ namespace Site.Pages;
 
 public sealed partial record DocsIndexPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Documentation | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/docs",
         "Guides and API reference for Hyper, Hyper.UI and Hyper.Generators.");
@@ -55,6 +57,8 @@ public sealed partial record DocsIndexPage(SiteOrigin Origin) : Page
 
 public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string? ExpandType = null) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => $"{Doc.Entry.Title} | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, $"/docs/{Doc.Entry.Slug}", Doc.LeadText);
     public override bool? StreamSections => Doc.Entry.Slug is "hyper-api" or "hyper-ui-api" ? false : null;
@@ -205,6 +209,8 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
 
 public sealed partial record NotFoundDocPage(string Slug) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Guide not found | hyperwidgets";
     public override int StatusCode => StatusCodes.Status404NotFound;
 

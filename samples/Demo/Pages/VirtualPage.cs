@@ -2,6 +2,8 @@ namespace Demo.Pages;
 
 public sealed partial record VirtualPage(bool Measured = false) : Page
 {
+    public override bool DocumentScroll => false;
+
     private const int Total = 100_000;
 
     public override string Title => "Virtual column";

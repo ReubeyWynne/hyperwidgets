@@ -4,6 +4,8 @@ namespace Demo.Pages;
 
 public sealed partial record LazyPage(string Query = "") : Page
 {
+    public override bool DocumentScroll => false;
+
     public const int BatchSize = 20;
 
     public override string Title => "Lazy column";

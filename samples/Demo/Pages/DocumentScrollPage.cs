@@ -7,7 +7,6 @@ namespace Demo.Pages;
 public sealed partial record DocumentScrollPage : Page
 {
     public override string Title => "Document scroll";
-    public override bool DocumentScroll => true;
 
     protected override Widget Scaffold() => Container(
         Center(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

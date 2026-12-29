@@ -3,6 +3,8 @@ namespace Site.Pages;
 
 public sealed partial record FormsPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Forms | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/forms",
         "Typed inputs, client constraint checks, file uploads and server validation errors in Hyper.UI.");
