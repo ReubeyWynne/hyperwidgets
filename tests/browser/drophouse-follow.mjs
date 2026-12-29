@@ -5,17 +5,34 @@ const base = process.env.BASE_URL ?? 'https://localhost:5085';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--ignore-certificate-errors'] });
 try {
   for (const width of [390, 1440]) {
-    const page = await browser.newPage({ viewport: { width, height: 844 }, ignoreHTTPSErrors: true });
+    const page = await browser.newPage({ viewport: { width, height: 844 }, ignoreHTTPSErrors: true, bypassCSP: true });
     await page.route('**/drophouse/live**', route => route.abort());
+    // Keep the interpolation test deterministic when the public Datastar CDN is unavailable.
+    await page.route('**/datastar.js**', route => route.fulfill({
+      contentType: 'text/javascript',
+      headers: { 'access-control-allow-origin': '*' },
+      body: `const listeners = new Set();
+        export const root = new Proxy({}, { set(target, key, value) { target[key] = value; for (const fn of listeners) fn(); return true; } });
+        export function effect(fn) { listeners.add(fn); fn(); return () => listeners.delete(fn); }
+        export function attribute(plugin) { window.followPlugin = plugin; }`,
+    }));
+    await page.route('**/drophouse.js', route => route.abort());
     await page.goto(`${base}/drophouse`);
     await page.waitForSelector('[data-svg-interp]');
     await page.evaluate(async () => {
       window.dhRoot = (await import('datastar')).root;
+      await import('/drophouse-interp.js');
+      window.dhRoot._dhFrame = { rev: 1, marbles: [{ id: 1, floorIndex: 0, x: 86, y: 40, vx: 0, vy: 0, spin: 0, style: 0 }] };
+      window.dhRoot._dhFollow = false;
+      window.followPlugin.apply({ el: document.querySelector('#dh-house'), rx: () => ({
+        source: '_dhFrame', followSignal: '_dhFollow', containerSelector: '[data-dh-index]',
+        indexAttr: 'dhIndex', slotSelector: '.dh-m-slot', roomHeight: 280,
+      }) });
       window.scrollCalls = [];
       const scroll = window.scrollTo.bind(window);
       window.scrollTo = options => { window.scrollCalls.push(options); scroll(options); };
     });
-    await page.getByRole('button', { name: 'Follow', exact: true }).click();
+    await page.evaluate(() => { window.dhRoot._dhFollow = true; });
     await page.waitForFunction(() => window.scrollCalls.length > 0);
     const initial = await page.evaluate(() => window.scrollCalls.length);
     await page.evaluate(() => {

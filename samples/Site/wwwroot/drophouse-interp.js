@@ -72,10 +72,14 @@ attribute({
     const mutations = new MutationObserver(() => {
       if (!floors) return;
       const nodes = el.querySelectorAll(options.containerSelector);
-      if (nodes.length === floors.size && [...nodes].every(node => {
-        const floor = floors.get(node.dataset[options.indexAttr]);
-        return floor?.node === node && floor.slots.every(slot => slot.group.isConnected);
-      })) return;
+      if (
+        nodes.length === floors.size &&
+        [...nodes].every((node) => {
+          const floor = floors.get(node.dataset[options.indexAttr]);
+          return floor?.node === node && floor.slots.every((slot) => slot.group.isConnected);
+        })
+      )
+        return;
       floors = null;
       wake();
     });
@@ -153,7 +157,10 @@ attribute({
       followedMarble = marble.id;
       followedFloor = marble.floorIndex;
       const box = node.getBoundingClientRect();
-      window.scrollTo({ top: Math.max(0, window.scrollY + box.top + box.height / 2 - window.innerHeight / 2), behavior: 'instant' });
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + box.top + box.height / 2 - window.innerHeight / 2),
+        behavior: 'instant',
+      });
     };
 
     function tick(now) {

@@ -34,7 +34,9 @@ attribute({
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const cssPose = (value) => {
-      const match = /^translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)\s*rotate\(\s*([-\d.]+)\s*\)$/.exec(value ?? '');
+      const match = /^translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)\s*rotate\(\s*([-\d.]+)\s*\)$/.exec(
+        value ?? '',
+      );
       return match ? `translate(${match[1]}px, ${match[2]}px) rotate(${match[3]}deg)` : null;
     };
     const transforms = new MutationObserver((records) => {
@@ -44,19 +46,24 @@ attribute({
         if (part.hasAttribute('data-dh-owned')) continue;
         const from = cssPose(record.oldValue);
         const to = cssPose(part.getAttribute('transform'));
-        if (from && to && from !== to) part.animate([{ transform: from }, { transform: to }], { duration: 120, easing: 'ease-out' });
+        if (from && to && from !== to)
+          part.animate([{ transform: from }, { transform: to }], { duration: 120, easing: 'ease-out' });
       }
     });
     let watchedParts = new Set();
     const watchParts = () => {
       const parts = new Set(el.querySelectorAll('[data-dh-part]'));
-      if ([...watchedParts].some(part => !parts.has(part))) {
+      if ([...watchedParts].some((part) => !parts.has(part))) {
         transforms.disconnect();
         watchedParts = new Set();
       }
       for (const part of parts) {
         if (watchedParts.has(part)) continue;
-        transforms.observe(part, { attributes: true, attributeFilter: ['transform'], attributeOldValue: true });
+        transforms.observe(part, {
+          attributes: true,
+          attributeFilter: ['transform'],
+          attributeOldValue: true,
+        });
         watchedParts.add(part);
       }
     };

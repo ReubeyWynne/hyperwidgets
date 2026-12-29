@@ -35,7 +35,8 @@ attribute({
       if (!transforms.numberOfItems)
         return { x: (options.minX + options.maxX) / 2, y: (options.minY + options.maxY) / 2, a: 0 };
       let matrix = new DOMMatrix();
-      for (let i = 0; i < transforms.numberOfItems; i++) matrix = matrix.multiply(transforms.getItem(i).matrix);
+      for (let i = 0; i < transforms.numberOfItems; i++)
+        matrix = matrix.multiply(transforms.getItem(i).matrix);
       return { x: matrix.e, y: matrix.f, a: (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI };
     };
 
@@ -111,7 +112,8 @@ attribute({
         const preview = item.part.cloneNode(true);
         for (const node of [preview, ...preview.querySelectorAll('*')]) {
           for (const attr of [...node.attributes])
-            if (attr.name === 'id' || attr.name.startsWith('data-') || attr.name === 'tabindex') node.removeAttribute(attr.name);
+            if (attr.name === 'id' || attr.name.startsWith('data-') || attr.name === 'tabindex')
+              node.removeAttribute(attr.name);
         }
         preview.setAttribute('aria-hidden', 'true');
         preview.setAttribute('data-dh-preview', '');
@@ -136,12 +138,16 @@ attribute({
         return;
       }
       const point = svgPoint(drag.svg, event.clientX, event.clientY);
-      if (!drag.moved && Math.hypot(point.x - drag.start.x, point.y - drag.start.y) <= DRAG_START_DISTANCE) return;
+      if (!drag.moved && Math.hypot(point.x - drag.start.x, point.y - drag.start.y) <= DRAG_START_DISTANCE)
+        return;
       drag.moved = true;
       if (drag.turning) {
         drag.pose = {
           ...drag.pose,
-          a: drag.origin.a + (Math.atan2(point.y - drag.origin.y, point.x - drag.origin.x) - drag.startAngle) * 180 / Math.PI,
+          a:
+            drag.origin.a +
+            ((Math.atan2(point.y - drag.origin.y, point.x - drag.origin.x) - drag.startAngle) * 180) /
+              Math.PI,
         };
       } else {
         const dx = point.x - drag.start.x;
@@ -222,7 +228,8 @@ attribute({
     refocus.observe(el, { childList: true, subtree: true });
 
     const onFetch = (event) => {
-      if (!pending || event.detail?.el !== el || !['error', 'retries-failed'].includes(event.detail.type)) return;
+      if (!pending || event.detail?.el !== el || !['error', 'retries-failed'].includes(event.detail.type))
+        return;
       clearPreview(pending);
       pending = null;
     };
