@@ -2,6 +2,8 @@ namespace Site.Pages;
 
 public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Showcase | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/showcase",
         "Real applications and interactive demos built with Hyper, Hyper.UI, compiled UTF-8 templates and HTTP/2 patches.");

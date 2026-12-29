@@ -5,6 +5,8 @@ namespace Site.Pages;
 
 public sealed partial record LayoutLabPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Layout lab | hyperwidgets";
 
     public override PageMetadata Metadata => MetadataFor(Origin, "/layout",
@@ -221,7 +223,7 @@ public sealed partial record LayoutLabRegion(
                     RawTable(
                         headers: [Text("Primitive"), Text("Element"), Text("Constraint rule")],
                         rows: [
-                            [CodeCell("Row / Column"), CodeCell("div"), Text("Loose main axis; stretch requires bounded cross axis")],
+                            [CodeCell("Row / Column"), CodeCell("div"), Text("Loose main axis; Column stretch uses CSS; Row stretch needs bounded height")],
                             [CodeCell("Expanded"), Text("Forwarding (no DOM node)"), Text("Direct child of bounded Row or Column")],
                             [CodeCell("Positioned"), Text("Any child"), Text("Direct child of Stack")],
                         ],

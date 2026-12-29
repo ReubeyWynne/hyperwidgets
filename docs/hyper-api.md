@@ -2987,7 +2987,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Call(Hyper.IRoute route, Hyper.SignalFilter signals)
     public static Hyper.Widget Center(Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.TextSpan Code(string value, Hyper.TextStyle? style = null)
-    public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Center, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
+    public static Hyper.Widget Column(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.MainAxisAlignment mainAxisAlignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Stretch, Hyper.MainAxisSize mainAxisSize = Max, Hyper.Space spacing = default(Hyper.Space), Hyper.SemanticTag tag = default(Hyper.SemanticTag), bool hairlines = false, Hyper.Key? key = null)
     public static Hyper.Widget ConstrainedBox(Hyper.Widget? child = null, Hyper.Length? minWidth = null, Hyper.Length? maxWidth = null, Hyper.Length? minHeight = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
     public static Hyper.Widget Container(Hyper.Widget? child = null, Hyper.Length? width = null, Hyper.Length? height = null, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Radius? radius = null, Hyper.BorderSide? border = null, Hyper.SemanticTag tag = default(Hyper.SemanticTag), Hyper.Key? key = null)
     public static Hyper.Widget CsrfToken(Hyper.Key? key = null)

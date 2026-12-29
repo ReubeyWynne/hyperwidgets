@@ -6,6 +6,8 @@ namespace Skirmish.Ui;
 /// <summary>The front door. Each join makes a new town, so each browser tab can be a different player.</summary>
 public sealed partial record JoinPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Skirmish";
 
     public static readonly Signal<string> TownName = new("name");

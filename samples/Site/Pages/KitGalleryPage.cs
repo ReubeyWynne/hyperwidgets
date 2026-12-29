@@ -3,6 +3,8 @@ namespace Site.Pages;
 
 public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
 {
+    public override bool DocumentScroll => false;
+
     public static readonly Signal<string> LastAction = new("kitGalleryAction");
     public static readonly Signal<string> Email = new("kitGalleryEmail");
     public static readonly Signal<bool> GallerySwitch = new("_kitGallerySwitch");

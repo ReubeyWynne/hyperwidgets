@@ -41,7 +41,7 @@ public static partial class MapView
     {
         var (hx, hy) = Iso.TownCentre(own.X, own.Y);
         return Stack(fit: StackFit.Expand, children: [
-            Container(key: "map", child: Container(child: Column(children: [
+            Container(key: "map", child: Container(child: Column(crossAxisAlignment: CrossAxisAlignment.Center, children: [
                         Svg(Iso.Width, Iso.Height, [sprites!]).Class("layer"),
                         Marks(s, own),
                         Marches(MarchItems(s, own)),

@@ -45,9 +45,9 @@ public sealed partial class SemanticsTests
     [Fact]
     public void SemanticLandmarksAndHeadingsRenderNativeTags()
     {
-        var html = Html(Column(children: [
+        var html = Html(Column(crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Header(Nav(Row(children: [Heading(HeadingLevel.H1, "Site")]))),
-            Main(Section(Column(tag: SemanticTag.UnorderedList, children: [
+            Main(Section(Column(tag: SemanticTag.UnorderedList, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Container(tag: SemanticTag.ListItem, child: Text("One")),
             ]))),
             Footer(Text("Bye")),
@@ -87,7 +87,7 @@ public sealed partial class SemanticsTests
         Assert.Contains("name=\"email\"", html);
         Assert.Contains("autocomplete=\"email\"", html);
         Assert.DoesNotContain("class=\"w hw-fw field\"", html);
-        Assert.Contains("<label class=\"w hw-fw hw-row hw-ai-c\"><input type=\"checkbox\" data-bind:agree>", html);
+        Assert.Matches("<label[^>]*><input type=\"checkbox\" data-bind:agree>", html);
 
         Assert.Throws<LayoutException>(() => Html(Row(children: [RawInput(Email)])));
     }

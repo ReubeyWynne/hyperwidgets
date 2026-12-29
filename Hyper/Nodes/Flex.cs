@@ -32,8 +32,8 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
         bool crossBounded = Vertical ? layout.BoundedWidth : layout.BoundedHeight;
         bool stretch = CrossAxisAlignment == CrossAxisAlignment.Stretch;
 
-        if (stretch && !crossBounded)
-            throw ctx.Error($"{DiagnosticName} stretches its children across an unbounded {(Vertical ? "width" : "height")}.");
+        if (!Vertical && stretch && !crossBounded)
+            throw ctx.Error("Row stretches its children across an unbounded height.");
 
         var fill = layout.Fill(Expands(ctx));
         var el = ctx.FastElement(Tag.Tag, Key, fill);
@@ -45,11 +45,12 @@ internal sealed record Flex(Axis Direction, IReadOnlyList<Widget?> Children) : W
         el.Open();
 
         // Children get an unbounded main axis, as in Flutter. Only Expanded or Flexible gives a child a bounded size.
+        // A Column stretches auto-width items through align-items, so their own markup can also be rendered as a patch.
         var childLayout = LayoutContext.Intern(
             Vertical ? ParentKind.FlexColumn : ParentKind.FlexRow,
             Vertical && crossBounded,
             !Vertical && crossBounded,
-            Vertical && stretch,
+            tightWidth: false,
             !Vertical && stretch,
             flexAxis: Direction,
             flexMainBounded: mainBounded);

@@ -12,6 +12,21 @@ public sealed class DocumentScrollTests
         protected override Widget Scaffold() => Container(Center(Column(children: [Text("End", key: "end")])), key: "background");
     }
 
+    private sealed record DefaultPage : Page
+    {
+        public override string Title => "Default";
+        protected override Widget Scaffold() => Text("Article");
+    }
+
+    [Fact]
+    public void BrowserFriendlyDefaultsKeepRowCentred()
+    {
+        Assert.True(new DefaultPage().DocumentScroll);
+        Assert.Equal(CrossAxisAlignment.Stretch, ((Nodes.Flex)Column([])).CrossAxisAlignment);
+        Assert.Equal(CrossAxisAlignment.Center, ((Nodes.Flex)Row([])).CrossAxisAlignment);
+        Assert.Equal(CrossAxisAlignment.Center, ((Nodes.Flex)Column([], crossAxisAlignment: CrossAxisAlignment.Center)).CrossAxisAlignment);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

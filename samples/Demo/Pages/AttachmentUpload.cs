@@ -27,6 +27,7 @@ public static partial class AttachmentUpload
 /// <summary>The page that a native upload lands on.</summary>
 public sealed record AttachmentReceived(string Message) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Attachment";
 
     protected override Widget Scaffold() =>

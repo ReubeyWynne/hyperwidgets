@@ -543,6 +543,7 @@ public sealed partial class SiteDocsTests
 
     private sealed record ShellTestPage : Page
     {
+        public override bool DocumentScroll => false;
         public override string Title => "Shell test";
         protected override Widget Scaffold() => new SiteShell(Hyper.Widgets.Text("Shell body"));
     }

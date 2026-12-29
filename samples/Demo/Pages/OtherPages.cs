@@ -4,6 +4,8 @@ namespace Demo.Pages;
 [Route("GET /settings/profile", Group = "settings")]
 public sealed partial record ProfilePage : Page
 {
+    public override bool DocumentScroll => false;
+
     public static readonly Signal<string> DisplayName = new("displayName");
 
     public override string Title => "Profile";
@@ -25,6 +27,8 @@ public sealed partial record ProfilePage : Page
 [Route("GET /settings/about", Group = "settings")]
 public sealed partial record AboutPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "About";
 
     protected override Widget Scaffold() =>
@@ -60,6 +64,8 @@ public sealed partial record AboutPage : Page
 [Route("GET /broken")]
 public sealed partial record BrokenPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Broken";
 
     protected override Widget Scaffold() =>

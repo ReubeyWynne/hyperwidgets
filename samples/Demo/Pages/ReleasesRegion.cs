@@ -36,6 +36,8 @@ public sealed partial record ReleasesRegion(string Scope, string? Sort = null) :
 [Route("GET /releases")]
 public sealed partial record ReleasesPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Releases";
 
     protected override Widget Scaffold() =>

@@ -5,6 +5,8 @@ namespace Site.Pages;
 
 public sealed partial record HomePage(SiteOrigin Origin, string? Tab = null) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/",
         "Flutter-style declarative C# widgets rendered on the server to HTML5 with Datastar.");

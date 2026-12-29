@@ -667,7 +667,7 @@ public static partial class Kit
     /// points at it, and a click then keeps it open. A tap and the keyboard work the same either way.
     /// </summary>
     public static Widget Popover(Key key, Widget trigger, Widget content, ButtonVariant variant = ButtonVariant.Outline, bool openOnHover = false) =>
-        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, children: [
+        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Button(trigger, variant: variant, command: Command.TogglePopover(key))
                 .Class("ui-popover-trigger").Var("--ui-anchor", AnchorName(key)),
             Container(key: key, child: content).Popover()
@@ -683,7 +683,7 @@ public static partial class Kit
     /// trigger's own label meaningful. The trigger gets <c>aria-describedby</c>, and a tooltip gives no new actions.
     /// </summary>
     public static Widget Tooltip(Key key, Widget trigger, string text) =>
-        Column(mainAxisSize: MainAxisSize.Min, children: [
+        Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             trigger.Class("ui-tip-trigger").Var("--ui-anchor", AnchorName(key))
                 .Attr("data-ui-tip", key.Value).Attr("aria-describedby", key.Value),
             Container(key: key, child: Text(text)).Popover(PopoverMode.Hint)
@@ -695,7 +695,7 @@ public static partial class Kit
     /// <paramref name="openOnHover"/> also opens it while a mouse points at it, as for <see cref="Popover"/>.
     /// </summary>
     public static Widget Menu(Key key, string label, IReadOnlyList<MenuItem> items, ButtonVariant variant = ButtonVariant.Outline, bool openOnHover = false) =>
-        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, children: [
+        OpenOnHover(openOnHover, Column(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Button(label, variant: variant, command: Command.TogglePopover(key), key: key + "-trigger")
                 .Attr("aria-haspopup", "menu")
                 .Attr("aria-expanded", "false")

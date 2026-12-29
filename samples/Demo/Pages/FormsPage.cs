@@ -3,6 +3,8 @@ namespace Demo.Pages;
 [Route("GET /forms")]
 public sealed partial record FormsPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public LineOrderDraft Draft { get; init; } = DefaultDraft;
     public FormAttempt Attempt { get; init; } = FormAttempt.Empty;
     public FormErrors Errors { get; init; } = FormErrors.Empty;

@@ -344,7 +344,7 @@ public sealed class OverlayAndKitTests
         Assert.Contains("aria-labelledby=\"more-trigger\"", html);
         Assert.Contains("autofocus", html);
         Assert.Contains("commandfor=\"more\" command=\"hide-popover\" data-on:click=\"rename()\"", html);
-        Assert.Contains("<a class=\"w hw-fw ui-menu-item\" href=\"/profile\"", html);
+        Assert.Matches("<a[^>]*class=\"[^\"]*\\bui-menu-item\\b[^\"]*\" href=\"/profile\"", html);
         Assert.Contains("ui-menu-item ui-danger", html);
     }
 

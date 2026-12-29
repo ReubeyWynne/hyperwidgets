@@ -24,7 +24,13 @@ try {
     assert.ok(tall.height >= tall.documentHeight - 2, JSON.stringify(tall));
     assert.notEqual(tall.colour, 'rgba(0, 0, 0, 0)');
     if (site) assert.notEqual(tall.image, 'none');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    if (site) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    } else {
+      assert.equal(await page.locator('script').count(), 0);
+      await page.keyboard.press('End');
+      await page.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+    }
     assert.ok(await page.evaluate(() => window.scrollY) > 0);
     const reachesBottom = await page.locator(background).evaluate(el => el.getBoundingClientRect().bottom >= innerHeight - 2);
     assert.ok(reachesBottom);

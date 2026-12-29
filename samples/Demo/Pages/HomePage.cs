@@ -2,6 +2,8 @@ namespace Demo.Pages;
 
 public sealed partial record HomePage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Home";
 
     protected override Widget Scaffold() =>

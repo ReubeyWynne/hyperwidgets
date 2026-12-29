@@ -7,6 +7,8 @@ namespace Demo.Pages;
 /// </summary>
 public sealed partial record LayoutLabPage : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "Layout lab";
 
     protected override Widget Scaffold() =>
@@ -46,7 +48,12 @@ public sealed partial record LayoutLabPage : Page
                 Column(mainAxisAlignment: MainAxisAlignment.SpaceEvenly, crossAxisAlignment: CrossAxisAlignment.Start,
                     children: [Box("column-evenly-a", 40, 40), Box("column-evenly-b", 40, 40)])),
             Host("column-stretch", 300, 200,
-                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [Box("column-stretch-a", null, 40)])),
+                Column(children: [
+                    Box("column-stretch-a", null, 40),
+                    Box("column-stretch-fixed", 60, 40),
+                ])),
+            Host("column-centred", 300, 200,
+                Column(crossAxisAlignment: CrossAxisAlignment.Center, children: [Box("column-centred-a", 60, 40)])),
             Host("column-expanded", 100, 200,
                 Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
                     Box("column-expanded-a", 40, 30), Expanded(Box("column-expanded-b", 40, null)), Box("column-expanded-c", 40, 50)])),

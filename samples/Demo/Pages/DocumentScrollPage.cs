@@ -7,10 +7,10 @@ namespace Demo.Pages;
 public sealed partial record DocumentScrollPage : Page
 {
     public override string Title => "Document scroll";
-    public override bool DocumentScroll => true;
+    public override PageScripts Scripts => PageScripts.None;
 
     protected override Widget Scaffold() => Container(
-        Center(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        Center(Column(children: [
             SizedBox(height: 1100, child: Text("Tall document")),
             Text("End of document", key: "document-end"),
         ])), color: Colors.AccentSoft, key: "document-background");

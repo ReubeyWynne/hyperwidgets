@@ -6,6 +6,8 @@ namespace Site.Pages;
 
 public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, int Speed) : Page
 {
+    public override bool DocumentScroll => false;
+
     public override string Title => "HyperRail · Manchester | hyperwidgets";
     public override PageMetadata Metadata => MetadataFor(Origin, "/hyperrail",
         "Follow a train through Manchester and see how delaying a departure affects other services.");

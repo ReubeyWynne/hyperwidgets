@@ -29,6 +29,7 @@ public sealed partial record AppShell(Widget Body) : Component
 /// <summary>A todo page with a form and a handful of items: the typical size of an interactive page.</summary>
 public sealed partial record SmallPage(int Items = 10) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Small";
 
     protected override Widget Scaffold() =>
@@ -61,6 +62,7 @@ public sealed partial record TodoRow(int Number) : Component
 /// <summary>A data table: four cells and an action button per row.</summary>
 public sealed partial record TablePage(int Rows) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Table";
 
     protected override Widget Scaffold() =>
@@ -86,6 +88,7 @@ public sealed partial record TableRow(int Number) : Component
 /// <summary>A chain of nested boxes, to show how cost grows with depth. Its Build is a loop, so it isn't compiled.</summary>
 public sealed record DeepPage(int Depth) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Deep";
 
     protected override Widget Scaffold()
@@ -100,6 +103,7 @@ public sealed record DeepPage(int Depth) : Page
 /// <summary>A small page whose panel changes on every tick of a stream.</summary>
 public sealed partial record TickPage(int Tick) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Tick";
 
     protected override Widget Scaffold() =>
@@ -121,6 +125,7 @@ public sealed partial record TickPage(int Tick) : Page
 /// </summary>
 public sealed partial record StatusPage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Status";
 
     protected override Widget Scaffold() =>
@@ -158,6 +163,7 @@ public sealed partial record StatusRow(int Number, string? Owner) : Component
 /// </summary>
 public sealed partial record ChainPage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Chain";
 
     protected override Widget Scaffold() =>
@@ -192,6 +198,7 @@ public sealed class RowSignals : ClientSignals
 /// <summary>Rows whose actions are translated lambdas. Server values in the lambdas become string holes in the template.</summary>
 public sealed partial record LambdaPage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
     public static readonly RowSignals Rows = new();
 
     public override string Title => "Lambdas";
@@ -222,6 +229,7 @@ public sealed partial record LambdaRow(int Number, string Label) : Component
 /// </summary>
 public sealed partial record LambdaListPage(int Count) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Lambda list";
 
     protected override Widget Scaffold() =>
@@ -247,6 +255,7 @@ public static class Badges
 /// </summary>
 public sealed partial record OwnerPage(Owner Owner, int Width, bool Bold) : Page
 {
+    public override bool DocumentScroll => false;
     public override string Title => "Owner";
 
     protected override Widget Scaffold() =>

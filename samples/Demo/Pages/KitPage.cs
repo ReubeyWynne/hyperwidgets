@@ -12,6 +12,8 @@ public sealed partial record KitPage(
     string? BulkMessage = null,
     KitPage.RemoteGridView? RemoteGrid = null) : Page
 {
+    public override bool DocumentScroll => false;
+
     public static readonly Signal<string> LastAction = new("lastAction");
     public static readonly Signal<int> Confirmed = new("confirmed");
     public static readonly Signal<string> Section = new("_section");
