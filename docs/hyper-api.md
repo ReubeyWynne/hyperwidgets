@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 179 types and 1625 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 179 types and 1626 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -153,7 +153,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Style`](#hyper-style) (15)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
-- [`Hyper.StyleContract`](#hyper-stylecontract) (5)
+- [`Hyper.StyleContract`](#hyper-stylecontract) (6)
 - [`Hyper.StyleFill`](#hyper-stylefill) (12)
 - [`Hyper.StyleInk`](#hyper-styleink) (12)
 - [`Hyper.StyleModifiers`](#hyper-stylemodifiers) (1)
@@ -2643,6 +2643,7 @@ public sealed class Hyper.StyleContract
     public Hyper.ThemeData Defaults { get; }
     public System.Collections.Immutable.ImmutableArray<Hyper.StyleContract> Dependencies { get; }
     public string Name { get; }
+    public static Hyper.StyleContract DeclareKit(Hyper.ThemeData defaults, string css)
     public static string TokenName(string package, string local)
 ```
 

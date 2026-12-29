@@ -1,0 +1,42 @@
+<Project>
+  <UsingTask TaskName="BuildHyperAdjacentCss" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ProjectDirectory ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var root = Path.GetFullPath(ProjectDirectory).Replace('\\', '/').TrimEnd('/') + "/";
+        var comparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var fullPaths = Sources.Select(item => item.GetMetadata("FullPath").Replace('\\', '/')).ToArray();
+        if (fullPaths.Any(path => !path.StartsWith(root, comparison)) ||
+            fullPaths.Distinct(Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).Count() != fullPaths.Length)
+        {
+            Log.LogError("HyperAdjacentCss requires unique files inside the project.");
+            return false;
+        }
+        var paths = fullPaths.Select(path => path.Substring(root.Length)).OrderBy(path => path, StringComparer.Ordinal);
+        var bundle = string.Concat(paths.Select(path => File.ReadAllText(Path.Combine(ProjectDirectory, path))
+            .Replace("\r\n", "\n").TrimEnd() + "\n"));
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        if (!File.Exists(Destination) || File.ReadAllText(Destination) != bundle)
+            File.WriteAllText(Destination, bundle, new UTF8Encoding(false));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <ItemGroup>
+    <Watch Include="@(HyperAdjacentCss->'%(FullPath)')" />
+  </ItemGroup>
+  <Target Name="BundleHyperAdjacentCss" BeforeTargets="AssignTargetPaths" Condition="'@(HyperAdjacentCss)' != ''">
+    <BuildHyperAdjacentCss Sources="@(HyperAdjacentCss)" ProjectDirectory="$(MSBuildProjectDirectory)"
+                          Destination="$(IntermediateOutputPath)Hyper.Adjacent.css" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)Hyper.Adjacent.css" LogicalName="$(AssemblyName).Hyper.Adjacent.css" />
+      <FileWrites Include="$(IntermediateOutputPath)Hyper.Adjacent.css" />
+    </ItemGroup>
+  </Target>
+</Project>

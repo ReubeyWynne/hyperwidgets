@@ -12,8 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Hyper\Hyper.csproj" />
-    <EmbeddedResource Include="StageAStyles.css" />
-    <Watch Include="$(MSBuildProjectDirectory)/StageAStyles.css" />
+    <HyperAdjacentCss Include="StageAStyles.css;StageAButton.css" />
     <EmbeddedResource Include="Styles/*.css" LogicalName="Hyper.UI.Styles.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Scripts/*.js" LogicalName="Hyper.UI.Scripts.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Hyper.Tests" />
@@ -31,4 +30,5 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <Import Project="../Hyper.AdjacentCss.targets" />
 </Project>

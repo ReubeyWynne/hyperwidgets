@@ -23,7 +23,10 @@ if (!bound.Succeeded || bound.Model?.Lines is not [ReceiptLine("added.2", 2), Re
 var builder = WebApplication.CreateBuilder(args);
 var optional = Environment.GetEnvironmentVariable("SMOKE_OPTIONAL") != "0";
 if (optional)
-    builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme).AddModule(typeof(Smoke.Plugin), "plugin.js"));
+    builder.Services.AddHyper(options => options
+        .UseHyperUI(Drafting.Theme.Include(CountCard.AppStyles).UseRuledCards())
+        .AddThemeValues(CountCard.Vault)
+        .AddModule(typeof(Smoke.Plugin), "plugin.js"));
 else
     builder.Services.AddHyper();
 
@@ -45,7 +48,21 @@ public sealed partial record HomePage(int Count) : Page
 
 public sealed partial record CountCard(int Count) : Component
 {
-    protected override Widget Build() => Card(Text($"Count is {Count}"));
+    internal static StyleContract AppStyles { get; } = new("smoke.app", new ThemeData(),
+        [StageAStyles.Contract], ReadCss());
+
+    private static string ReadCss()
+    {
+        using var stream = typeof(CountCard).Assembly.GetManifestResourceStream("App.Hyper.Adjacent.css")
+            ?? throw new InvalidOperationException("The packed build target did not embed the consumer stylesheet.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    internal static ThemeValues Vault { get; } = ThemeValues.Named("smoke-vault")
+        .With(Colors.Surface, "#eeeeee", "#222222");
+
+    protected override Widget Build() => ThemeScope(Vault, Card(Text($"Count is {Count}")));
 }
 
 [FormModel]

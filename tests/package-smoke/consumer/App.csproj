@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <HyperAdjacentCss Include="smoke.css" />
     <EmbeddedResource Include="plugin.js" LogicalName="Smoke.plugin.js" />
     <PackageReference Include="HyperWidgets" Version="$(HyperVersion)" />
     <PackageReference Include="HyperWidgets.UI" Version="$(HyperVersion)" />

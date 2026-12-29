@@ -1,0 +1,3 @@
+@layer hw.app {
+  [data-palette="smoke-vault"] { --smoke-adjacent-css: 1; }
+}

@@ -57,6 +57,8 @@ public static class DocCatalog
         new("hyper-api", "Hyper API", "Public and protected signatures for Hyper.", "Site.Docs.hyper-api.md", DocGroup.Reference),
         new("hyper-ui-api", "Hyper.UI API", "Public and protected signatures for Hyper.UI.", "Site.Docs.hyper-ui-api.md", DocGroup.Reference),
         new("diagnostics", "Diagnostics", "Compiler and analyser codes (HW*, HWR*, HWP*) with causes and fixes.", "Site.Docs.diagnostics.md", DocGroup.Reference),
+        new("hyper-1.0-styling-architecture", "Hyper 1.0 styling architecture", "The approved Stage A design for contract-based theming.", "Site.Docs.hyper-1.0-styling-architecture.md", DocGroup.Reference),
+        new("hyper-1.0-styling-proof", "Hyper 1.0 styling proof", "Consumer code and emitted HTML and CSS for Card, Button and Vault.", "Site.Docs.hyper-1.0-styling-proof.md", DocGroup.Reference),
         new("source-map", "Source map", "Source files in Hyper, Hyper.UI and Hyper.Generators and their types.", "Site.Docs.source-map.md", DocGroup.Reference),
     ];
 

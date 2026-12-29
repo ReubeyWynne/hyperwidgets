@@ -79,6 +79,8 @@ public static class HyperUIOptions
     /// </summary>
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
+        if (theme is not null && theme.Includes(HyperStyles.Contract) && !theme.Includes(StageAStyles.Contract))
+            throw new InvalidOperationException("A contract theme used with Kit must include StageAStyles.Contract.");
         options.Theme = theme ?? Drafting.Theme;
         if (!options.Theme.Includes(StageAStyles.Contract))
             options.AddComponentCss(ComponentStyles.Value);

@@ -289,6 +289,7 @@ public sealed class StyleContractTests
     public void HostStylesheetsUseTheirOwnRecipesAndKeepPublishedRoles()
     {
         var baseTheme = HyperStyles.Contract.Defaults.Include(HyperStyles.Contract);
+        Assert.Throws<InvalidOperationException>(() => new HyperOptions().UseHyperUI(baseTheme));
         var grid = new ColorToken(StyleContract.TokenName("com.acme.charts", "grid"));
         var charts = new StyleContract("com.acme.charts", new ThemeData().With(grid, "#8899aa"), [HyperStyles.Contract]);
         var core = Hosts.Services(o => o.Theme = baseTheme.Include(charts));
@@ -351,6 +352,38 @@ public sealed class StyleContractTests
         }
         Assert.Throws<LayoutException>(() => PageRenderer.Render(
             ThemeScope(vault, ThemeScope(other, Kit.Card(Text("Conflict")))), Hosts.Context(host)));
+    }
+
+    [Fact]
+    public void HostValidatesOwnershipKindAndDependenciesBeforeEmittingCss()
+    {
+        var source = new LengthToken("acme_source__gap");
+        var target = new LengthToken("acme_target__gap");
+        var sourceContract = new StyleContract("acme.source", new ThemeData().With(source, Length.Px(4)));
+        var targetDefaults = new ThemeData().With(target, (Length)source);
+        var missing = ThemeData.Default.Include(new StyleContract("acme.target", targetDefaults));
+        Assert.Contains("missing or incompatible", Assert.Throws<InvalidOperationException>(
+            () => ThemeCss.Build(missing, [])).Message);
+        var valid = ThemeData.Default.Include(new StyleContract("acme.target", targetDefaults, [sourceContract]));
+        Assert.Contains("--acme_target__gap:var(--acme_source__gap)", ThemeCss.Build(valid, []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(valid with { Values = valid.Values.Remove(source) }, []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(valid.With(new FontToken(source.Name), "serif"), []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(ThemeData.Default.Include(
+            new StyleContract("acme.foreign", new ThemeData().With(source, Length.Px(1)))), []));
+        Assert.Throws<ArgumentException>(() => new StyleContract("hyper.kit", new ThemeData()));
+    }
+
+    [Fact]
+    public void ModePairsAndScopedAliasesParticipateInCycleValidation()
+    {
+        var ink = new ColorToken("acme_theme__ink");
+        var surface = new ColorToken("acme_theme__surface");
+        var contract = new StyleContract("acme.theme", new ThemeData().With(ink, "#111").With(surface, "#fff"));
+        var theme = ThemeData.Default.Include(contract);
+        var cycle = ThemeValues.Named("loop").With(ink, "#111", surface.Var).With(surface, ink.Var, "#fff");
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(theme, [cycle.Data]));
+        var wrongKind = theme.With(ink, CoreTokens.FontFamily.Var);
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(wrongKind, []));
     }
 
     [Fact]

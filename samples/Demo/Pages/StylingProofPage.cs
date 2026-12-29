@@ -26,7 +26,7 @@ public sealed partial record StylingProofPage : Page
         Heading(HeadingLevel.H1, "Styling proof"),
         ThemeScope(Vault, Card(Column(spacing: 8, children: [
             Button("Primary", onPressed: Js("void 0"), key: "proof-primary"),
-            Button("Danger", onPressed: Js("void 0"), variant: ButtonVariant.Danger),
+            Button("Danger", onPressed: Js("void 0"), variant: ButtonVariant.Danger, key: "proof-danger"),
             Button("Ghost", onPressed: Js("void 0"), variant: ButtonVariant.Ghost, key: "proof-ghost"),
             Button("Outline", onPressed: Js("void 0"), variant: ButtonVariant.Outline, key: "proof-outline"),
             Button("Unavailable"),
@@ -34,6 +34,9 @@ public sealed partial record StylingProofPage : Page
         ThemeScope(Compact, Card(Text("Caller clearing"), new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit, Edge: Edge.None), key: "proof-clear")),
         Container(Button("Ghost on accent", onPressed: Js("void 0"), variant: ButtonVariant.Ghost, key: "proof-accent-ghost"),
             color: Colors.Accent),
+        Theme(Brightness.Dark, ThemeScope(Vault, Card(
+            Theme(Brightness.Light, Card(Text("Light inside dark"), key: "proof-inner-light")),
+            key: "proof-outer-dark"))),
         Text("Chart role").Appearance(new Style(Ink: Grid)),
     ]);
 

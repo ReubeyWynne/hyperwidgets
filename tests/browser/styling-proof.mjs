@@ -19,6 +19,11 @@ try {
   assert.deepEqual(appearance.slice(1, 6), ['1px', '1px', ruled ? '0px' : '1px', '14px', ruled ? '0px' : '14px']);
   if (ruled) assert.equal(appearance[6], '0px');
 
+  if (!ruled) {
+    for (const [id, colour] of [['proof-outer-dark', 'rgb(33, 29, 25)'], ['proof-inner-light', 'rgb(237, 232, 222)']])
+      assert.equal(await page.locator('#' + id).evaluate(e => getComputedStyle(e).backgroundColor), colour);
+  }
+
   for (const fallback of [false, true]) {
     if (fallback) {
       await page.route('**/_hyper/styles.css?*', async route => {
@@ -30,6 +35,24 @@ try {
     }
     for (const mode of ['light', 'dark']) {
       await page.locator('html').evaluate((e, mode) => { e.dataset.theme = mode; }, mode);
+      for (const id of ['proof-primary', 'proof-danger']) {
+        const contrast = await page.locator('#' + id).evaluate(e => {
+          const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const style = getComputedStyle(e);
+          const luminance = value => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = value;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+              .map(channel => channel / 255)
+              .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+            return .2126 * r + .7152 * g + .0722 * b;
+          };
+          const [a, b] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+          return (a + .05) / (b + .05);
+        });
+        assert.ok(contrast >= 4.5, `${id} ${mode} default contrast: ${contrast}`);
+      }
       for (const id of ['proof-ghost', 'proof-accent-ghost', 'proof-outline']) {
         const button = page.locator('#' + id);
         const colours = () => button.evaluate(e => {

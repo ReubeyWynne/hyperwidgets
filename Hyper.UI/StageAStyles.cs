@@ -9,9 +9,9 @@ public static class StageAStyles
     private static Style Boxed => new(Fill: Colors.Surface, Edge: Edge.Hairline, Corners: Corners.Soft, Elevation: Elevation.Flat);
     private static Style Ruled => new(Fill: StyleFill.None, Edge: Edge.RuleBlock, Corners: Corners.Square, Elevation: Elevation.Flat);
 
-    public static StyleContract Contract { get; } = new("hyper.kit",
+    public static StyleContract Contract { get; } = StyleContract.DeclareKit(
         Drafting.Theme.With(Card, Boxed).With(CardPaddingInline, Tokens.CardPadding),
-        dependencies: [HyperStyles.Contract], css: "@layer hw.components{\n" + HyperUIOptions.ComponentStyles.Value + "\n}\n" + Asset());
+        css: "@layer hw.components{\n" + HyperUIOptions.ComponentStyles.Value + "\n}\n" + Asset());
 
     public static ThemeData UseRuledCards(this ThemeData theme) => theme.With(Card, Ruled).With(CardPaddingInline, Length.Zero);
 
@@ -19,7 +19,7 @@ public static class StageAStyles
 
     private static string Asset()
     {
-        using var stream = typeof(StageAStyles).Assembly.GetManifestResourceStream("Hyper.UI.StageAStyles.css")
+        using var stream = typeof(StageAStyles).Assembly.GetManifestResourceStream("Hyper.UI.Hyper.Adjacent.css")
             ?? throw new InvalidOperationException("Missing Kit appearance stylesheet.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();

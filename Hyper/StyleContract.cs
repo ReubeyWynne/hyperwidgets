@@ -83,18 +83,30 @@ public sealed record StyleSlot(string Name, string RootClass);
 public sealed class StyleContract
 {
     public StyleContract(string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null)
+        : this(false, name, defaults, dependencies, css) { }
+
+    internal StyleContract(bool builtIn, string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null)
     {
+        ArgumentNullException.ThrowIfNull(defaults);
         if (!Regex.IsMatch(name, @"\A[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+\z"))
             throw new ArgumentException("Use a lowercase dotted package namespace.", nameof(name));
+        if (!builtIn && name.StartsWith("hyper.", StringComparison.Ordinal))
+            throw new ArgumentException("The hyper namespace is reserved.", nameof(name));
         Name = name;
+        Prefix = TokenName(name, "role")[..^4];
         Defaults = defaults;
         Dependencies = dependencies?.ToImmutableArray() ?? [];
         Css = css;
     }
 
+    /// <summary>Declares the Kit contract, which extends the existing Core roles.</summary>
+    public static StyleContract DeclareKit(ThemeData defaults, string css) =>
+        new(true, "hyper.kit", defaults, [HyperStyles.Contract], css);
+
     public string Name { get; }
     public ThemeData Defaults { get; }
     public ImmutableArray<StyleContract> Dependencies { get; }
+    internal string Prefix { get; }
     internal string? Css { get; }
 
     public static string TokenName(string package, string local)
@@ -172,37 +184,114 @@ public sealed partial record ThemeData
 
     internal void ValidateContracts(IReadOnlyList<ThemeData> scopes)
     {
-        foreach (var contract in Contracts)
+        var claims = new Dictionary<string, (Token Token, string Owner)>(StringComparer.Ordinal);
+        var slots = new Dictionary<string, StyleSlot>(StringComparer.Ordinal);
+        var selectors = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var contract in OrderedContracts())
         {
-            Check(contract.Defaults.Colors.Keys, Colors, contract.Name);
-            Check(contract.Defaults.Values.Keys, Values, contract.Name);
-            Check(contract.Defaults.Text.Keys, Text, contract.Name);
-            Check(contract.Defaults.Recipes.Keys, Recipes, contract.Name);
-        }
-        if (Values.Keys.Any(key => key is ColorToken or TextRole))
-            throw new InvalidOperationException("A colour or text role cannot be stored as an untyped theme value.");
-        foreach (var scope in scopes.Where(x => x.IsValueScope))
-        {
-            Check(scope.Colors.Keys, Colors, scope.Name!);
-            Check(scope.Values.Keys, Values, scope.Name!);
-            Check(scope.Text.Keys, Text, scope.Name!);
+            var defaults = contract.Defaults;
+            Check(defaults.Colors.Keys, Colors, contract.Name);
+            Check(defaults.Values.Keys, Values, contract.Name);
+            Check(defaults.Text.Keys, Text, contract.Name);
+            Check(defaults.Recipes.Keys, Recipes, contract.Name);
+            foreach (var (property, role, _) in Entries(defaults))
+            {
+                // Kit retains its existing references to Core roles and supplies the legacy Core motion defaults.
+                if (contract.Name == "hyper.kit" && role.Name.StartsWith("hw-", StringComparison.Ordinal))
+                {
+                    if (claims.TryGetValue(property, out var core) && core.Owner == "hyper.core" && core.Token == role)
+                        continue;
+                    if (!role.Name.StartsWith("hw-motion-", StringComparison.Ordinal))
+                        throw new InvalidOperationException($"Kit role '{role.Name}' must use the existing Core identity.");
+                }
+                else if (!role.Name.StartsWith(contract.Prefix, StringComparison.Ordinal) ||
+                    !Regex.IsMatch(role.Name[contract.Prefix.Length..], @"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z"))
+                    throw new InvalidOperationException($"Package '{contract.Name}' cannot declare role '{role.Name}'.");
+
+                if (property is "--hw-bg" or "--hw-fg" or "--hw-edge-color" ||
+                    !claims.TryAdd(property, (role, contract.Name)))
+                    throw new InvalidOperationException($"Duplicate or reserved CSS property '{property}' in '{contract.Name}'.");
+            }
+            foreach (var slot in defaults.Recipes.Keys)
+            {
+                if (!slot.Name.StartsWith(contract.Name + ":", StringComparison.Ordinal) ||
+                    !Regex.IsMatch(slot.Name[(contract.Name.Length + 1)..], @"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z"))
+                    throw new InvalidOperationException($"Package '{contract.Name}' cannot declare slot '{slot.Name}'.");
+                if (!slots.TryAdd(slot.Name, slot) || !selectors.Add(slot.RootClass))
+                    throw new InvalidOperationException($"Duplicate recipe slot or root class for '{slot.Name}'.");
+            }
         }
 
-        var aliases = Values.Where(x => x.Key is LengthToken or FontToken or DurationToken)
-            .ToDictionary(x => x.Key.Property, x => (x.Key, x.Value), StringComparer.Ordinal);
-        foreach (var start in aliases.Keys)
+        foreach (var slot in Recipes.Keys)
+            if (!slots.TryGetValue(slot.Name, out var declared) || declared != slot)
+                throw new InvalidOperationException($"Unknown theme slot '{slot.Name}'.");
+
+        ValidateValues(this);
+        foreach (var scope in scopes.Where(x => x.IsValueScope))
         {
-            var visited = new HashSet<string>(StringComparer.Ordinal);
-            var current = start;
-            while (aliases.TryGetValue(current, out var entry))
+            foreach (var (property, role, _) in Entries(scope))
+                if (!claims.TryGetValue(property, out var claim) || claim.Token != role)
+                    throw new InvalidOperationException($"Scope '{scope.Name}' uses unknown or incompatible role '{role.Name}'.");
+            ValidateValues(With(scope));
+        }
+
+        void ValidateValues(ThemeData theme)
+        {
+            var properties = new Dictionary<string, (Token Role, string[] Values)>(StringComparer.Ordinal);
+            foreach (var (property, role, values) in Entries(theme))
             {
-                if (!visited.Add(current)) throw new InvalidOperationException($"Theme alias cycle at '{current}'.");
-                var match = Regex.Match(entry.Value, @"\Avar\((--[a-z0-9_-]+)\)\z");
-                if (!match.Success) break;
-                current = match.Groups[1].Value;
-                if (!aliases.TryGetValue(current, out var target) || target.Key.GetType() != entry.Key.GetType())
-                    throw new InvalidOperationException($"Role '{entry.Key.Name}' refers to missing or incompatible role '{current}'.");
+                if (property is "--hw-bg" or "--hw-fg" or "--hw-edge-color")
+                    throw new InvalidOperationException($"Reserved CSS property '{property}'.");
+                if (!properties.TryAdd(property, (role, values)))
+                    throw new InvalidOperationException($"Conflicting theme property '{property}'.");
+                if (claims.TryGetValue(property, out var claim) && claim.Token != role)
+                    throw new InvalidOperationException($"Wrong kind or identity for '{property}' in '{claim.Owner}'.");
+                if (!claims.ContainsKey(property) && Contracts.Any(contract =>
+                    role.Name.StartsWith(contract.Prefix, StringComparison.Ordinal)))
+                    throw new InvalidOperationException($"Undeclared role '{role.Name}' in a registered package namespace.");
             }
+
+            var done = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in properties.Keys) Visit(property);
+
+            void Visit(string property)
+            {
+                if (done.Contains(property)) return;
+                if (!pending.Add(property)) throw new InvalidOperationException($"Theme alias cycle at '{property}'.");
+                var (role, values) = properties[property];
+                foreach (var value in values)
+                {
+                    var match = Regex.Match(value.Trim(), @"\Avar\(\s*(--[a-z0-9_-]+)\s*\)\z");
+                    if (!match.Success) continue; // CSS expressions and fallbacks are authored values, not typed aliases.
+                    var target = match.Groups[1].Value;
+                    if (!properties.TryGetValue(target, out var entry) || role.GetType() != entry.Role.GetType() ||
+                        (role is TextRole && property.EndsWith("-size", StringComparison.Ordinal) != target.EndsWith("-size", StringComparison.Ordinal)))
+                        throw new InvalidOperationException($"Role '{property}' refers to missing or incompatible role '{target}'.");
+                    Visit(target);
+                }
+
+                pending.Remove(property);
+                done.Add(property);
+            }
+        }
+    }
+
+    private static IEnumerable<(string Property, Token Role, string[] Values)> Entries(ThemeData theme)
+    {
+        foreach (var (role, (light, dark)) in theme.Colors)
+            yield return (role.Property, role, dark is null ? [light] : [light, dark]);
+        foreach (var (role, value) in theme.Values)
+        {
+            if (role is ColorToken or TextRole)
+                throw new InvalidOperationException($"Role '{role.Name}' is stored in the wrong theme map.");
+            yield return (role.Property, role, [value]);
+        }
+        foreach (var (role, value) in theme.Text)
+        {
+            yield return (role.Property + "-size", role, [value.Size.Css]);
+            yield return (role.Property + "-weight", role, [value.Weight.Css]);
         }
     }
 
@@ -216,13 +305,6 @@ public sealed partial record ThemeData
 
     internal void AppendAppearance(StringBuilder css)
     {
-        var tokens = Colors.Keys.Cast<Token>().Concat(Values.Keys).Concat(Text.Keys);
-        var properties = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var token in tokens)
-            foreach (var property in token is TextRole ? new[] { token.Property + "-size", token.Property + "-weight" } : [token.Property])
-                if (!properties.Add(property))
-                    throw new InvalidOperationException($"Conflicting theme property '{property}'.");
-
         css.Append("@layer hw.theme{\n");
         foreach (var (slot, style) in Recipes.OrderBy(x => x.Key.Name, StringComparer.Ordinal))
         {
@@ -263,7 +345,7 @@ public static class StyleModifiers
 public static class HyperStyles
 {
     public static DurationToken MotionDuration { get; } = new("hw-motion-duration");
-    public static StyleContract Contract { get; } = new("hyper.core",
+    public static StyleContract Contract { get; } = new(true, "hyper.core",
         ThemeData.Default.With(MotionDuration, TimeSpan.FromMilliseconds(150)));
 }
 
