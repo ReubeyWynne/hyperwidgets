@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 694 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 700 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -41,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (87)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (88)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -53,6 +53,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
 - [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.SortDirection`](#hyper-ui-sortdirection) (4)
+- [`Hyper.UI.StageAStyles`](#hyper-ui-stageastyles) (5)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
 - [`Hyper.UI.SvgIcon`](#hyper-ui-svgicon) (4)
 - [`Hyper.UI.TabPanel`](#hyper-ui-tabpanel) (12)
@@ -770,6 +771,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, [ClientLambda] System.Action onPressed, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Card(Hyper.Widget child, Hyper.Key? key = null)
+    public static Hyper.Widget Card(Hyper.Widget child, Hyper.Style style, Hyper.Key? key = null)
     public static Hyper.Widget Checkbox(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget Checkbox(string name, string label, bool isChecked = false, string value = "true", Hyper.Key? key = null, bool invalid = false)
     public static Hyper.Widget ChoiceSelect<TId>(Hyper.Signal<TId> bind, System.Collections.Generic.IReadOnlyList<Hyper.UI.Choice<TId>> choices, string name, string? label = null, bool required = false, bool invalid = false, Hyper.Key? key = null) where TId : notnull
@@ -1050,6 +1052,19 @@ public enum Hyper.UI.SortDirection
     Ascending = 1
     Descending = 2
     None = 0
+```
+
+<a id="hyper-ui-stageastyles"></a>
+
+## Hyper.UI.StageAStyles
+
+```csharp
+public static class Hyper.UI.StageAStyles
+    public static Hyper.StyleSlot Card { get; }
+    public static Hyper.LengthToken CardPaddingInline { get; }
+    public static Hyper.StyleContract Contract { get; }
+    public static Hyper.ThemeData UseBoxedCards(this Hyper.ThemeData theme)
+    public static Hyper.ThemeData UseRuledCards(this Hyper.ThemeData theme)
 ```
 
 <a id="hyper-ui-status"></a>

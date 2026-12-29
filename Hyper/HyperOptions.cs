@@ -379,6 +379,9 @@ public sealed class HyperOptions
         return this;
     }
 
+    /// <summary>Registers a named value-only palette.</summary>
+    public HyperOptions AddThemeValues(ThemeValues scope) => AddTheme(scope.Data);
+
     private ImmutableList<string> motions = [];
 
     /// <summary>Writes animations into the stylesheet, so that <c>Plays</c> can play them.</summary>
@@ -541,6 +544,7 @@ public static class HyperServiceExtensions
                 ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
             };
             configure?.Invoke(options);
+            if (!options.Theme.Contracts.IsEmpty) _ = options.Stylesheet;
             return options;
         });
         // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.

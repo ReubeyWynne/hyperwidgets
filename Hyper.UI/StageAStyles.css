@@ -1,0 +1,42 @@
+@layer hw.components {
+  .ui-card, .ui-btn {
+    --hw-bg: transparent;
+    --hw-fg: initial;
+    --hw-edge-color: var(--ui-border);
+  }
+  .ui-card {
+    padding-block: var(--ui-card-pad);
+    padding-inline: var(--ui-card-pad-inline);
+  }
+  .ui-btn {
+    background-color: var(--hw-bg);
+    color: var(--hw-fg, inherit);
+    filter: none;
+  }
+}
+@layer hw.variants {
+  .ui-btn { --hw-bg: var(--ui-primary); --hw-fg: var(--ui-on-primary); color: var(--hw-fg, inherit); }
+  .ui-btn.ui-accent { --hw-bg: var(--ui-accent); --hw-fg: var(--ui-on-accent); }
+  .ui-btn.ui-danger { --hw-bg: var(--ui-danger); --hw-fg: light-dark(white, black); }
+  @supports (color: contrast-color(red)) {
+    .ui-btn.ui-danger { --hw-fg: contrast-color(var(--ui-danger)); }
+  }
+  .ui-btn.ui-outline, .ui-btn.ui-ghost { --hw-bg: transparent; --hw-fg: var(--hw-ink); }
+}
+@layer hw.states {
+  .ui-btn:enabled:hover { background-color: color-mix(in oklab, var(--hw-bg) 90%, currentColor); }
+  .ui-btn:enabled:active { background-color: color-mix(in oklab, var(--hw-bg) 82%, currentColor); }
+  .ui-btn:active { filter: none; }
+  .ui-btn:disabled { opacity: .6; }
+  .ui-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+}
+@layer hw.accessibility {
+  @media (forced-colors: active) {
+    .ui-btn { border: 1px solid ButtonText; background-color: ButtonFace; color: ButtonText; }
+    .ui-btn:disabled { color: GrayText; opacity: 1; }
+    .ui-btn:focus-visible { outline-color: Highlight; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-btn { transition: none; animation: none; }
+  }
+}

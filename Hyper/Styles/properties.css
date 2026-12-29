@@ -1,7 +1,6 @@
 @property --hw-bg {
-  syntax: '<color>';
+  syntax: '*';
   inherits: false;
-  initial-value: transparent;
 }
 @property --hw-fg {
   syntax: '*';

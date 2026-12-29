@@ -64,7 +64,7 @@ public static class Drafting
 /// <summary>Registers the kit with a host.</summary>
 public static class HyperUIOptions
 {
-    private static readonly Lazy<string> ComponentStyles = new(() =>
+    internal static readonly Lazy<string> ComponentStyles = new(() =>
     {
         const string resource = "Hyper.UI.Styles.kit.css";
         using var stream = typeof(Kit).Assembly.GetManifestResourceStream(resource)
@@ -80,7 +80,8 @@ public static class HyperUIOptions
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
         options.Theme = theme ?? Drafting.Theme;
-        options.AddComponentCss(ComponentStyles.Value);
+        if (!options.Theme.Includes(StageAStyles.Contract))
+            options.AddComponentCss(ComponentStyles.Value);
         options.AddAssets(typeof(Kit), "Scripts.kit.js");
         return options;
     }

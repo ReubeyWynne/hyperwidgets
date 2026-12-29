@@ -21,7 +21,14 @@ var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? 
 builder.Services.AddHyper(options =>
 {
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
-    options.UseHyperUI(Ui.AppTheme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
+    var theme = Ui.AppTheme;
+    if (Environment.GetEnvironmentVariable("HYPER_STYLE_PROOF") is { } proof)
+    {
+        theme = theme.Include(StageAStyles.Contract).Include(StylingProofPage.Charts);
+        theme = proof == "ruled" ? theme.UseRuledCards() : theme.UseBoxedCards();
+        options.AddThemeValues(StylingProofPage.Vault).AddThemeValues(StylingProofPage.Compact);
+    }
+    options.UseHyperUI(theme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
     options.AddTheme(Ui.Promo);
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
     options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
@@ -73,6 +80,7 @@ var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 
 // Every route record that has no group.
 site.MapRoutes();
+if (Environment.GetEnvironmentVariable("HYPER_STYLE_PROOF") is not null) site.MapRoutes("styling-proof");
 
 // A nested group adds a second layout inside the first. It has no prefix, because the settings routes
 // carry their full /settings/... templates.

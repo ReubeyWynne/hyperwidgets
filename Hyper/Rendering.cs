@@ -15,6 +15,7 @@ public sealed record RenderContext
     public required RenderRequest Request { get; init; }
     public LayoutContext Layout { get; init; } = LayoutContext.Viewport;
     internal RootAttrs Root { get; init; } = RootAttrs.Empty;
+    internal PaletteRoot? Palette { get; init; }
 
     /// <summary>Optional ancestor path prefix captured across deferred or recorded template boundaries.</summary>
     internal PathNode? Node { get; init; }
@@ -57,9 +58,9 @@ public sealed record RenderContext
 
     /// <summary>A context for a child element: new constraints and no pending root attributes.</summary>
     public RenderContext Child(LayoutContext layout) =>
-        ReferenceEquals(Layout, layout) && ReferenceEquals(Root, RootAttrs.Empty)
+        Palette is null && ReferenceEquals(Layout, layout) && ReferenceEquals(Root, RootAttrs.Empty)
             ? this
-            : this with { Layout = layout, Root = RootAttrs.Empty };
+            : this with { Layout = layout, Root = RootAttrs.Empty, Palette = null };
 
     /// <summary>Adds a style to the next element that renders, for wrapper widgets that render no element.</summary>
     internal RenderContext WithRootStyle(string property, string value) =>
@@ -105,6 +106,18 @@ internal sealed class PathNode(Widget widget, PathNode? parent)
         var names = new List<string>();
         CollectNames(names);
         return string.Join(" > ", names);
+    }
+}
+
+internal sealed class PaletteRoot(string name)
+{
+    internal string Name { get; } = name;
+    internal bool Claimed { get; private set; }
+
+    internal void Claim(RenderContext ctx)
+    {
+        if (Claimed) throw ctx.Error("ThemeScope needs exactly one owning element.");
+        Claimed = true;
     }
 }
 
@@ -375,6 +388,7 @@ internal ref struct FastEl
 
     internal FastEl(RenderContext ctx, string tag, Key? key, (bool Width, bool Height) fill)
     {
+        ctx.Palette?.Claim(ctx);
         this.ctx = ctx;
         this.tag = tag;
         id = key?.Value;
@@ -552,6 +566,7 @@ public sealed class El
 
     internal El(RenderContext ctx, string tag, Key? key, (bool Width, bool Height) fill)
     {
+        ctx.Palette?.Claim(ctx);
         this.ctx = ctx;
         this.tag = tag;
         id = key?.Value;

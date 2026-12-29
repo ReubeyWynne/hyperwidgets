@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 168 types and 1535 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 179 types and 1625 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -33,6 +33,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Component`](#hyper-component) (15)
 - [`Hyper.CoordinateSpace`](#hyper-coordinatespace) (7)
 - [`Hyper.CoreTokens`](#hyper-coretokens) (13)
+- [`Hyper.Corners`](#hyper-corners) (4)
 - [`Hyper.CrossAxisAlignment`](#hyper-crossaxisalignment) (5)
 - [`Hyper.CsrfExtensions`](#hyper-csrfextensions) (3)
 - [`Hyper.CsrfMode`](#hyper-csrfmode) (4)
@@ -53,8 +54,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.DurationExtensions`](#hyper-durationextensions) (1)
 - [`Hyper.DurationToken`](#hyper-durationtoken) (12)
 - [`Hyper.Eased`](#hyper-eased) (16)
+- [`Hyper.Edge`](#hyper-edge) (6)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
+- [`Hyper.Elevation`](#hyper-elevation) (3)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
 - [`Hyper.EventName<TEvent>`](#hyper-eventname-1) (10)
 - [`Hyper.Events`](#hyper-events) (11)
@@ -70,8 +73,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (40)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
+- [`Hyper.HyperStyles`](#hyper-hyperstyles) (2)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
 - [`Hyper.IRoute`](#hyper-iroute) (2)
 - [`Hyper.IScriptNonceFeature`](#hyper-iscriptnoncefeature) (1)
@@ -146,8 +150,14 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
+- [`Hyper.Style`](#hyper-style) (15)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
+- [`Hyper.StyleContract`](#hyper-stylecontract) (5)
+- [`Hyper.StyleFill`](#hyper-stylefill) (12)
+- [`Hyper.StyleInk`](#hyper-styleink) (12)
+- [`Hyper.StyleModifiers`](#hyper-stylemodifiers) (1)
+- [`Hyper.StyleSlot`](#hyper-styleslot) (11)
 - [`Hyper.SvgNode`](#hyper-svgnode) (26)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
@@ -162,8 +172,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TextSpan`](#hyper-textspan) (11)
 - [`Hyper.TextStyle`](#hyper-textstyle) (20)
 - [`Hyper.TextValue`](#hyper-textvalue) (11)
-- [`Hyper.ThemeData`](#hyper-themedata) (25)
+- [`Hyper.ThemeData`](#hyper-themedata) (29)
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
+- [`Hyper.ThemeValues`](#hyper-themevalues) (13)
 - [`Hyper.Token`](#hyper-token) (14)
 - [`Hyper.TransformBox`](#hyper-transformbox) (4)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
@@ -171,7 +182,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
-- [`Hyper.Widgets`](#hyper-widgets) (80)
+- [`Hyper.Widgets`](#hyper-widgets) (81)
 
 <a id="hyper-alignment"></a>
 
@@ -705,6 +716,18 @@ public static class Hyper.CoreTokens
     public static Hyper.LengthToken SpaceXs { get; }
 ```
 
+<a id="hyper-corners"></a>
+
+## Hyper.Corners
+
+```csharp
+public enum Hyper.Corners
+    public Corners()
+    Pill = 2
+    Soft = 1
+    Square = 0
+```
+
 <a id="hyper-crossaxisalignment"></a>
 
 ## Hyper.CrossAxisAlignment
@@ -962,6 +985,20 @@ public enum Hyper.Eased
     Translate = 7
 ```
 
+<a id="hyper-edge"></a>
+
+## Hyper.Edge
+
+```csharp
+public enum Hyper.Edge
+    public Edge()
+    Hairline = 1
+    None = 0
+    RuleBlock = 2
+    RuleEnd = 4
+    RuleStart = 3
+```
+
 <a id="hyper-edgeinsets"></a>
 
 ## Hyper.EdgeInsets
@@ -998,6 +1035,17 @@ public sealed class Hyper.El
     public void Open()
     public void OpenVoid()
     public Hyper.El Style(string property, string value)
+```
+
+<a id="hyper-elevation"></a>
+
+## Hyper.Elevation
+
+```csharp
+public enum Hyper.Elevation
+    public Elevation()
+    Flat = 0
+    Raised = 1
 ```
 
 <a id="hyper-eventmodifiers"></a>
@@ -1288,6 +1336,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddStyles(params Hyper.StyleClass[] styles)
     public Hyper.HyperOptions AddStylesheet(string url)
     public Hyper.HyperOptions AddTheme(Hyper.ThemeData scoped)
+    public Hyper.HyperOptions AddThemeValues(Hyper.ThemeValues scope)
     public Hyper.HyperOptions AddTrustedOrigin(string origin)
     public static Hyper.HyperOptions For(Microsoft.AspNetCore.Http.HttpContext http)
     public Hyper.HyperOptions UseInteractiveViewer()
@@ -1300,6 +1349,16 @@ public sealed class Hyper.HyperOptions
 ```csharp
 public static class Hyper.HyperServiceExtensions
     public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddHyper(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Hyper.HyperOptions>? configure = null)
+```
+
+<a id="hyper-hyperstyles"></a>
+
+## Hyper.HyperStyles
+
+```csharp
+public static class Hyper.HyperStyles
+    public static Hyper.StyleContract Contract { get; }
+    public static Hyper.DurationToken MotionDuration { get; }
 ```
 
 <a id="hyper-inamedsignal"></a>
@@ -2516,6 +2575,29 @@ public enum Hyper.StrokeJoin
     Round = 1
 ```
 
+<a id="hyper-style"></a>
+
+## Hyper.Style
+
+```csharp
+public readonly struct Hyper.Style : System.IEquatable<Hyper.Style>
+    public Style()
+    public Style(Hyper.StyleFill? Fill = null, Hyper.StyleInk? Ink = null, Hyper.Edge? Edge = null, Hyper.Corners? Corners = null, Hyper.Elevation? Elevation = null)
+    public Hyper.Corners? Corners { get; init; }
+    public Hyper.Edge? Edge { get; init; }
+    public Hyper.Elevation? Elevation { get; init; }
+    public Hyper.StyleFill? Fill { get; init; }
+    public Hyper.StyleInk? Ink { get; init; }
+    public void Deconstruct(out Hyper.StyleFill? Fill, out Hyper.StyleInk? Ink, out Hyper.Edge? Edge, out Hyper.Corners? Corners, out Hyper.Elevation? Elevation)
+    public bool Equals(Hyper.Style other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public Hyper.Style Merge(Hyper.Style other)
+    public override string ToString()
+    public static bool operator ==(Hyper.Style left, Hyper.Style right)
+    public static bool operator !=(Hyper.Style left, Hyper.Style right)
+```
+
 <a id="hyper-styleclass"></a>
 
 ## Hyper.StyleClass
@@ -2549,6 +2631,87 @@ public sealed class Hyper.StyleClass
 public static class Hyper.StyleClassExtensions
     public static Hyper.SvgNode Styled(this Hyper.SvgNode node, params Hyper.StyleClass[] styles)
     public static Hyper.Widget Styled(this Hyper.Widget child, params Hyper.StyleClass[] styles)
+```
+
+<a id="hyper-stylecontract"></a>
+
+## Hyper.StyleContract
+
+```csharp
+public sealed class Hyper.StyleContract
+    public StyleContract(string name, Hyper.ThemeData defaults, System.Collections.Generic.IEnumerable<Hyper.StyleContract>? dependencies = null, string? css = null)
+    public Hyper.ThemeData Defaults { get; }
+    public System.Collections.Immutable.ImmutableArray<Hyper.StyleContract> Dependencies { get; }
+    public string Name { get; }
+    public static string TokenName(string package, string local)
+```
+
+<a id="hyper-stylefill"></a>
+
+## Hyper.StyleFill
+
+```csharp
+public readonly struct Hyper.StyleFill : System.IEquatable<Hyper.StyleFill>
+    public StyleFill()
+    public StyleFill(Hyper.ColorToken? Role)
+    public static Hyper.StyleFill None { get; }
+    public Hyper.ColorToken? Role { get; init; }
+    public void Deconstruct(out Hyper.ColorToken? Role)
+    public bool Equals(Hyper.StyleFill other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.StyleFill left, Hyper.StyleFill right)
+    public static implicit operator Hyper.StyleFill(Hyper.ColorToken role)
+    public static bool operator !=(Hyper.StyleFill left, Hyper.StyleFill right)
+```
+
+<a id="hyper-styleink"></a>
+
+## Hyper.StyleInk
+
+```csharp
+public readonly struct Hyper.StyleInk : System.IEquatable<Hyper.StyleInk>
+    public StyleInk()
+    public StyleInk(Hyper.ColorToken? Role)
+    public static Hyper.StyleInk Inherit { get; }
+    public Hyper.ColorToken? Role { get; init; }
+    public void Deconstruct(out Hyper.ColorToken? Role)
+    public bool Equals(Hyper.StyleInk other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.StyleInk left, Hyper.StyleInk right)
+    public static implicit operator Hyper.StyleInk(Hyper.ColorToken role)
+    public static bool operator !=(Hyper.StyleInk left, Hyper.StyleInk right)
+```
+
+<a id="hyper-stylemodifiers"></a>
+
+## Hyper.StyleModifiers
+
+```csharp
+public static class Hyper.StyleModifiers
+    public static Hyper.Widget Appearance(this Hyper.Widget widget, Hyper.Style style)
+```
+
+<a id="hyper-styleslot"></a>
+
+## Hyper.StyleSlot
+
+```csharp
+public sealed record Hyper.StyleSlot : System.IEquatable<Hyper.StyleSlot>
+    public StyleSlot(string Name, string RootClass)
+    public string Name { get; init; }
+    public string RootClass { get; init; }
+    public Hyper.StyleSlot <Clone>$()
+    public void Deconstruct(out string Name, out string RootClass)
+    public bool Equals(Hyper.StyleSlot? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Hyper.StyleSlot? left, Hyper.StyleSlot? right)
+    public static bool operator !=(Hyper.StyleSlot? left, Hyper.StyleSlot? right)
 ```
 
 <a id="hyper-svgnode"></a>
@@ -2792,12 +2955,15 @@ public sealed record Hyper.ThemeData : System.IEquatable<Hyper.ThemeData>
     public System.Collections.Immutable.ImmutableDictionary<Hyper.ColorToken, (string Light, string? Dark)> Colors { get; init; }
     public static Hyper.ThemeData Default { get; }
     public string? Name { get; init; }
+    public System.Collections.Immutable.ImmutableDictionary<Hyper.StyleSlot, Hyper.Style> Recipes { get; private init; }
     public System.Collections.Immutable.ImmutableDictionary<Hyper.TextRole, Hyper.TextValue> Text { get; init; }
     public System.Collections.Immutable.ImmutableDictionary<Hyper.Token, string> Values { get; init; }
     public Hyper.ThemeData <Clone>$()
     public bool Equals(Hyper.ThemeData? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
+    public Hyper.ThemeData Include(Hyper.StyleContract contract)
+    public bool Includes(Hyper.StyleContract contract)
     public Hyper.ThemeData Named(string name)
     public override string ToString()
     public Hyper.ThemeData With(Hyper.ColorToken token, string both)
@@ -2809,6 +2975,7 @@ public sealed record Hyper.ThemeData : System.IEquatable<Hyper.ThemeData>
     public Hyper.ThemeData With(Hyper.KeywordToken token, string value)
     public Hyper.ThemeData With(Hyper.LengthToken token, Hyper.Length value)
     public Hyper.ThemeData With(Hyper.NumberToken token, double value)
+    public Hyper.ThemeData With(Hyper.StyleSlot slot, Hyper.Style recipe)
     public Hyper.ThemeData With(Hyper.TextRole role, Hyper.Length size, Hyper.FontWeight weight)
     public Hyper.ThemeData With(Hyper.ThemeData other)
     public static bool operator ==(Hyper.ThemeData? left, Hyper.ThemeData? right)
@@ -2825,6 +2992,27 @@ public enum Hyper.ThemeMode
     Dark = 2
     Light = 1
     System = 0
+```
+
+<a id="hyper-themevalues"></a>
+
+## Hyper.ThemeValues
+
+```csharp
+public sealed record Hyper.ThemeValues : System.IEquatable<Hyper.ThemeValues>
+    public Hyper.ThemeValues <Clone>$()
+    public bool Equals(Hyper.ThemeValues? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public static Hyper.ThemeValues Named(string name)
+    public override string ToString()
+    public Hyper.ThemeValues With(Hyper.ColorToken role, string light, string dark)
+    public Hyper.ThemeValues With(Hyper.DurationToken role, System.TimeSpan value)
+    public Hyper.ThemeValues With(Hyper.FontToken role, string value)
+    public Hyper.ThemeValues With(Hyper.LengthToken role, Hyper.Length value)
+    public Hyper.ThemeValues With(Hyper.TextRole role, Hyper.Length size, Hyper.FontWeight weight)
+    public static bool operator ==(Hyper.ThemeValues? left, Hyper.ThemeValues? right)
+    public static bool operator !=(Hyper.ThemeValues? left, Hyper.ThemeValues? right)
 ```
 
 <a id="hyper-token"></a>
@@ -3061,6 +3249,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Text(string value, Hyper.TextStyle? style = null, Hyper.Key? key = null)
     public static Hyper.Widget Theme(Hyper.Brightness brightness, Hyper.Widget child, Hyper.Key? key = null)
     public static Hyper.Widget Theme(Hyper.ThemeData data, Hyper.Widget child, Hyper.Brightness? brightness = null, Hyper.Key? key = null)
+    public static Hyper.Widget ThemeScope(Hyper.ThemeValues scope, Hyper.Widget child)
     public static Hyper.Widget Wrap(System.Collections.Generic.IReadOnlyList<Hyper.Widget?> children, Hyper.Space spacing = default(Hyper.Space), Hyper.Space runSpacing = default(Hyper.Space), Hyper.MainAxisAlignment alignment = Start, Hyper.CrossAxisAlignment crossAxisAlignment = Start, bool balance = false, bool hairlines = false, Hyper.Key? key = null)
 ```
 

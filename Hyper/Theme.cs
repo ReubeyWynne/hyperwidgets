@@ -97,7 +97,7 @@ public abstract partial record Token
     /// <summary>The CSS that reads the token, such as <c>var(--ui-accent)</c>.</summary>
     public string Var => $"var(--{Name})";
 
-    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    [GeneratedRegex("^[a-z][a-z0-9_-]*$")]
     private static partial Regex NamePattern();
 }
 
@@ -300,12 +300,17 @@ public sealed partial record ThemeData
         this with { Text = Text.SetItem(role, new TextValue(size, weight)) };
 
     /// <summary>Adds every value of another theme, which wins where both set the same token.</summary>
-    public ThemeData With(ThemeData other) => this with
+    public ThemeData With(ThemeData other)
     {
-        Colors = Colors.SetItems(other.Colors),
-        Values = Values.SetItems(other.Values),
-        Text = Text.SetItems(other.Text),
-    };
+        var theme = other.Contracts.Aggregate(this, (current, contract) => current.Include(contract));
+        return theme with
+        {
+            Colors = theme.Colors.SetItems(other.Colors),
+            Values = theme.Values.SetItems(other.Values),
+            Text = theme.Text.SetItems(other.Text),
+            Recipes = theme.Recipes.SetItems(other.Recipes),
+        };
+    }
 
     /// <summary>
     /// Hyper's own default: the browser's system colours, a system font and plain spacing and radius scales.
@@ -325,6 +330,7 @@ public sealed partial record ThemeData
     // otherwise, which would make a rebuilt but identical theme count as a different one.
     public bool Equals(ThemeData? other) =>
         other is not null && Name == other.Name
+        && Contracts.SequenceEqual(other.Contracts) && SameItems(Recipes, other.Recipes)
         && SameItems(Colors, other.Colors) && SameItems(Values, other.Values) && SameItems(Text, other.Text);
 
     public override int GetHashCode() => HashCode.Combine(Name, Colors.Count, Values.Count, Text.Count);
@@ -348,7 +354,8 @@ internal static class ThemeCss
         string? appCss = null)
     {
         var sb = new StringBuilder();
-        sb.Append(Css.LayerOrder);
+        sb.Append(root.Contracts.IsEmpty ? Css.LayerOrder :
+            "@layer hw.reset, hw.tokens, hw.layout, hw.base, hw.components, hw.theme, hw.variants, hw.caller, hw.states, hw.app, hw.accessibility;\n");
         sb.Append(Css.Properties);
 
         sb.Append("@layer hw.reset{\n");
@@ -444,6 +451,13 @@ internal static class ThemeCss
         sb.Append(Css.Components);
         if (!string.IsNullOrWhiteSpace(componentCss)) sb.Append(componentCss);
         sb.Append("}\n");
+
+        if (!root.Contracts.IsEmpty)
+        {
+            root.ValidateContracts(scoped);
+            foreach (var contract in root.OrderedContracts()) sb.Append(contract.Css);
+            root.AppendAppearance(sb);
+        }
 
         if (!string.IsNullOrWhiteSpace(appCss))
         {

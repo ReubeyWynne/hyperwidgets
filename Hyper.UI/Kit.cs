@@ -460,6 +460,10 @@ public static partial class Kit
     public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 
+    /// <summary>A card with a finite caller appearance in a contract host.</summary>
+    public static Widget Card(Widget child, Style style, Key? key = null) =>
+        Card(child, key).Appearance(style);
+
     /// <summary>A card with a title, an optional trailing widget and a rule under the header.</summary>
     public static Widget Panel(string title, Widget child, Widget? trailing = null, Key? key = null) =>
         Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

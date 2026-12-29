@@ -1,4 +1,5 @@
 using Hyper.Testing;
+using Hyper.UI;
 using Microsoft.Extensions.DependencyInjection;
 using static Hyper.Widgets;
 
@@ -62,6 +63,40 @@ public sealed class PatchMirrorTests
         await mirror.AssertMatchesFreshRender();
     }
 
+    private static readonly ThemeValues Vault = ThemeValues.Named("patch-vault").With(Colors.Surface, "#eeeeee", "#222222");
+
+    private sealed record VaultPage(string Caption) : Page
+    {
+        public override string Title => "Vault patch";
+        protected override Widget Scaffold() => Column(children: [CardRoot(Caption)]);
+        internal static Widget CardRoot(string caption) =>
+            ThemeScope(Vault, Kit.Card(new VaultCaption(caption), key: "scoped-card"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScopedCardAndIndependentDescendantPatchesMatchFreshRender(bool templates)
+    {
+        using var services = new ServiceCollection().AddHyper(options =>
+        {
+            options.CompiledTemplates = templates;
+            options.VerifyTemplates = templates;
+            options.UseHyperUI(ThemeData.Default.Include(StageAStyles.Contract));
+            options.AddThemeValues(Vault);
+        }).BuildServiceProvider();
+        var caption = "Before";
+        var mirror = await PatchMirror.Open(services, () => new VaultPage(caption));
+
+        caption = "Updated root";
+        Assert.Equal(1, (await mirror.Apply(Patch.Widgets(VaultPage.CardRoot(caption)))).Events);
+        await mirror.AssertMatchesFreshRender();
+
+        caption = "Updated descendant";
+        Assert.Equal(1, (await mirror.Apply(Patch.Widgets(new VaultCaption(caption)))).Events);
+        await mirror.AssertMatchesFreshRender();
+    }
+
     [Fact]
     public async Task AForgottenWidgetFails()
     {
@@ -73,4 +108,11 @@ public sealed class PatchMirrorTests
 
         await Assert.ThrowsAsync<PatchMismatchException>(mirror.AssertMatchesFreshRender);
     }
+}
+
+
+internal sealed partial record VaultCaption(string Caption) : Component
+{
+    public override Key? Key => "vault-caption";
+    protected override Widget Build() => Text(Caption).Appearance(new Style(Ink: CoreTokens.Ink));
 }
