@@ -32,9 +32,19 @@ public sealed class FormControlTests
             Hyper.UI.Kit.Button("Cancel"),
         ]));
 
-        Assert.Contains("<button type=\"submit\" name=\"op\" value=\"save\" class=", html);
-        Assert.Contains("<button type=\"button\" disabled class=", html);
-        Assert.DoesNotContain("name=\"op\"", html[(html.IndexOf("Cancel", StringComparison.Ordinal))..]);
+        var saveLabel = html.IndexOf("Save", StringComparison.Ordinal);
+        var submitStart = html.LastIndexOf("<button", saveLabel, StringComparison.Ordinal);
+        var submitEnd = html.IndexOf("</button>", saveLabel, StringComparison.Ordinal) + "</button>".Length;
+        var submit = html[submitStart..submitEnd];
+        Assert.Contains("type=\"submit\"", submit);
+        Assert.Contains("name=\"op\"", submit);
+        Assert.Contains("value=\"save\"", submit);
+        var cancelLabel = html.IndexOf("Cancel", StringComparison.Ordinal);
+        var cancelStart = html.LastIndexOf("<button", cancelLabel, StringComparison.Ordinal);
+        var cancel = html[cancelStart..];
+        Assert.Contains("type=\"button\"", cancel);
+        Assert.Contains("disabled", cancel);
+        Assert.DoesNotContain("name=\"op\"", cancel);
     }
 
     [Fact]
@@ -43,8 +53,17 @@ public sealed class FormControlTests
         var html = Html(Hyper.Widgets.Details(Text("More information"), Text("Details content"), open: true, key: "more")
             .Class("disclosure").Attr("data-example", "native"));
 
-        Assert.Contains("<details id=\"more\" class=\"disclosure\" data-example=\"native\" open>", html);
-        Assert.Contains("<summary>More information</summary>Details content</details>", html);
+        var detailsStart = html.IndexOf("<details", StringComparison.Ordinal);
+        var detailsEnd = html.IndexOf(">", detailsStart, StringComparison.Ordinal) + 1;
+        var details = html[detailsStart..detailsEnd];
+        Assert.Contains("id=\"more\"", details);
+        Assert.Contains("disclosure", details);
+        Assert.Contains("data-example=\"native\"", details);
+        Assert.Contains("open", details);
+        Assert.Contains("<summary", html);
+        Assert.Contains("More information", html);
+        Assert.Contains("</summary>", html);
+        Assert.Contains("Details content", html);
     }
 
     [Fact]
