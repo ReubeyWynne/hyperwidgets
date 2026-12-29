@@ -7,6 +7,8 @@
     <TestSupport Include="../../Hyper.Tests/Repo.cs" />
     <InlayTest Include="../../tests/browser/drophouse-effects.test.mjs" Framework="node" Verifies="Site.Pages.DropHousePage" />
     <InlayTest Include="../../tests/browser/drophouse-live.test.mjs" Framework="node" Verifies="Site.Pages.DropHousePage" />
+    <InlayTest Include="../../tests/browser/drophouse-follow.test.mjs" Framework="node" Verifies="Site.Pages.DropHousePage" />
+    <InlayTest Include="../../tests/browser/drophouse-touch.test.mjs" Framework="node" Verifies="Site.Pages.DropHousePage" />
     <InlayTest Include="../../tests/browser/document-scroll-site.test.mjs" Framework="node" Verifies="Site.Pages.DropHousePage" />
     <InlayTest Include="../../tests/browser/viewer-identity.mjs" Framework="node" Verifies="Site.Pages.RailMap" />
     <InlayTest Include="../../tests/browser/site.test.mjs" Framework="node" Verifies="Site.Pages.HyperRailPage" />
