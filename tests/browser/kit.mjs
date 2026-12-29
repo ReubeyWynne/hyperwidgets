@@ -32,6 +32,9 @@ const ignored = m => {
   await p.click('button[commandfor=kit-menu]');
   await p.hover('button[data-ui-tip=kit-tip]');
   await p.waitForTimeout(200);
+  check('menu items stretch to the full column width', await p.locator('#kit-menu .ui-menu-item').evaluateAll(items =>
+    items.length > 0 && items.every(item =>
+      Math.abs(item.getBoundingClientRect().width - item.parentElement.getBoundingClientRect().width) < 1)));
   check('tooltip shows on hover and leaves the open menu alone', (await p.locator('#kit-tip').isVisible()) && (await p.locator('#kit-menu').isVisible()));
   await p.mouse.move(0, 0);
   await p.waitForTimeout(200);

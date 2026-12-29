@@ -59,7 +59,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 800 
   await check('Column center second', 'column-center', 'column-center-b', { y: 100 });
   await check('Column spaceEvenly first', 'column-evenly', 'column-evenly-a', { y: 40 });
   await check('Column spaceEvenly second', 'column-evenly', 'column-evenly-b', { y: 120 });
-  await check('Column stretch widens a child with no width', 'column-stretch', 'column-stretch-a', { x: 0, width: 300, height: 40 });
+  await check('Default Column stretch widens a child with no width', 'column-stretch', 'column-stretch-a', { x: 0, width: 300, height: 40 });
+  await check('Default Column stretch respects an explicit width', 'column-stretch', 'column-stretch-fixed', { x: 0, width: 60 });
+  await check('Explicit Column centre keeps a child centred', 'column-centred', 'column-centred-a', { x: 120, width: 60 });
   await check('Column Expanded takes the height between fixed children', 'column-expanded', 'column-expanded-b', { y: 30, height: 120, width: 40 });
   await check('Column fixed child after Expanded sits at the bottom', 'column-expanded', 'column-expanded-c', { y: 150, height: 50 });
   await check('Column mainAxisSize min wraps its children', 'column-min', 'column-min-b', { y: 30, height: 50 });
