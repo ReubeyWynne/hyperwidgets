@@ -1,24 +1,10 @@
+using Microsoft.AspNetCore.Antiforgery;
+using FromForm = Microsoft.AspNetCore.Mvc.FromFormAttribute;
 using Hyper;
 using Hyper.Generated;
 using Hyper.UI;
 using static Hyper.Widgets;
 using static Hyper.UI.Kit;
-
-var descriptor = new FormDescriptor<Receipt>()
-    .Collection(ReceiptFields.Lines, line => line.Key, line => line.Number(ReceiptLineFields.Quantity));
-var lines = ReceiptFields.Lines.Path;
-KeyValuePair<string, string>[] submitted =
-[
-    new(lines.OrderFieldName, FieldPath.EncodeKey("added.2")),
-    new(lines.OrderFieldName, "first"),
-    new(lines.Item("first").Child("Quantity").Value, "1"),
-    new(lines.Item("removed").Child("Quantity").Value, "99"),
-    new(lines.Item("added.2").Child("Quantity").Value, "2"),
-];
-var bound = FormBinder.Bind(descriptor, submitted, reader =>
-    new Receipt(reader.Collection(lines, (key, row) => new ReceiptLine(key, row.Int(ReceiptLineFields.Quantity.Path)))));
-if (!bound.Succeeded || bound.Model?.Lines is not [ReceiptLine("added.2", 2), ReceiptLine("first", 1)])
-    throw new InvalidOperationException("The native form binder changed the submitted row order or values.");
 
 var builder = WebApplication.CreateBuilder(args);
 var optional = Environment.GetEnvironmentVariable("SMOKE_OPTIONAL") != "0";
@@ -30,7 +16,11 @@ if (optional)
 else
     builder.Services.AddHyper();
 
+builder.Services.AddAntiforgery();
 var app = builder.Build();
+app.UseAntiforgery();
+app.MapGet("/form-token", (HttpContext context, IAntiforgery antiforgery) =>
+    antiforgery.GetAndStoreTokens(context).RequestToken!);
 app.MapHyperAssets();
 if (optional) app.MapGet("/", () => new HomePage(3));
 else app.MapGet("/", () => new OrdinaryPage());
@@ -57,12 +47,6 @@ public sealed partial record CountCard(int Count) : Component
     protected override Widget Build() => ThemeScope(Vault, Card(Text($"Count is {Count}")));
 }
 
-[FormModel]
-public sealed record Receipt(IReadOnlyList<ReceiptLine> Lines);
-
-[FormModel]
-public sealed record ReceiptLine(string Key, int Quantity);
-
 // This endpoint is mapped only by the generated route registration.
 [Route("GET /typed/{Id}")]
 public sealed partial record TypedRoute(int Id)
@@ -88,3 +72,56 @@ public sealed record OrdinaryPage : Page
     public override string Title => "Ordinary";
     protected override Widget Scaffold() => Text("Ordinary page");
 }
+
+[Route("POST /form-scalar")]
+public sealed partial record FormScalar
+{
+    public static IResult Handle(FormScalar route, [FromForm] int quantity, [FromForm] string? note) =>
+        TypedResults.Text($"{quantity}:{(note is null ? "<absent>" : note)}");
+}
+
+[Route("POST /form-attempt")]
+public sealed partial record FormAttemptRoute
+{
+    public static IResult Handle(FormAttemptRoute route, [FromForm] IFormCollection form)
+    {
+        var attempt = FormAttempt.Read(form);
+        FieldPath lines = new("Lines");
+        attempt.TryGetOrder(lines, out var keys);
+        var rows = keys.Select(key =>
+        {
+            var row = lines.Item(key);
+            var quantity = attempt.DisplayValue(row.Child("Quantity"), "<absent>");
+            var hasTags = attempt.TryGetMany(row.Child("Tags"), out var tags);
+            return $"{key}:{quantity}:{(hasTags ? string.Join(",", tags) : "<absent>")}";
+        });
+        return TypedResults.Text(string.Join(";", rows));
+    }
+}
+
+#if FORM_COMPLEX_PROBE
+[Route("POST /form-complex")]
+public sealed partial record FormComplex
+{
+    public static IResult Handle(FormComplex route, [FromForm] FormInput input) =>
+        TypedResults.Text($"{input.Customer}:{input.Lines[0].Quantity}");
+}
+
+[Route("POST /form-collection")]
+public sealed partial record FormCollectionProbe
+{
+    public static IResult Handle(FormCollectionProbe route, [FromForm] List<FormLine> lines) =>
+        TypedResults.Text(string.Join(",", lines.Select(line => line.Quantity)));
+}
+
+public sealed class FormInput
+{
+    public string Customer { get; set; } = "";
+    public List<FormLine> Lines { get; set; } = [];
+}
+
+public sealed class FormLine
+{
+    public int Quantity { get; set; }
+}
+#endif
