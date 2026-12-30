@@ -37,8 +37,8 @@ public sealed partial record KitPage
         var query = new GridQuery<BuildColumn>().WithPageSize(Math.Clamp(route.Size, 1, 20));
         if (Enum.TryParse<BuildColumn>(route.Sort, ignoreCase: true, out var column) && column is BuildColumn.Build or BuildColumn.Branch or BuildColumn.Duration)
         {
-            if (string.Equals(route.Dir, "asc", StringComparison.OrdinalIgnoreCase)) query = query.WithSort(column);
-            else if (string.Equals(route.Dir, "desc", StringComparison.OrdinalIgnoreCase)) query = query.WithSort(column).WithSort(column);
+            if (string.Equals(route.Dir, "asc", StringComparison.OrdinalIgnoreCase)) query = query.WithSort(column, SortDirection.Ascending);
+            else if (string.Equals(route.Dir, "desc", StringComparison.OrdinalIgnoreCase)) query = query.WithSort(column, SortDirection.Descending);
         }
         return string.IsNullOrEmpty(route.Cursor) ? query : query.WithCursor(route.Cursor);
     }

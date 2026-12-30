@@ -343,3 +343,45 @@ for (const width of [1280, 390]) {
     assert.deepEqual(errors, []);
   });
 }
+
+describe('URL-bound grid journey', () => {
+  it('restores descending sort, keyboard sort, filters and paging through browser history', async t => {
+    const { context, page } = await open({ width: 1280, height: 900 }, '/kit/grid/view?sort=Version&dir=desc&size=2');
+    t.after(() => context.close());
+    const grid = grids.local;
+    assert.match((await snapshot(page, grid)).meta, /sort=Version \(Descending\)/);
+    const sort = sortLink(page, grid, 1);
+    await sort.focus();
+    await page.keyboard.press('Enter');
+    await pushed(page, grid, 'sort=Summary (Ascending)', /sort=Summary/);
+    await page.locator('#kit-grid input[name="filter"]').fill('e');
+    await page.locator('#kit-grid button[type="submit"]').click();
+    await pushed(page, grid, 'filter=e', /filter=e/);
+    const filtered = await snapshot(page, grid);
+    await page.locator('#kit-grid').getByRole('link', { name: /next/i }).first().click();
+    await pushed(page, grid, 'page=2, filter=e', /page=2/);
+    const paged = await snapshot(page, grid);
+    await page.goBack();
+    await settled(page, grid, 'page=1, filter=e');
+    assert.deepEqual((await snapshot(page, grid)).rows, filtered.rows);
+    await page.goForward();
+    await settled(page, grid, 'page=2, filter=e');
+    assert.deepEqual((await snapshot(page, grid)).rows, paged.rows);
+    await page.reload();
+    await settled(page, grid, 'page=2, filter=e');
+    assert.deepEqual((await snapshot(page, grid)).rows, paged.rows);
+  });
+
+  it('uses native sort and filter navigation without JavaScript', async t => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.goto(base + '/kit/grid/view?sort=Version&dir=desc&size=2');
+    await sortLink(page, grids.local, 1).click();
+    assert.match(page.url(), /sort=Summary/);
+    await page.locator('#kit-grid input[name="filter"]').fill('e');
+    await page.locator('#kit-grid button[type="submit"]').click();
+    assert.match(page.url(), /filter=e/);
+    assert.match(await page.locator('#kit-grid-meta').innerText(), /filter=e/);
+  });
+});
