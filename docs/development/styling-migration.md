@@ -44,7 +44,7 @@ The generated API baseline moves Hyper.UI from 699 to 698 declared members acros
 
 ## Root decoration and CSS cleanup
 
-Rail keeps its existing viewer, map, station button and marker roots. Static spacing and separators live in [HyperRail.css](../../samples/Site/Pages/HyperRail.css). Dynamic train paint still comes from a typed colour:
+Rail keeps its existing viewer, map, station button and marker roots. Static spacing and separators live in [HyperRail.hyper.css](../../samples/Site/Pages/HyperRail.hyper.css). Dynamic train paint still comes from a typed colour:
 
 ```csharp
 // Before
@@ -56,7 +56,7 @@ Text(train.Service.Code, caption)
     .Class("rail-train-number").Var("--rail-train-colour", colour.Css);
 ```
 
-Clockwork passes the dynamic room wash colour directly to its existing Container, and its responsive controls and sound visuals use [Clockwork.css](../../samples/Site/Pages/Clockwork.css). Drop House keeps its typed SVG strokes and `ClassWhen` sound state, with the visibility rules in [DropHouse.css](../../samples/Site/Pages/DropHouse.css). The scene-specific paint and drag rules now live in the adjacent scene stylesheets described below.
+Clockwork passes the dynamic room wash colour directly to its existing Container, and its responsive controls and sound visuals use [ClockworkPage.hyper.css](../../samples/Site/Pages/ClockworkPage.hyper.css). Drop House keeps its typed SVG strokes and `ClassWhen` sound state, with the visibility rules in [DropHousePage.hyper.css](../../samples/Site/Pages/DropHousePage.hyper.css). The scene-specific paint and drag rules now live in the adjacent scene stylesheets described below.
 
 The cut removes BoxDecoration and DecorationExtensions, taking Core from 177 types and 1,621 declared members to 175 types and 1,612 members. Kit stays at 59 types and 698 members. This slice removes 94 production C# lines and adds 128 CSS lines under the repository formatter. Against base main `66ec616`, the combined draft adds 428 production C# lines and 143 CSS lines, and the canonical baselines still show 77 additional Core members and four additional Kit members. Those figures describe the intermediate checkpoint before the scene migration.
 
@@ -64,7 +64,7 @@ Site skin CSS uses the app-owned `site-ruled-cards` class and the public Card ho
 
 ## Scene stylesheet migration and API retirement
 
-Clockwork and Drop House now keep their static paint, state selectors, focus, touch and viewport rules in [ClockworkPage.cs.css](../../samples/Site/Pages/ClockworkPage.cs.css) and [DropHousePage.cs.css](../../samples/Site/Pages/DropHousePage.cs.css). The two stylesheets keep the old cascade position relative to app overrides. The app’s existing interaction classes and SVG element hierarchy stay in place. The former generated styling classes become app-owned scene classes.
+Clockwork and Drop House now keep their static paint, state selectors, focus, touch and viewport rules in [ClockworkPage.hyper.css](../../samples/Site/Pages/ClockworkPage.hyper.css) and [DropHousePage.hyper.css](../../samples/Site/Pages/DropHousePage.hyper.css). The two stylesheets keep the old cascade position relative to app overrides. The app’s existing interaction classes and SVG element hierarchy stay in place. The former generated styling classes become app-owned scene classes.
 
 ```csharp
 // Before
@@ -89,3 +89,5 @@ Clockwork shares tube state rules, with a pilot modifier for the first tube. Lit
 This cleanup adds one production C# line and removes 122 CSS lines from the retirement checkpoint. The full draft is now 1,461 production C# lines smaller and 1,611 CSS lines larger than main. The public API baseline is unchanged from the retirement checkpoint, with 95 fewer declared members across Core and Kit than main.
 
 A Chromium comparison swapped the two stylesheet versions on the same rendered pages and matched computed styles across 512 scene elements at desktop and mobile widths. It also checked pilot, blackout and lit precedence explicitly. The browser journeys exercised Clockwork mobile focus, Drop House claim and add-part live patches, and Rail inspection.
+
+The convention uses `.hyper.css`, so embedded resource names avoid the `.cs` culture suffix. Site includes its adjacent stylesheet contract in the active theme. The three scene bundles are embedded once and declare `hw.app`, while Site still registers its ordinary stylesheets and scripts explicitly.

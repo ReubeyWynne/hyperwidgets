@@ -80,9 +80,9 @@ NUGET
 cd "$app"
 # Simulate adding a component stylesheet to an existing consumer without editing its project.
 mkdir -p Components bin obj
-printf ':root { --smoke-convention-css: 1 }\n' > Components/CountCard.cs.css
+printf ':root { --smoke-convention-css: 1 }\n' > Components/CountCard.hyper.css
 printf ':root { --smoke-unlisted-css: 1 }\n' > Components/unlisted.css
-printf ':root { --smoke-excluded-css: 1 }\n' | tee bin/Generated.cs.css > obj/Generated.cs.css
+printf ':root { --smoke-excluded-css: 1 }\n' | tee bin/Generated.hyper.css > obj/Generated.hyper.css
 # A retry must exercise the local packages even if NuGet already has this version.
 export NUGET_PACKAGES="$work/packages"
 dotnet build -c Release -p:HyperVersion="$version" -p:PublishAot=false --nologo -v:q -warnaserror

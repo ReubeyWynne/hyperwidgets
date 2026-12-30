@@ -10,6 +10,8 @@
 }
 @layer hw.accessibility {
   @media (prefers-contrast: more) {
-    .ui-card { --hw-edge-color: var(--ui-border-strong); }
+    .ui-card {
+      --hw-edge-color: var(--ui-border-strong);
+    }
   }
 }

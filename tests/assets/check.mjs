@@ -12,7 +12,9 @@ process.chdir(fileURLToPath(new URL('../../', import.meta.url)));
 const files = globSync(
   [
     'Hyper/{Scripts,Styles}/**/*.{css,js}',
+    'Hyper/**/*.hyper.css',
     'Hyper.UI/{Scripts,Styles}/**/*.{css,js}',
+    'Hyper.UI/**/*.hyper.css',
     'samples/Site/**/*.{css,js}',
     'samples/Demo/Pages/*.css',
     'samples/Skirmish/Ui/*.css',

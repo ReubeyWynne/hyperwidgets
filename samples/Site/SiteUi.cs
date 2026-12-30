@@ -25,13 +25,17 @@ public static class SiteUi
     public static ColorToken TokNum { get; } = new("site-tok-num");
     public static ColorToken TokAttr { get; } = new("site-tok-attr");
 
+    private static readonly StyleContract AppStyles = StyleContract.Adjacent("hyperwidgets.site", new ThemeData(),
+        typeof(SiteUi), [KitStyles.Contract]);
+
     public static ThemeData AppTheme { get; } = Pages.DropHousePalette.AddTo(Pages.ClockworkPalette.AddTo(Drafting.Theme))
         .With(TokKeyword, "#0b5c56", "#5eead4")
         .With(TokString, "#9a3412", "#fdba74")
         .With(TokComment, "#4b5563", "#9ca3af")
         .With(TokType, "#1d4ed8", "#93c5fd")
         .With(TokNum, "#155e75", "#67e8f9")
-        .With(TokAttr, "#0b5c56", "#5eead4");
+        .With(TokAttr, "#0b5c56", "#5eead4")
+        .Include(AppStyles);
 
     // excerpt: scoped-themes
     public static ThemeData WarmScoped { get; } = AppTheme.Named("warm")
@@ -144,7 +148,6 @@ public static class SiteUi
     {
         options.UseHyperUI(AppTheme);
         options.AddDeclaredMotions();
-        options.AddAssets(typeof(SiteUi), "Pages.ClockworkPage.cs.css", "Pages.DropHousePage.cs.css");
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
         foreach (var theme in Pages.DropHousePalette.Themes)
@@ -157,8 +160,7 @@ public static class SiteUi
         options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
-            "Pages.Search.css", "Pages.Workbench.css", "Pages.DropHouse.css",
-            "Pages.HyperRail.css", "Pages.Clockwork.css",
+            "Pages.Search.css", "Pages.Workbench.css",
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
         // A small loader. It imports the Drop House plugins only on a page that has the house.
         options.AddModule("/drophouse.js");

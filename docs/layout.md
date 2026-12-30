@@ -246,7 +246,7 @@ The browser hides the label when the nearest inline-size container is narrower t
 
 ## Use adjacent CSS for visual states
 
-Give a widget or SVG shape an app-owned class with `Class`. Put hover, focus, viewport and descendant rules in a stylesheet alongside the widget source. A package contract discovers `*.cs.css`; a host can also load an embedded stylesheet with `AddAssets`.
+Give a widget or SVG shape an app-owned class with `Class`. Put hover, focus, viewport and descendant rules in a stylesheet alongside the widget source. A package contract discovers `*.hyper.css`; a host can also load an embedded stylesheet with `AddAssets`.
 
 ```csharp
 var handle = SvgNode.Circle(14, 14, 8, new Stroke(Ink, 2), Cream)

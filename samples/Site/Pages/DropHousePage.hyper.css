@@ -1,0 +1,475 @@
+@layer hw.app {
+  /* Scene-owned classes keep state rules separate from the interaction hooks in the markup. */
+  /* Tower layout and header */
+  .dh-house.scene-dh-house {
+    background:
+      var(--dh-tile) 0 0 / 96px 96px repeat,
+      var(--dh-paper);
+    color: var(--dh-ink);
+    padding: 0 0 48px;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    font-family: var(--dh-font);
+    letter-spacing: var(--dh-tracking);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .dh-house .scene-dh-column {
+    padding: 12px 10px 0;
+    width: min(100%, 430px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dh-house .scene-dh-beam {
+    background:
+      repeating-linear-gradient(90deg, var(--dh-grain) 0 18px, transparent 18px 46px), var(--dh-wood);
+    border: var(--dh-line-heavy) solid var(--dh-ink);
+    border-radius: var(--dh-round-big);
+    padding: 10px;
+    box-shadow: 0 var(--dh-lift) var(--dh-blur) var(--dh-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dh-house :is(.scene-dh-back, .scene-dh-wood-btn, .scene-dh-theme-btn) {
+    background: var(--dh-tape);
+    color: var(--dh-ink);
+    border-radius: var(--dh-round);
+    box-shadow: 0 calc(var(--dh-lift) * 0.5) var(--dh-blur) var(--dh-shadow);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .dh-house .scene-dh-back {
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    padding: 4px 8px;
+    min-height: 36px;
+  }
+  .dh-house :is(.scene-dh-back, .scene-dh-wood-btn, .scene-dh-theme-btn):hover {
+    background: var(--dh-tape-hover);
+  }
+  .dh-house :is(.scene-dh-back, .scene-dh-wood-btn, .scene-dh-theme-btn):focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+  .dh-house :is(.scene-dh-back, .scene-dh-wood-btn, .scene-dh-theme-btn):active {
+    box-shadow: 0 0 var(--dh-blur) var(--dh-shadow);
+    translate: 0 calc(var(--dh-lift) * 0.5);
+  }
+  .dh-house .scene-dh-title {
+    color: var(--dh-ink);
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .dh-house .scene-dh-odometer {
+    background: var(--dh-led-bg);
+    color: var(--dh-led-green);
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dh-house .scene-dh-flip {
+    background: var(--dh-flip-bg);
+    color: var(--dh-flip-ink);
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dh-house .scene-dh-wood-btn {
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    padding: 4px 10px;
+    min-height: 36px;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .dh-house :is(.scene-dh-wood-btn, .scene-dh-theme-btn).dh-on {
+    background: var(--dh-yellow);
+    color: var(--dh-on-yellow);
+  }
+  .dh-house .scene-dh-theme-btn {
+    border: var(--dh-line-light) solid var(--dh-ink);
+    padding: 3px 6px;
+    min-height: 30px;
+    cursor: pointer;
+  }
+  .dh-house .scene-dh-danger-btn {
+    background: var(--dh-red);
+    color: var(--dh-on-red);
+  }
+  .dh-house .scene-dh-danger-btn:hover {
+    background: var(--dh-red-hover);
+  }
+  /* Floor frames, status and recovery */
+  .dh-house .scene-dh-floors {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dh-house .scene-dh-floor {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .dh-house .scene-dh-floor-frame {
+    background: var(--dh-card-bg);
+    border: var(--dh-line-heavy) solid var(--dh-ink);
+    border-radius: var(--dh-round-big);
+    overflow: hidden;
+    box-shadow: var(--dh-lift) var(--dh-lift) var(--dh-blur) var(--dh-shadow-soft);
+    position: relative;
+  }
+  .dh-house .scene-dh-floor-header {
+    background: var(--dh-wood-light);
+    border-bottom: var(--dh-line-firm) solid var(--dh-ink);
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .dh-house .scene-dh-tape-tag {
+    background: var(--dh-tape);
+    color: var(--dh-ink);
+    border: var(--dh-line-light) solid var(--dh-ink);
+    padding: 2px 8px;
+    box-shadow: calc(var(--dh-lift) * 0.25) calc(var(--dh-lift) * 0.5) var(--dh-blur) var(--dh-shadow-soft);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dh-house .scene-dh-tape-tag.dh-mine {
+    background: var(--dh-yellow);
+    color: var(--dh-on-yellow);
+  }
+  .dh-house .scene-dh-jam-chip {
+    background: var(--dh-red);
+    color: var(--dh-on-red);
+    border: var(--dh-line-light) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 2px 7px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dh-house .scene-dh-poke-hit {
+    background: transparent;
+    border: var(--dh-line-light) solid transparent;
+    border-radius: 999px;
+    padding: 0;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .dh-house .scene-dh-poke-hit:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+  /* Part editor and inventory */
+  .dh-house .scene-dh-scrapbox {
+    background: linear-gradient(180deg, var(--dh-scrap-top), var(--dh-scrap-bottom));
+    border: var(--dh-line-heavy) solid var(--dh-ink);
+    border-top: var(--dh-line-light) solid transparent;
+    border-radius: var(--dh-round);
+    padding: 10px;
+    box-shadow: var(--dh-lift) var(--dh-lift) var(--dh-blur) var(--dh-shadow-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dh-house .scene-dh-scrap-title {
+    color: var(--dh-ink);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .dh-house .scene-dh-parts-count {
+    background: var(--dh-tape);
+    color: var(--dh-ink);
+    border: var(--dh-line-light) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 1px 7px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .dh-house .scene-dh-parts-grid {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dh-house .scene-dh-part-btn {
+    background: var(--dh-card-bg);
+    color: var(--dh-ink);
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 6px 4px;
+    min-height: 54px;
+    box-shadow: 0 calc(var(--dh-lift) * 0.75) var(--dh-blur) var(--dh-shadow);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .dh-house .scene-dh-part-btn:hover {
+    background: var(--dh-tape-hover);
+  }
+  .dh-house .scene-dh-part-btn:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+  .dh-house .scene-dh-part-btn:active {
+    box-shadow: 0 calc(var(--dh-lift) * 0.25) var(--dh-blur) var(--dh-shadow);
+    translate: 0 calc(var(--dh-lift) * 0.5);
+  }
+  .dh-house .scene-dh-sel-bar {
+    border-top: var(--dh-line-light) solid color-mix(in oklab, var(--dh-ink) 35%, transparent);
+    padding: 6px 0 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .dh-house .scene-dh-handle-input {
+    background: var(--dh-card-bg);
+    color: var(--dh-ink);
+    border: var(--dh-line-firm) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    padding: 4px 8px;
+    min-width: 0;
+    min-height: 36px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    flex: 1 1 auto;
+  }
+  .dh-house .scene-dh-handle-input:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+  .dh-house .scene-dh-handle-row {
+    border-top: var(--dh-line-light) solid color-mix(in oklab, var(--dh-ink) 35%, transparent);
+    padding: 6px 0 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .dh-house .scene-dh-cta-btn {
+    background: var(--dh-red);
+    color: var(--dh-on-red);
+    border: var(--dh-line-heavy) solid var(--dh-ink);
+    border-radius: var(--dh-round-big);
+    padding: 10px 16px;
+    min-height: 48px;
+    box-shadow: 0 var(--dh-lift) var(--dh-blur) var(--dh-shadow);
+    font-size: 1rem;
+    font-weight: 700;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+  }
+  .dh-house .scene-dh-cta-btn:hover {
+    background: var(--dh-red-hover);
+  }
+  .dh-house .scene-dh-cta-btn:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+  .dh-house .scene-dh-cta-btn:active {
+    box-shadow: 0 calc(var(--dh-lift) * 0.25) var(--dh-blur) var(--dh-shadow);
+    translate: 0 calc(var(--dh-lift) * 0.75);
+  }
+  /* Run credits */
+  .dh-house .scene-dh-credits {
+    background: var(--dh-card-bg);
+    border: var(--dh-line-heavy) solid var(--dh-ink);
+    border-radius: var(--dh-round-big);
+    padding: 12px;
+    box-shadow: calc(var(--dh-lift) * 0.75) calc(var(--dh-lift) * 0.75) var(--dh-blur) var(--dh-shadow-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dh-house .scene-dh-credits-heading {
+    color: var(--dh-ink);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .dh-house .scene-dh-credit-row {
+    color: var(--dh-ink);
+    border-top: var(--dh-line-light) solid color-mix(in oklab, var(--dh-ink) 30%, transparent);
+    padding: 8px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .dh-house .scene-dh-credit-cast {
+    color: var(--dh-ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  /* SVG selection, drag and machine states */
+  .dh-house .scene-dh-sel-ring {
+    opacity: 0;
+  }
+  .dh-house .scene-dh-sel-ring.dh-selected {
+    opacity: 1;
+  }
+  .scene-dh-floor-scene :where(svg) {
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .dh-house .scene-dh-part-owned {
+    cursor: grab;
+    touch-action: none;
+  }
+  .dh-house .scene-dh-part-owned:active {
+    cursor: grabbing;
+  }
+  .dh-house .scene-dh-rot-handle {
+    opacity: 0.35;
+  }
+  .dh-house .scene-dh-rot-handle:hover,
+  .dh-house .scene-dh-rot-handle.dh-selected,
+  .dh-house .scene-dh-eye-open {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-eye-open.dh-on,
+  .dh-house .scene-dh-eye-shut {
+    opacity: 0;
+  }
+  .dh-house .scene-dh-eye-shut.dh-on {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-bumper-body {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+  .dh-house .scene-dh-bumper-body.dh-active {
+    scale: 1.18 0.84;
+  }
+  .dh-house .scene-dh-flipper-arm {
+    transform-origin: -24px 0;
+  }
+  .dh-house .scene-dh-flipper-arm.dh-active {
+    rotate: -34deg;
+  }
+  .dh-house .scene-dh-bumper-sweat {
+    opacity: 0;
+  }
+  .dh-house .scene-dh-bumper-sweat.dh-on {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-bumper-cap.dh-tired {
+    fill: var(--dh-tired-cap);
+  }
+  .dh-house .scene-dh-spring-pad.dh-active {
+    translate: 0 4px;
+  }
+  .dh-house .scene-dh-magnet-field {
+    opacity: 0.3;
+  }
+  .dh-house .scene-dh-magnet-field.dh-active {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-bell-rays {
+    opacity: 0;
+  }
+  .dh-house .scene-dh-bell-rays.dh-on {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-bell-dome.dh-on {
+    fill: var(--dh-bell-lit);
+  }
+  .dh-house .scene-dh-trapdoor {
+    opacity: 0;
+  }
+  .dh-house .scene-dh-trapdoor.dh-on,
+  .dh-house .scene-dh-floor-slab-solid {
+    opacity: 1;
+  }
+  .dh-house .scene-dh-floor-slab-solid.dh-on {
+    opacity: 0.25;
+  }
+
+  /* SVG visibility and hit testing for the moving marble and burst. */
+
+  .dh-m-slot[hidden],
+  .dh-burst[hidden] {
+    display: none;
+  }
+  .dh-burst {
+    pointer-events: none;
+  }
+
+  .dh-fix-btn {
+    min-height: 32px;
+    padding: 3px 9px;
+    background: var(--dh-red);
+    color: var(--dh-on-red);
+    border: var(--dh-line-light) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    box-shadow: 0 calc(var(--dh-lift) / 2) var(--dh-blur) var(--dh-shadow);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dh-fix-btn:hover {
+    background: var(--dh-red-hover);
+  }
+  .dh-fix-btn:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
+
+  .dh-sound-wave {
+    opacity: 1;
+  }
+  .dh-sound-wave.dh-muted {
+    opacity: 0;
+  }
+  .dh-sound-slash {
+    opacity: 0;
+  }
+  .dh-sound-slash.dh-muted {
+    opacity: 1;
+  }
+}

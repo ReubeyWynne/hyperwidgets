@@ -36,7 +36,7 @@
     </Task>
   </UsingTask>
   <ItemGroup>
-    <_HyperConventionCss Include="**/*.cs.css" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <_HyperConventionCss Include="**/*.hyper.css" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
     <_HyperConventionCss Remove="@(HyperAdjacentCss)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
     <_HyperCssSources Include="@(HyperAdjacentCss);@(_HyperConventionCss)" />
     <Watch Include="@(_HyperCssSources->'%(FullPath)')" />
