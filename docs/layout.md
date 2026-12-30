@@ -190,9 +190,9 @@ var scene = map.Scene([], [panel]).QueryContainer();
 
 App CSS cannot override the `position` of a placed widget. A rule such as `position: relative` on a button therefore no longer moves it out of its place.
 
-## The generator registers every static style and animation.
+## Register static motions
 
-Call `options.AddDeclaredStyles()` once in `AddHyper`. The source generator writes that method, and it registers each static `StyleClass` and `Motion` that the assembly declares, including arrays of them. A declaration must be at least `internal`, or the build warns with `HWD001`. `AddStyles` and `AddMotions` still register a value that is built at startup.
+Call `options.AddDeclaredMotions()` in `AddHyper`. The generator registers static Motion fields and properties, including arrays. A declaration must be at least internal or the build reports HWD001. Use `AddMotions` for values built at startup.
 
 ## `Plays` repeats a motion without app CSS.
 
@@ -244,38 +244,23 @@ var scene = map.Scene([SvgNode.Circle(400, 156, 7, stroke, ink)],
 
 The browser hides the label when the nearest inline-size container is narrower than 480 pixels. The marker keeps its key and padding. Register custom breakpoints with `AddBreakpoint`. Hidden content also leaves the accessibility tree, so keep essential information available elsewhere.
 
-## A `StyleClass` covers hover, pressed, focus and narrow screens.
+## Use adjacent CSS for visual states
 
-Inline styles cannot express a state or a screen width. Declare a `StyleClass` as a static field beside the widget that uses it, and apply it with `Styled`. Each state is a `BoxStyle`, which sets only the properties that it names.
+Give a widget or SVG shape an app-owned class with `Class`. Put hover, focus, viewport and descendant rules in a stylesheet alongside the widget source. A package contract discovers `*.hyper.css`; a host can also load an embedded stylesheet with `AddAssets`.
 
 ```csharp
-static readonly StyleClass Plate = new("plate", new()
-{
-    Background = Paint.Linear(180, new(Color.Hex("#3a2a16")), new(Color.Hex("#261b0e"))),
-    Border = new BorderSide(Color.Hex("#b88b43")),
-    Padding = EdgeInsets.Symmetric(12, 6),
-})
-{
-    Hover = new() { Color = Color.Hex("#fdf3d4") },
-    Narrow = new() { Display = BoxDisplay.None },
-    When = [("selected", new() { Color = Color.Hex("#f2d28a") })],
-};
-
-var button = Button("Fit").Styled(Plate);
+var handle = SvgNode.Circle(14, 14, 8, new Stroke(Ink, 2), Cream)
+    .Class("part-handle")
+    .ClassWhen("selected", () => Selected.Value);
 ```
 
-`Narrow` applies at 760 pixels and below. `When` applies while the element has that class, and `NarrowWhen` does the same on a narrow screen. No rule depends on a class of an ancestor, so declare the state on each element that changes, with `ClassWhen`. When one state drives many shapes, patch it as a number with `Patch.Signals(group, values)`, such as `_state.p4x12 = 2`, and let each shape test the bits it cares about, as in `ClassWhen("tired", () => (state.Value & 2) != 0)`. `ClassWhen` works on SVG shapes too. A `StyleClass` overrides the classes of the same element in app CSS, such as `.panel button`.
+```css
+.part-handle { cursor: grab; touch-action: none; }
+.part-handle:active { cursor: grabbing; }
+.part-handle.selected { opacity: 1; }
+```
 
-A `BoxStyle` also covers effects and layout: `Translate`, `Scale`, `Saturation`, `Brightness`, `Glow`, `Margin`, `Overflow`, `AspectRatio`, `LabelColumn`, `MaxLines` and `SizeContainer`. `Cursor` sets a grab or grabbing hand, `TouchAction` hands touch gestures to the page (`BoxTouch.None`) or keeps vertical scrolling (`BoxTouch.PanY`), and `SelectText = false` stops a drag from selecting what it crosses.
-
-A `StyleClass` can also style what the app doesn't build one by one:
-
-- `Before` and `After` paint a box under or over the content, such as a backdrop or a vignette.
-- `Parts` styles the buttons, links, drawings or direct children inside the box.
-- `Touch` and `TouchAfter` apply on a touch screen.
-- `NarrowParts` applies `Parts` on a narrow screen.
-
-A `StyleClass` styles SVG shapes too. Call `Styled` on the `SvgNode`, and set `Fill`, `Stroke`, `StrokeWidth` or `StopColor`. `Paint.Image` tiles a picture, such as a sheet of rain.
+Keep geometry, theme colours and motion in the typed arguments. Use `Var` when a widget supplies an individual value to CSS. Use `ClassWhen` for a live state so a signal can change the class on the existing element without replacing it.
 
 A shape that needs its own outline takes a typed `Stroke` and a fill, so that a drawing holds colour tokens and no repeated attribute strings. `SvgNode.Circle`, `Line`, `Path`, `Polygon` and `Rect` all have that form, and `Rect` also takes a `radius`. Pass a `ColorToken` as the colour, and the shape writes `var(--token)`.
 
@@ -311,7 +296,7 @@ note.Popover()
     .Leaves(new Frame(Opacity: 0), 120.Ms());
 ```
 
-`Enters` runs when a popover or dialog opens, and when a patch adds the element. `Leaves` runs when a popover or dialog closes, and when `Show` hides the element. An element that a patch removes goes at once, so use `MovesAs` with `Patch.WithViewTransition` for that. A `StyleClass` that sets the same property overrides the pose. A browser without `@starting-style` shows the element at once.
+`Enters` runs when a popover or dialog opens, and when a patch adds the element. `Leaves` runs when a popover or dialog closes, and when `Show` hides the element. An element that a patch removes goes at once, so use `MovesAs` with `Patch.WithViewTransition` for that. An app rule that sets the same property can override the pose. A browser without `@starting-style` shows the element at once.
 
 The kit's popovers, menus and dialogs use these verbs, so calling one of them again replaces the kit's pose or time.
 
@@ -347,4 +332,4 @@ Build each route once. Progress runs from zero to one by distance. Each quadrati
 
 ## SVG transforms
 
-`BoxStyle` supports `ScaleXY`, `Rotate`, `Origin` or `OriginXY`, and `TransformBox`. Individual CSS transforms apply in translate, rotate, scale order. Preserve an SVG part's placement `transform` on an outer group and put effects on a separate inner group; CSS transforms and motion on the same SVG element can replace its placement. `CubicBezier` supplies validated control points to `Eases`, alongside the existing `Curve` choices.
+Use CSS `transform-origin` and `transform-box` on authored drawing classes. Individual CSS transforms apply in translate, rotate, scale order. Preserve an SVG part's placement `transform` on an outer group and put effects on a separate inner group; CSS transforms and motion on the same SVG element can replace its placement. `CubicBezier` supplies validated control points to `Eases`, alongside the existing `Curve` choices.

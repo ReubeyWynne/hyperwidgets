@@ -1,4 +1,5 @@
 using Hyper.Testing;
+using Hyper.UI;
 using Microsoft.Extensions.DependencyInjection;
 using static Hyper.Widgets;
 
@@ -62,6 +63,41 @@ public sealed class PatchMirrorTests
         await mirror.AssertMatchesFreshRender();
     }
 
+    private static readonly ThemeValues Vault = ThemeValues.Named("patch-vault").With(Colors.Surface, "#eeeeee", "#222222");
+
+    private sealed record VaultPage(string Caption) : Page
+    {
+        public override string Title => "Vault patch";
+        protected override Widget Scaffold() => Column(children: [CardRoot(Caption)]);
+        internal static Widget CardRoot(string caption) =>
+            ThemeScope(Vault, new VaultCard(caption));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScopedCardAndIndependentDescendantPatchesMatchFreshRender(bool templates)
+    {
+        using var services = new ServiceCollection().AddHyper(options =>
+        {
+            options.CompiledTemplates = templates;
+            options.VerifyTemplates = templates;
+            options.UseHyperUI(ThemeData.Default.Include(KitStyles.Contract));
+            options.AddThemeValues(Vault);
+        }).BuildServiceProvider();
+        var caption = "Before";
+        var mirror = await PatchMirror.Open(services, () => new VaultPage(caption));
+        if (templates) Assert.True(TemplateEngine.For(typeof(VaultCard)).Usable > 0);
+
+        caption = "Updated root";
+        Assert.Equal(1, (await mirror.Apply(Patch.Widgets(VaultPage.CardRoot(caption)))).Events);
+        await mirror.AssertMatchesFreshRender();
+
+        caption = "Updated descendant";
+        Assert.Equal(1, (await mirror.Apply(Patch.Widgets(new VaultCaption(caption)))).Events);
+        await mirror.AssertMatchesFreshRender();
+    }
+
     [Fact]
     public async Task AForgottenWidgetFails()
     {
@@ -73,4 +109,18 @@ public sealed class PatchMirrorTests
 
         await Assert.ThrowsAsync<PatchMismatchException>(mirror.AssertMatchesFreshRender);
     }
+}
+
+
+internal sealed partial record VaultCaption(string Caption) : Component
+{
+    public override Key? Key => "vault-caption";
+    protected override Widget Build() => Text(Caption, style: new TextStyle(Color: CoreTokens.Ink));
+}
+
+
+internal sealed partial record VaultCard(string Caption) : Component
+{
+    public override Key? Key => "scoped-card";
+    protected override Widget Build() => Kit.Card(new VaultCaption(Caption));
 }

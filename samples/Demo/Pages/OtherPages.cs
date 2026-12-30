@@ -37,8 +37,7 @@ public sealed partial record AboutPage : Page
             Wrap(spacing: Space.Md, runSpacing: Space.Md, children: [
                 Theme(Brightness.Light, ThemeSample("Always light")),
                 Theme(Brightness.Dark, ThemeSample("Always dark")),
-                // The card style is a keyword token, which a style query reads from the parent, so the theme wraps the card.
-                Theme(Promo, Column(children: [ThemeSample("Promo theme")])),
+                Theme(Promo, Column(children: [ThemeSample("Promo theme")]).Class("demo-promo")),
             ]),
         ]);
 

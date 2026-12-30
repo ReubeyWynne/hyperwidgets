@@ -132,7 +132,7 @@ internal static partial class RailMap
             .. Enum.GetValues<Junction>().Select(j => Signal(frame, j)),
             Fleet(frame),
             .. Points.Select(p => Label(p.Key, p.Value))
-        ], key: "rail-map").Decorate(new BoxDecoration { Color = Surface }).QueryContainer())
+        ], key: "rail-map").Class("rail-map-surface").QueryContainer())
             .On(Viewer.Changed, e => { Zoom.Value = e.Scale; Width.Value = e.Width * e.Scale; });
 
     private static Widget Label(Station station, SitePoint point)
@@ -143,7 +143,7 @@ internal static partial class RailMap
         return Map.Place(point.LabelX, point.LabelY,
             RawButton(caption, Call(new HyperRailPage.Inspect(station, 0)))
                 .Attr("aria-label", name + " departures")
-                .Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 3, vertical: 4), Color = Surface })
+                .Class("rail-station-label")
                 .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) }),
             key: $"rail-station-{station}");
     }
@@ -237,16 +237,16 @@ internal static partial class RailMap
         var badge = Row(mainAxisSize: MainAxisSize.Min, spacing: 2, children: [
             Container(width: Length.Cqi(1.55), height: Length.Cqi(.98), color: colour, radius: 2),
             Container(width: Length.Cqi(.72), height: Length.Cqi(.98), color: colour, radius: 2)
-        ]).Decorate(new BoxDecoration { Color = Surface, Padding = EdgeInsets.All(1), Radius = 3 })
+        ]).Class("rail-train-badge")
             .Transform(rotation: angle);
         var number = Text(train.Service.Code, Caption with { Color = Surface, Size = Length.Rem(.8125) })
-            .Decorate(new BoxDecoration { Color = colour, Padding = EdgeInsets.All(2), Radius = 2 })
+            .Class("rail-train-number").Var("--rail-train-colour", colour.Css)
             .Style(() => new() { Transform = Hyper.Css.Scale(1.0 / Math.Max(1.0, Zoom.Value)) })
             .Show(() => Width.Value * Zoom.Value > 1030);
         var marker = RawButton(Stack([badge.Show(() => Width.Value * Zoom.Value <= 1030), number], Alignment.Center),
             Call(new HyperRailPage.Inspect(station, train.Service.Id)))
             .Attr("aria-label", $"{train.Service.Code} to {Name(train.Service.Destination)}")
-            .Decorate(new BoxDecoration { Padding = EdgeInsets.All(5) });
+            .Class("rail-train-hit");
         return Map.Place(x, y, marker, key: MarkerId(train.Service.Id))
             .Signals("_fleet", position)
             .Style(() => new() { Left = left.Value, Top = top.Value })

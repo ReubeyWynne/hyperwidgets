@@ -87,7 +87,7 @@ public sealed record Frame(
 
 /// <summary>
 /// A repeating animation that C# declares and Hyper writes into the stylesheet. Keep it in a static field, which
-/// <c>options.AddDeclaredStyles()</c> registers, and play it with <c>Plays</c>. It never runs for a viewer who asks
+/// <c>options.AddDeclaredMotions()</c> registers, and play it with <c>Plays</c>. It never runs for a viewer who asks
 /// for reduced motion.
 /// </summary>
 public sealed class Motion

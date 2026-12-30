@@ -57,6 +57,7 @@ for package in HyperWidgets HyperWidgets.UI; do
   require "$nupkg" "lib/net11.0/${package/HyperWidgets/Hyper}.dll"
 done
 require "$feed/HyperWidgets.$version.nupkg" "Datastar.LICENSE.txt"
+require "$feed/HyperWidgets.$version.nupkg" "buildTransitive/HyperWidgets.targets"
 require "$feed/HyperWidgets.$version.nupkg" "lib/net11.0/Hyper.xml"
 require "$feed/HyperWidgets.UI.$version.nupkg" "lib/net11.0/Hyper.UI.xml"
 
@@ -77,6 +78,11 @@ cat > "$app/nuget.config" <<NUGET
 </configuration>
 NUGET
 cd "$app"
+# Simulate adding a component stylesheet to an existing consumer without editing its project.
+mkdir -p Components bin obj
+printf ':root { --smoke-convention-css: 1 }\n' > Components/CountCard.hyper.css
+printf ':root { --smoke-unlisted-css: 1 }\n' > Components/unlisted.css
+printf ':root { --smoke-excluded-css: 1 }\n' | tee bin/Generated.hyper.css > obj/Generated.hyper.css
 # A retry must exercise the local packages even if NuGet already has this version.
 export NUGET_PACKAGES="$work/packages"
 dotnet build -c Release -p:HyperVersion="$version" -p:PublishAot=false --nologo -v:q -warnaserror
@@ -100,6 +106,22 @@ ASPNETCORE_URLS=http://127.0.0.1:5199 "${app_command[@]}" &
 server=$!
 for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/page.html" && break; sleep 0.2; done
 grep -q "Count is 3" "$work/page.html" || { echo "the page did not render"; exit 1; }
+grep -q 'data-palette="smoke-vault"' "$work/page.html" || { echo "the packed palette did not render"; exit 1; }
+curl -fs http://127.0.0.1:5199/_hyper/styles.css -o "$work/styling.css"
+grep -Fq '.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:' "$work/styling.css"
+grep -Fq -- '--ui-card-pad-inline:0px' "$work/styling.css"
+grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
+tr '\n' ' ' < "$work/styling.css" | grep -E '\.ui-btn:enabled:active[[:space:]]*\{[[:space:]]*background-color:[[:space:]]*color-mix\(' >/dev/null
+grep -Fq -- '--hw-edge-color: var(--ui-border)' "$work/styling.css"
+grep -Fq -- '--smoke-adjacent-css: 1' "$work/styling.css"
+test "$(grep -Fc -- '--smoke-convention-css: 1' "$work/styling.css")" -eq 1
+if grep -Eq -- '--smoke-(unlisted|excluded)-css:' "$work/styling.css"; then
+  echo "unlisted or SDK-excluded CSS was bundled"
+  exit 1
+fi
+button_line="$(grep -nFm1 '.ui-btn:enabled:active' "$work/styling.css" | cut -d: -f1)"
+card_line="$(grep -nFm1 -- '--hw-edge-color: var(--ui-border)' "$work/styling.css" | cut -d: -f1)"
+test "$button_line" -lt "$card_line" || { echo "adjacent CSS was not sorted by project-relative path"; exit 1; }
 datastar_url="$(sed -n 's/.*href="\([^" ]*\/datastar\.js\)".*/\1/p' "$work/page.html" | head -n 1)"
 [ -n "$datastar_url" ] || { echo "bundled Datastar not linked"; exit 1; }
 curl -fs "http://127.0.0.1:5199$datastar_url" -o "$work/datastar.js"

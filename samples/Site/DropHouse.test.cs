@@ -233,7 +233,8 @@ public sealed class DropHouseTests
         var world = provider.GetRequiredService<DropHouseWorld>();
         var origin = provider.GetRequiredService<SiteOrigin>();
         var before = world.Read();
-        var page = new DropHousePage(origin, before, "abc123");
+        var jammed = before.Floors[0] with { JamStreak = TowerConstants.JamClaimThreshold };
+        var page = new DropHousePage(origin, before with { Floors = before.Floors.SetItem(0, jammed) }, "abc123");
 
         var http = new DefaultHttpContext { RequestServices = provider };
         http.Request.Method = "GET";
@@ -245,8 +246,11 @@ public sealed class DropHouseTests
         var html = Encoding.UTF8.GetString(body.ToArray());
         Assert.True(http.Response.StatusCode == 200, $"Status {http.Response.StatusCode}:\n{html}");
         Assert.Contains("id=\"dh-house\"", html);
-        Assert.Contains("hw-s-dh-bumper-body", html);
-        Assert.Contains("hw-s-dh-flipper-arm", html);
+        Assert.Contains("dh-fix-btn", html);
+        Assert.Contains("Fix floor", html);
+        Assert.Contains($"/drophouse/floor/claim-jammed/{jammed.Id}", html);
+        Assert.Contains("scene-dh-bumper-body", html);
+        Assert.Contains("scene-dh-flipper-arm", html);
         Assert.Contains("--hw-ease-scale:90ms ease-out", html);
         Assert.Contains("--hw-ease-rotate:85ms cubic-bezier(0.2,0.9,0.2,1.3)", html);
         Assert.Contains("id=\"dh-floors\"", html);

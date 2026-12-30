@@ -5,4 +5,4 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
-HWD001 | Hyper | Warning | Declared style isn't reachable
+HWD001 | Hyper | Warning | Declared motion isn't reachable

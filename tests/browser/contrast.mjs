@@ -507,8 +507,7 @@ async function checkSettings(vp) {
     }
     const warm = `var warm = Drafting.Theme.Named("warm")
     .With(MotionStyles.Relaxed)
-    .With(Colors.Accent, "#c2410c", "#fb923c")
-    .With(Tokens.PanelStyle, "ruled");`;
+    .With(Colors.Accent, "#c2410c", "#fb923c");`;
     assert.equal(await output.textContent(), warm);
     await back();
     await section.selectOption('Corners and spacing');
@@ -565,8 +564,23 @@ async function checkViewerIsolation() {
     await desk.waitForFunction(() => document.querySelector('#rail-zoom').innerText === '125%');
     const layer = map.locator(':scope > div').first();
     const before = await layer.evaluate(el => el.style.transform);
-    const box = await map.boundingBox();
-    const x = box.x + box.width / 2, y = box.y + box.height * .46;
+    // Live train buttons can move over any fixed point. Start on exposed map art, away from controls.
+    const point = await map.evaluate(view => {
+      const box = view.getBoundingClientRect();
+      const offsets = [[0, 0], [-12, 0], [12, 0], [0, -12], [0, 12]];
+      for (const fy of [.46, .3, .6, .2, .75]) {
+        for (const fx of [.5, .35, .65, .2, .8]) {
+          const x = box.left + box.width * fx, y = box.top + box.height * fy;
+          if (offsets.every(([dx, dy]) => {
+            const hit = document.elementFromPoint(x + dx, y + dy);
+            return hit && view.contains(hit) && !hit.closest('a,button,input,select,textarea');
+          })) return { x, y };
+        }
+      }
+      return null;
+    });
+    assert.ok(point, 'No unobstructed map surface for the pan gesture');
+    const { x, y } = point;
     await desk.mouse.move(x, y);
     await desk.mouse.down();
     await desk.mouse.move(x + 32, y + 10, { steps: 4 });

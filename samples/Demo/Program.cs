@@ -5,6 +5,7 @@ using Demo.Layouts;
 using Demo.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
+var stylingProof = Environment.GetEnvironmentVariable("HYPER_STYLE_PROOF");
 
 // HTTPS lets browsers use HTTP/2, which carries every tab's live stream over one connection.
 // Without --urls, the app listens on https://localhost:5080 with the .NET development certificate.
@@ -21,8 +22,16 @@ var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? 
 builder.Services.AddHyper(options =>
 {
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
-    options.UseHyperUI(Ui.AppTheme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
+    var theme = Ui.AppTheme;
+    if (stylingProof is "boxed" or "ruled")
+    {
+        theme = theme.Include(StylingProofPage.Charts);
+        theme = stylingProof == "ruled" ? theme.UseRuledCards() : theme.UseBoxedCards();
+        options.AddThemeValues(StylingProofPage.Vault).AddThemeValues(StylingProofPage.Compact);
+    }
+    options.UseHyperUI(theme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
     options.AddTheme(Ui.Promo);
+    options.AddAssets(typeof(AboutPage), "About.css");
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
     options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
 
@@ -73,6 +82,7 @@ var site = app.MapGroup("").WithLayout((body, _) => new SiteLayout(body));
 
 // Every route record that has no group.
 site.MapRoutes();
+if (stylingProof is "boxed" or "ruled") site.MapRoutes("styling-proof");
 
 // A nested group adds a second layout inside the first. It has no prefix, because the settings routes
 // carry their full /settings/... templates.

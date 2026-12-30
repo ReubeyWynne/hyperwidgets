@@ -282,9 +282,9 @@ public static partial class Kit
         bool Required,
         bool Invalid) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var el = ctx.Element("select", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Class("ui-field ui-select ui-choice-select")
@@ -328,9 +328,9 @@ public static partial class Kit
         string? CursorUrl = null,
         int DebounceMs = 150) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var listId = RootId + "-list";
             var inputId = RootId + "-input";
@@ -434,9 +434,9 @@ public static partial class Kit
         string? NextCursor,
         string EmptyText) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var container = ctx.Element("div", Key, (true, false))
                 .Class("ui-combobox-results")
@@ -614,9 +614,9 @@ public static partial class Kit
         bool Required,
         bool Invalid) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var wrap = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Class("ui-choice-select-many")
@@ -676,9 +676,9 @@ public static partial class Kit
         string? CursorUrl = null,
         int DebounceMs = 150) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var listId = RootId + "-list";
             var inputId = RootId + "-input";

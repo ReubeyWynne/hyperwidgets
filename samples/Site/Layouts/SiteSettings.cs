@@ -59,7 +59,6 @@ public sealed partial record SiteSettingsDialog : Component
             Pixels("Touch target", Tokens.TouchTarget, 24, 80),
             Pixels("Card padding", Tokens.CardPadding, 0, 64),
             Choice("Corner shape", Tokens.CornerShape, ["round", "squircle", "bevel", "scoop", "notch", "square"]),
-            Choice("Panel style", Tokens.PanelStyle, ["boxed", "ruled"]),
             Choice("Label style", Tokens.LabelStyle, ["plain", "mono"]),
             Choice("Active item", Tokens.IndicatorStyle, ["rule", "fill"])),
         new("Corners and spacing",

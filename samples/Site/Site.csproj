@@ -34,7 +34,7 @@
     <EmbeddedResource Include="Pages\Workbench\*.cs" LogicalName="Site.Source.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Layouts/*.css;Layouts/*.js" LogicalName="Site.Layouts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Docs/*.css;Docs/*.js" LogicalName="Site.Docs.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Pages/*.css;Pages/*.js" LogicalName="Site.Pages.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Pages/*.css;Pages/*.js" Exclude="Pages/*.hyper.css" LogicalName="Site.Pages.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SiteUi.cs" LogicalName="Site.Source.SiteUi.cs" />
   </ItemGroup>
 
@@ -48,6 +48,7 @@
     <Content Include="..\..\docs\images\skirmish.png" Link="wwwroot\images\skirmish.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <Import Project="../../Hyper.AdjacentCss.targets" />
   <Import Project="..\..\Hyper.Generators\buildTransitive\Hyper.Generators.targets" />
 
   <Target Name="EmbedLibraryXmlDocs" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveReferences">

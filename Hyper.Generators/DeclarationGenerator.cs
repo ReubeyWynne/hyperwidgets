@@ -6,19 +6,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Hyper.Generators;
 
 /// <summary>
-/// Finds every static <c>StyleClass</c> and <c>Motion</c> that an assembly declares, and writes
-/// <c>options.AddDeclaredStyles()</c>, which registers them. A style then sits beside the widget that uses it,
-/// with no list to keep in step.
+/// Finds static Motion declarations and emits their registration for the host.
 /// </summary>
 [Generator]
 public sealed class DeclarationGenerator : IIncrementalGenerator
 {
     private static readonly DiagnosticDescriptor Hidden = new(
-        "HWD001", "Declared style isn't reachable",
-        "{0} must be at least internal, in a type that isn't generic, so that AddDeclaredStyles can register it",
+        "HWD001", "Declared motion isn't reachable",
+        "{0} must be at least internal, in a type that isn't generic, so that AddDeclaredMotions can register it",
         "Hyper", DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
-    private sealed record Declaration(string Access, string Name, bool Styles, bool Reachable, string File, int Position, Location? Location);
+    private sealed record Declaration(string Access, string Name, bool Reachable, string File, int Position, Location? Location);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -41,7 +39,7 @@ public sealed class DeclarationGenerator : IIncrementalGenerator
             _ => null,
         };
         var element = type is IArrayTypeSymbol array ? array.ElementType : type;
-        if (element?.ContainingNamespace?.ToDisplayString() != "Hyper" || element.Name is not ("StyleClass" or "Motion"))
+        if (element?.ContainingNamespace?.ToDisplayString() != "Hyper" || element.Name != "Motion")
             return null;
 
         var reachable = Visible(symbol!.DeclaredAccessibility);
@@ -51,7 +49,7 @@ public sealed class DeclarationGenerator : IIncrementalGenerator
         return new Declaration(
             symbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + symbol.Name,
             symbol.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat),
-            element.Name == "StyleClass", reachable, node.SyntaxTree.FilePath, node.SpanStart, symbol.Locations.FirstOrDefault());
+            reachable, node.SyntaxTree.FilePath, node.SpanStart, symbol.Locations.FirstOrDefault());
     }
 
     private static bool Visible(Accessibility access) =>
@@ -72,21 +70,21 @@ public sealed class DeclarationGenerator : IIncrementalGenerator
             #nullable enable
             namespace Hyper.Generated
             {
-                internal static class DeclaredStyles
+                internal static class DeclaredMotions
                 {
-                    /// <summary>Registers every static StyleClass and Motion that this assembly declares.</summary>
-                    public static global::Hyper.HyperOptions AddDeclaredStyles(this global::Hyper.HyperOptions options)
+                    /// <summary>Registers every static Motion that this assembly declares.</summary>
+                    public static global::Hyper.HyperOptions AddDeclaredMotions(this global::Hyper.HyperOptions options)
                     {
 
             """);
         foreach (var d in reachable)
-            source.Append("            options.").Append(d.Styles ? "AddStyles" : "AddMotions").Append('(').Append(d.Access).AppendLine(");");
+            source.Append("            options.AddMotions(").Append(d.Access).AppendLine(");");
         source.Append("""
                         return options;
                     }
                 }
             }
             """);
-        output.AddSource("DeclaredStyles.g.cs", source.ToString());
+        output.AddSource("DeclaredMotions.g.cs", source.ToString());
     }
 }

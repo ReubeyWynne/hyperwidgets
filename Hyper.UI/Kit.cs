@@ -445,7 +445,7 @@ public static partial class Kit
 
     private sealed record FieldLabel(string Value, string For) : Widget
     {
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var label = ctx.Element("label", Key, ctx.Layout.Fill((false, false))).Class("ui-label").Attr("for", For).Attr("data-hw", "label");
             label.Open();
@@ -456,7 +456,7 @@ public static partial class Kit
 
     // Surfaces
 
-    /// <summary>A bordered surface. With <see cref="Tokens.PanelStyle"/> set to <c>ruled</c>, only rules above and below remain.</summary>
+    /// <summary>A surface styled by the host’s Card recipe.</summary>
     public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 
@@ -502,9 +502,9 @@ public static partial class Kit
 
     private sealed record ProgressWidget(string Label, double? Value, double Max) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var el = ctx.Element("progress", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Class(Value is null ? "ui-progress ui-progress-indeterminate" : "ui-progress")

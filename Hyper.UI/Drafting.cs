@@ -57,14 +57,13 @@ public static class Drafting
         // Structure.
         .With(Tokens.LabelStyle, "plain")
         .With(Tokens.IndicatorStyle, "rule")
-        .With(Tokens.PanelStyle, "boxed")
         .With(Tokens.CornerShape, "round");
 }
 
 /// <summary>Registers the kit with a host.</summary>
 public static class HyperUIOptions
 {
-    private static readonly Lazy<string> ComponentStyles = new(() =>
+    internal static readonly Lazy<string> ComponentStyles = new(() =>
     {
         const string resource = "Hyper.UI.Styles.kit.css";
         using var stream = typeof(Kit).Assembly.GetManifestResourceStream(resource)
@@ -79,8 +78,7 @@ public static class HyperUIOptions
     /// </summary>
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
-        options.Theme = theme ?? Drafting.Theme;
-        options.AddComponentCss(ComponentStyles.Value);
+        options.Theme = (theme ?? Drafting.Theme).Include(KitStyles.Contract);
         options.AddAssets(typeof(Kit), "Scripts.kit.js");
         return options;
     }

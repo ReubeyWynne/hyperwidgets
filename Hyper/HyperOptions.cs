@@ -379,6 +379,9 @@ public sealed class HyperOptions
         return this;
     }
 
+    /// <summary>Registers a named value-only palette.</summary>
+    public HyperOptions AddThemeValues(ThemeValues scope) => AddTheme(scope.Data);
+
     private ImmutableList<string> motions = [];
 
     /// <summary>Writes animations into the stylesheet, so that <c>Plays</c> can play them.</summary>
@@ -392,23 +395,6 @@ public sealed class HyperOptions
             if (motions.Contains(animation.Key)) continue;
             motions = motions.Add(animation.Key);
             AddComponentCss(animation.Css);
-        }
-        return this;
-    }
-
-    private ImmutableList<string> styleNames = [];
-
-    /// <summary>Writes typed styles into the stylesheet, so that <c>Styled</c> can apply them.</summary>
-    public HyperOptions AddStyles(params StyleClass[] styles)
-    {
-        Change();
-        ArgumentNullException.ThrowIfNull(styles);
-        foreach (var style in styles)
-        {
-            if (styleNames.Contains(style.Name))
-                throw new InvalidOperationException($"A style named '{style.Name}' is already registered.");
-            styleNames = styleNames.Add(style.Name);
-            AddCss(style.ToCss());
         }
         return this;
     }
@@ -438,9 +424,17 @@ public sealed class HyperOptions
 
     /// <summary>
     /// The stylesheet that every page carries: layers, tokens, layout classes, component rules and app CSS.
-    /// It is built once and rebuilt only when a theme or CSS changes.
+    /// Development hosts can reread manifest-listed CSS when the stylesheet is requested.
     /// </summary>
-    public string Stylesheet => StylesheetAsset.Text;
+    public string Stylesheet => CurrentStylesheetAsset.Text;
+
+    internal bool Development { get; init; }
+    internal bool HasLiveStylesheet => Development && theme.Contracts.Any(contract => contract.HasDevelopmentSources);
+
+    internal AssetFile CurrentStylesheetAsset => HasLiveStylesheet
+        ? AssetFile.Create(ThemeCss.Build(theme, scopedThemes, breakpoints, componentCss, extraCss, development: true),
+            "text/css; charset=utf-8")
+        : StylesheetAsset;
 
     internal AssetFile StylesheetAsset
     {
@@ -536,11 +530,14 @@ public static class HyperServiceExtensions
             });
         services.AddSingleton(sp =>
         {
+            var isDevelopment = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development";
             var options = new HyperOptions
             {
-                ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
+                ShowLayoutErrorDetails = isDevelopment,
+                Development = isDevelopment,
             };
             configure?.Invoke(options);
+            if (!options.Theme.Contracts.IsEmpty) _ = options.StylesheetAsset;
             return options;
         });
         // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.

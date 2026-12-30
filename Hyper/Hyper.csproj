@@ -15,6 +15,7 @@
     <PackageReference Include="Inlay.Static" Version="0.3.0-preview.7" PrivateAssets="all" />
     <InternalsVisibleTo Include="Benchmarks" />
     <InternalsVisibleTo Include="Hyper.Tests" />
+    <InternalsVisibleTo Include="Hyper.UI" />
     <InternalsVisibleTo Include="Hyper.UI.Tests" />
   </ItemGroup>
 
@@ -24,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../Hyper.AdjacentCss.targets" Pack="true" PackagePath="buildTransitive/HyperWidgets.targets" Visible="false" />
     <None Include="..\README.md" Pack="true" PackagePath="/" Visible="false" />
     <None Include="ThirdParty/Datastar.LICENSE.txt" Pack="true" PackagePath="/" />
     <None Include="ThirdParty/Datastar.PROVENANCE.txt" Pack="true" PackagePath="/" />

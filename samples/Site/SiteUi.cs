@@ -25,25 +25,27 @@ public static class SiteUi
     public static ColorToken TokNum { get; } = new("site-tok-num");
     public static ColorToken TokAttr { get; } = new("site-tok-attr");
 
+    private static readonly StyleContract AppStyles = StyleContract.Adjacent("hyperwidgets.site", new ThemeData(),
+        typeof(SiteUi), [KitStyles.Contract]);
+
     public static ThemeData AppTheme { get; } = Pages.DropHousePalette.AddTo(Pages.ClockworkPalette.AddTo(Drafting.Theme))
         .With(TokKeyword, "#0b5c56", "#5eead4")
         .With(TokString, "#9a3412", "#fdba74")
         .With(TokComment, "#4b5563", "#9ca3af")
         .With(TokType, "#1d4ed8", "#93c5fd")
         .With(TokNum, "#155e75", "#67e8f9")
-        .With(TokAttr, "#0b5c56", "#5eead4");
+        .With(TokAttr, "#0b5c56", "#5eead4")
+        .Include(AppStyles);
 
     // excerpt: scoped-themes
     public static ThemeData WarmScoped { get; } = AppTheme.Named("warm")
         .With(MotionStyles.Relaxed)
-        .With(Colors.Accent, "#c2410c", "#fb923c")
-        .With(Tokens.PanelStyle, "ruled");
+        .With(Colors.Accent, "#c2410c", "#fb923c");
 
     public static ThemeData MonoRuledScoped { get; } = AppTheme.Named("blueprint")
         .With(MotionStyles.Mechanical)
         .With(Colors.Accent, "#1d4ed8", "#93c5fd")
-        .With(Tokens.LabelStyle, "mono")
-        .With(Tokens.PanelStyle, "ruled");
+        .With(Tokens.LabelStyle, "mono");
     // end excerpt
 
     // The settings dialog swaps the whole page between these. Each one only changes token values.
@@ -65,6 +67,7 @@ public static class SiteUi
         .With(Tokens.ControlHeight, 38)
         .With(Tokens.ControlPadding, 16)
         .With(Tokens.CardPadding, 22)
+        .With(KitStyles.CardPaddingInline, Tokens.CardPadding)
         .With(Tokens.IndicatorStyle, "fill")
         .With(Tokens.CornerShape, "squircle");
 
@@ -87,7 +90,6 @@ public static class SiteUi
         .With(Tokens.ControlHeight, 30)
         .With(Tokens.LabelStyle, "mono")
         .With(Tokens.IndicatorStyle, "fill")
-        .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "square");
 
     public static ThemeData EditorialScoped { get; } = AppTheme.Named("editorial")
@@ -108,7 +110,6 @@ public static class SiteUi
         .With(TextRoles.Display, Length.Clamp(Length.Rem(2), Length.Rem(1.5) + Length.Vi(2.4), Length.Rem(3.25)), FontWeight.W700)
         .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 0).With(CoreTokens.RadiusLg, 0)
         .With(Tokens.CardPadding, 20)
-        .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "square");
 
     /// <summary>One entry of the settings dialog's theme picker. A null theme is the root Drafting look.</summary>
@@ -146,7 +147,7 @@ public static class SiteUi
     public static void Configure(HyperOptions options)
     {
         options.UseHyperUI(AppTheme);
-        options.AddDeclaredStyles();
+        options.AddDeclaredMotions();
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
         foreach (var theme in Pages.DropHousePalette.Themes)
@@ -159,7 +160,7 @@ public static class SiteUi
         options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
-            "Pages.Search.css", "Pages.Workbench.css", "Pages.DropHouse.css",
+            "Pages.Search.css", "Pages.Workbench.css",
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
         // A small loader. It imports the Drop House plugins only on a page that has the house.
         options.AddModule("/drophouse.js");

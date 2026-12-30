@@ -8,6 +8,8 @@ on:
       - 'Dockerfile'
       - 'fly.toml'
       - 'Directory.Build.props'
+      - 'Hyper.Shared.props'
+      - 'Hyper.AdjacentCss.targets'
       - 'global.json'
       - 'Hyper/**'
       - 'Hyper.Generators/**'
@@ -16,6 +18,8 @@ on:
       - 'assets/**'
       - 'samples/Site/**'
       - 'samples/HyperRail/**'
+      - 'samples/Clockwork/**'
+      - 'samples/DropHouse/**'
       - 'tests/browser/contrast.mjs'
   push:
     branches: [main]

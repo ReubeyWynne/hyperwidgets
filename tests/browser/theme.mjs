@@ -68,7 +68,7 @@ for (const { system, forced, expect } of states) {
   check(`${label}: always-dark text`, (await style(page, card('Always dark'), 'color')) === rgb(dark.ink));
   const promoButton = await style(page, `${card('Promo theme')} >> button:has-text("Accent")`, 'backgroundColor');
   check(`${label}: promo accent`, promoButton === rgb(expect === light ? '#c2410c' : '#fb923c'), promoButton);
-  // The promo theme sets --ui-panel: ruled, so a style query drops the card's side borders.
+  // The About stylesheet gives cards inside the promo scope ruled edges.
   const promoSides = await style(page, card('Promo theme'), 'borderLeftWidth');
   check(`${label}: promo card is ruled`, promoSides === '0px', promoSides);
   const warning = await style(page, `${card('Always dark')} >> .ui-dot`, 'backgroundColor');

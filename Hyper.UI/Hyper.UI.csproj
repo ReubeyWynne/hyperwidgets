@@ -29,4 +29,5 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <Import Project="../Hyper.AdjacentCss.targets" />
 </Project>

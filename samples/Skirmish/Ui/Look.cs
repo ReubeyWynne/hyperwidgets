@@ -71,8 +71,7 @@ public static class Look
         .With(Tokens.CardPadding, 16)
         // Structure. The app CSS draws its own labels and frames, so these pick the kit's plainest forms.
         .With(Tokens.LabelStyle, "plain")
-        .With(Tokens.IndicatorStyle, "fill")
-        .With(Tokens.PanelStyle, "boxed");
+        .With(Tokens.IndicatorStyle, "fill");
 
     // Icons are SVG masks in custom properties, so a component passes one as a short string and CSS paints it in
     // the current colour. Each is a 24-unit drawing with round strokes.

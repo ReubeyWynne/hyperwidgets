@@ -47,8 +47,7 @@ CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, 
 ```csharp
 public static ThemeData Promo { get; } = Drafting.Theme.Named("promo")
     .With(Colors.Accent, "#c2410c", "#fb923c")
-    .With(Tokens.LabelStyle, "plain")
-    .With(Tokens.PanelStyle, "ruled");
+    .With(Tokens.LabelStyle, "plain");
 
 builder.Services.AddHyper(options =>
 {
@@ -59,7 +58,7 @@ builder.Services.AddHyper(options =>
 
 Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
 
-A keyword token, such as `PanelStyle`, reaches its rules through a container style query, which reads the parent element. A `Theme` on a card therefore doesn't change that card's own panel style. Put the theme on an element around the card instead.
+Choose ruled Cards for the host with `options.UseHyperUI(Drafting.Theme.UseRuledCards())`. Use application CSS on a scoped class when one section needs a different Card treatment. The `LabelStyle` keyword still reaches descendants through a container style query.
 
 ## The browser follows the system mode until the user picks one
 
@@ -139,7 +138,6 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `SiteGalleryRatio` | `--ui-site-gallery-ratio` | `4 / 3` |
 | `LabelStyle` | `--ui-label` | `plain` (`mono` for uppercase monospace micro-labels) |
 | `IndicatorStyle` | `--ui-indicator` | `rule` (`fill` for background-only active nav items) |
-| `PanelStyle` | `--ui-panel` | `boxed` (`ruled` for top and bottom hairline rules only) |
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
 

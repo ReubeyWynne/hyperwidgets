@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 58 types and 694 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 698 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -42,6 +42,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (87)
+- [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -59,7 +60,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
-- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (19)
+- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
 - [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (23)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
@@ -852,6 +853,19 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget WithDensity(Hyper.UI.Density density, Hyper.Widget child)
 ```
 
+<a id="hyper-ui-kitstyles"></a>
+
+## Hyper.UI.KitStyles
+
+```csharp
+public static class Hyper.UI.KitStyles
+    public static Hyper.StyleSlot Card { get; }
+    public static Hyper.LengthToken CardPaddingInline { get; }
+    public static Hyper.StyleContract Contract { get; }
+    public static Hyper.ThemeData UseBoxedCards(this Hyper.ThemeData theme)
+    public static Hyper.ThemeData UseRuledCards(this Hyper.ThemeData theme)
+```
+
 <a id="hyper-ui-lazybatch"></a>
 
 ## Hyper.UI.LazyBatch
@@ -1152,7 +1166,6 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken IndicatorStyle { get; }
     public static Hyper.KeywordToken LabelStyle { get; }
     public static Hyper.FontToken Mono { get; }
-    public static Hyper.KeywordToken PanelStyle { get; }
     public static Hyper.FontToken Sans { get; }
     public static Hyper.LengthToken SiteGalleryMinimum { get; }
     public static Hyper.KeywordToken SiteGalleryRatio { get; }

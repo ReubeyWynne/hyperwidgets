@@ -7,8 +7,8 @@ public sealed record ThemeDemo : Component
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             new InvoiceCard("Drafting", new Signal<bool>("invoicePaidDrafting")),
-            Theme(WarmScoped, new InvoiceCard("Warm", new Signal<bool>("invoicePaidWarm"))),
-            Theme(MonoRuledScoped, new InvoiceCard("Blueprint", new Signal<bool>("invoicePaidBlueprint"))),
+            Theme(WarmScoped, new InvoiceCard("Warm", new Signal<bool>("invoicePaidWarm")).Class("site-ruled-cards")),
+            Theme(MonoRuledScoped, new InvoiceCard("Blueprint", new Signal<bool>("invoicePaidBlueprint")).Class("site-ruled-cards")),
         ]);
     // end excerpt
 }

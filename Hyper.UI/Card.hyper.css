@@ -1,0 +1,17 @@
+@layer hw.components {
+  .ui-card {
+    --hw-bg: transparent;
+    --hw-fg: initial;
+    --hw-edge-color: var(--ui-border);
+    padding-block: var(--ui-card-pad);
+    padding-inline: var(--ui-card-pad-inline);
+    box-shadow: none;
+  }
+}
+@layer hw.accessibility {
+  @media (prefers-contrast: more) {
+    .ui-card {
+      --hw-edge-color: var(--ui-border-strong);
+    }
+  }
+}

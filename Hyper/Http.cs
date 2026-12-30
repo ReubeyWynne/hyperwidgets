@@ -36,10 +36,10 @@ internal sealed record AssetFile(string Text, byte[] Utf8, string Hash, string E
 
     public Task WriteAsync(HttpContext http) => WriteAsync(http, false);
 
-    public Task WriteAsync(HttpContext http, bool contentAddressed)
+    public Task WriteAsync(HttpContext http, bool contentAddressed, bool allowImmutable = true)
     {
         http.Response.Headers.ETag = ETag;
-        http.Response.Headers.CacheControl = contentAddressed || http.Request.Query["v"] == Hash
+        http.Response.Headers.CacheControl = allowImmutable && (contentAddressed || http.Request.Query["v"] == Hash)
             ? "public, max-age=31536000, immutable"
             : "no-cache";
         if (http.Request.Headers.IfNoneMatch.Contains(ETag))
@@ -84,7 +84,7 @@ public static class HyperEndpointExtensions
         var options = endpoints.ServiceProvider.GetService<HyperOptions>()
             ?? throw new InvalidOperationException("Call builder.Services.AddHyper() before MapHyperAssets.");
         options.AssetPrefix = clean;
-        endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.StylesheetAsset.WriteAsync(http));
+        endpoints.MapGet($"{clean}/styles.css", (HttpContext http) => options.CurrentStylesheetAsset.WriteAsync(http, contentAddressed: false, allowImmutable: !options.HasLiveStylesheet));
         endpoints.MapGet($"{clean}/hyper.js", (HttpContext http) => options.ClientScriptAsset.WriteAsync(http));
         endpoints.MapGet($"{clean}/hyper-regions.js", DocumentHead.RegionAsset.WriteAsync);
         foreach (var asset in options.EmbeddedModules)

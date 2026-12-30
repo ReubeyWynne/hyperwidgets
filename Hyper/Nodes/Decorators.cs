@@ -56,24 +56,49 @@ internal sealed record Theme(Widget Child) : Widget
 {
     public Brightness? Brightness { get; init; }
     public ThemeData? Data { get; init; }
+    public bool IsPalette { get; init; }
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override Key? RegionKey => Key ?? Child.RegionKey;
     public override Key? ElementId => Key ?? Child.ElementId;
 
+    internal static string RequireRegistered(ThemeData data, RenderContext ctx)
+    {
+        if (data.Name is not { } name || ctx.Request.Options.FindTheme(name) is not { } registered
+            || !(ReferenceEquals(registered, data) || registered == data))
+            throw new InvalidOperationException(
+                $"The theme '{data.Name}' isn't registered. Register it in AddHyper so that every page has its stylesheet.");
+        return name;
+    }
+
     protected internal override void RenderCore(RenderContext ctx)
     {
         var next = ForwardKey(ctx);
+        PaletteRoot? witness = null;
         if (Data is { } data)
         {
-            if (data.Name is not { } name || ctx.Request.Options.FindTheme(name) is not { } registered
-                || !(ReferenceEquals(registered, data) || registered == data))
-                throw new InvalidOperationException(
-                    $"The theme '{data.Name}' isn't registered. Call options.AddTheme in AddHyper, so that every page's stylesheet has its class.");
-            next = next.WithRootClass("hw-t-" + name);
+            var name = RequireRegistered(data, ctx);
+            ctx.Shared.Recording?.Themes.Add(data);
+            if (IsPalette)
+            {
+                if (next.Palette is { } prior)
+                {
+                    if (prior.Name != name)
+                        throw ctx.Error("Two different palettes cannot decorate the same element.");
+                }
+                else
+                {
+                    witness = new PaletteRoot(name);
+                    next = next.WithRootAttrs([("data-palette", name)], []).WithRootClass("hw-t-" + name)
+                        with { Palette = witness };
+                }
+            }
+            else
+                next = next.WithRootClass("hw-t-" + name);
         }
         if (Brightness is { } b) next = next.WithRootClass(b == Hyper.Brightness.Dark ? "hw-dark" : "hw-light");
         Child.Render(next);
+        if (witness is { Claimed: false }) throw ctx.Error("ThemeScope needs exactly one owning element.");
     }
 }

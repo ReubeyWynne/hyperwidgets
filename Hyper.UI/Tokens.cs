@@ -118,12 +118,6 @@ public static class Tokens
     public static KeywordToken IndicatorStyle { get; } = new("ui-indicator");
 
     /// <summary>
-    /// How cards look: <c>boxed</c> with a border on every side, or <c>ruled</c> with rules above and below only.
-    /// To change one card, put the theme on an element around the card, not on the card itself.
-    /// </summary>
-    public static KeywordToken PanelStyle { get; } = new("ui-panel");
-
-    /// <summary>
     /// The shape of the corners that the radius tokens round: <c>round</c>, <c>squircle</c>, <c>bevel</c>, <c>scoop</c>,
     /// <c>notch</c> or <c>square</c>. Browsers without CSS <c>corner-shape</c> keep round corners. Unlike the
     /// style-query tokens, this one is inherited, so a <c>Theme</c> on a card changes that card.

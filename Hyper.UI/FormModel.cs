@@ -741,9 +741,9 @@ public static partial class Kit
         Func<FieldPath, string>? LabelFor,
         string Title) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var root = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Class("ui-form-summary")

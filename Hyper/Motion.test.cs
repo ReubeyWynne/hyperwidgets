@@ -82,7 +82,7 @@ public sealed class MotionVerbTests
     [Fact]
     public void TheGeneratorRegistersStaticDeclarations()
     {
-        var services = new ServiceCollection().AddHyper(o => o.AddDeclaredStyles()).BuildServiceProvider();
+        var services = new ServiceCollection().AddHyper(o => o.AddDeclaredMotions()).BuildServiceProvider();
 
         Assert.Contains("@keyframes " + Flicker.Name, services.GetRequiredService<HyperOptions>().Stylesheet);
     }

@@ -8,6 +8,10 @@
   const apply = () => {
     for (const c of [...html.classList]) if (c.startsWith('hw-t-')) html.classList.remove(c);
     if (themes.includes(state.theme)) html.classList.add('hw-t-' + state.theme);
+    html.classList.toggle(
+      'site-ruled-cards',
+      ['warm', 'blueprint', 'terminal', 'editorial'].includes(state.theme),
+    );
     for (const p of applied) html.style.removeProperty(p);
     const profile = state.vars?.['--ui-motion-style'];
     if (profile) html.dataset.motion = profile;

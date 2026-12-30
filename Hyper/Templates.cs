@@ -153,6 +153,8 @@ internal sealed record HoleWidget(int Index, TemplateValues Values, RenderContex
 
     internal void Record(RenderContext ctx, Nodes.Attributes? wrapper = null)
     {
+        if (ctx.Palette is not null)
+            throw new TemplateNotSupportedException("A dynamic widget owns the palette root.");
         var recording = ctx.Shared.Recording
             ?? throw new InvalidOperationException("A template hole rendered outside a template recording.");
         RecordedDecorations? decorations = null;
@@ -178,6 +180,7 @@ internal sealed record RecordedDecorations(ImmutableList<(string Name, string? V
 /// <summary>What a recording render collects besides its output.</summary>
 internal sealed class Recording
 {
+    public HashSet<ThemeData> Themes { get; } = [];
     public List<RecordedHole> WidgetHoles { get; } = [];
     public List<string> Ids { get; } = [];
 }
@@ -284,8 +287,9 @@ internal enum SegmentKind : byte { Literal, String, Widget }
 /// <summary>One part of a template. A literal holds its text as UTF-8 bytes, encoded once when the template is recorded.</summary>
 internal sealed record Segment(SegmentKind Kind, byte[]? Utf8, int Index, Mapping? Map, RecordedHole? Hole);
 
-internal sealed class Template(Segment[] segments, HashSet<string> staticIds, int[] idHoles)
+internal sealed class Template(Segment[] segments, HashSet<string> staticIds, int[] idHoles, ThemeData[] themes)
 {
+    public ThemeData[] Themes { get; } = themes;
     public Segment[] Segments { get; } = segments;
 
     /// <summary>
@@ -319,6 +323,7 @@ internal sealed class TemplateKey
     private readonly LayoutContext layout;
     private readonly RootAttrs root;
     private readonly bool hasRootId;
+    private readonly string? palette;
 
     public TemplateKey(TemplateValues values, RenderContext ctx, bool[] expandsRead, LayoutContext layout, RootAttrs root, bool hasRootId)
     {
@@ -351,6 +356,7 @@ internal sealed class TemplateKey
         this.layout = layout;
         this.root = root;
         this.hasRootId = hasRootId;
+        palette = ctx.Palette?.Name;
     }
 
     // One byte for each hole, so that every hole counts, up to the generator's limit of 255.
@@ -365,7 +371,7 @@ internal sealed class TemplateKey
         for (var i = 0; i < holes.Length; i++)
             if ((values.Holes[i] is null) != ((holes[i] & Null) != 0)) return false;
         if (!ReferenceEquals(layout, this.layout) && !layout.Equals(this.layout)) return false;
-        if (!SameRoot(root, this.root)) return false;
+        if (palette != ctx.Palette?.Name || !SameRoot(root, this.root)) return false;
         for (var i = 0; i < expandsHoles.Length; i++)
         {
             var idx = expandsHoles[i];
@@ -499,6 +505,11 @@ internal static class TemplateEngine
                 cache.Add(new TemplateKey(values, ctx, expandsRead, ctx.Layout, ctx.Root, rootId is not null), template);
             }
             if (template is null) return false;
+            foreach (var theme in template.Themes)
+            {
+                Nodes.Theme.RequireRegistered(theme, ctx);
+                ctx.Shared.Recording?.Themes.Add(theme);
+            }
             template.CheckIds(values);
             if (ctx.Shared.HasCapture && template.CapturesInside(ctx.Shared, values)) return false;
 
@@ -506,6 +517,8 @@ internal static class TemplateEngine
             // (a live job's status, say), so a mismatch only counts when both normal renders agree.
             var before = ctx.Request.Options.VerifyTemplates ? RenderNormally(component, ctx) : null;
 
+            // Recording confirmed that one literal element owns the incoming palette.
+            ctx.Palette?.Claim(ctx);
             var o = ctx.Out;
             var start = o.Length;
             foreach (var segment in template.Segments)
@@ -521,9 +534,9 @@ internal static class TemplateEngine
                         break;
                     case SegmentKind.Widget:
                         var hole = segment.Hole!;
-                        var childCtx = ReferenceEquals(hole.Layout, ctx.Layout) && ReferenceEquals(hole.Root, ctx.Root)
+                        var childCtx = ctx.Palette is null && ReferenceEquals(hole.Layout, ctx.Layout) && ReferenceEquals(hole.Root, ctx.Root)
                             ? ctx
-                            : ctx with { Layout = hole.Layout, Root = hole.Root };
+                            : ctx with { Layout = hole.Layout, Root = hole.Root, Palette = null };
                         var pathWidgets = hole.PathWidgets;
                         if (pathWidgets is not null) ctx.Shared.PushPath(pathWidgets);
                         try
@@ -577,10 +590,12 @@ internal static class TemplateEngine
             var marked = templated.BuildMarked(new TemplateMarkers(values, ctx, expandsRead));
             var shared = new RenderShared { Recording = new Recording() };
             var root = hasRootId ? ctx.Root with { Id = Markers.ForString(Markers.RootIdIndex) } : ctx.Root;
+            var palette = FreshPalette(ctx);
             string output;
             try
             {
-                marked.Render(ctx with { Shared = shared, Root = root });
+                marked.Render(ctx with { Shared = shared, Root = root, Palette = palette });
+                if (palette is { Claimed: false }) return null;
                 output = shared.Out.ToString();
             }
             finally
@@ -676,15 +691,18 @@ internal static class TemplateEngine
                 idHoles.Add(index);
         }
 
-        return new Template(segments.ToArray(), staticIds, idHoles.ToArray());
+        return new Template(segments.ToArray(), staticIds, idHoles.ToArray(), recording.Themes.ToArray());
     }
+
+    private static PaletteRoot? FreshPalette(RenderContext ctx) =>
+        ctx.Palette is { } palette ? new PaletteRoot(palette.Name) : null;
 
     private static string RenderNormally(Component component, RenderContext ctx)
     {
         var shared = new RenderShared();
         try
         {
-            component.RenderWithoutTemplate(ctx with { Shared = shared });
+            component.RenderWithoutTemplate(ctx with { Shared = shared, Palette = FreshPalette(ctx) });
             return shared.Out.ToString();
         }
         finally

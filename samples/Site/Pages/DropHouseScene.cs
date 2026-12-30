@@ -36,9 +36,9 @@ public static partial class DropHouseScene
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, mainAxisAlignment: MainAxisAlignment.SpaceBetween, spacing: 6, children: [
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
                         Link(new ShowcasePage.Show(), Text("‹ Back"), navigation: LinkNavigation.Document)
-                            .Styled(DropHouseLook.BackLink).Snaps()
+                            .Class("scene-dh-back").Snaps()
                             .Attr("aria-label", "Back to hyperwidgets Showcase"),
-                        Heading(HeadingLevel.H1, "Drop House").Styled(DropHouseLook.Title),
+                        Heading(HeadingLevel.H1, "Drop House").Class("scene-dh-title"),
                     ]),
                     RawButton(
                         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 5, children: [
@@ -46,7 +46,7 @@ public static partial class DropHouseScene
                             Text(() => Muted.Value ? "Muted" : "Sound"),
                         ]),
                         Js(() => Muted.Value = !Muted.Value))
-                        .Styled(DropHouseLook.WoodBtn).Snaps()
+                        .Class("scene-dh-wood-btn").Snaps()
                         .ClassWhen("dh-on", () => !Muted.Value)
                         .AttrFrom("aria-pressed", () => Muted.Value ? "false" : "true")
                         .Attr("aria-label", "Toggle sound effects"),
@@ -57,14 +57,14 @@ public static partial class DropHouseScene
                         RawButton(
                             Text(() => Following.Value ? "Stop follow" : "Follow"),
                             Js(() => Following.Value = !Following.Value))
-                            .Styled(DropHouseLook.WoodBtn).Snaps()
+                            .Class("scene-dh-wood-btn").Snaps()
                             .ClassWhen("dh-on", () => Following.Value)
                             .AttrFrom("aria-pressed", () => Following.Value ? "true" : "false"),
                         .. (myFloor is { } mine
                             ? new[]
                             {
                                 Link($"#{FloorKey(mine.Id).Value}", Text("My floor"))
-                                    .Styled(DropHouseLook.WoodBtn).Snaps(),
+                                    .Class("scene-dh-wood-btn").Snaps(),
                             }
                             : Array.Empty<Widget>()),
                     ]),
@@ -72,7 +72,7 @@ public static partial class DropHouseScene
                 ThemeStrip(),
             ]),
             key: "dh-header")
-            .Styled(DropHouseLook.Beam);
+            .Class("scene-dh-beam");
 
     private static Widget ThemeStrip() =>
         Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: CrossAxisAlignment.Center, children: [
@@ -86,7 +86,7 @@ public static partial class DropHouseScene
 
     private static Widget ThemeButton(string id, string label, Expr action) =>
         RawButton(Text(label), action)
-            .Styled(DropHouseLook.ThemeBtn).Snaps()
+            .Class("scene-dh-theme-btn").Snaps()
             .ClassWhen("dh-on", () => ActiveTheme.Value == id)
             .AttrFrom("aria-pressed", () => ActiveTheme.Value == id ? "true" : "false");
 
@@ -95,11 +95,11 @@ public static partial class DropHouseScene
             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
                 Text(snap.Visitors.ToString("D6", CultureInfo.InvariantCulture), key: "dh-visitors"),
                 Text("visits"),
-            ]).Styled(DropHouseLook.Odometer).Attr("aria-label", $"Visitors: {snap.Visitors}"),
+            ]).Class("scene-dh-odometer").Attr("aria-label", $"Visitors: {snap.Visitors}"),
             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
                 Text("Best"),
                 Text((snap.BestRun?.Score ?? 0).ToString(CultureInfo.InvariantCulture), key: "dh-best"),
-            ]).Styled(DropHouseLook.FlipStat),
+            ]).Class("scene-dh-flip"),
         ]);
 
     private static Widget SoundIcon() =>
@@ -111,11 +111,13 @@ public static partial class DropHouseScene
                     ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
                 SvgNode.Path("M13.2 3.8 Q15.9 8 13.2 12.2",
                     ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
-            ]).Styled(DropHouseLook.SoundWave).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(11, 5.2, 15, 10.8, new Stroke(Red, 2, StrokeCap.Round))
-                .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(15, 5.2, 11, 10.8, new Stroke(Red, 2, StrokeCap.Round))
-                .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            ], ("class", "dh-sound-wave")).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            SvgNode.Line(11, 5.2, 15, 10.8,
+                ("class", "dh-sound-slash"), ("stroke", K(Red)), ("stroke-width", "2"), ("stroke-linecap", "round"))
+                .ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            SvgNode.Line(15, 5.2, 11, 10.8,
+                ("class", "dh-sound-slash"), ("stroke", K(Red)), ("stroke-width", "2"), ("stroke-linecap", "round"))
+                .ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
         ], viewBox: "0 0 16 16").AriaHidden();
 
     private static Widget ScrapBox(Floor floor, string visitorId)
@@ -124,8 +126,8 @@ public static partial class DropHouseScene
         return Container(
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
-                    Text("Drag parts above or tap to add:").Styled(DropHouseLook.ScrapTitle),
-                    Text($"{floor.Parts.Length}/{TowerConstants.MaxPartsPerFloor} parts").Styled(DropHouseLook.PartsCount),
+                    Text("Drag parts above or tap to add:").Class("scene-dh-scrap-title"),
+                    Text($"{floor.Parts.Length}/{TowerConstants.MaxPartsPerFloor} parts").Class("scene-dh-parts-count"),
                 ]),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     PartAddButton(floor.Id, PartKind.Ramp, "Ramp", visitorId, full),
@@ -136,41 +138,41 @@ public static partial class DropHouseScene
                     PartAddButton(floor.Id, PartKind.Springboard, "Spring", visitorId, full),
                     PartAddButton(floor.Id, PartKind.Conveyor, "Belt", visitorId, full),
                     PartAddButton(floor.Id, PartKind.Magnet, "Magnet", visitorId, full),
-                ]).Styled(DropHouseLook.PartsGrid),
+                ]).Class("scene-dh-parts-grid"),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, mainAxisAlignment: MainAxisAlignment.SpaceBetween, children: [
-                    Text("Selected part:").Styled(DropHouseLook.ScrapTitle),
+                    Text("Selected part:").Class("scene-dh-scrap-title"),
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                         RawButton(
                             Text("−15°"),
                             Call(new DropHousePage.RotateSelected(-15), SignalFilter.Only(SelectedFloor, SelectedPart)))
-                            .Styled(DropHouseLook.WoodBtn).Snaps()
+                            .Class("scene-dh-wood-btn").Snaps()
                             .Attr("aria-label", "Rotate selected part left 15 degrees"),
                         RawButton(
                             Text("+15°"),
                             Call(new DropHousePage.RotateSelected(15), SignalFilter.Only(SelectedFloor, SelectedPart)))
-                            .Styled(DropHouseLook.WoodBtn).Snaps()
+                            .Class("scene-dh-wood-btn").Snaps()
                             .Attr("aria-label", "Rotate selected part right 15 degrees"),
                         RawButton(
                             Text("Remove"),
                             Call(new DropHousePage.DeleteSelected(), SignalFilter.Only(SelectedFloor, SelectedPart)))
-                            .Styled(DropHouseLook.WoodBtn, DropHouseLook.DangerBtn).Snaps(),
+                            .Class("scene-dh-wood-btn scene-dh-danger-btn").Snaps(),
                     ]),
                 ], key: "dh-sel-bar")
-                    .Styled(DropHouseLook.SelBar)
+                    .Class("scene-dh-sel-bar")
                     .Show(() => SelectedPart.Value > 0 && SelectedFloor.Value == floor.Id),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
-                    Text("Name").Styled(DropHouseLook.ScrapTitle),
+                    Text("Name").Class("scene-dh-scrap-title"),
                     Expanded(TextField(HandleDraft,
                         placeholder: floor.OwnerLabel.TrimStart('@'),
                         onSubmit: Call(new DropHousePage.SetHandle(), SignalFilter.Only(HandleDraft)))
-                        .Styled(DropHouseLook.HandleInput)
+                        .Class("scene-dh-handle-input")
                         .Attr("aria-label", "Builder name")
                         .Attr("maxlength", "14")),
                     RawButton(Text("Save"), Call(new DropHousePage.SetHandle(), SignalFilter.Only(HandleDraft)))
-                        .Styled(DropHouseLook.WoodBtn).Snaps(),
-                ]).Styled(DropHouseLook.HandleRow),
+                        .Class("scene-dh-wood-btn").Snaps(),
+                ]).Class("scene-dh-handle-row"),
             ]))
-            .Styled(DropHouseLook.ScrapBox);
+            .Class("scene-dh-scrapbox");
     }
 
     private static Widget PartAddButton(int floorId, PartKind kind, string label, string visitorId, bool disabled) =>
@@ -180,7 +182,7 @@ public static partial class DropHouseScene
                 Text(label),
             ]),
             disabled ? null : Call(new DropHousePage.AddPart(floorId, kind)))
-            .Styled(DropHouseLook.PartBtn).Snaps()
+            .Class("scene-dh-part-btn").Snaps()
             .Attr("aria-label", $"Add {label} to your floor");
 
     public static Widget BottomCta(TowerSnapshot snap, string visitorId, bool ownsFloor) =>
@@ -194,7 +196,7 @@ public static partial class DropHouseScene
                                 ? "Claim an open floor"
                                 : $"Bolt on Floor {snap.Floors.Length + 1}"),
                             Call(new DropHousePage.ClaimFloor()))
-                            .Styled(DropHouseLook.CtaBtn).Snaps(),
+                            .Class("scene-dh-cta-btn").Snaps(),
                     }
                     : Array.Empty<Widget>()),
             ]),
@@ -203,16 +205,16 @@ public static partial class DropHouseScene
     public static Widget CreditsWall(TowerSnapshot snap) =>
         Container(
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
-                Heading(HeadingLevel.H2, "Run credits").Styled(DropHouseLook.CreditsHeading),
+                Heading(HeadingLevel.H2, "Run credits").Class("scene-dh-credits-heading"),
                 Text(snap.RunsCompleted == 0
                     ? "First marble is on its way down."
                     : $"{snap.RunsCompleted} runs finished across {snap.Floors.Length} floors.")
-                    .Styled(DropHouseLook.CreditCast),
+                    .Class("scene-dh-credit-cast"),
                 .. (snap.LastRun is { } last ? new[] { CreditRow("Last run", last) } : Array.Empty<Widget>()),
                 .. (snap.BestRun is { } best ? new[] { CreditRow("Best run", best) } : Array.Empty<Widget>()),
             ]),
             key: CreditsKey)
-            .Styled(DropHouseLook.Credits);
+            .Class("scene-dh-credits");
 
     private static Widget CreditRow(string label, RunCredit run) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
@@ -221,6 +223,6 @@ public static partial class DropHouseScene
                 Text($"{run.Score} pts · {run.BellsHit} bells · {run.DurationMs / 1000.0:0.0}s"),
             ]),
             Text(run.Builders.Length == 0 ? "@guest" : string.Join(" → ", run.Builders))
-                .Styled(DropHouseLook.CreditCast),
-        ]).Styled(DropHouseLook.CreditRow);
+                .Class("scene-dh-credit-cast"),
+        ]).Class("scene-dh-credit-row");
 }

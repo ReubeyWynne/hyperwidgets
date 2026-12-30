@@ -40,7 +40,7 @@ public static partial class DropHouseScene
                     RawButton(
                         SizedBox(width: 1, height: 1),
                         Call(new DropHousePage.PokePart(floor.Id, p.Id)))
-                        .Styled(DropHouseLook.PokeHit)
+                        .Class("scene-dh-poke-hit")
                         .Attr("aria-label", p.Kind == PartKind.Fan
                             ? $"Boost fan on floor {floor.Index + 1}"
                             : $"Trigger flipper on floor {floor.Index + 1}"),
@@ -57,27 +57,27 @@ public static partial class DropHouseScene
                             OwnerTag(floor, isOwner),
                             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                                 .. (floor.JamStreak > 0
-                                    ? new[] { Text($"Jams {floor.JamStreak}").Styled(DropHouseLook.JamChip) }
+                                    ? new[] { Text($"Jams {floor.JamStreak}").Class("scene-dh-jam-chip") }
                                     : Array.Empty<Widget>()),
                                 .. (canClaimJammed
                                     ? new[]
                                     {
-                                        RawButton(Text("Fix floor"), Call(new DropHousePage.ClaimJammed(floor.Id)))
-                                            .Styled(DropHouseLook.FixBtn),
+                                        RawButton(Text("Fix floor", style: new TextStyle(Size: Length.Rem(.8125), Weight: FontWeight.Bold)),
+                                            Call(new DropHousePage.ClaimJammed(floor.Id))).Class("dh-fix-btn"),
                                     }
                                     : Array.Empty<Widget>()),
                             ]),
-                        ]).Styled(DropHouseLook.FloorHeader),
+                        ]).Class("scene-dh-floor-header"),
                         FloorSpace.Scene(svgNodes, overlays)
-                            .Styled(DropHouseLook.FloorScene)
+                            .Class("scene-dh-floor-scene")
                             .Attr("data-dh-scene", "1")
                             .Attr("role", "img")
                             .Attr("aria-label", $"Floor {floor.Index + 1} built by {floor.OwnerLabel}, {floor.Parts.Length} parts"),
-                    ])).Styled(DropHouseLook.FloorFrame),
+                    ])).Class("scene-dh-floor-frame"),
                 .. (isOwner ? new[] { ScrapBox(floor, visitorId) } : Array.Empty<Widget>()),
             ]),
             key: FloorKey(floor.Id))
-            .Styled(DropHouseLook.Floor)
+            .Class("scene-dh-floor")
             .Attr("data-dh-floor", floor.Id.ToString(CultureInfo.InvariantCulture))
             .Attr("data-dh-index", floor.Index.ToString(CultureInfo.InvariantCulture))
             .Attr("data-dh-mine", isOwner ? "1" : "0");
@@ -145,7 +145,7 @@ public static partial class DropHouseScene
         var tag = Text(isOwner
                 ? $"Floor {floor.Index + 1} · {floor.OwnerLabel} (yours)"
                 : $"Floor {floor.Index + 1} · {floor.OwnerLabel}")
-            .Styled(DropHouseLook.TapeTag);
+            .Class("scene-dh-tape-tag");
         return isOwner ? tag.Class("dh-mine") : tag;
     }
 
@@ -187,11 +187,11 @@ public static partial class DropHouseScene
             SvgNode.Rect(0, h - wall, exitL, wall, new Stroke(Ink, 2.4), WoodDark),
             SvgNode.Rect(exitR, h - wall, w - exitR, wall, new Stroke(Ink, 2.4), WoodDark),
         ], ("class", "dh-floor-slab-solid"))
-            .Styled(DropHouseLook.FloorSlab)
+            .Class("scene-dh-floor-slab-solid")
             .ClassWhen("dh-on", () => (bypass.Value & 2) != 0));
         nodes.Add(SvgNode.Line(wall, h - wall + 2, w - wall, h - wall + 2,
             ("class", "dh-trapdoor"), ("stroke", K(Red)), ("stroke-width", "3.2"), ("stroke-dasharray", "8 6"))
-            .Styled(DropHouseLook.Trapdoor)
+            .Class("scene-dh-trapdoor")
             .ClassWhen("dh-on", () => (bypass.Value & 2) != 0));
 
         if (isLast)
@@ -210,13 +210,13 @@ public static partial class DropHouseScene
                 SvgNode.Line(24, 0, 32, 0, new Stroke(Ink, 2.4, StrokeCap.Round)),
                 SvgNode.Line(0, -24, 0, -31, new Stroke(Ink, 2.4, StrokeCap.Round)),
             ], ("class", "dh-bell-rays"))
-                .Styled(DropHouseLook.BellRays)
+                .Class("scene-dh-bell-rays")
                 .ClassWhen("dh-on", () => (bypass.Value & 1) != 0),
             SvgNode.Path("M-12 10 Q-14 -12 2 -14 Q16 -12 18 10 Z", ("fill", K(Ink)), ("opacity", "0.18")),
             SvgNode.Rect(-4, -20, 8, 7, new Stroke(Ink, 2.2), WoodDark, radius: 2),
             SvgNode.Path("M-16 10 C-15 -10 -7 -16 0 -16 C7 -16 15 -10 16 10 L18 13 L-18 13 Z",
                 ("class", "dh-bell-dome"), ("fill", K(Yellow)), ("stroke", K(Ink)), ("stroke-width", "2.6"), ("stroke-linejoin", "round"))
-                .Styled(DropHouseLook.BellDome)
+                .Class("scene-dh-bell-dome")
                 .ClassWhen("dh-on", () => (bypass.Value & 1) != 0),
             SvgNode.Path("M-8 -5 C-7 -10 -3 -12 0 -12", ("fill", "none"), ("stroke", K(WoodHighlight)), ("stroke-width", "2.4"), ("stroke-linecap", "round")),
             SvgNode.Circle(0, 15, 4.2, new Stroke(Ink, 2.2), WoodDark),

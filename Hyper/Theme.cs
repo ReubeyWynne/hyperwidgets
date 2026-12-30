@@ -97,7 +97,7 @@ public abstract partial record Token
     /// <summary>The CSS that reads the token, such as <c>var(--ui-accent)</c>.</summary>
     public string Var => $"var(--{Name})";
 
-    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    [GeneratedRegex("^[a-z][a-z0-9_-]*$")]
     private static partial Regex NamePattern();
 }
 
@@ -300,12 +300,17 @@ public sealed partial record ThemeData
         this with { Text = Text.SetItem(role, new TextValue(size, weight)) };
 
     /// <summary>Adds every value of another theme, which wins where both set the same token.</summary>
-    public ThemeData With(ThemeData other) => this with
+    public ThemeData With(ThemeData other)
     {
-        Colors = Colors.SetItems(other.Colors),
-        Values = Values.SetItems(other.Values),
-        Text = Text.SetItems(other.Text),
-    };
+        var theme = other.Contracts.Aggregate(this, (current, contract) => current.Include(contract));
+        return theme with
+        {
+            Colors = theme.Colors.SetItems(other.Colors),
+            Values = theme.Values.SetItems(other.Values),
+            Text = theme.Text.SetItems(other.Text),
+            Recipes = theme.Recipes.SetItems(other.Recipes),
+        };
+    }
 
     /// <summary>
     /// Hyper's own default: the browser's system colours, a system font and plain spacing and radius scales.
@@ -325,6 +330,7 @@ public sealed partial record ThemeData
     // otherwise, which would make a rebuilt but identical theme count as a different one.
     public bool Equals(ThemeData? other) =>
         other is not null && Name == other.Name
+        && Contracts.SequenceEqual(other.Contracts) && SameItems(Recipes, other.Recipes)
         && SameItems(Colors, other.Colors) && SameItems(Values, other.Values) && SameItems(Text, other.Text);
 
     public override int GetHashCode() => HashCode.Combine(Name, Colors.Count, Values.Count, Text.Count);
@@ -345,10 +351,12 @@ internal static class ThemeCss
         IReadOnlyList<ThemeData> scoped,
         IReadOnlyList<Breakpoint>? breakpoints = null,
         string? componentCss = null,
-        string? appCss = null)
+        string? appCss = null,
+        bool development = false)
     {
         var sb = new StringBuilder();
-        sb.Append(Css.LayerOrder);
+        sb.Append(root.Contracts.IsEmpty ? Css.LayerOrder :
+            "@layer hw.reset, hw.tokens, hw.layout, hw.base, hw.components, hw.theme, hw.variants, hw.states, hw.app, hw.accessibility;\n");
         sb.Append(Css.Properties);
 
         sb.Append("@layer hw.reset{\n");
@@ -362,14 +370,15 @@ internal static class ThemeCss
         sb.Append("html[data-theme=light]{color-scheme:light}\nhtml[data-theme=dark]{color-scheme:dark}\n");
 
         // A scope changes tokens or the colour scheme further down the tree, but `color` was already resolved
-        // at the body and is inherited as a fixed colour. Each scope therefore sets it again.
+        // at the body and is inherited as a fixed colour. Mode and legacy named themes set it again.
         sb.Append(".hw-light{color-scheme:light;color:var(--hw-ink)}\n");
         sb.Append(".hw-dark{color-scheme:dark;color:var(--hw-ink)}\n");
         foreach (var theme in scoped)
         {
             sb.Append(".hw-t-").Append(theme.Name).Append('{');
             AppendTokens(sb, theme);
-            sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)}\n");
+            if (!theme.IsValueScope) sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)");
+            sb.Append("}\n");
         }
 
         // Browsers before April 2026 lack contrast-color(). Fall back first to light-dark(#fff,#000), and then to
@@ -444,6 +453,13 @@ internal static class ThemeCss
         sb.Append(Css.Components);
         if (!string.IsNullOrWhiteSpace(componentCss)) sb.Append(componentCss);
         sb.Append("}\n");
+
+        if (!root.Contracts.IsEmpty)
+        {
+            root.ValidateContracts(scoped);
+            foreach (var contract in root.OrderedContracts()) contract.AppendCss(sb, development);
+            root.AppendRecipes(sb);
+        }
 
         if (!string.IsNullOrWhiteSpace(appCss))
         {

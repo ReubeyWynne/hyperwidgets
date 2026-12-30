@@ -24,9 +24,9 @@ internal sealed record DataList<T>(IReadOnlyList<T> Rows, IReadOnlyList<DataColu
 
     internal IReadOnlyList<string?>? HeaderSort { get; init; }
 
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         if (!ctx.Layout.BoundedWidth)
             throw ctx.Error("DataList has an unbounded width. Inside a Row, wrap it in Expanded.");
