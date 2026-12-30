@@ -111,7 +111,7 @@ curl -fs http://127.0.0.1:5199/_hyper/styles.css -o "$work/styling.css"
 grep -Fq '.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:' "$work/styling.css"
 grep -Fq -- '--ui-card-pad-inline:0px' "$work/styling.css"
 grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
-grep -Fq '.ui-btn:enabled:active { background-color: color-mix' "$work/styling.css"
+tr '\n' ' ' < "$work/styling.css" | grep -E '\.ui-btn:enabled:active[[:space:]]*\{[[:space:]]*background-color:[[:space:]]*color-mix\(' >/dev/null
 grep -Fq -- '--hw-edge-color: var(--ui-border)' "$work/styling.css"
 grep -Fq -- '--smoke-adjacent-css: 1' "$work/styling.css"
 test "$(grep -Fc -- '--smoke-convention-css: 1' "$work/styling.css")" -eq 1
@@ -119,7 +119,7 @@ if grep -Eq -- '--smoke-(unlisted|excluded)-css:' "$work/styling.css"; then
   echo "unlisted or SDK-excluded CSS was bundled"
   exit 1
 fi
-button_line="$(grep -nFm1 '.ui-btn:enabled:active { background-color: color-mix' "$work/styling.css" | cut -d: -f1)"
+button_line="$(grep -nFm1 '.ui-btn:enabled:active' "$work/styling.css" | cut -d: -f1)"
 card_line="$(grep -nFm1 -- '--hw-edge-color: var(--ui-border)' "$work/styling.css" | cut -d: -f1)"
 test "$button_line" -lt "$card_line" || { echo "adjacent CSS was not sorted by project-relative path"; exit 1; }
 datastar_url="$(sed -n 's/.*href="\([^" ]*\/datastar\.js\)".*/\1/p' "$work/page.html" | head -n 1)"
