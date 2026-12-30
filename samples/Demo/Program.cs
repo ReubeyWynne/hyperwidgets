@@ -34,6 +34,7 @@ builder.Services.AddHyper(options =>
     options.AddAssets(typeof(AboutPage), "About.css");
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
     options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
+    options.AddAssets(typeof(WorkspaceShellPage), "WorkspaceShell.css");
 
     // Renders every templated component the normal way too, and throws if the outputs differ.
     options.VerifyTemplates = builder.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("HYPER_VERIFY") == "1";
@@ -92,6 +93,7 @@ settings.MapRoutes("settings");
 // The sign-in routes have no layout, because every layout writes script.
 app.MapRoutes("login");
 app.MapRoutes("document-scroll");
+app.MapRoutes("workspace-shell");
 
 if (app.Environment.IsDevelopment())
 {

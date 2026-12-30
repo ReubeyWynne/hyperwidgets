@@ -1,0 +1,16 @@
+.workspace-shell-content {
+  width: 100%;
+  max-width: 68rem;
+  align-self: center;
+  padding: clamp(16px, 4vw, 32px);
+  padding-left: max(clamp(16px, 4vw, 32px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 4vw, 32px), env(safe-area-inset-right));
+}
+
+.workspace-shell-heading {
+  flex-wrap: wrap;
+}
+
+.workspace-shell-toasts[data-hw='toast-region'] {
+  inset-block-end: calc(16px + var(--hw-shell-bottom-clearance, 0px));
+}

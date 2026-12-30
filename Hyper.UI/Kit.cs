@@ -627,12 +627,21 @@ public static partial class Kit
         .Class("ui-tabs-nav").Attr("aria-label", label).Attr("data-hw", "route-tabs");
 
     /// <summary>
-    /// The page frame: a top bar, a navigation column and a scrolling body. On a container at least 900 px wide the
+    /// The page frame with a title, optional header actions and a navigation drawer. On a container at least 900 px wide the
     /// navigation sits beside the body. On a narrower one it becomes a drawer that the menu button opens, so the
     /// same navigation element serves both and no key appears twice.
     /// </summary>
     public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, Key? key = null) =>
-        new AppShell(title, navigation, body) { Actions = actions, Key = key ?? "shell" };
+        new AppShell(title, [navigation], body) { Drawer = true, Actions = actions, Key = key ?? "shell" };
+
+    /// <summary>
+    /// A frame with an independently composed header, navigation and main content. Its one navigation landmark
+    /// becomes a bottom bar below 900 px of shell width. Use short labelled links, such as <see cref="NavItem(string, string, bool, Key?, SvgIcon?, LinkNavigation)"/>.
+    /// The frame scrolls with the document when height is unbounded and scrolls its main content when height is bounded.
+    /// </summary>
+    public static Widget AppShellFrame(Widget header, IReadOnlyList<Widget> navigation, Widget body,
+        string navigationLabel = "Main", Key? key = null) =>
+        new AppShell(header, navigation, body) { NavigationLabel = navigationLabel, Key = key ?? "shell" };
 
     // Public sites
 

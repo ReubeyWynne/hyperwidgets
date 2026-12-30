@@ -485,8 +485,12 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
-    public void AnAppShellNeedsBoundedSpace() =>
-        Assert.Throws<LayoutException>(() => Html(Column(children: [Kit.AppShell(Text("T"), Text("Nav"), Text("Body"))])));
+    public void AnAppShellCanGrowWithItsContent()
+    {
+        var shell = Kit.AppShell(Text("T"), Text("Nav"), Text("Body"));
+        Assert.DoesNotContain("ui-shell-bounded", Html(Column(children: [shell])));
+        Assert.Contains("ui-shell-bounded", Html(shell));
+    }
 
     [Fact]
     public void AnAppShellMenuButtonDescribesItsDrawerState()

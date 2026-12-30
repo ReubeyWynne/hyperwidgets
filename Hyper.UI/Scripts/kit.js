@@ -96,7 +96,7 @@
     const next = new URL(e.detail.url, location.href);
     if (previous.pathname === next.pathname && previous.search === next.search) return;
     if (next.hash) return;
-    const body = document.querySelector('.ui-shell-body');
+    const body = document.querySelector('.ui-shell-bounded > .ui-shell-main > .ui-shell-body');
     if (body) body.scrollTop = 0;
   });
   // The popovers that a mouse opened by pointing. They never move the focus, and a click on the trigger pins them.

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 698 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 699 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -41,7 +41,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (87)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (88)
 - [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
@@ -766,6 +766,7 @@ public enum Hyper.UI.IconName
 public static class Hyper.UI.Kit
     public static Hyper.Widget AdaptiveButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Outline, Hyper.Command? command = null, Hyper.UI.SvgIcon? alternate = null)
     public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, Hyper.Key? key = null)
+    public static Hyper.Widget AppShellFrame(Hyper.Widget header, System.Collections.Generic.IReadOnlyList<Hyper.Widget> navigation, Hyper.Widget body, string navigationLabel = "Main", Hyper.Key? key = null)
     public static Hyper.Widget Breadcrumbs(System.Collections.Generic.IReadOnlyList<Hyper.UI.Crumb> items, string label = "Breadcrumb", Hyper.Key? key = null)
     public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)

@@ -13,6 +13,8 @@ public sealed class CssContractTests
     {
         Check(Kit.AppShell(Text("Brand"), Text("Navigation"), Text("Content"), Text("Actions")), "app-shell",
             "bar", "brand", "navigation", "content", "actions");
+        Check(Kit.AppShellFrame(Text("Brand").Part("app-shell-brand"), [Kit.NavItem("Home", "/", true)], Text("Content")),
+            "app-shell", "bar", "brand", "navigation", "content");
         Check(Kit.Dialog("standard", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
         Check(Kit.CompactDialog("compact", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
         Check(Kit.Button("Save"), "button");
