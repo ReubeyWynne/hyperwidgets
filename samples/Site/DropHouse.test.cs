@@ -249,8 +249,8 @@ public sealed class DropHouseTests
         Assert.Contains("dh-fix-btn", html);
         Assert.Contains("Fix floor", html);
         Assert.Contains($"/drophouse/floor/claim-jammed/{jammed.Id}", html);
-        Assert.Contains("hw-s-dh-bumper-body", html);
-        Assert.Contains("hw-s-dh-flipper-arm", html);
+        Assert.Contains("scene-dh-bumper-body", html);
+        Assert.Contains("scene-dh-flipper-arm", html);
         Assert.Contains("--hw-ease-scale:90ms ease-out", html);
         Assert.Contains("--hw-ease-rotate:85ms cubic-bezier(0.2,0.9,0.2,1.3)", html);
         Assert.Contains("id=\"dh-floors\"", html);

@@ -399,23 +399,6 @@ public sealed class HyperOptions
         return this;
     }
 
-    private ImmutableList<string> styleNames = [];
-
-    /// <summary>Writes typed styles into the stylesheet, so that <c>Styled</c> can apply them.</summary>
-    public HyperOptions AddStyles(params StyleClass[] styles)
-    {
-        Change();
-        ArgumentNullException.ThrowIfNull(styles);
-        foreach (var style in styles)
-        {
-            if (styleNames.Contains(style.Name))
-                throw new InvalidOperationException($"A style named '{style.Name}' is already registered.");
-            styleNames = styleNames.Add(style.Name);
-            AddCss(style.ToCss());
-        }
-        return this;
-    }
-
     /// <summary>
     /// Registers a custom container-query breakpoint for <see cref="Widgets.Split"/>, so that every page's stylesheet
     /// carries its <c>@container</c> rule.

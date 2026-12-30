@@ -93,6 +93,9 @@ public static class WidgetModifiers
     /// <summary>Adds one or more space-separated CSS classes, for an app's own stylesheet rules.</summary>
     public static Widget Class(this Widget child, string names) => Node(child).AddClass(names);
 
+    /// <summary>Adds CSS class names to an SVG shape without changing its typed geometry.</summary>
+    public static SvgNode Class(this SvgNode node, string names) => node.WithAttribute("class", names, ' ');
+
     /// <summary>
     /// Makes the element a popover: hidden until a button's <see cref="Command.ShowPopover"/> or
     /// <see cref="Command.TogglePopover"/> opens it in the top layer. The element needs a key.

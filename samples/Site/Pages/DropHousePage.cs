@@ -23,14 +23,14 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                     Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children:
                         State.Floors.Select((f, idx) => FloorWidget(f, State.NowMs, VisitorId, idx == State.Floors.Length - 1)).ToArray(),
                         key: FloorsKey)
-                        .Styled(DropHouseLook.Floors),
+                        .Class("scene-dh-floors"),
                     BottomCta(State, VisitorId, myFloor is not null),
                     CreditsWall(State),
                     SizedBox(height: 0, key: "dh-subscription")
                         .Init(Listen(new Live(), reopen: true)),
-                ]).Styled(DropHouseLook.Column)),
+                ]).Class("scene-dh-column")),
             key: HouseId)
-            .Styled(DropHouseLook.House)
+            .Class("scene-dh-house")
             .Signals(Muted, false, ifMissing: true)
             .Signals(Following, false, ifMissing: true)
             .PersistedSignals(ActiveTheme, "scrapbook", "dh-theme")
@@ -120,7 +120,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                 updates.Add(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 0, children:
                     next.Floors.Select((f, idx) => FloorWidget(f, next.NowMs, visitorId, idx == next.Floors.Length - 1)).ToArray(),
                     key: FloorsKey)
-                    .Styled(DropHouseLook.Floors));
+                    .Class("scene-dh-floors"));
             }
             else
             {

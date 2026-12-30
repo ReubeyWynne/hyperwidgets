@@ -12,7 +12,6 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/Widgets.cs` | The factory methods for `using static Hyper.Widgets` |
 | `Hyper/Widgets.source.test.cs` | Direct child order and wrapper behaviour |
 | `Hyper/Units.cs` | Value types for CSS lengths (`Length`), spacing (`Space`), radii (`Radius`), semantic tags, input types and breakpoints |
-| `Hyper/BoxDecoration.cs` | Typed box and drop shadow values |
 | `Hyper/Viewer.cs`, `Hyper/Scripts/hyper-viewer.js` | Optional viewer controls and typed viewport events |
 | `Hyper/CoordinateSpace.cs` | `Scene` and `Place` share coordinates between SVG drawings and keyed HTML widgets. |
 | `Hyper/PathGeometry.cs` | Shared SVG and marker paths with distance and tangent sampling |
@@ -24,7 +23,6 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/Values.cs` | `Number` and `Duration`: a value from C# or from a theme token |
 | `Hyper/Motion.cs` | `Motion.Frames`, the `Eases` and `Plays` verbs, motion roles, transforms and opacity |
 | `Hyper/Anchoring.cs` | `.Anchor(...)` and `.AnchoredTo(...)`, which open a popover beside its control |
-| `Hyper/BoxStyles.cs` | `BoxStyle`, `Paint` and `StyleClass` for hover, pressed, focus and narrow-screen styles |
 | `Hyper/StyleContract.cs` | Package appearance contracts, typed role validation, appearance recipes, and value-only palettes |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
@@ -55,7 +53,6 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/SignalFilter.cs` | `SignalFilter`, which chooses the signals that a request sends |
 | `Hyper/SignalFilter.test.cs` | The signals that `GET`, write and stream requests send |
 | `Hyper/Motion.test.cs` | Frame CSS, the `Eases` and `Plays` verbs and placement sizes |
-| `Hyper/BoxStyles.test.cs` | The CSS that typed styles write |
 | `Hyper/PatchMirror.test.cs` | A patched page matches a fresh render, and a mismatch is reported |
 | `Hyper/Modifiers.cs` | The chainable methods (`WidgetModifiers`) that add Datastar attributes and classes to a widget's element |
 | `Hyper/GridLayout.cs` | Grid tracks, column spans and spacing rules for container breakpoints |
@@ -112,7 +109,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper.Generators/TemplateGenerator.cs` | Compiles `partial` components into static UTF-8 templates (`HW0001`) |
 | `Hyper.Generators/MethodTemplateGenerator.cs` | Compiles the widget methods of a region and methods that carry `[Template]`, and intercepts their calls (`HW0001`) |
 | `Hyper.Generators/ClientGenerator.cs`, `Hyper.Generators/ClientTranslator.cs` | Translates browser lambdas into Datastar expressions, interceptors and plugin methods (`HW0002`, `HW0003`) |
-| `Hyper.Generators/DeclarationGenerator.cs` | Writes `AddDeclaredStyles`, which registers static styles and animations |
+| `Hyper.Generators/DeclarationGenerator.cs` | Writes `AddDeclaredMotions`, which registers static motions |
 | `Hyper.Generators/RawScriptAnalyzer.cs` | Warns on non-constant strings passed to `Js(string)` or `Patch.Script(string)` (`HW0004`) |
 | `Hyper.Generators/RouteGenerator.cs` | Route validation, `IRoute` generation and endpoint registrations (`HWR100` to `HWR111`) |
 | `Hyper.Generators/RoutePrebuild.cs` | MSBuild prebuild entry point emitting `MapRoutes()` for Native AOT (`HWRBUILD`) |

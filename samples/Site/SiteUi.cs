@@ -143,7 +143,8 @@ public static class SiteUi
     public static void Configure(HyperOptions options)
     {
         options.UseHyperUI(AppTheme);
-        options.AddDeclaredStyles();
+        options.AddDeclaredMotions();
+        options.AddAssets(typeof(SiteUi), "Pages.ClockworkPage.cs.css", "Pages.DropHousePage.cs.css");
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));
         foreach (var theme in Pages.DropHousePalette.Themes)

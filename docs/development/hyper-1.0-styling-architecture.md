@@ -238,7 +238,7 @@ Migrate Platform's globally ruled panels and four-colour Vault. Its InviteForm u
 
 ### Stage C: API consolidation
 
-Map each used BoxStyle and StyleClass feature to layout, a proven Style field or adjacent CSS. Reconcile Style with `Container(color:, border:, radius:)`, `TextStyle(Color:)`, BoxDecoration and existing decoration paths. Do not freeze competing public APIs that express the same semantic operation. Choose one public route per purpose based on actual migration, share the lowering, and remove duplicate paths only after consumer and template/patch parity. Keep unmatched useful behaviour pending evidence. Publish migration examples and review package compatibility before removing APIs. Leave Units.cs and browser-native layout semantics alone.
+The migration maps the former BoxStyle and StyleClass rules to typed layout, semantic recipe fields or adjacent CSS. Reconcile Style with `Container(color:, border:, radius:)`, `TextStyle(Color:)`, BoxDecoration and existing decoration paths. Do not freeze competing public APIs that express the same semantic operation. Choose one public route per purpose based on actual migration, share the lowering, and remove duplicate paths only after consumer and template/patch parity. Keep unmatched useful behaviour pending evidence. Publish migration examples and review package compatibility before removing APIs. Leave Units.cs and browser-native layout semantics alone.
 
 ### Decision gate
 

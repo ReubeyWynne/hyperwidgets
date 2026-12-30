@@ -34,7 +34,8 @@
     <EmbeddedResource Include="Pages\Workbench\*.cs" LogicalName="Site.Source.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Layouts/*.css;Layouts/*.js" LogicalName="Site.Layouts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Docs/*.css;Docs/*.js" LogicalName="Site.Docs.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Pages/*.css;Pages/*.js" LogicalName="Site.Pages.%(Filename)%(Extension)" />
+    <!-- The .cs in a component stylesheet filename is its source suffix, not a culture. -->
+    <EmbeddedResource Include="Pages/*.css;Pages/*.js" WithCulture="false" LogicalName="Site.Pages.%(Filename)%(Extension)" />
     <EmbeddedResource Include="SiteUi.cs" LogicalName="Site.Source.SiteUi.cs" />
   </ItemGroup>
 

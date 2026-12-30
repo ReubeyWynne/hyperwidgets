@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 175 types and 1612 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1436 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -9,13 +9,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.AnchorSide`](#hyper-anchorside) (5)
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
-- [`Hyper.BoxCursor`](#hyper-boxcursor) (4)
-- [`Hyper.BoxDisplay`](#hyper-boxdisplay) (6)
-- [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
-- [`Hyper.BoxPosition`](#hyper-boxposition) (5)
-- [`Hyper.BoxShadow`](#hyper-boxshadow) (8)
-- [`Hyper.BoxStyle`](#hyper-boxstyle) (76)
-- [`Hyper.BoxTouch`](#hyper-boxtouch) (3)
 - [`Hyper.Breakpoint`](#hyper-breakpoint) (13)
 - [`Hyper.Brightness`](#hyper-brightness) (3)
 - [`Hyper.Browser`](#hyper-browser) (2)
@@ -25,7 +18,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ClientPlugins`](#hyper-clientplugins) (1)
 - [`Hyper.ClientSignals`](#hyper-clientsignals) (6)
 - [`Hyper.Color`](#hyper-color) (15)
-- [`Hyper.ColorStop`](#hyper-colorstop) (12)
 - [`Hyper.ColorToken`](#hyper-colortoken) (14)
 - [`Hyper.Command`](#hyper-command) (15)
 - [`Hyper.CommandAttribute`](#hyper-commandattribute) (2)
@@ -60,7 +52,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Events`](#hyper-events) (11)
 - [`Hyper.Expr`](#hyper-expr) (11)
 - [`Hyper.FetchPriority`](#hyper-fetchpriority) (4)
-- [`Hyper.FlexDirection`](#hyper-flexdirection) (4)
 - [`Hyper.FlexFit`](#hyper-flexfit) (3)
 - [`Hyper.FontToken`](#hyper-fonttoken) (12)
 - [`Hyper.FontWeight`](#hyper-fontweight) (19)
@@ -70,7 +61,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (40)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.HyperStyles`](#hyper-hyperstyles) (2)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
@@ -83,7 +74,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ImageToken`](#hyper-imagetoken) (12)
 - [`Hyper.InputType`](#hyper-inputtype) (22)
 - [`Hyper.IntersectEdge`](#hyper-intersectedge) (3)
-- [`Hyper.Justify`](#hyper-justify) (5)
 - [`Hyper.Key`](#hyper-key) (14)
 - [`Hyper.KeyboardEvent`](#hyper-keyboardevent) (5)
 - [`Hyper.KeywordToken`](#hyper-keywordtoken) (12)
@@ -102,13 +92,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.MouseEvent`](#hyper-mouseevent) (8)
 - [`Hyper.Number`](#hyper-number) (3)
 - [`Hyper.NumberToken`](#hyper-numbertoken) (12)
-- [`Hyper.OriginPoint`](#hyper-originpoint) (10)
 - [`Hyper.Page`](#hyper-page) (19)
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
-- [`Hyper.Paint`](#hyper-paint) (9)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Part`](#hyper-part) (8)
 - [`Hyper.Patch`](#hyper-patch) (32)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
@@ -148,8 +135,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
 - [`Hyper.Style`](#hyper-style) (14)
-- [`Hyper.StyleClass`](#hyper-styleclass) (17)
-- [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
 - [`Hyper.StyleContract`](#hyper-stylecontract) (6)
 - [`Hyper.StyleFill`](#hyper-stylefill) (12)
 - [`Hyper.StyleInk`](#hyper-styleink) (12)
@@ -172,12 +157,11 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ThemeMode`](#hyper-thememode) (4)
 - [`Hyper.ThemeValues`](#hyper-themevalues) (13)
 - [`Hyper.Token`](#hyper-token) (14)
-- [`Hyper.TransformBox`](#hyper-transformbox) (4)
 - [`Hyper.Viewer`](#hyper-viewer) (8)
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (38)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (39)
 - [`Hyper.Widgets`](#hyper-widgets) (81)
 
 <a id="hyper-alignment"></a>
@@ -260,167 +244,6 @@ public sealed record Hyper.BorderSide : System.IEquatable<Hyper.BorderSide>
     public override string ToString()
     public static bool operator ==(Hyper.BorderSide? left, Hyper.BorderSide? right)
     public static bool operator !=(Hyper.BorderSide? left, Hyper.BorderSide? right)
-```
-
-<a id="hyper-boxcursor"></a>
-
-## Hyper.BoxCursor
-
-```csharp
-public enum Hyper.BoxCursor
-    public BoxCursor()
-    Grab = 1
-    Grabbing = 2
-    Pointer = 0
-```
-
-<a id="hyper-boxdisplay"></a>
-
-## Hyper.BoxDisplay
-
-```csharp
-public enum Hyper.BoxDisplay
-    public BoxDisplay()
-    Block = 1
-    Flex = 2
-    Grid = 4
-    InlineFlex = 3
-    None = 0
-```
-
-<a id="hyper-boxoverflow"></a>
-
-## Hyper.BoxOverflow
-
-```csharp
-public enum Hyper.BoxOverflow
-    public BoxOverflow()
-    Hidden = 1
-    Visible = 0
-```
-
-<a id="hyper-boxposition"></a>
-
-## Hyper.BoxPosition
-
-```csharp
-public enum Hyper.BoxPosition
-    public BoxPosition()
-    Absolute = 2
-    Fixed = 3
-    Relative = 1
-    Static = 0
-```
-
-<a id="hyper-boxshadow"></a>
-
-## Hyper.BoxShadow
-
-```csharp
-public sealed class Hyper.BoxShadow
-    public BoxShadow(Hyper.Color color, Hyper.Length x, Hyper.Length y, Hyper.Length blur, Hyper.Length spread = default(Hyper.Length), bool inset = false)
-    public BoxShadow(Hyper.Color color, double x = 0, double y = 0, double blur = 0, double spread = 0, bool inset = false)
-    public double Blur { get; }
-    public Hyper.Color Color { get; }
-    public bool Inset { get; }
-    public double Spread { get; }
-    public double X { get; }
-    public double Y { get; }
-```
-
-<a id="hyper-boxstyle"></a>
-
-## Hyper.BoxStyle
-
-```csharp
-public sealed record Hyper.BoxStyle : System.IEquatable<Hyper.BoxStyle>
-    public BoxStyle()
-    public double? AspectRatio { get; init; }
-    public double? BackdropBlur { get; init; }
-    public Hyper.Paint? Background { get; init; }
-    public Hyper.BorderSide? Border { get; init; }
-    public Hyper.BorderSide? BorderBottom { get; init; }
-    public Hyper.BorderSide? BorderTop { get; init; }
-    public Hyper.Length? Bottom { get; init; }
-    public Hyper.Number? Brightness { get; init; }
-    public bool? CenterItems { get; init; }
-    public bool? CentreText { get; init; }
-    public bool? Clickable { get; init; }
-    public Hyper.Color? Color { get; init; }
-    public int? Columns { get; init; }
-    public Hyper.BoxCursor? Cursor { get; init; }
-    public Hyper.FlexDirection? Direction { get; init; }
-    public Hyper.BoxDisplay? Display { get; init; }
-    public bool? Ellipsis { get; init; }
-    public Hyper.Color? Fill { get; init; }
-    public string? FontFamily { get; init; }
-    public Hyper.Length? FontSize { get; init; }
-    public Hyper.Length? Gap { get; init; }
-    public Hyper.BoxShadow[]? Glow { get; init; }
-    public bool? Grow { get; init; }
-    public Hyper.Length? Height { get; init; }
-    public bool? HitTest { get; init; }
-    public bool? Italic { get; init; }
-    public Hyper.Justify? Justify { get; init; }
-    public Hyper.Length? LabelColumn { get; init; }
-    public int? Layer { get; init; }
-    public Hyper.Length? Left { get; init; }
-    public Hyper.Length? LetterSpacing { get; init; }
-    public double? LineHeight { get; init; }
-    public Hyper.EdgeInsets? Margin { get; init; }
-    public Hyper.Length? MaxHeight { get; init; }
-    public int? MaxLines { get; init; }
-    public Hyper.Length? MaxWidth { get; init; }
-    public Hyper.Length? MinHeight { get; init; }
-    public Hyper.Length? MinWidth { get; init; }
-    public bool? NoWrap { get; init; }
-    public Hyper.Number? Opacity { get; init; }
-    public Hyper.OriginPoint? Origin { get; init; }
-    public (Hyper.Length X, Hyper.Length Y)? OriginXY { get; init; }
-    public Hyper.BorderSide? Outline { get; init; }
-    public double? OutlineOffset { get; init; }
-    public Hyper.BoxOverflow? Overflow { get; init; }
-    public Hyper.EdgeInsets? Padding { get; init; }
-    public bool? PlaceCentre { get; init; }
-    public Hyper.BoxPosition? Position { get; init; }
-    public Hyper.Radius? Radius { get; init; }
-    public Hyper.Length? Right { get; init; }
-    public Hyper.Number? Rotate { get; init; }
-    public Hyper.Number? Saturation { get; init; }
-    public Hyper.Number? Scale { get; init; }
-    public (Hyper.Number X, Hyper.Number Y)? ScaleXY { get; init; }
-    public bool? SelectText { get; init; }
-    public Hyper.BoxShadow[]? Shadows { get; init; }
-    public bool? SizeContainer { get; init; }
-    public Hyper.Color? StopColor { get; init; }
-    public Hyper.Color? Stroke { get; init; }
-    public double? StrokeWidth { get; init; }
-    public bool? Tabular { get; init; }
-    public Hyper.Length? Top { get; init; }
-    public Hyper.BoxTouch? TouchAction { get; init; }
-    public Hyper.TransformBox? TransformBox { get; init; }
-    public (Hyper.Length X, Hyper.Length Y)? Translate { get; init; }
-    public bool? Uppercase { get; init; }
-    public Hyper.FontWeight? Weight { get; init; }
-    public Hyper.Length? Width { get; init; }
-    public Hyper.BoxStyle <Clone>$()
-    public bool Equals(Hyper.BoxStyle? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
-    public static bool operator !=(Hyper.BoxStyle? left, Hyper.BoxStyle? right)
-```
-
-<a id="hyper-boxtouch"></a>
-
-## Hyper.BoxTouch
-
-```csharp
-public enum Hyper.BoxTouch
-    public BoxTouch()
-    None = 0
-    PanY = 1
 ```
 
 <a id="hyper-breakpoint"></a>
@@ -559,26 +382,6 @@ public readonly record struct Hyper.Color : System.IEquatable<Hyper.Color>
     public static Hyper.Color WithAlpha(Hyper.Color color, double alpha)
     public static bool operator ==(Hyper.Color left, Hyper.Color right)
     public static bool operator !=(Hyper.Color left, Hyper.Color right)
-```
-
-<a id="hyper-colorstop"></a>
-
-## Hyper.ColorStop
-
-```csharp
-public readonly struct Hyper.ColorStop : System.IEquatable<Hyper.ColorStop>
-    public ColorStop()
-    public ColorStop(Hyper.Color Color, Hyper.Length? At = null, Hyper.Length? To = null)
-    public Hyper.Length? At { get; init; }
-    public Hyper.Color Color { get; init; }
-    public Hyper.Length? To { get; init; }
-    public void Deconstruct(out Hyper.Color Color, out Hyper.Length? At, out Hyper.Length? To)
-    public bool Equals(Hyper.ColorStop other)
-    public override bool Equals(object obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.ColorStop left, Hyper.ColorStop right)
-    public static bool operator !=(Hyper.ColorStop left, Hyper.ColorStop right)
 ```
 
 <a id="hyper-colortoken"></a>
@@ -1094,18 +897,6 @@ public enum Hyper.FetchPriority
     Low = 2
 ```
 
-<a id="hyper-flexdirection"></a>
-
-## Hyper.FlexDirection
-
-```csharp
-public enum Hyper.FlexDirection
-    public FlexDirection()
-    Column = 1
-    ColumnReverse = 2
-    Row = 0
-```
-
 <a id="hyper-flexfit"></a>
 
 ## Hyper.FlexFit
@@ -1293,7 +1084,6 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddModule(string url)
     public Hyper.HyperOptions AddMotions(params Hyper.Motion[] animations)
     public Hyper.HyperOptions AddScript(string js)
-    public Hyper.HyperOptions AddStyles(params Hyper.StyleClass[] styles)
     public Hyper.HyperOptions AddStylesheet(string url)
     public Hyper.HyperOptions AddTheme(Hyper.ThemeData scoped)
     public Hyper.HyperOptions AddThemeValues(Hyper.ThemeValues scope)
@@ -1461,19 +1251,6 @@ public enum Hyper.IntersectEdge
     public IntersectEdge()
     Enter = 0
     Exit = 1
-```
-
-<a id="hyper-justify"></a>
-
-## Hyper.Justify
-
-```csharp
-public enum Hyper.Justify
-    public Justify()
-    Center = 1
-    End = 3
-    SpaceBetween = 2
-    Start = 0
 ```
 
 <a id="hyper-key"></a>
@@ -1783,24 +1560,6 @@ public sealed record Hyper.NumberToken : Hyper.Token, System.IEquatable<Hyper.Nu
     public static bool operator !=(Hyper.NumberToken? left, Hyper.NumberToken? right)
 ```
 
-<a id="hyper-originpoint"></a>
-
-## Hyper.OriginPoint
-
-```csharp
-public enum Hyper.OriginPoint
-    public OriginPoint()
-    Center = 0
-    CenterBottom = 2
-    CenterTop = 1
-    LeftBottom = 7
-    LeftCenter = 3
-    LeftTop = 5
-    RightBottom = 8
-    RightCenter = 4
-    RightTop = 6
-```
-
 <a id="hyper-page"></a>
 
 ## Hyper.Page
@@ -1859,23 +1618,6 @@ public enum Hyper.PageScripts
     None = 1
 ```
 
-<a id="hyper-paint"></a>
-
-## Hyper.Paint
-
-```csharp
-public sealed class Hyper.Paint
-    public static Hyper.Paint Image(Hyper.ImageToken token, Hyper.Length tileWidth, Hyper.Length tileHeight)
-    public static Hyper.Paint Image(string url, Hyper.Length tileWidth, Hyper.Length tileHeight)
-    public static Hyper.Paint Layers(params Hyper.Paint[] layers)
-    public static Hyper.Paint Linear(double degrees, params Hyper.ColorStop[] stops)
-    public static Hyper.Paint Radial(Hyper.Length radiusX, Hyper.Length radiusY, Hyper.Length x, Hyper.Length y, params Hyper.ColorStop[] stops)
-    public static Hyper.Paint RepeatingLinear(double degrees, params Hyper.ColorStop[] stops)
-    public static Hyper.Paint Solid(Hyper.Color color)
-    public static implicit operator Hyper.Paint(Hyper.Color color)
-    public static implicit operator Hyper.Paint(Hyper.ColorToken token)
-```
-
 <a id="hyper-parentkind"></a>
 
 ## Hyper.ParentKind
@@ -1886,22 +1628,6 @@ public enum Hyper.ParentKind
     FlexColumn = 0
     FlexRow = 1
     Grid = 2
-```
-
-<a id="hyper-part"></a>
-
-## Hyper.Part
-
-```csharp
-public enum Hyper.Part
-    public Part()
-    ButtonDrawings = 4
-    Buttons = 1
-    Children = 0
-    Drawings = 5
-    FocusedButtons = 2
-    Links = 6
-    PressedButtons = 3
 ```
 
 <a id="hyper-patch"></a>
@@ -2557,41 +2283,6 @@ public readonly struct Hyper.Style : System.IEquatable<Hyper.Style>
     public static bool operator !=(Hyper.Style left, Hyper.Style right)
 ```
 
-<a id="hyper-styleclass"></a>
-
-## Hyper.StyleClass
-
-```csharp
-public sealed class Hyper.StyleClass
-    public StyleClass(string name, Hyper.BoxStyle rest)
-    public const int NarrowPixels = 760
-    public Hyper.BoxStyle? After { get; init; }
-    public Hyper.BoxStyle? Before { get; init; }
-    public string ClassName { get; }
-    public Hyper.BoxStyle? Focused { get; init; }
-    public Hyper.BoxStyle? Hover { get; init; }
-    public string Name { get; }
-    public Hyper.BoxStyle? Narrow { get; init; }
-    public (Hyper.Part Part, Hyper.BoxStyle Style)[] NarrowParts { get; init; }
-    public (string Class, Hyper.BoxStyle Style)[] NarrowWhen { get; init; }
-    public (Hyper.Part Part, Hyper.BoxStyle Style)[] Parts { get; init; }
-    public Hyper.BoxStyle? Pressed { get; init; }
-    public Hyper.BoxStyle Rest { get; }
-    public Hyper.BoxStyle? Touch { get; init; }
-    public Hyper.BoxStyle? TouchAfter { get; init; }
-    public (string Class, Hyper.BoxStyle Style)[] When { get; init; }
-```
-
-<a id="hyper-styleclassextensions"></a>
-
-## Hyper.StyleClassExtensions
-
-```csharp
-public static class Hyper.StyleClassExtensions
-    public static Hyper.SvgNode Styled(this Hyper.SvgNode node, params Hyper.StyleClass[] styles)
-    public static Hyper.Widget Styled(this Hyper.Widget child, params Hyper.StyleClass[] styles)
-```
-
 <a id="hyper-stylecontract"></a>
 
 ## Hyper.StyleContract
@@ -2988,18 +2679,6 @@ public abstract record Hyper.Token : System.IEquatable<Hyper.Token>
     public static bool operator !=(Hyper.Token? left, Hyper.Token? right)
 ```
 
-<a id="hyper-transformbox"></a>
-
-## Hyper.TransformBox
-
-```csharp
-public enum Hyper.TransformBox
-    public TransformBox()
-    FillBox = 1
-    StrokeBox = 2
-    ViewBox = 0
-```
-
 <a id="hyper-viewer"></a>
 
 ## Hyper.Viewer
@@ -3081,6 +2760,7 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget Attr(this Hyper.Widget child, string name, string? value = null)
     public static Hyper.Widget AttrFrom(this Hyper.Widget child, string name, Hyper.Expr value)
     public static Hyper.Widget AttrFrom<T>(this Hyper.Widget child, string name, [ClientLambda] System.Func<T> value)
+    public static Hyper.SvgNode Class(this Hyper.SvgNode node, string names)
     public static Hyper.Widget Class(this Hyper.Widget child, string names)
     public static Hyper.SvgNode ClassWhen(this Hyper.SvgNode node, string className, Hyper.Expr when)
     public static Hyper.SvgNode ClassWhen(this Hyper.SvgNode node, string className, [ClientLambda] System.Func<bool> when)
