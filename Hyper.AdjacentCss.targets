@@ -36,13 +36,16 @@
     </Task>
   </UsingTask>
   <ItemGroup>
-    <Watch Include="@(HyperAdjacentCss->'%(FullPath)')" />
+    <_HyperConventionCss Include="**/*.cs.css" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <_HyperConventionCss Remove="@(HyperAdjacentCss)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
+    <_HyperCssSources Include="@(HyperAdjacentCss);@(_HyperConventionCss)" />
+    <Watch Include="@(_HyperCssSources->'%(FullPath)')" />
   </ItemGroup>
-  <Target Name="BundleHyperAdjacentCss" BeforeTargets="AssignTargetPaths" Condition="'@(HyperAdjacentCss)' != ''">
+  <Target Name="BundleHyperAdjacentCss" BeforeTargets="AssignTargetPaths" Condition="'@(_HyperCssSources)' != ''">
     <PropertyGroup>
       <_HyperCssManifest Condition="'$(Configuration)' == 'Debug'">$(IntermediateOutputPath)Hyper.Adjacent.sources</_HyperCssManifest>
     </PropertyGroup>
-    <BuildHyperAdjacentCss DevelopmentManifest="$(_HyperCssManifest)" Sources="@(HyperAdjacentCss)" ProjectDirectory="$(MSBuildProjectDirectory)"
+    <BuildHyperAdjacentCss DevelopmentManifest="$(_HyperCssManifest)" Sources="@(_HyperCssSources)" ProjectDirectory="$(MSBuildProjectDirectory)"
                           Destination="$(IntermediateOutputPath)Hyper.Adjacent.css" />
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)Hyper.Adjacent.css" LogicalName="$(AssemblyName).Hyper.Adjacent.css" />

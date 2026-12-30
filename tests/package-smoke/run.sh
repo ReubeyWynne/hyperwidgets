@@ -78,6 +78,11 @@ cat > "$app/nuget.config" <<NUGET
 </configuration>
 NUGET
 cd "$app"
+# Simulate adding a component stylesheet to an existing consumer without editing its project.
+mkdir -p Components bin obj
+printf ':root { --smoke-convention-css: 1 }\n' > Components/CountCard.cs.css
+printf ':root { --smoke-unlisted-css: 1 }\n' > Components/unlisted.css
+printf ':root { --smoke-excluded-css: 1 }\n' | tee bin/Generated.cs.css > obj/Generated.cs.css
 # A retry must exercise the local packages even if NuGet already has this version.
 export NUGET_PACKAGES="$work/packages"
 dotnet build -c Release -p:HyperVersion="$version" -p:PublishAot=false --nologo -v:q -warnaserror
@@ -109,6 +114,11 @@ grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
 grep -Fq '.ui-btn:enabled:active { background-color: color-mix' "$work/styling.css"
 grep -Fq -- '--hw-edge-color: var(--ui-border)' "$work/styling.css"
 grep -Fq -- '--smoke-adjacent-css: 1' "$work/styling.css"
+test "$(grep -Fc -- '--smoke-convention-css: 1' "$work/styling.css")" -eq 1
+if grep -Eq -- '--smoke-(unlisted|excluded)-css:' "$work/styling.css"; then
+  echo "unlisted or SDK-excluded CSS was bundled"
+  exit 1
+fi
 button_line="$(grep -nFm1 '.ui-btn:enabled:active { background-color: color-mix' "$work/styling.css" | cut -d: -f1)"
 card_line="$(grep -nFm1 -- '--hw-edge-color: var(--ui-border)' "$work/styling.css" | cut -d: -f1)"
 test "$button_line" -lt "$card_line" || { echo "adjacent CSS was not sorted by project-relative path"; exit 1; }

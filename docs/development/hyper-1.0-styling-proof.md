@@ -36,14 +36,14 @@ The ruled stylesheet emits these rules. The existing named-theme class remains t
 
 The preset changes the host's Card recipe and inline padding role together. Boxed and ruled Cards have the same hooks. The scope preserves inherited foreground and font when it sets only the four Vault colour roles. Compiled templates replay the scoped root's UTF-8 markup, validating host registration and the recorded root owner. Tests compare both keyed root and standalone descendant patches with fresh renders.
 
-Kit includes `Button.css` and `Card.css` through its contract. Card’s component CSS clears its shadow. Core declares the existing six `MotionRole` timing keys, which the Kit profiles can override. The independent packed app uses the same authoring API with its own assembly:
+Kit includes `Button.cs.css` and `Card.cs.css` through its contract. Card’s component CSS clears its shadow. Core declares the existing six `MotionRole` timing keys, which the Kit profiles can override. The independent packed app uses the same authoring API with its own assembly:
 
 ```csharp
 StyleContract.Adjacent("smoke.app", new ThemeData(),
     typeof(CountCard), [KitStyles.Contract]);
 ```
 
-The build target sorts the project's explicit `HyperAdjacentCss` items by project-relative path and embeds the bundle. A Debug build also embeds the source list. To edit CSS without rebuilding, start Demo in Development from a Debug build and reload the page after saving an adjacent CSS file:
+Save a component stylesheet as `*.cs.css` to include it automatically. Use an explicit `HyperAdjacentCss` item for ordinary `.css` files. The build sorts both sets together by project-relative path and embeds the bundle. A Debug build also embeds the source list. To edit CSS without rebuilding, start Demo in Development from a Debug build and reload the page after saving an adjacent CSS file:
 
 ```sh
 HYPER_STYLE_PROOF=boxed ASPNETCORE_ENVIRONMENT=Development \
