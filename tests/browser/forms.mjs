@@ -273,6 +273,51 @@ check('a native multipart post sends the file', uploadPosts.length === 1 && (upl
 check('the server reads the file from the form', (await upload.textContent('#attachment-result')).includes('Received a.pdf (9 bytes)'));
 await upload.close();
 
+// Exercise real document submissions with scripts disabled.
+const plain = await b.newPage({ javaScriptEnabled: false, ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 } });
+await plain.goto(base + '/forms');
+const quantity = plain.locator('#lines-form input[name="Lines[k2].Quantity"]');
+const priority = plain.locator('#line-row-k2 input[value="priority"]');
+const gift = plain.locator('#line-row-k2 input[value="gift"]');
+await quantity.fill('12x');
+await priority.check();
+await gift.check();
+
+const plainSubmit = async selector => {
+  const [response] = await Promise.all([
+    plain.waitForNavigation(),
+    plain.locator(selector).click(),
+  ]);
+  return response.status();
+};
+const moved = await plainSubmit('#line-row-k2 button[value="up:k2"]');
+check('a no-JS reorder preserves malformed text and both checkbox values',
+  moved === 200 && await quantity.inputValue() === '12x' && await priority.isChecked() && await gift.isChecked()
+  && await plain.locator('#lines-form input[name="Lines.index"]').first().inputValue() === 'k2');
+await priority.uncheck();
+await gift.uncheck();
+const added = await plainSubmit('#lines-form button[value="add"]');
+const rowKeys = await plain.locator('#lines-form input[name="Lines.index"]').evaluateAll(fields => fields.map(field => field.value));
+const addedKey = rowKeys.at(-1);
+check('a no-JS add preserves malformed text and the deliberate clear',
+  added === 200 && rowKeys.length === 3 && await quantity.inputValue() === '12x' && !await priority.isChecked() && !await gift.isChecked());
+const removed = await plainSubmit(`#line-row-${addedKey} button[value="remove:${addedKey}"]`);
+const invalid = await plainSubmit('#lines-form button[value="save"]');
+check('a no-JS remove and invalid save preserve the attempt and return the summary',
+  removed === 200 && invalid === 422 && await quantity.inputValue() === '12x'
+  && await plain.locator('#lines-summary-errors[role="alert"]').count() === 1);
+await plain.close();
+
+const enhanced = await p.locator(form).evaluate(async form => {
+  const body = new URLSearchParams(new FormData(form, form.querySelector('button[value="save"]')));
+  body.set('Lines[k2].Quantity', '12x');
+  const response = await fetch(form.action, { method: 'POST', headers: { 'Datastar-Request': 'true' }, body });
+  return { type: response.headers.get('content-type'), body: await response.text() };
+});
+check('the enhanced order response includes the same attempted value and validation summary',
+  enhanced.type?.startsWith('text/event-stream') && enhanced.body.includes('12x')
+  && enhanced.body.includes('Enter a whole number.') && enhanced.body.includes('datastar-patch-elements'));
+
 await b.close();
 console.log(out.join('\n'));
 if (out.some(l => l.startsWith('FAIL'))) process.exit(1);
