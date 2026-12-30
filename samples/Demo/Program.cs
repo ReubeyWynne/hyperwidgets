@@ -30,6 +30,7 @@ builder.Services.AddHyper(options =>
     }
     options.UseHyperUI(theme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
     options.AddTheme(Ui.Promo);
+    options.AddAssets(typeof(AboutPage), "About.css");
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
     options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
 

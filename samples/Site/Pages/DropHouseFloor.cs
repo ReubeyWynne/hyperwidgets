@@ -62,8 +62,8 @@ public static partial class DropHouseScene
                                 .. (canClaimJammed
                                     ? new[]
                                     {
-                                        RawButton(Text("Fix floor"), Call(new DropHousePage.ClaimJammed(floor.Id)))
-                                            .Styled(DropHouseLook.FixBtn),
+                                        RawButton(Text("Fix floor", style: new TextStyle(Size: Length.Rem(.8125), Weight: FontWeight.Bold)),
+                                            Call(new DropHousePage.ClaimJammed(floor.Id))).Class("dh-fix-btn"),
                                     }
                                     : Array.Empty<Widget>()),
                             ]),

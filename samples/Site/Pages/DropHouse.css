@@ -8,4 +8,21 @@
   .dh-burst {
     pointer-events: none;
   }
+
+  .dh-fix-btn {
+    min-height: 32px;
+    padding: 3px 9px;
+    background: var(--dh-red);
+    color: var(--dh-on-red);
+    border: var(--dh-line-light) solid var(--dh-ink);
+    border-radius: var(--dh-round);
+    box-shadow: 0 calc(var(--dh-lift) / 2) var(--dh-blur) var(--dh-shadow);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dh-fix-btn:hover { background: var(--dh-red-hover); }
+  .dh-fix-btn:focus-visible {
+    outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
+    outline-offset: 2px;
+  }
 }

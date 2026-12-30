@@ -1,14 +1,15 @@
 @layer hw.components {
-  .ui-card, .ui-btn {
+  .ui-card {
     --hw-bg: transparent;
     --hw-fg: initial;
     --hw-edge-color: var(--ui-border);
-  }
-  .ui-card {
+    padding-block: var(--ui-card-pad);
     padding-inline: var(--ui-card-pad-inline);
     box-shadow: none;
   }
-  .ui-btn {
-    background-color: var(--hw-bg);
+}
+@layer hw.accessibility {
+  @media (prefers-contrast: more) {
+    .ui-card { --hw-edge-color: var(--ui-border-strong); }
   }
 }

@@ -36,14 +36,12 @@ public static class SiteUi
     // excerpt: scoped-themes
     public static ThemeData WarmScoped { get; } = AppTheme.Named("warm")
         .With(MotionStyles.Relaxed)
-        .With(Colors.Accent, "#c2410c", "#fb923c")
-        .With(Tokens.PanelStyle, "ruled");
+        .With(Colors.Accent, "#c2410c", "#fb923c");
 
     public static ThemeData MonoRuledScoped { get; } = AppTheme.Named("blueprint")
         .With(MotionStyles.Mechanical)
         .With(Colors.Accent, "#1d4ed8", "#93c5fd")
-        .With(Tokens.LabelStyle, "mono")
-        .With(Tokens.PanelStyle, "ruled");
+        .With(Tokens.LabelStyle, "mono");
     // end excerpt
 
     // The settings dialog swaps the whole page between these. Each one only changes token values.
@@ -65,6 +63,7 @@ public static class SiteUi
         .With(Tokens.ControlHeight, 38)
         .With(Tokens.ControlPadding, 16)
         .With(Tokens.CardPadding, 22)
+        .With(KitStyles.CardPaddingInline, Tokens.CardPadding)
         .With(Tokens.IndicatorStyle, "fill")
         .With(Tokens.CornerShape, "squircle");
 
@@ -87,7 +86,6 @@ public static class SiteUi
         .With(Tokens.ControlHeight, 30)
         .With(Tokens.LabelStyle, "mono")
         .With(Tokens.IndicatorStyle, "fill")
-        .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "square");
 
     public static ThemeData EditorialScoped { get; } = AppTheme.Named("editorial")
@@ -108,7 +106,6 @@ public static class SiteUi
         .With(TextRoles.Display, Length.Clamp(Length.Rem(2), Length.Rem(1.5) + Length.Vi(2.4), Length.Rem(3.25)), FontWeight.W700)
         .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 0).With(CoreTokens.RadiusLg, 0)
         .With(Tokens.CardPadding, 20)
-        .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "square");
 
     /// <summary>One entry of the settings dialog's theme picker. A null theme is the root Drafting look.</summary>

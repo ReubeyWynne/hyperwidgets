@@ -151,3 +151,12 @@
     transition: none;
   }
 }
+
+@layer hw.app {
+  :is(.hw-t-warm, .hw-t-blueprint, .hw-t-terminal, .hw-t-editorial) .ui-card {
+    background-color: transparent;
+    border-inline: 0;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+}

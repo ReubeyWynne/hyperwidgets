@@ -290,7 +290,7 @@ public sealed class StyleContractTests
     public void HostStylesheetsUseTheirOwnRecipesAndKeepPublishedRoles()
     {
         var baseTheme = HyperStyles.Contract.Defaults.Include(HyperStyles.Contract);
-        Assert.Throws<InvalidOperationException>(() => new HyperOptions().UseHyperUI(baseTheme));
+        Assert.True(new HyperOptions().UseHyperUI(baseTheme).Theme.Includes(KitStyles.Contract));
         var grid = new ColorToken(StyleContract.TokenName("com.acme.charts", "grid"));
         var charts = new StyleContract("com.acme.charts", new ThemeData().With(grid, "#8899aa"), [HyperStyles.Contract]);
         var core = Hosts.Services(o => o.Theme = baseTheme.Include(charts));
@@ -299,6 +299,9 @@ public sealed class StyleContractTests
         var coreCss = core.GetRequiredService<HyperOptions>().Stylesheet;
         var ruledCss = ruled.GetRequiredService<HyperOptions>().Stylesheet;
         var boxedCss = boxed.GetRequiredService<HyperOptions>().Stylesheet;
+        var defaultKitCss = new HyperOptions().UseHyperUI().Stylesheet;
+        Assert.Contains(".ui-card{--hw-bg:var(--ui-surface)", defaultKitCss);
+        Assert.DoesNotContain("filter: brightness(0.9)", defaultKitCss);
 
         Assert.Contains("--com_acme_charts__grid:#8899aa", coreCss);
         Assert.DoesNotContain(".ui-card", coreCss);

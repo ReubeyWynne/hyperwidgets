@@ -20,6 +20,7 @@
     <InlayTest Include="../../tests/browser/virtual.test.mjs" Framework="node" Verifies="Demo.Pages.VirtualPage" />
     <InlayTest Include="../../tests/browser/streams.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
     <InlayTest Include="../../tests/browser/semantics.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
+    <EmbeddedResource Include="Pages/About.css" LogicalName="Demo.Pages.About.css" />
     <EmbeddedResource Include="Pages/Portfolio.css" LogicalName="Demo.Pages.Portfolio.css" />
     <EmbeddedResource Include="Pages/LayoutLab.css" LogicalName="Demo.Pages.LayoutLab.css" />
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />

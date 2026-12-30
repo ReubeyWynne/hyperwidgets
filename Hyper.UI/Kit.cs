@@ -456,7 +456,7 @@ public static partial class Kit
 
     // Surfaces
 
-    /// <summary>A bordered surface. With <see cref="Tokens.PanelStyle"/> set to <c>ruled</c>, only rules above and below remain.</summary>
+    /// <summary>A surface styled by the host’s Card recipe.</summary>
     public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 

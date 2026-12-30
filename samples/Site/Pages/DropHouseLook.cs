@@ -263,25 +263,6 @@ internal static class DropHouseLook
         Tabular = true,
     });
 
-    public static readonly StyleClass FixBtn = new("dh-fix-btn", new()
-    {
-        MinHeight = Px(32),
-        Padding = EdgeInsets.Symmetric(horizontal: 9, vertical: 3),
-        Background = Red,
-        Color = OnRed,
-        Border = Line(Ink, 2),
-        Radius = Round,
-        Shadows = [Hard(2)],
-        FontSize = Rem(0.8125),
-        Weight = FontWeight.Bold,
-        Clickable = true,
-        NoWrap = true,
-    })
-    {
-        Hover = new() { Background = RedHover },
-        Focused = FocusRing,
-    };
-
     public static readonly StyleClass PokeHit = new("dh-poke-hit", new()
     {
         Background = Color.Transparent,

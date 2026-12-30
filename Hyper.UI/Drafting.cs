@@ -57,7 +57,6 @@ public static class Drafting
         // Structure.
         .With(Tokens.LabelStyle, "plain")
         .With(Tokens.IndicatorStyle, "rule")
-        .With(Tokens.PanelStyle, "boxed")
         .With(Tokens.CornerShape, "round");
 }
 
@@ -79,11 +78,7 @@ public static class HyperUIOptions
     /// </summary>
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
-        if (theme is not null && theme.Includes(HyperStyles.Contract) && !theme.Includes(KitStyles.Contract))
-            throw new InvalidOperationException("A contract theme used with Kit must include KitStyles.Contract.");
-        options.Theme = theme ?? Drafting.Theme;
-        if (!options.Theme.Includes(KitStyles.Contract))
-            options.AddComponentCss(ComponentStyles.Value);
+        options.Theme = (theme ?? Drafting.Theme).Include(KitStyles.Contract);
         options.AddAssets(typeof(Kit), "Scripts.kit.js");
         return options;
     }

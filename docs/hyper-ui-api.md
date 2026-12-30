@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 699 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 698 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -60,7 +60,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
-- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (19)
+- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
 - [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (23)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
@@ -1166,7 +1166,6 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken IndicatorStyle { get; }
     public static Hyper.KeywordToken LabelStyle { get; }
     public static Hyper.FontToken Mono { get; }
-    public static Hyper.KeywordToken PanelStyle { get; }
     public static Hyper.FontToken Sans { get; }
     public static Hyper.LengthToken SiteGalleryMinimum { get; }
     public static Hyper.KeywordToken SiteGalleryRatio { get; }

@@ -1,6 +1,6 @@
 # Stage A styling proof
 
-See the [approved architecture](hyper-1.0-styling-architecture.md). The proof is opt-in. Run Demo with `HYPER_STYLE_PROOF=boxed` or `HYPER_STYLE_PROOF=ruled` and open `/styling-proof`. For the browser check, run `BASE_URL=https://localhost:5080 HYPER_STYLE_PROOF=ruled node tests/browser/styling-proof.mjs` against a running ruled host, or substitute `boxed` against a boxed host.
+See the [approved architecture](hyper-1.0-styling-architecture.md). The comparison page is opt-in. All Kit hosts use these Card and Button styles. Run Demo with `HYPER_STYLE_PROOF=boxed` or `HYPER_STYLE_PROOF=ruled` and open `/styling-proof`. For the browser check, run `BASE_URL=https://localhost:5080 HYPER_STYLE_PROOF=ruled node tests/browser/styling-proof.mjs` against a running ruled host, or substitute `boxed` against a boxed host.
 
 The application picks the treatment on the host. Neither Card nor its child needs to read the theme.
 
@@ -56,3 +56,5 @@ The scratch packages also ran in a separate app restored from a local NuGet feed
 
 
 In the Chromium proof, an explicit light Card inside a dark Vault Card uses Vault's light surface while its parent uses Vault's dark surface. The default primary and danger buttons meet a 4.5:1 text contrast check in both modes, including when the backing custom property registrations are removed. This check does not cover contrast for every interaction state or browser.
+
+The [migration checkpoint](styling-migration.md) records the default Kit cutover, sample changes, and remaining API overlap.

@@ -165,7 +165,7 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Heading(HeadingLevel.H2, "Scoped themes and container style tokens", style: TextStyle.Headline).Class("ui-heading"),
-                Text("Subtree themes switch colours, panel borders (--ui-panel: ruled) and label styles (--ui-label: mono) with zero server branching.",
+                Text("Subtree themes switch colours and label styles. The gallery’s CSS gives warm and blueprint cards ruled borders.",
                     style: TextStyle.Muted),
                 AutoGrid(Length.Rem(15), spacing: Space.Md, children: [
                     Theme(Brightness.Light, ThemeSample("Always light")),

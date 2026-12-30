@@ -507,8 +507,7 @@ async function checkSettings(vp) {
     }
     const warm = `var warm = Drafting.Theme.Named("warm")
     .With(MotionStyles.Relaxed)
-    .With(Colors.Accent, "#c2410c", "#fb923c")
-    .With(Tokens.PanelStyle, "ruled");`;
+    .With(Colors.Accent, "#c2410c", "#fb923c");`;
     assert.equal(await output.textContent(), warm);
     await back();
     await section.selectOption('Corners and spacing');
