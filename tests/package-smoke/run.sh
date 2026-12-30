@@ -105,6 +105,7 @@ grep -q 'data-palette="smoke-vault"' "$work/page.html" || { echo "the packed pal
 curl -fs http://127.0.0.1:5199/_hyper/styles.css -o "$work/styling.css"
 grep -Fq '.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:' "$work/styling.css"
 grep -Fq -- '--ui-card-pad-inline:0px' "$work/styling.css"
+grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
 grep -Fq '.ui-btn:enabled:active { background-color: color-mix' "$work/styling.css"
 grep -Fq -- '--hw-edge-color: var(--ui-border)' "$work/styling.css"
 grep -Fq -- '--smoke-adjacent-css: 1' "$work/styling.css"

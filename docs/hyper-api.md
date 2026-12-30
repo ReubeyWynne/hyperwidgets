@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 178 types and 1625 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 177 types and 1621 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -57,7 +57,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Edge`](#hyper-edge) (6)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
-- [`Hyper.Elevation`](#hyper-elevation) (2)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
 - [`Hyper.EventName<TEvent>`](#hyper-eventname-1) (10)
 - [`Hyper.Events`](#hyper-events) (11)
@@ -150,10 +149,10 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
-- [`Hyper.Style`](#hyper-style) (15)
+- [`Hyper.Style`](#hyper-style) (14)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
-- [`Hyper.StyleContract`](#hyper-stylecontract) (7)
+- [`Hyper.StyleContract`](#hyper-stylecontract) (6)
 - [`Hyper.StyleFill`](#hyper-stylefill) (12)
 - [`Hyper.StyleInk`](#hyper-styleink) (12)
 - [`Hyper.StyleSlot`](#hyper-styleslot) (11)
@@ -1034,16 +1033,6 @@ public sealed class Hyper.El
     public void Open()
     public void OpenVoid()
     public Hyper.El Style(string property, string value)
-```
-
-<a id="hyper-elevation"></a>
-
-## Hyper.Elevation
-
-```csharp
-public enum Hyper.Elevation
-    public Elevation()
-    Flat = 0
 ```
 
 <a id="hyper-eventmodifiers"></a>
@@ -2580,13 +2569,12 @@ public enum Hyper.StrokeJoin
 ```csharp
 public readonly struct Hyper.Style : System.IEquatable<Hyper.Style>
     public Style()
-    public Style(Hyper.StyleFill? Fill = null, Hyper.StyleInk? Ink = null, Hyper.Edge? Edge = null, Hyper.Corners? Corners = null, Hyper.Elevation? Elevation = null)
+    public Style(Hyper.StyleFill? Fill = null, Hyper.StyleInk? Ink = null, Hyper.Edge? Edge = null, Hyper.Corners? Corners = null)
     public Hyper.Corners? Corners { get; init; }
     public Hyper.Edge? Edge { get; init; }
-    public Hyper.Elevation? Elevation { get; init; }
     public Hyper.StyleFill? Fill { get; init; }
     public Hyper.StyleInk? Ink { get; init; }
-    public void Deconstruct(out Hyper.StyleFill? Fill, out Hyper.StyleInk? Ink, out Hyper.Edge? Edge, out Hyper.Corners? Corners, out Hyper.Elevation? Elevation)
+    public void Deconstruct(out Hyper.StyleFill? Fill, out Hyper.StyleInk? Ink, out Hyper.Edge? Edge, out Hyper.Corners? Corners)
     public bool Equals(Hyper.Style other)
     public override bool Equals(object obj)
     public override int GetHashCode()
@@ -2642,7 +2630,6 @@ public sealed class Hyper.StyleContract
     public System.Collections.Immutable.ImmutableArray<Hyper.StyleContract> Dependencies { get; }
     public string Name { get; }
     public static Hyper.StyleContract Adjacent(string name, Hyper.ThemeData defaults, System.Type owner, System.Collections.Generic.IEnumerable<Hyper.StyleContract>? dependencies = null)
-    public static Hyper.StyleContract DeclareKit(Hyper.ThemeData defaults, string css, System.Type adjacentOwner)
     public static string TokenName(string package, string local)
 ```
 

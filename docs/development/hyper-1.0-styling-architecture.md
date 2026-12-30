@@ -4,7 +4,7 @@
 
 ## Decision
 
-Proceed with a bounded proof of composition-first theming. Keep layout in Hyper widgets, test a five-field typed appearance value, and let component authors write CSS beside their C#. A root theme chooses treatments for named component slots. A nested scope can change values only.
+Proceed with a bounded proof of composition-first theming. Keep layout in Hyper widgets, test a four-field typed appearance value, and let component authors write CSS beside their C#. A root theme chooses treatments for named component slots. A nested scope can change values only.
 
 The practical test is whether a designer can give every Card a ruled edge, change four colours inside Vault, and still write `Card(child)` everywhere. A second test is whether Button keeps its behaviour and accessibility across variants without a C# selector language.
 
@@ -24,7 +24,7 @@ Column(children: [
 
 Keep layout in Row, Column, Expanded and the existing sizing, padding and alignment APIs. Page authors use component variants, Container, TextStyle and authored CSS for local styling. `Style` belongs to a named root recipe selected by the host.
 
-**Cap the recipe at five optional fields** on one immutable `Style` value. Use named arguments and the qualified `StyleFill.None` and `StyleInk.Inherit` choices.
+**Cap the recipe at four optional fields** on one immutable `Style` value. Use named arguments and the qualified `StyleFill.None` and `StyleInk.Inherit` choices.
 
 | Field | Accepted choice | Effect on the owning element |
 |---|---|---|
@@ -32,9 +32,8 @@ Keep layout in Row, Column, Expanded and the existing sizing, padding and alignm
 | Ink | Colour role or `StyleInk.Inherit` | Foreground colour, or explicitly inherited foreground |
 | Edge | None, Hairline, RuleBlock, RuleStart, RuleEnd | No border, one-pixel solid border, or hairline on both block edges, block-start, or block-end, using the border role |
 | Corners | Square, Soft, Pill | Zero, standard radius, or fully rounded |
-| Elevation | Flat | Clear a shadow |
 
-Each field owns its entire effect. Every rule-only Edge clears all other border edges before setting its named logical edges. An omitted field contributes nothing; `StyleFill.None` means transparent (not missing), `StyleInk.Inherit` means inherited foreground (not transparent), and `Edge.None`, `Corners.Square` and `Elevation.Flat` expressly clear earlier treatments. These are finite typed alternatives, not synthetic palette roles. `a.Merge(b)` takes each supplied field from b and retains the rest from a. Resolve to one choice per field per layer before emission. The host emits one recipe rule on the root hook. A complete replacement recipe does not inherit omitted declarations from a previous recipe; structural component CSS still applies.
+Each field owns its entire effect. Every rule-only Edge clears all other border edges before setting its named logical edges. An omitted field contributes nothing; `StyleFill.None` means transparent (not missing), `StyleInk.Inherit` means inherited foreground (not transparent), and `Edge.None` and `Corners.Square` expressly clear earlier treatments. These are finite typed alternatives, not synthetic palette roles. `a.Merge(b)` takes each supplied field from b and retains the rest from a. Resolve to one choice per field per layer before emission. The host emits one recipe rule on the root hook. A complete replacement recipe does not inherit omitted declarations from a previous recipe; structural component CSS still applies.
 
 At startup the stylesheet lowers each recipe to declarations on its component root. Page, patch and template rendering carry the existing component hooks. Per-record changes use existing widget arguments, variants or authored CSS. Padding and other layout concerns use the existing layout vocabulary. Specialised typography, gradients, media queries, shadows and transitions can use adjacent CSS.
 
@@ -103,7 +102,7 @@ Padding is already a layout concern; do not grow Style into a second layout API 
 // for the accompanying component density setting.
 public static readonly Style RuledRecipe = new(
     Fill: StyleFill.None, Edge: Edge.RuleBlock,
-    Corners: Corners.Square, Elevation: Elevation.Flat);
+    Corners: Corners.Square);
 
 public static ThemeData UseRuledCards(this ThemeData theme) => theme
     .With(Kit.Card, RuledRecipe)
@@ -150,7 +149,6 @@ A later-layer rule for the same property still wins regardless of selector speci
     border: 0;
     border-block: 1px solid var(--ui-border);
     border-radius: 0;
-    box-shadow: none;
   }
   [data-palette="vault"] {
     --ui-surface: light-dark(#ede8de, #211d19);
@@ -218,7 +216,7 @@ Keep the matching foreground/background pair together when overriding a variant.
 
 ## 5. Adjacent CSS and delivery
 
-Place Button.css beside Button.cs. At build time collect opted-in adjacent CSS into one manifest per assembly, sorted by ordinal project-relative path. Embed the bundle and expose a statically referenced registration entry point. Associate the manifest with its package's StyleContract through a statically referenced entry point. Including a contract in ThemeData automatically registers its manifest at host startup, including dependencies. No second `AddStyles(Kit)` list is needed. A consumer's own adjacent stylesheet bundle without theme entries uses a single explicit application-asset registration, or its included app contract's manifest, but never both as a requirement. Order dependencies first, then independent packages by namespace, then the app. Deduplicate by identity per host and reject conflicting asset contents. Emit the layer prelude first and use deterministic content-versioned URLs.
+Keep Button.css and Card.css alongside the Kit source. At build time collect opted-in adjacent CSS into one manifest per assembly, sorted by ordinal project-relative path. Embed the bundle and expose a statically referenced registration entry point. Associate the manifest with its package's StyleContract through a statically referenced entry point. Including a contract in ThemeData automatically registers its manifest at host startup, including dependencies. No second `AddStyles(Kit)` list is needed. A consumer's own adjacent stylesheet bundle without theme entries uses a single explicit application-asset registration, or its included app contract's manifest, but never both as a requirement. Order dependencies first, then independent packages by namespace, then the app. Deduplicate by identity per host and reject conflicting asset contents. Emit the layer prelude first and use deterministic content-versioned URLs.
 
 A Debug build also embeds the sorted source list for opted-in CSS. A Development host reads those source files when serving the stylesheet. Reload the page to see changes in the same running process. The stylesheet uses a stable unversioned URL and content ETags with revalidation. If the checkout is unavailable, the host can use the embedded bundle. Release and packed Native AOT use embedded CSS and content-versioned URLs. No directory scanning or request-selected source paths. Authors namespace selectors and publish stable roots, parts and variants. Patches and templates emit the same hooks as full renders.
 
@@ -244,7 +242,7 @@ Map each used BoxStyle and StyleClass feature to layout, a proven Style field or
 
 ### Decision gate
 
-The five-field vocabulary remains a proof hypothesis, not a freeze decision. If Button requires a generic state DSL, package authors must duplicate their palette declarations, or the adjacent CSS workflow is impractical, revise the design before expanding it.
+The four-field vocabulary remains a proof hypothesis, not a freeze decision. If Button requires a generic state DSL, package authors must duplicate their palette declarations, or the adjacent CSS workflow is impractical, revise the design before expanding it.
 
 **Stage A is authorised.** Review the resulting consumer code and emitted assets before authorising Stage B or Stage C.
 

@@ -13,9 +13,9 @@ public static partial class Kit
 
     private sealed record CodeBlockWidget(Widget Code, string CopyText, string? Language, bool ShowCopy, string? Title) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var wrap = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Attr("data-hw", "code-block");

@@ -26,12 +26,13 @@ try {
   const appearance = await card.evaluate(e => {
     const style = getComputedStyle(e);
     return [style.backgroundColor, style.borderBlockStartWidth, style.borderBlockEndWidth,
-      style.borderInlineStartWidth, style.paddingBlockStart, style.paddingInlineStart, style.borderRadius];
+      style.borderInlineStartWidth, style.paddingBlockStart, style.paddingInlineStart, style.borderRadius, style.boxShadow];
   });
   const ruled = process.env.HYPER_STYLE_PROOF === 'ruled';
   assert.equal(appearance[0], ruled ? 'rgba(0, 0, 0, 0)' : 'rgb(237, 232, 222)');
   assert.deepEqual(appearance.slice(1, 6), ['1px', '1px', ruled ? '0px' : '1px', '14px', ruled ? '0px' : '14px']);
   if (ruled) assert.equal(appearance[6], '0px');
+  assert.equal(appearance[7], 'none');
 
   if (!ruled) {
     for (const [id, colour] of [['proof-outer-dark', 'rgb(33, 29, 25)'], ['proof-inner-light', 'rgb(237, 232, 222)']])

@@ -6,8 +6,8 @@ public static class KitStyles
     public static StyleSlot Card { get; } = new("hyper.kit:card", "ui-card");
     public static LengthToken CardPaddingInline { get; } = new("ui-card-pad-inline");
 
-    private static Style Boxed => new(Fill: Colors.Surface, Edge: Edge.Hairline, Corners: Corners.Soft, Elevation: Elevation.Flat);
-    private static Style Ruled => new(Fill: StyleFill.None, Edge: Edge.RuleBlock, Corners: Corners.Square, Elevation: Elevation.Flat);
+    private static Style Boxed => new(Fill: Colors.Surface, Edge: Edge.Hairline, Corners: Corners.Soft);
+    private static Style Ruled => new(Fill: StyleFill.None, Edge: Edge.RuleBlock, Corners: Corners.Square);
 
     public static StyleContract Contract { get; } = StyleContract.DeclareKit(
         Drafting.Theme.With(Card, Boxed).With(CardPaddingInline, Tokens.CardPadding),

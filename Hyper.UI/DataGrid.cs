@@ -649,7 +649,7 @@ public static partial class Kit
 
     private sealed record GridFormSubmitWidget(string Label, string FormId) : Widget
     {
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var btn = ctx.Element("button", null, (false, false))
                 .Class("ui-btn ui-primary")
@@ -665,7 +665,7 @@ public static partial class Kit
 
     private sealed record GridSelectAllWidget(int TotalCount, int SelectedCount) : Widget
     {
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var wrap = ctx.Element("label", null, (false, false)).Class("ui-grid-select-cell");
             wrap.Open();
@@ -684,7 +684,7 @@ public static partial class Kit
 
     private sealed record GridRowSelectWidget(string FieldName, string RowKey, bool Selected) : Widget
     {
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var wrap = ctx.Element("label", null, (false, false)).Class("ui-grid-select-cell");
             wrap.Open();
@@ -727,9 +727,9 @@ public static partial class Kit
 
     private sealed record GridTextFilterWidget(GridFilter Filter, string Label, string? Placeholder, string? FormId) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var id = GridFilterId(Filter.Name);
             var errId = id + "-error";
@@ -772,9 +772,9 @@ public static partial class Kit
         string AllLabel,
         string? FormId) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var id = GridFilterId(Filter.Name);
             var errId = id + "-error";
@@ -833,9 +833,9 @@ public static partial class Kit
         string? PlaceholderEnd,
         string? FormId) : Widget
     {
-        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
-        protected override void RenderCore(RenderContext ctx)
+        protected internal override void RenderCore(RenderContext ctx)
         {
             var id = GridFilterId(Filter.Name);
             var startName = Filter.Name + StartSuffix;

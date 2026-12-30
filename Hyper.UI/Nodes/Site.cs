@@ -7,7 +7,7 @@ internal abstract record SiteWidget : Widget
 {
     protected static readonly LayoutContext ContentLayout = new() { TightWidth = true, BoundedHeight = false };
 
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
     protected El SiteElement(RenderContext ctx, string tag, string cssClass) =>
         ctx.Element(tag, Key, ctx.Layout.Fill(Expands(ctx))).Class(cssClass);
@@ -19,7 +19,7 @@ internal sealed record SiteHeader(Widget Brand, IReadOnlyList<SiteLink> Links) :
 
     protected override bool CanBakeTemplate => Links.Count == 0;
 
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         var header = SiteElement(ctx, "header", "ui-site-header");
         header.Open();
@@ -82,7 +82,7 @@ internal sealed record SiteHeader(Widget Brand, IReadOnlyList<SiteLink> Links) :
 
 internal sealed record SiteBand(string Tag, string CssClass, Widget Child, bool FullBleed) : SiteWidget
 {
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         var band = SiteElement(ctx, Tag, CssClass);
         if (FullBleed) band.Class("ui-site-full-bleed");
@@ -105,7 +105,7 @@ internal sealed record SiteBand(string Tag, string CssClass, Widget Child, bool 
 
 internal sealed record SiteHero(Widget Content, Widget Media, SiteHeroLayout Layout) : SiteWidget
 {
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         var hero = SiteElement(ctx, "div", "ui-hero").Class(Layout == SiteHeroLayout.Overlay ? "ui-hero-overlay" : "ui-hero-split");
         hero.Open();
@@ -124,7 +124,7 @@ internal sealed record SiteHero(Widget Content, Widget Media, SiteHeroLayout Lay
 
 internal sealed record SiteGallery(IReadOnlyList<Widget> Items) : SiteWidget
 {
-    protected override void RenderCore(RenderContext ctx)
+    protected internal override void RenderCore(RenderContext ctx)
     {
         var gallery = SiteElement(ctx, "ul", "ui-media-gallery").Attr("role", "list");
         gallery.Open();

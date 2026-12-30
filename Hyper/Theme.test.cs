@@ -385,6 +385,28 @@ public sealed class StyleContractTests
     }
 
     [Fact]
+    public void CoreOwnsTheExistingMotionRoles()
+    {
+        var core = ThemeData.Default.Include(HyperStyles.Contract);
+        var roles = new[] { MotionRole.Press, MotionRole.Release, MotionRole.Hover,
+            MotionRole.Enter, MotionRole.Exit, MotionRole.Reposition };
+        foreach (var role in roles)
+            Assert.True(HyperStyles.Contract.Defaults.Values.ContainsKey(role.Timing));
+
+        var hover = MotionRole.Hover.Timing;
+        Assert.Contains("--hw-motion-hover:110ms ease", ThemeCss.Build(core, []));
+        Assert.Contains("--hw-motion-hover:12ms", ThemeCss.Build(
+            core.With(hover, "12ms").Include(KitStyles.Contract), []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(
+            core with { Values = core.Values.Remove(hover) }, []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(
+            core.With(new DurationToken(hover.Name), TimeSpan.FromMilliseconds(12)), []));
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(core.Include(
+            new StyleContract("acme.motion", new ThemeData().With(hover, "12ms"))), []));
+        Assert.Null(typeof(StyleContract).GetMethod(nameof(StyleContract.DeclareKit)));
+    }
+
+    [Fact]
     public void HostValidatesOwnershipKindAndDependenciesBeforeEmittingCss()
     {
         var source = new LengthToken("acme_source__gap");

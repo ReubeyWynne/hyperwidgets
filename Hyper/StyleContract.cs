@@ -6,7 +6,6 @@ namespace Hyper;
 
 public enum Edge { None, Hairline, RuleBlock, RuleStart, RuleEnd }
 public enum Corners { Square, Soft, Pill }
-public enum Elevation { Flat }
 
 public readonly record struct StyleFill(ColorToken? Role)
 {
@@ -22,10 +21,10 @@ public readonly record struct StyleInk(ColorToken? Role)
 
 /// <summary>A finite appearance value for an element's existing root.</summary>
 public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null, Edge? Edge = null,
-    Corners? Corners = null, Elevation? Elevation = null)
+    Corners? Corners = null)
 {
     public Style Merge(Style other) => new(other.Fill ?? Fill, other.Ink ?? Ink, other.Edge ?? Edge,
-        other.Corners ?? Corners, other.Elevation ?? Elevation);
+        other.Corners ?? Corners);
 
     internal IEnumerable<string> Declarations()
     {
@@ -53,12 +52,6 @@ public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null
                 Hyper.Corners.Soft => "var(--hw-radius-lg)",
                 Hyper.Corners.Pill => "9999px",
                 _ => throw new ArgumentOutOfRangeException(nameof(Corners)),
-            }) + ";";
-        if (Elevation is { } elevation)
-            yield return "box-shadow:" + (elevation switch
-            {
-                Hyper.Elevation.Flat => "none",
-                _ => throw new ArgumentOutOfRangeException(nameof(Elevation)),
             }) + ";";
     }
 }
@@ -103,7 +96,7 @@ public sealed class StyleContract
     }
 
     /// <summary>Declares the Kit contract, which extends the existing Core roles.</summary>
-    public static StyleContract DeclareKit(ThemeData defaults, string css, Type adjacentOwner) =>
+    internal static StyleContract DeclareKit(ThemeData defaults, string css, Type adjacentOwner) =>
         new(true, "hyper.kit", defaults, [HyperStyles.Contract], css, adjacentOwner);
 
     /// <summary>Declares a package whose assembly bundles the CSS listed in its project manifest.</summary>
@@ -235,15 +228,12 @@ public sealed partial record ThemeData
             Check(defaults.Recipes.Keys, Recipes, contract.Name);
             foreach (var (property, role, _) in Entries(defaults))
             {
-                // Kit retains its existing references to Core roles and supplies the legacy Core motion defaults.
-                if (contract.Name == "hyper.kit" && role.Name.StartsWith("hw-", StringComparison.Ordinal))
-                {
-                    if (claims.TryGetValue(property, out var core) && core.Owner == "hyper.core" && core.Token == role)
-                        continue;
-                    if (!role.Name.StartsWith("hw-motion-", StringComparison.Ordinal))
-                        throw new InvalidOperationException($"Kit role '{role.Name}' must use the existing Core identity.");
-                }
-                else if (!role.Name.StartsWith(contract.Prefix, StringComparison.Ordinal) ||
+                // Kit's full legacy theme also supplies values for roles already owned by Core.
+                if (contract.Name == "hyper.kit" && claims.TryGetValue(property, out var core) &&
+                    core.Owner == "hyper.core" && core.Token == role)
+                    continue;
+
+                if (!role.Name.StartsWith(contract.Prefix, StringComparison.Ordinal) ||
                     !Regex.IsMatch(role.Name[contract.Prefix.Length..], @"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z"))
                     throw new InvalidOperationException($"Package '{contract.Name}' cannot declare role '{role.Name}'.");
 
@@ -370,7 +360,14 @@ public static class HyperStyles
 {
     public static DurationToken MotionDuration { get; } = new("hw-motion-duration");
     public static StyleContract Contract { get; } = new(true, "hyper.core",
-        ThemeData.Default.With(MotionDuration, TimeSpan.FromMilliseconds(150)));
+        ThemeData.Default
+            .With(MotionDuration, TimeSpan.FromMilliseconds(150))
+            .With(MotionRole.Press.Timing, "70ms ease")
+            .With(MotionRole.Release.Timing, "110ms ease")
+            .With(MotionRole.Hover.Timing, "110ms ease")
+            .With(MotionRole.Enter.Timing, "160ms ease-out")
+            .With(MotionRole.Exit.Timing, "120ms ease-in")
+            .With(MotionRole.Reposition.Timing, "200ms ease"));
 }
 
 /// <summary>A named value-only palette.</summary>

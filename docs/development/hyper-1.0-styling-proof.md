@@ -30,13 +30,13 @@ The ruled stylesheet emits these rules. The existing named-theme class remains t
 ```css
 .hw-t-vault{--ui-border:light-dark(#cfc6b5,#3d352d);--ui-border-strong:light-dark(#8c2424,#e07668);--ui-surface:light-dark(#ede8de,#211d19);--ui-surface-subtle:light-dark(#e5dfd2,#2a2520);}
 @layer hw.theme{
-.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:1px solid var(--hw-edge-color,currentColor);border-radius:0;box-shadow:none;}
+.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:1px solid var(--hw-edge-color,currentColor);border-radius:0;}
 }
 ```
 
 The preset changes the host's Card recipe and inline padding role together. Boxed and ruled Cards have the same hooks. The scope preserves inherited foreground and font when it sets only the four Vault colour roles. Compiled templates replay the scoped root's UTF-8 markup, validating host registration and the recorded root owner. Tests compare both keyed root and standalone descendant patches with fresh renders.
 
-Kit includes its adjacent CSS through its contract. The independent packed app uses the same authoring API with its own assembly:
+Kit includes `Button.css` and `Card.css` through its contract. Card’s component CSS clears its shadow. Core declares the existing six `MotionRole` timing keys, which the Kit profiles can override. The independent packed app uses the same authoring API with its own assembly:
 
 ```csharp
 StyleContract.Adjacent("smoke.app", new ThemeData(),
