@@ -150,10 +150,14 @@ post_form form-scalar 200 '3:<absent>' --data-urlencode quantity=3
 post_form form-scalar 200 '3:' --data-urlencode quantity=3 --data-urlencode note=
 post_form form-scalar 400 '' --data-urlencode quantity=malformed
 post_form form-scalar 400 ''
+# curl encodes each value. The field names with percent escapes need URL encoding as well.
 post_form form-attempt 200 'added.2:12x:;first:1:<absent>' \
   --data-urlencode 'Lines.index=added%2E2' --data-urlencode 'Lines.index=first' \
   --data-urlencode 'Lines[first].Quantity=1' --data-urlencode 'Lines[removed].Quantity=99' \
-  --data-urlencode 'Lines[added%2E2].Quantity=12x' --data-urlencode 'Lines[added%2E2].Tags.__present=1'
+  --data-urlencode 'Lines%5Badded%252E2%5D.Quantity=12x' --data-urlencode 'Lines%5Badded%252E2%5D.Tags.__present=1'
+post_form form-attempt 200 'first:1:' \
+  --data-urlencode '__order:Lines=first' --data-urlencode 'Lines[first].Quantity=1' \
+  --data-urlencode '__present:Lines[first].Tags=1'
 if [ "${FormComplexProbe:-false}" = true ]; then
   post_form form-complex 200 'Ada:3' --data-urlencode Customer=Ada --data-urlencode 'Lines[0].Quantity=3'
   post_form form-complex 400 '' --data-urlencode Customer=Ada --data-urlencode 'Lines[0].Quantity=malformed'
