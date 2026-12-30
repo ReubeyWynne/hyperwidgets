@@ -79,7 +79,7 @@ public static partial class ClockworkScene
     private static Widget FxLayer(string cls, double w, double h, RoomMood mood, IEnumerable<SvgNode> nodes, params (string Name, string Value)[] data)
     {
         var svg = Svg(w, h, [.. nodes], viewBox: $"0 0 {F(w)} {F(h)}", key: cls)
-            .Class("cw-fx " + cls).Styled(ClockworkEffects.Layer)
+            .Class("cw-fx " + cls)
             .AriaHidden();
         if (mood == RoomMood.Alt) svg = svg.Var("--cw-lamp", AltLamp(cls));
         foreach (var (name, value) in data)

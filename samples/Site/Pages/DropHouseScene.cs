@@ -111,11 +111,13 @@ public static partial class DropHouseScene
                     ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
                 SvgNode.Path("M13.2 3.8 Q15.9 8 13.2 12.2",
                     ("fill", "none"), ("stroke", K(Ink)), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
-            ]).Styled(DropHouseLook.SoundWave).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(11, 5.2, 15, 10.8, new Stroke(Red, 2, StrokeCap.Round))
-                .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
-            SvgNode.Line(15, 5.2, 11, 10.8, new Stroke(Red, 2, StrokeCap.Round))
-                .Styled(DropHouseLook.SoundSlash).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            ], ("class", "dh-sound-wave")).ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            SvgNode.Line(11, 5.2, 15, 10.8,
+                ("class", "dh-sound-slash"), ("stroke", K(Red)), ("stroke-width", "2"), ("stroke-linecap", "round"))
+                .ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
+            SvgNode.Line(15, 5.2, 11, 10.8,
+                ("class", "dh-sound-slash"), ("stroke", K(Red)), ("stroke-width", "2"), ("stroke-linecap", "round"))
+                .ClassWhen("dh-muted", () => Muted.Value).Eases(Eased.Opacity, 120.Ms()),
         ], viewBox: "0 0 16 16").AriaHidden();
 
     private static Widget ScrapBox(Floor floor, string visitorId)

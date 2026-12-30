@@ -32,13 +32,18 @@
 @layer hw.states {
   .ui-btn:enabled:hover { background-color: color-mix(in oklab, var(--hw-bg) 90%, currentColor); }
   .ui-btn:enabled:active { background-color: color-mix(in oklab, var(--hw-bg) 82%, currentColor); }
-  .ui-btn:disabled { opacity: .6; }
+  .ui-btn:disabled {
+    --hw-bg: var(--ui-surface-subtle);
+    --hw-fg: var(--hw-ink);
+    border: 1px dashed var(--ui-border-strong);
+    cursor: not-allowed;
+  }
   .ui-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
 @layer hw.accessibility {
   @media (forced-colors: active) {
     .ui-btn { border: 1px solid ButtonText; background-color: ButtonFace; color: ButtonText; }
-    .ui-btn:disabled { color: GrayText; opacity: 1; }
+    .ui-btn:disabled { color: GrayText; border-color: GrayText; }
     .ui-btn:focus-visible { outline-color: Highlight; }
   }
   @media (prefers-reduced-motion: reduce) {

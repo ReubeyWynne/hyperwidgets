@@ -9,12 +9,6 @@ internal static class ClockworkEffects
 {
     // ---------------------------------------------------------------- lamps, heat and fog
 
-    public static readonly StyleClass Layer = new("cw-fx", new()
-    {
-        Position = BoxPosition.Absolute, Top = Px(0), Right = Px(0), Bottom = Px(0), Left = Px(0),
-        Width = Percent(100), Height = Percent(100), HitTest = false, Overflow = BoxOverflow.Visible,
-    });
-
     /// <summary>A lamp's colour. A room's mood overrides the variable, and a stop that eases it fades to it.</summary>
     public static readonly StyleClass LampStop = new("cw-cs", new()
     {
@@ -61,14 +55,4 @@ internal static class ClockworkEffects
     public static readonly StyleClass FarRain = Sheet("cw-rain-far", FarDrops, RainFarX, RainFarY, 0.3);
 
     // ---------------------------------------------------------------- the muted speaker
-
-    public static readonly StyleClass SoundSlash = new("cw-sound-slash", new() { Opacity = 0 })
-    {
-        When = [("cw-muted", new() { Opacity = 1 })],
-    };
-
-    public static readonly StyleClass SoundWave = new("cw-sound-wave", new())
-    {
-        When = [("cw-muted", new() { Opacity = 0.25 })],
-    };
 }

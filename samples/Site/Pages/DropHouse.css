@@ -20,9 +20,24 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  .dh-fix-btn:hover { background: var(--dh-red-hover); }
+  .dh-fix-btn:hover {
+    background: var(--dh-red-hover);
+  }
   .dh-fix-btn:focus-visible {
     outline: var(--dh-line-heavy) solid var(--dh-focus-blue);
     outline-offset: 2px;
+  }
+
+  .dh-sound-wave {
+    opacity: 1;
+  }
+  .dh-sound-wave.dh-muted {
+    opacity: 0;
+  }
+  .dh-sound-slash {
+    opacity: 0;
+  }
+  .dh-sound-slash.dh-muted {
+    opacity: 1;
   }
 }

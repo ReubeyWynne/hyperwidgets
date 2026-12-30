@@ -14,7 +14,6 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
 
     private static readonly TextStyle Figures = new(Weight: FontWeight.W600) { Tabular = true, NoWrap = true };
     private static readonly TextStyle Quiet = TextStyle.Muted with { Tabular = true };
-    private static readonly BoxDecoration Rule = new() { BottomBorder = new(Colors.Border), Padding = EdgeInsets.Symmetric(vertical: 9) };
     private static readonly Signal<bool> Stats = new("_railStats");
     private static string Time(int seconds) => new TimeOnly(7, 0).Add(TimeSpan.FromSeconds(seconds)).ToString("HH:mm");
     private static string StatusOf(Train t) => t.HoldUntil > 0 ? "Held" : t.BlockedBy != null ? "Signal" :
@@ -30,7 +29,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
                 ViewerBoard(Frame),
                 Wrap(spacing: 14, runSpacing: 6, children: [
                     Legend(Mint, "On time"), Legend(Amber, "Late"), Legend(Red, "Held or blocked")
-                ]).Decorate(new BoxDecoration { Color = Surface, Padding = EdgeInsets.All(12) }),
+                ]).Class("rail-legend"),
                 Row(spacing: 8, children: [
                     Button("Overview", () => Viewer.Fit(View), ButtonVariant.Ghost),
                     Text(() => $"{Math.Floor(Zoom.Value * 100 + .5)}%", Quiet, key: "rail-zoom"),
@@ -58,16 +57,12 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
                 Spacer(),
                 .. RailNetwork.Speeds.Select(value => SpeedButton(value, speed))
             ])
-        ]).Decorate(new BoxDecoration { Padding = EdgeInsets.Symmetric(horizontal: 12, vertical: 8), Color = Surface });
+        ]).Class("rail-toolbar");
 
     private static Widget SpeedButton(int value, int current) =>
         RawButton(Text(value == 0 ? "Pause" : $"{value}×", Figures with { Color = value == current ? Amber : Ink }),
                 Call(new SetSpeed(value)), key: $"rail-speed-{value}")
-            .Decorate(new BoxDecoration
-            {
-                Padding = EdgeInsets.Symmetric(horizontal: 8, vertical: 8),
-                Outline = value == current ? new BorderSide(Amber) : null,
-            })
+            .Class("rail-speed-button")
             .Attr("aria-pressed", value == current ? "true" : "false");
 
     private static Widget Legend(Color colour, string label) =>
@@ -116,7 +111,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
                 Text($"{train.Service.Code} · Platform {call.Platform.Number}", Quiet)
             ])),
             Text(StatusOf(train), Quiet)
-        ]), Call(new Inspect(station, train.Service.Id)), key: $"rail-row-{train.Service.Id}").Decorate(Rule);
+        ]), Call(new Inspect(station, train.Service.Id)), key: $"rail-row-{train.Service.Id}").Class("rail-inspect-row");
     }
 
     private static Widget[] Journey(Snapshot frame, Train train, Station station, IReadOnlyList<Consequence> forecast)
@@ -151,7 +146,7 @@ public sealed partial record HyperRailPage(SiteOrigin Origin, Snapshot Frame, in
             Text(Time(call.Arrival), Quiet),
             Expanded(Text(Name(call.Platform.Station), here ? Figures with { NoWrap = false } : Quiet)),
             Text(actual, Figures)
-        ]), Call(new Inspect(call.Platform.Station, 0))).Decorate(Rule);
+        ]), Call(new Inspect(call.Platform.Station, 0))).Class("rail-inspect-row");
     }
 
     private static IEnumerable<Widget> DispatchControls(Train train, string next, IReadOnlyList<Consequence> forecast)

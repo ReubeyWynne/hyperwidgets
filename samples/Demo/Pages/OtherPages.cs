@@ -37,7 +37,7 @@ public sealed partial record AboutPage : Page
             Wrap(spacing: Space.Md, runSpacing: Space.Md, children: [
                 Theme(Brightness.Light, ThemeSample("Always light")),
                 Theme(Brightness.Dark, ThemeSample("Always dark")),
-                Theme(Promo, Column(children: [ThemeSample("Promo theme")])),
+                Theme(Promo, Column(children: [ThemeSample("Promo theme")]).Class("demo-promo")),
             ]),
         ]);
 

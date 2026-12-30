@@ -108,7 +108,7 @@ public static partial class ClockworkScene
             SvgNode.Line(8, 2, 8, 14, new Stroke(Color.Rgb(0x14100b), 2.2)),
             SvgNode.Line(20, 2, 20, 14, new Stroke(Color.Rgb(0x14100b), 2.2)),
             SvgNode.Line(11.5, 5.5, 16.5, 5.5, new Stroke(Color.Rgb(0x14100b), 1.4, StrokeCap.Round)),
-        ], viewBox: "0 0 28 16").Class("cw-ride-icon").Styled(ClockworkLayout.RideIcon).AriaHidden();
+        ], viewBox: "0 0 28 16").Class("cw-ride-icon").AriaHidden();
 
         if (state.Capsules.Length > 0)
         {
@@ -852,8 +852,7 @@ public static partial class ClockworkScene
             RoomMood.Off => (Color.Rgb(0x020612), 0.62),
             _ => (Color.Rgb(0xffce73), 0.05),
         };
-        return Container(SizedBox(width: 0, height: 0)).Class("cw-room-wash").Styled(ClockworkLayout.Wash)
-            .Decorate(new BoxDecoration { Color = Color.WithAlpha(colour, alpha) }).AriaHidden()
+        return Container(SizedBox(width: 0, height: 0), color: Color.WithAlpha(colour, alpha)).Class("cw-room-wash").AriaHidden()
             .Eases(Eased.Background, 340.Ms());
     }
 

@@ -55,7 +55,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 new ShowcasePage.Show(),
                 Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     BackChevronIcon(),
-                    Text("‹ hyperwidgets").Class("cw-desk-only-text").Styled(ClockworkLayout.DesktopOnly),
+                    Text("‹ hyperwidgets").Class("cw-desk-only-text"),
                 ]),
                 navigation: LinkNavigation.Document)
                 .Styled(ClockworkLook.TagButton).Tints()
@@ -70,13 +70,13 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 RawButton(
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                         KeyGlyphIcon(),
-                        Text("House key").Class("cw-desk-only-text").Styled(ClockworkLayout.DesktopOnly),
+                        Text("House key").Class("cw-desk-only-text"),
                     ]),
                     command: Command.ShowModal("cw-guide"))
                     .Styled(ClockworkLook.TagButton)
                     .Attr("data-cw-sfx", "focus")
                     .Attr("aria-label", "Open House key guide"),
-            ]).Class("cw-top-right").Styled(ClockworkLayout.TopRight),
+            ]).Class("cw-top-right"),
         ]).Class("cw-top-overlay").Styled(ClockworkLook.TopBar)
             .Eases(Eased.Opacity, 240.Ms())
             .ClassWhen("cw-moving", () => Moving.Value);
@@ -86,7 +86,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             SvgNode.Path("M10.5 3.5 L6 8 L10.5 12.5",
                 ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.9"),
                 ("stroke-linecap", "round"), ("stroke-linejoin", "round")),
-        ], viewBox: "0 0 16 16").Class("cw-mob-icon").Styled(ClockworkLayout.PhoneIcon).AriaHidden();
+        ], viewBox: "0 0 16 16").Class("cw-mob-icon").AriaHidden();
 
     private static Widget SoundHornIcon() =>
         Svg(18, 18, [
@@ -100,14 +100,14 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                 SvgNode.Path("M14.8 4.6 Q17.9 9 14.8 13.4",
                     ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.3"),
                     ("stroke-linecap", "round")),
-            ], ("class", ClockworkEffects.SoundWave.ClassName)).ClassWhen("cw-muted", () => Muted.Value),
+            ], ("class", "cw-sound-wave")).ClassWhen("cw-muted", () => Muted.Value),
             SvgNode.Line(12.5, 6.2, 16.5, 11.8,
-                ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
                 ("stroke-linecap", "round")).ClassWhen("cw-muted", () => Muted.Value),
             SvgNode.Line(16.5, 6.2, 12.5, 11.8,
-                ("class", ClockworkEffects.SoundSlash.ClassName), ("stroke", "#f87171"), ("stroke-width", "1.8"),
+                ("class", "cw-sound-slash"), ("stroke", "#f87171"), ("stroke-width", "1.8"),
                 ("stroke-linecap", "round")).ClassWhen("cw-muted", () => Muted.Value),
-        ], viewBox: "0 0 18 18").Class("cw-mob-icon").Styled(ClockworkLayout.PhoneIcon).AriaHidden();
+        ], viewBox: "0 0 18 18").Class("cw-mob-icon").AriaHidden();
 
     private static Widget KeyGlyphIcon() =>
         Svg(18, 18, [
@@ -116,7 +116,7 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
             SvgNode.Line(9.6, 9, 16, 9, ("stroke", "currentColor"), ("stroke-width", "1.6"), ("stroke-linecap", "round")),
             SvgNode.Line(13.2, 9, 13.2, 12.1, ("stroke", "currentColor"), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
             SvgNode.Line(15.4, 9, 15.4, 11.3, ("stroke", "currentColor"), ("stroke-width", "1.5"), ("stroke-linecap", "round")),
-        ], viewBox: "0 0 18 18").Class("cw-mob-icon").Styled(ClockworkLayout.PhoneIcon).AriaHidden();
+        ], viewBox: "0 0 18 18").Class("cw-mob-icon").AriaHidden();
 
     private static Widget BottomRail(HouseSnapshot state, string visitorId) =>
         Container(
@@ -128,22 +128,22 @@ public sealed partial record ClockworkPage(SiteOrigin Origin, HouseSnapshot Stat
                         RailTabButton(ClockworkLook.RailButton, "Radio", "radio", Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 2.25); MobileTab.Value = "radio"; })),
                         RailTabButton(ClockworkLook.RailButton, "Greenhouse", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 2.25); MobileTab.Value = "greenhouse"; })),
                         RailTabButton(ClockworkLook.RailButton, "Basement", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 1.85); MobileTab.Value = "basement"; })),
-                    ]).Class("cw-rail-tabs cw-rail-tabs-desktop").Styled(ClockworkLayout.DesktopTabs),
+                    ]).Class("cw-rail-tabs cw-rail-tabs-desktop"),
                     Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                         RailTabButton(ClockworkLook.PhoneTab, "House", "house", Js(() => { Viewer.Focus(ViewId, "cw-house-center", 1.32); MobileTab.Value = "house"; })),
                         RailTabButton(ClockworkLook.PhoneTab, "Attic", "attic", Js(() => { Viewer.Focus(ViewId, "cw-attic-center", 1.8); MobileTab.Value = "attic"; })),
                         RailTabButton(ClockworkLook.PhoneTab, "Radio", "radio", Js(() => { Viewer.Focus(ViewId, "cw-room-radio", 3.15); MobileTab.Value = "radio"; })),
                         RailTabButton(ClockworkLook.PhoneTab, "Garden", "greenhouse", Js(() => { Viewer.Focus(ViewId, "cw-room-greenhouse", 3.15); MobileTab.Value = "greenhouse"; })),
                         RailTabButton(ClockworkLook.PhoneTab, "Cellar", "basement", Js(() => { Viewer.Focus(ViewId, "cw-room-basement", 2.05); MobileTab.Value = "basement"; })),
-                    ]).Class("cw-rail-tabs cw-rail-tabs-mobile").Styled(ClockworkLayout.PhoneTabs),
-                    Column(crossAxisAlignment: CrossAxisAlignment.End, spacing: 8, children: [ThumbActions(state, visitorId), RideButton(state, visitorId)]).Class("cw-ride-wrap").Styled(ClockworkLayout.RideWrap),
+                    ]).Class("cw-rail-tabs cw-rail-tabs-mobile"),
+                    Column(crossAxisAlignment: CrossAxisAlignment.End, spacing: 8, children: [ThumbActions(state, visitorId), RideButton(state, visitorId)]).Class("cw-ride-wrap"),
                     RawButton(
                         Text(() => Muted.Value ? "Sound off" : "Sound on"),
                         Js(() => Muted.Value = !Muted.Value))
-                        .Class("cw-desktop-only").Styled(ClockworkLayout.DesktopOnly).Styled(ClockworkLook.SoundButton).Tints()
+                        .Class("cw-desktop-only").Styled(ClockworkLook.SoundButton).Tints()
                         .AttrFrom("aria-pressed", () => Muted.Value ? "false" : "true")
                         .Attr("aria-label", "Toggle synthesised Web Audio sound"),
-                ]).Class("cw-rail-controls").Styled(ClockworkLayout.RailControls),
+                ]).Class("cw-rail-controls"),
                 Row(mainAxisSize: MainAxisSize.Max, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
                     Ticker(state.LastCue),
                     Text(() => $"{Math.Floor(Zoom.Value * 100 + 0.5)}%").Class("cw-zoom-readout").Styled(ClockworkLook.ZoomReadout),

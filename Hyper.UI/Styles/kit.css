@@ -312,9 +312,6 @@
   min-inline-size: max(var(--ui-control-h), var(--ui-hit));
 }
 
-.ui-status > .hw-t {
-  text-box: trim-both cap alphabetic;
-}
 @media (prefers-reduced-motion: no-preference) {
   :is(.ui-nav-item, .ui-menu-item, .ui-field):not(.hw-motion) {
     transition:
@@ -593,6 +590,7 @@
   color: var(--ui-ink-muted);
 }
 .ui-status > .hw-t {
+  text-box: trim-both cap alphabetic;
   color: var(--hw-ink);
 }
 

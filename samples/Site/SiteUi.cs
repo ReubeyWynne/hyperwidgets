@@ -157,6 +157,7 @@ public static class SiteUi
         options.AddAssets(typeof(Kit), "Scripts.search.js");
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
             "Pages.Search.css", "Pages.Workbench.css", "Pages.DropHouse.css",
+            "Pages.HyperRail.css", "Pages.Clockwork.css",
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");
         // A small loader. It imports the Drop House plugins only on a page that has the house.
         options.AddModule("/drophouse.js");

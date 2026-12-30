@@ -44,6 +44,25 @@ The generated API baseline moves Hyper.UI from 699 to 698 declared members acros
 
 ## Remaining cuts to validate
 
-- `BoxDecoration` and `DecorationExtensions.Decorate` account for nine declared members across two types. The remaining instances are in [RailMap](../../samples/Site/Pages/RailMap.cs), [HyperRailPage](../../samples/Site/Pages/HyperRailPage.cs) and [ClockworkScene](../../samples/Site/Pages/ClockworkScene.cs). Preserve element identity and dynamic colour on markers and room washes when migrating. Static padding, separators and state-independent button treatments can move to authored classes. A wrapper changes the DOM, so verify the viewer and targeted patches before replacing root decoration with a `Container`.
 - `BoxStyle`, `StyleClass` and `StyleClassExtensions.Styled` account for 95 declared members across three types before counting companion enums. The major references are [DropHouseLook](../../samples/Site/Pages/DropHouseLook.cs), [ClockworkLayout](../../samples/Site/Pages/ClockworkLayout.cs), [ClockworkLook](../../samples/Site/Pages/ClockworkLook.cs), [ClockworkEffects](../../samples/Site/Pages/ClockworkEffects.cs) and the [Rail map](../../samples/Site/Pages/RailMap.cs). Prioritize CSS-shaped slots such as viewport branches, pseudo-states, descendant selectors, cursor and touch behavior. Retain typed lengths, colours, borders, radii and typography where the widget API consumes them. Preserve paint, transform, key and hit-target behavior before deleting shared types.
 - `Container`, `TextStyle` and layout widgets express useful typed intent and remain active in all rendering samples. The compatible target is fewer overlapping root styling paths, with actual migration evidence for each removal.
+
+## Root decoration and CSS cleanup
+
+Rail keeps its existing viewer, map, station button and marker roots. Static spacing and separators live in [HyperRail.css](../../samples/Site/Pages/HyperRail.css). Dynamic train paint still comes from a typed colour:
+
+```csharp
+// Before
+Text(train.Service.Code, caption)
+    .Decorate(new BoxDecoration { Color = colour, Padding = EdgeInsets.All(2), Radius = 2 });
+
+// After
+Text(train.Service.Code, caption)
+    .Class("rail-train-number").Var("--rail-train-colour", colour.Css);
+```
+
+Clockwork passes the dynamic room wash colour directly to its existing Container, and its responsive controls and sound visuals use [Clockwork.css](../../samples/Site/Pages/Clockwork.css). Drop House keeps its typed SVG strokes and `ClassWhen` sound state, with the visibility rules in [DropHouse.css](../../samples/Site/Pages/DropHouse.css). The scene-specific paint and drag recipes still use StyleClass where migrating them requires additional browser evidence. BoxShadow remains available for paints and effects.
+
+The cut removes BoxDecoration and DecorationExtensions, taking Core from 177 types and 1,621 declared members to 175 types and 1,612 members. Kit stays at 59 types and 698 members. This slice removes 94 production C# lines and adds 128 CSS lines under the repository formatter. Against base main `66ec616`, the combined draft adds 428 production C# lines and 143 CSS lines, and the canonical baselines still show 77 additional Core members and four additional Kit members. The draft has more public surface overall until the remaining BoxStyle and StyleClass consumers are migrated.
+
+Site skin CSS uses the app-owned `site-ruled-cards` class and the public Card hook. Disabled Kit buttons use canvas-toned fills, readable ink and dashed borders, with a system GrayText treatment in forced colours.

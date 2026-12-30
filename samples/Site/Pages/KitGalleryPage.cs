@@ -170,8 +170,8 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                 AutoGrid(Length.Rem(15), spacing: Space.Md, children: [
                     Theme(Brightness.Light, ThemeSample("Always light")),
                     Theme(Brightness.Dark, ThemeSample("Always dark")),
-                    Theme(WarmScoped, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [ThemeSample("Warm ruled scope")])),
-                    Theme(MonoRuledScoped, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [ThemeSample("Mono + ruled scope")])),
+                    Theme(WarmScoped, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [ThemeSample("Warm ruled scope")]).Class("site-ruled-cards")),
+                    Theme(MonoRuledScoped, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [ThemeSample("Mono + ruled scope")]).Class("site-ruled-cards")),
                 ]),
             ]),
         ]);

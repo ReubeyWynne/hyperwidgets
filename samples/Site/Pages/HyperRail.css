@@ -1,0 +1,38 @@
+.rail-map-surface,
+.rail-station-label,
+.rail-train-badge,
+.rail-legend,
+.rail-toolbar {
+  background-color: #091923;
+}
+.rail-station-label {
+  padding: 4px 3px;
+}
+.rail-train-badge {
+  padding: 1px;
+  border-radius: 3px;
+}
+.rail-train-number {
+  background-color: var(--rail-train-colour);
+  padding: 2px;
+  border-radius: 2px;
+}
+.rail-train-hit {
+  padding: 5px;
+}
+.rail-legend {
+  padding: 12px;
+}
+.rail-toolbar {
+  padding: 8px 12px;
+}
+.rail-speed-button {
+  padding: 8px;
+}
+.rail-speed-button[aria-pressed='true'] {
+  outline: 1px solid #ffc55c;
+}
+.rail-inspect-row {
+  border-bottom: 1px solid var(--ui-border);
+  padding: 9px 0;
+}

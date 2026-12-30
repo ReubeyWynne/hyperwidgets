@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 177 types and 1621 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 175 types and 1612 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -10,7 +10,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Axis`](#hyper-axis) (3)
 - [`Hyper.BorderSide`](#hyper-borderside) (12)
 - [`Hyper.BoxCursor`](#hyper-boxcursor) (4)
-- [`Hyper.BoxDecoration`](#hyper-boxdecoration) (8)
 - [`Hyper.BoxDisplay`](#hyper-boxdisplay) (6)
 - [`Hyper.BoxOverflow`](#hyper-boxoverflow) (3)
 - [`Hyper.BoxPosition`](#hyper-boxposition) (5)
@@ -44,7 +43,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.DatastarActionAttribute`](#hyper-datastaractionattribute) (2)
 - [`Hyper.DatastarAttributeAttribute`](#hyper-datastarattributeattribute) (2)
 - [`Hyper.DatastarChallenge`](#hyper-datastarchallenge) (2)
-- [`Hyper.DecorationExtensions`](#hyper-decorationextensions) (1)
 - [`Hyper.DialogClosedBy`](#hyper-dialogclosedby) (4)
 - [`Hyper.DomElement`](#hyper-domelement) (7)
 - [`Hyper.DomEvent`](#hyper-domevent) (5)
@@ -274,22 +272,6 @@ public enum Hyper.BoxCursor
     Grab = 1
     Grabbing = 2
     Pointer = 0
-```
-
-<a id="hyper-boxdecoration"></a>
-
-## Hyper.BoxDecoration
-
-```csharp
-public sealed class Hyper.BoxDecoration
-    public BoxDecoration()
-    public Hyper.BorderSide? BottomBorder { get; init; }
-    public Hyper.Color? Color { get; init; }
-    public Hyper.Length? MinWidth { get; init; }
-    public Hyper.BorderSide? Outline { get; init; }
-    public Hyper.EdgeInsets? Padding { get; init; }
-    public Hyper.Radius? Radius { get; init; }
-    public Hyper.BoxShadow? Shadow { get; init; }
 ```
 
 <a id="hyper-boxdisplay"></a>
@@ -849,15 +831,6 @@ public sealed class Hyper.DatastarAttributeAttribute : System.Attribute
 public static class Hyper.DatastarChallenge
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl)
     public static System.Threading.Tasks.Task<bool> TryRedirectAsync(Microsoft.AspNetCore.Http.HttpContext http, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult result, System.Func<string, string> signInUrl, Hyper.Signal<bool> dirty, string lossWarning)
-```
-
-<a id="hyper-decorationextensions"></a>
-
-## Hyper.DecorationExtensions
-
-```csharp
-public static class Hyper.DecorationExtensions
-    public static Hyper.Widget Decorate(this Hyper.Widget child, Hyper.BoxDecoration decoration)
 ```
 
 <a id="hyper-dialogclosedby"></a>

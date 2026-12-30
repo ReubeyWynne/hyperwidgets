@@ -444,16 +444,6 @@ internal static class DropHouseLook
 
     // ---------------------------------------------------------------- SVG element states
 
-    public static readonly StyleClass SoundWave = new("dh-sound-wave", new() { Opacity = 1 })
-    {
-        When = [("dh-muted", new() { Opacity = 0 })],
-    };
-
-    public static readonly StyleClass SoundSlash = new("dh-sound-slash", new() { Opacity = 0 })
-    {
-        When = [("dh-muted", new() { Opacity = 1 })],
-    };
-
     public static readonly StyleClass SelRing = new("dh-sel-ring", new() { Opacity = 0 })
     {
         When = [("dh-selected", new() { Opacity = 1 })],

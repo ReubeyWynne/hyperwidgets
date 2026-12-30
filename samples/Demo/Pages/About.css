@@ -1,5 +1,5 @@
 @layer hw.app {
-  .hw-t-promo .ui-card {
+  .demo-promo [data-hw='card'] {
     background-color: transparent;
     border-inline: 0;
     border-radius: 0;

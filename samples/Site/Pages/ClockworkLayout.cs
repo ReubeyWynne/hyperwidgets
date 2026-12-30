@@ -234,12 +234,6 @@ internal static class ClockworkLayout
         Parts = [(Part.Children, new() { Width = Full, Height = Full })],
     };
 
-    public static readonly StyleClass Wash = new("cw-wash", new()
-    {
-        Position = BoxPosition.Absolute, Top = Px(0), Right = Px(0), Bottom = Px(0), Left = Px(0), Width = Full, Height = Full,
-        HitTest = false,
-    });
-
     public static readonly StyleClass Scope = new("cw-scope", new())
     {
         When = [("cw-scope-wet", new() { Saturation = 0.6, Brightness = 0.82 })],
@@ -252,34 +246,4 @@ internal static class ClockworkLayout
         Display = BoxDisplay.Block, Margin = EdgeInsets.Only(top: Cqi(0.1)), FontSize = Cqi(0.62),
     });
 
-    // ---------------------------------------------------------------- the top bar and the phone dock
-
-    public static readonly StyleClass DesktopOnly = new("cw-desktop-only", new()) { Narrow = Hidden };
-    public static readonly StyleClass PhoneIcon = new("cw-mob-icon", Hidden) { Narrow = new() { Display = BoxDisplay.Block } };
-    public static readonly StyleClass DesktopTabs = new("cw-rail-tabs-desktop", new() { Gap = Px(6) }) { Narrow = Hidden };
-
-    public static readonly StyleClass PhoneTabs = new("cw-rail-tabs-mobile", Hidden)
-    {
-        Narrow = new()
-        {
-            Display = BoxDisplay.Grid, Columns = 5, Gap = Px(2), Width = Full, Padding = EdgeInsets.All(4),
-        },
-    };
-
-    public static readonly StyleClass TopRight = new("cw-top-right", new())
-    {
-        Narrow = new() { Display = BoxDisplay.Flex, Direction = FlexDirection.Row, CenterItems = true, Gap = Px(8) },
-    };
-
-    public static readonly StyleClass RailControls = new("cw-rail-controls", new())
-    {
-        Narrow = new() { Position = BoxPosition.Static, Width = Full, Display = BoxDisplay.Block },
-    };
-
-    public static readonly StyleClass RideWrap = new("cw-ride-wrap", new())
-    {
-        Narrow = new() { Position = BoxPosition.Absolute, Right = Px(2), Bottom = Percent(100) + Px(10), Layer = 21 },
-    };
-
-    public static readonly StyleClass RideIcon = new("cw-ride-icon", new() { Width = Px(17), Height = Auto });
 }

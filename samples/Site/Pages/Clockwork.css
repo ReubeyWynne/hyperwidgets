@@ -1,0 +1,71 @@
+.cw-room-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cw-ride-icon {
+  width: 17px;
+  height: auto;
+}
+.cw-rail-tabs-desktop {
+  gap: 6px;
+}
+.cw-mob-icon,
+.cw-rail-tabs-mobile {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cw-desktop-only,
+  .cw-desk-only-text,
+  .cw-rail-tabs-desktop {
+    display: none;
+  }
+  .cw-mob-icon,
+  .cw-rail-controls {
+    display: block;
+  }
+  .cw-rail-controls {
+    position: static;
+    width: 100%;
+  }
+  .cw-rail-tabs-mobile {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    padding: 4px;
+  }
+  .cw-top-right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .cw-ride-wrap {
+    position: absolute;
+    right: 2px;
+    bottom: calc(100% + 10px);
+    z-index: 21;
+  }
+}
+
+.cw-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.cw-sound-slash {
+  opacity: 0;
+}
+.cw-sound-slash.cw-muted {
+  opacity: 1;
+}
+.cw-sound-wave.cw-muted {
+  opacity: 0.25;
+}
