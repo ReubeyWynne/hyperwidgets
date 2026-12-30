@@ -65,53 +65,113 @@ public sealed class SessionStreamsTests
         }
     }
 
-    [Theory]
-    [InlineData(SessionStreamAccess.Forbidden)]
-    [InlineData(SessionStreamAccess.Unavailable)]
-    public async Task CurrentAuthorityRevalidatesWithoutWaitingForIdleFeed(SessionStreamAccess next)
+    /// <summary>Ada's signed-in request to a guarded stream whose feed stays idle, on a clock that the test moves.</summary>
+    private sealed class IdleStream : IDisposable
     {
-        var clock = new GuardedStreamsTests.ManualClock();
-        var authority = new WatchAuthority();
-        using var services = new ServiceCollection().AddSessionStreams(o =>
-        {
-            o.RevalidationInterval = TimeSpan.FromSeconds(5);
-            o.MaximumGrantAge = TimeSpan.FromSeconds(10);
-            o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"));
-        }).AddSingleton<TimeProvider>(clock).AddScoped<ISessionStreamAuthority>(_ => authority).BuildServiceProvider();
-        using var response = new MemoryStream();
-        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
-        http.Response.Body = response;
-        http.Request.Method = HttpMethods.Get;
-        http.Request.Headers["Datastar-Request"] = "true";
-        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
-        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
-        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
-            new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddSeconds(30) }, "Cookies"))));
-        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
+        private readonly ServiceProvider services;
+        private readonly MemoryStream response = new();
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly DefaultHttpContext http;
+        private Task pumping = Task.CompletedTask;
 
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async IAsyncEnumerable<Patch> Follow(StreamRequest stream, [EnumeratorCancellation] CancellationToken ct = default)
+        public GuardedStreamsTests.ManualClock Clock { get; }
+        public bool FeedStarted => started.Task.IsCompleted;
+        public bool Ended => pumping.IsCompleted;
+
+        private IdleStream(TimeSpan? ticketExpires, Action<SessionStreamOptions> configure, ISessionStreamAuthority? authority,
+            GuardedStreamsTests.ManualClock clock, string url)
         {
-            entered.SetResult();
+            Clock = clock;
+            var collection = new ServiceCollection().AddSessionStreams(configure).AddSingleton<TimeProvider>(clock);
+            if (authority is not null) collection.AddScoped(_ => authority);
+            services = collection.BuildServiceProvider();
+
+            http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
+            http.Response.Body = response;
+            http.Request.Method = HttpMethods.Get;
+            var address = url.Split('?');
+            http.Request.Path = address[0];
+            if (address.Length > 1) http.Request.QueryString = new QueryString("?" + address[1]);
+            http.Request.Headers["Datastar-Request"] = "true";
+            http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
+            var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
+            var ticket = new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow() + ticketExpires };
+            http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(
+                AuthenticateResult.Success(new AuthenticationTicket(viewer, ticket, "Cookies"))));
+        }
+
+        /// <summary>Authorises the request and opens the stream. Returns once the feed starts or the stream ends without it.</summary>
+        public static async Task<IdleStream> Open(TimeSpan? ticketExpires, Action<SessionStreamOptions> configure,
+            ISessionStreamAuthority? authority = null, GuardedStreamsTests.ManualClock? clock = null, string url = "/feed")
+        {
+            var stream = new IdleStream(ticketExpires, configure, authority, clock ?? new(), url);
+            var challenge = stream.services.GetRequiredService<SessionStreamChallenge>();
+            Assert.False(await challenge.TryHandleAsync(stream.http, PolicyAuthorizationResult.Success()));
+            stream.pumping = Patch.Stream(r => stream.Idle(r)).ExecuteAsync(stream.http);
+            await Task.WhenAny(stream.started.Task, stream.pumping).WaitAsync(stream.http.RequestAborted);
+            return stream;
+        }
+
+        /// <summary>Everything that the viewer received, once the stream has ended.</summary>
+        public async Task<string> Received()
+        {
+            await pumping.WaitAsync(http.RequestAborted);
+            return WebUtility.HtmlDecode(Encoding.UTF8.GetString(response.ToArray()));
+        }
+
+        private async IAsyncEnumerable<Patch> Idle(StreamRequest request, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            started.SetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             yield break;
         }
 
-        var pumping = Patch.Stream(r => Follow(r)).ExecuteAsync(http);
-        await entered.Task.WaitAsync(http.RequestAborted);
-        authority.Access = next;
-        clock.Advance(TimeSpan.FromSeconds(5));
-        if (next == SessionStreamAccess.Unavailable)
+        public void Dispose()
         {
-            // The first unavailable assessment leaves the original lease deadline intact.
-            while (Volatile.Read(ref authority.Calls) < 2)
-                await Task.Delay(1, http.RequestAborted);
-            Assert.False(pumping.IsCompleted);
-            clock.Advance(TimeSpan.FromSeconds(5));
+            services.Dispose();
+            response.Dispose();
         }
-        await pumping.WaitAsync(http.RequestAborted);
-        Assert.Contains(next.ToString(), Encoding.UTF8.GetString(response.ToArray()));
+    }
+
+    /// <summary>Shows the access that ended the stream, so that a test can read it.</summary>
+    private static void ShowAccess(SessionStreamOptions options) =>
+        options.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"));
+
+    private static void CheckEveryFiveSeconds(SessionStreamOptions options)
+    {
+        ShowAccess(options);
+        options.RevalidationInterval = TimeSpan.FromSeconds(5);
+        options.MaximumGrantAge = TimeSpan.FromSeconds(10);
+    }
+
+    [Fact]
+    public async Task AWithdrawnGrantEndsAnIdleStreamAtTheNextCheck()
+    {
+        var authority = new WatchAuthority();
+        using var stream = await IdleStream.Open(ticketExpires: TimeSpan.FromSeconds(30), CheckEveryFiveSeconds, authority);
+
+        authority.Access = SessionStreamAccess.Forbidden;
+        stream.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.Contains("Forbidden", await stream.Received());
         Assert.True(Volatile.Read(ref authority.Calls) >= 2);
+    }
+
+    [Fact]
+    public async Task AnUnavailableAuthorityLeavesTheGrantOpenUntilItsDeadline()
+    {
+        var authority = new WatchAuthority();
+        using var stream = await IdleStream.Open(ticketExpires: TimeSpan.FromSeconds(30), CheckEveryFiveSeconds, authority);
+
+        authority.Access = SessionStreamAccess.Unavailable;
+        stream.Clock.Advance(TimeSpan.FromSeconds(5));
+        while (Volatile.Read(ref authority.Calls) < 2)
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        var endedAtTheFirstCheck = stream.Ended;
+        stream.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.Contains("Unavailable", await stream.Received());
+        Assert.False(endedAtTheFirstCheck);
     }
 
     private sealed class SlowAuthority(GuardedStreamsTests.ManualClock clock) : ISessionStreamAuthority
@@ -127,97 +187,37 @@ public sealed class SessionStreamsTests
     public async Task InitialAuthorityGrantDoesNotExtendTheTicketDeadline()
     {
         var clock = new GuardedStreamsTests.ManualClock();
-        using var services = new ServiceCollection().AddSessionStreams(o =>
+        using var stream = await IdleStream.Open(ticketExpires: TimeSpan.FromSeconds(5), o =>
         {
-            o.MaximumGrantAge = TimeSpan.FromSeconds(10);
+            ShowAccess(o);
             o.RevalidationInterval = TimeSpan.FromSeconds(9);
-            o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"));
-        }).AddSingleton<TimeProvider>(clock).AddScoped<ISessionStreamAuthority>(_ => new SlowAuthority(clock)).BuildServiceProvider();
-        using var response = new MemoryStream();
-        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
-        http.Response.Body = response;
-        http.Request.Method = HttpMethods.Get;
-        http.Request.Headers["Datastar-Request"] = "true";
-        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
-        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
-        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
-            new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddSeconds(5) }, "Cookies"))));
-        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
+            o.MaximumGrantAge = TimeSpan.FromSeconds(10);
+        }, new SlowAuthority(clock), clock);
 
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async IAsyncEnumerable<Patch> Feed(StreamRequest request, [EnumeratorCancellation] CancellationToken ct = default)
-        {
-            entered.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            yield break;
-        }
-
-        var pumping = Patch.Stream(r => Feed(r)).ExecuteAsync(http);
-        await entered.Task.WaitAsync(http.RequestAborted);
+        // The authority took four of the five seconds to answer.
         clock.Advance(TimeSpan.FromSeconds(1));
-        await pumping.WaitAsync(http.RequestAborted);
-        Assert.Contains("SignedOut", Encoding.UTF8.GetString(response.ToArray()));
+
+        Assert.Contains("SignedOut", await stream.Received());
     }
 
     [Fact]
     public async Task CookieWithoutExpiryDoesNotOpenAFeed()
     {
-        using var services = new ServiceCollection().AddSessionStreams(o =>
-            o.Notice = (access, _) => Patch.Widgets(Text(access.ToString(), key: "notice"))).BuildServiceProvider();
-        using var response = new MemoryStream();
-        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
-        http.Response.Body = response;
-        http.Request.Method = HttpMethods.Get;
-        http.Request.Headers["Datastar-Request"] = "true";
-        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
-        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
-        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
-            new AuthenticationTicket(viewer, new AuthenticationProperties(), "Cookies"))));
-        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
-        var invoked = false;
-        async IAsyncEnumerable<Patch> Feed(StreamRequest request)
-        {
-            invoked = true;
-            await Task.CompletedTask;
-            yield break;
-        }
+        using var stream = await IdleStream.Open(ticketExpires: null, ShowAccess);
 
-        await Patch.Stream(Feed).ExecuteAsync(http);
-        Assert.False(invoked);
-        Assert.Contains("SignedOut", Encoding.UTF8.GetString(response.ToArray()));
+        Assert.Contains("SignedOut", await stream.Received());
+        Assert.False(stream.FeedStarted);
     }
 
     [Fact]
     public async Task CookieCapProvidesExplicitReconnectWithoutReloadingDocument()
     {
-        var clock = new GuardedStreamsTests.ManualClock();
-        using var services = new ServiceCollection().AddSessionStreams(o => o.MaximumGrantAge = TimeSpan.FromSeconds(5))
-            .AddSingleton<TimeProvider>(clock).BuildServiceProvider();
-        using var response = new MemoryStream();
-        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = TestContext.Current.CancellationToken };
-        http.Response.Body = response;
-        http.Request.Method = HttpMethods.Get;
-        http.Request.Path = "/feed";
-        http.Request.QueryString = new QueryString("?room=one&datastar=%7B%7D");
-        http.Request.Headers["Datastar-Request"] = "true";
-        http.SetEndpoint(new Endpoint(null!, new EndpointMetadataCollection(new AuthorizeAttribute(), new SessionStreamAttribute()), "test"));
-        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "Cookies"));
-        http.Features.Set<IAuthenticateResultFeature>(new TicketFeature(AuthenticateResult.Success(
-            new AuthenticationTicket(viewer, new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow().AddMinutes(1) }, "Cookies"))));
-        Assert.False(await services.GetRequiredService<SessionStreamChallenge>().TryHandleAsync(http, PolicyAuthorizationResult.Success()));
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async IAsyncEnumerable<Patch> Feed(StreamRequest request, [EnumeratorCancellation] CancellationToken ct = default)
-        {
-            entered.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            yield break;
-        }
+        using var stream = await IdleStream.Open(ticketExpires: TimeSpan.FromMinutes(1),
+            o => o.MaximumGrantAge = TimeSpan.FromSeconds(5), url: "/feed?room=one&datastar=%7B%7D");
 
-        var pumping = Patch.Stream(r => Feed(r)).ExecuteAsync(http);
-        await entered.Task.WaitAsync(http.RequestAborted);
-        clock.Advance(TimeSpan.FromSeconds(5));
-        await pumping.WaitAsync(http.RequestAborted);
-        var body = WebUtility.HtmlDecode(Encoding.UTF8.GetString(response.ToArray()));
+        stream.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        var body = await stream.Received();
         Assert.Contains("Reconnect", body);
         Assert.Contains("/feed?room=one", body);
         Assert.DoesNotContain("datastar=%7B", body);
