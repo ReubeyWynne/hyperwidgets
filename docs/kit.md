@@ -408,23 +408,24 @@ SearchChoice(remoteReviewer, selected: null, name: "remoteReviewer",
 Each mounted instance aborts previous requests, checks a monotonic request sequence, and compares the echoed `data-choice-query` attribute before applying results, loading state or errors. Pending callbacks are invalidated on input changes before debounce, clear, close and DOM removal. Failed requests show a retry button without clearing the selected value, and pages with a `NextCursor` render a Load more button.
 
 For multiple selections, use `Kit.ChoiceSelectMany` for a native `<select multiple>` or `Kit.SearchChoiceMany` (local or remote) for removable chips. Both emit a form presence marker (`name.__present`) so clearing all selections submits an empty list, and `SearchChoiceMany` emits one hidden input per selected ID under `name` while keeping the search text unnamed. Backspace on an empty input removes the last chip, each chip exposes a named remove button (including description text for duplicate labels), and optional `max` limits are enforced on both client and server.
-## Typed forms generate field descriptors and bind keyed collections.
+## Bind named form controls with ASP.NET Core
 
-Annotate a model type with `[FormModel]` to have `FormFieldsGenerator` emit a static `{Model}Fields` class containing typed `Field<TModel, TValue>` descriptors with no reflection. Describe editable fields once with `FormDescriptor<TModel>`:
+Use ordinary HTML names. For simple endpoints that can return a standard HTTP 400 on invalid input, use ASP.NET Core's `[FromForm]` on a route handler parameter.
 
 ```csharp
-[FormModel]
-public sealed record LineOrderDraft(string Customer, IReadOnlyList<LineItemDraft> Lines);
-
-var descriptor = new FormDescriptor<LineOrderDraft>()
-    .Text(LineOrderDraftFields.Customer)
-    .Collection(LineOrderDraftFields.Lines, item => item.Key, item => item
-        .Text(LineItemDraftFields.Label)
-        .Number(LineItemDraftFields.Quantity)
-        .Many(LineItemDraftFields.Tags));
+[Route("POST /orders/quantity")]
+public sealed partial record SetQuantity
+{
+    public static IResult Handle(SetQuantity route, [FromForm] int quantity) =>
+        TypedResults.Text($"Quantity: {quantity}");
+}
 ```
 
-Collection paths use reversibly encoded item keys rather than numeric indexes (`FieldPath.EncodeKey` and `DecodeKey`), so adding, removing or reordering items preserves row identity and error association. Render plain `<form method="post">` forms with `Kit.PostForm`, text inputs that retain malformed values such as `12x` with `Kit.FormTextInput`, `Kit.FormOrderMarker` for collection order, and `Kit.FormPresenceMarker` so clearing a multiple selection submits an empty list. `FormBinder.Bind` reads the raw submission into a `FormAttempt`, runs your parser, and invokes `IFormValidator<TModel>` only when parsing succeeds.
+Configure ASP.NET Core antiforgery services and middleware for native form-bound endpoints. The .NET 11 request delegate generator binds the scalar above through Hyper's generated route, but reports `RDG003` for a complex form parameter or a collection of complex items. The packed consumer verifies the scalar response, both the empty and absent optional values, and the 400 responses for missing and malformed integers.
+
+When a form must redisplay invalid text or bind keyed rows under Native AOT, read the ASP.NET form collection and parse the editable fields in the handler. `FormAttempt.Read(form)` captures the submitted text, and the application controls parsing and validation. Use `new FieldPath(nameof(Order.Customer))` to reuse the property name. A text input with `inputmode="numeric"` retains malformed values such as `12x` for redisplay.
+
+`Kit.FormOrderMarker` emits the conventional `Lines.index` field with an encoded key for each row in DOM order. The row fields use names such as `Lines[k3].Quantity`. `TryGetOrder` returns decoded keys, so the handler can keep row identity while reordering and reject invalid or duplicate keys. `Kit.FormPresenceMarker` and the multiple-choice controls emit a field such as `Lines[k3].Tags.__present`. `TryGetMany` returns an empty list when only the marker is submitted and returns false when both the field and marker are absent. Forms already open with the previous hidden names can still be submitted.
 
 Use `Kit.FormField` to display a field's attempted text beside its errors linked through `aria-describedby` and `aria-invalid="true"`. Place `Kit.FormSummary` at the top of the form with plain `#field-id` anchors to every invalid control, including multiple anchors for cross-field errors. Return HTTP `422 Unprocessable Entity` from the page's `StatusCode` override when `Errors` is non-empty.
 
@@ -432,13 +433,13 @@ Use `Kit.FormField` to display a field's attempted text beside its errors linked
 
 `Kit.PostForm` reports its `FormState` in `data-state`, and the script that the kit registers keeps it current. The form starts as `clean`, becomes `dirty` on the first edit, and is `pending` from the moment that a submission starts until the response replaces the document. While it is pending, the form sets `aria-busy="true"`, marks its submit buttons `aria-disabled="true"`, and ignores a second submission, so a double click sends one request. A patch that renders the form again keeps typed text, and the script returns the state to `dirty`. Style the states with `[data-ui-form][data-state='dirty']` and its siblings.
 
-A concurrent edit needs a version that the application owns. Render `Kit.FormVersion(version)` inside the form, and read it back with `FormBinder.ReadVersion(form)` in the save handler. When the posted version is not the current one, do not save. Render the page again with the attempt, `FormState.Conflict` on the form, the server's current version in `Kit.FormVersion`, and a `Kit.FormConflictNotice` that shows the server's values from a `FormConflict<TModel>`. The viewer compares the two, edits the attempt and saves again. That save carries the new version, so it replaces the other values on purpose. Return `422` for the conflict page, as for any failed save.
+A concurrent edit needs a version that the application owns. Render `Kit.FormVersion(version)` inside the form, and read `form["__version"].FirstOrDefault()` in the save handler. When the posted version is not the current one, do not save. Render the page again with the attempt, `FormState.Conflict` on the form, the server's current version in `Kit.FormVersion`, and a `Kit.FormConflictNotice` that shows the server's values from a `FormConflict<TModel>`. The viewer compares the two, edits the attempt and saves again. That save carries the new version, so it replaces the other values on purpose. Return `422` for the conflict page, as for any failed save.
 
 ```csharp
-if (!store.TrySave(FormBinder.ReadVersion(form), model, out var current))
+if (!store.TrySave(form["__version"].FirstOrDefault(), model, out var current))
     return new OrderPage
     {
-        Attempt = bind.Attempt,
+        Attempt = attempt,
         Conflict = new FormConflict<Order>(current.Order, current.Version),
         Version = current.Version,
     };
