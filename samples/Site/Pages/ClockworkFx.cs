@@ -165,9 +165,10 @@ public static partial class ClockworkScene
         for (int i = 0; i < tubeX.Length; i++)
         {
             var lights = Math.Max(i, 1);
+            var tubeClass = i == 0 ? "scene-cw-tube cw-tube-pilot" : "scene-cw-tube";
             nodes.Add(SvgNode.Group([
-                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls($"scene-cw-tube-{i}")).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
-                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls($"scene-cw-tube-{i}")).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
+                SvgNode.Circle(tubeX[i], 28, 21, ("fill", "url(#cw-tube-glow)"), Cls(tubeClass)).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
+                SvgNode.Line(tubeX[i], 35, tubeX[i], 22, ("stroke", "#fff0b8"), ("stroke-width", "2.2"), ("stroke-linecap", "round"), Cls(tubeClass)).Eases(Eased.Opacity, 180.Ms()).ClassWhen("cw-blackout", () => BlackoutSignal.Value == "1").ClassWhen("cw-lit", () => Voices.Value >= lights),
                 SvgNode.Path($"M{F(tubeX[i] - 3.5)} 22 Q{F(tubeX[i] - 4)} 18 {F(tubeX[i])} 17", ("fill", "none"), ("stroke", "rgba(255,255,255,0.55)"), ("stroke-width", "1.1"), ("stroke-linecap", "round")),
             ], Cls("cw-tube")));
         }

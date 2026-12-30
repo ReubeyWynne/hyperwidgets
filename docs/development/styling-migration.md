@@ -79,3 +79,13 @@ The SVG `Class` overload adds a stylesheet hook to a typed shape or group. The b
 The retired API includes `BoxStyle`, `StyleClass`, `Styled`, `AddStyles`, and their paint, shadow and CSS-shaped enum types. Declaration generation now handles only Motion through `AddDeclaredMotions`. Core's canonical baseline is **159 types and 1,436 members**, down 176 members from the preceding checkpoint. Compared with main at `66ec616`, Core has 99 fewer declared members and Kit has four more, for a net reduction of 95. Across the whole draft, production C# decreases by 1,462 lines and CSS increases by 1,733 lines. The stylesheet increase reflects the authored scene rules under the repository formatter.
 
 The remaining styling paths serve distinct call sites. `Container` and `TextStyle` handle typed widget arguments, Kit recipes handle host-wide treatment, and named value scopes and CSS handle local state and responsive changes. No generalized appearance mirror remains in the public API.
+
+### Scene cascade and shared rules
+
+Clockwork and Drop House use their scene root class plus the local style hook for component rules. This preserves the former two-class specificity without repeating a class. Descendant defaults still use a single component class and `:where(...)` so they yield to the controls' own styles. The first Clockwork layout overrides share a narrow-screen query. Later media rules stay beside their components where moving them would change cascade order.
+
+Clockwork shares tube state rules, with a pilot modifier for the first tube. Lit remains the winning state when blackout and lit are both set. The two popover buttons and the desktop rail and sound controls share their common declarations. Drop House's wood, theme and back controls share materials, hover, focus and press styling. Their sizes and the later danger and selected treatments keep their original precedence.
+
+This cleanup adds one production C# line and removes 122 CSS lines from the retirement checkpoint. The full draft is now 1,461 production C# lines smaller and 1,611 CSS lines larger than main. The public API baseline is unchanged from the retirement checkpoint, with 95 fewer declared members across Core and Kit than main.
+
+A Chromium comparison swapped the two stylesheet versions on the same rendered pages and matched computed styles across 512 scene elements at desktop and mobile widths. It also checked pilot, blackout and lit precedence explicitly. The browser journeys exercised Clockwork mobile focus, Drop House claim and add-part live patches, and Rail inspection.

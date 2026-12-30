@@ -30,7 +30,7 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
                         .Init(Listen(new Live(), reopen: true)),
                 ]).Class("scene-dh-column")),
             key: HouseId)
-            .Class("scene-dh-house")
+            .Class("dh-house scene-dh-house")
             .Signals(Muted, false, ifMissing: true)
             .Signals(Following, false, ifMissing: true)
             .PersistedSignals(ActiveTheme, "scrapbook", "dh-theme")
