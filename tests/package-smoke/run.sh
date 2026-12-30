@@ -134,6 +134,29 @@ grep -q "Plain page" "$work/no-script.html" || { echo "script-free page did not 
 if grep -Eiq '<script|importmap|modulepreload|/modules/' "$work/no-script.html"; then echo "script-free page included script or a module"; exit 1; fi
 curl -fs http://127.0.0.1:5199/typed/37 -o "$work/typed.html"
 grep -q "Typed value: 37" "$work/typed.html" || { echo "generated typed route did not bind"; exit 1; }
+form_token="$(curl -fs -c "$work/form-cookies" http://127.0.0.1:5199/form-token)"
+post_form() {
+  local endpoint="$1" status="$2" expected="$3"
+  shift 3
+  local actual
+  actual="$(curl -sS -b "$work/form-cookies" -o "$work/form-response" -w '%{http_code}' \
+    --data-urlencode "__RequestVerificationToken=$form_token" "$@" "http://127.0.0.1:5199/$endpoint")"
+  if [ "$actual" != "$status" ] || [ "$(cat "$work/form-response")" != "$expected" ]; then
+    echo "POST /$endpoint: expected $status ($expected), got $actual ($(cat "$work/form-response"))"
+    return 1
+  fi
+}
+post_form form-scalar 200 '3:<absent>' --data-urlencode quantity=3
+post_form form-scalar 200 '3:' --data-urlencode quantity=3 --data-urlencode note=
+post_form form-scalar 400 '' --data-urlencode quantity=malformed
+post_form form-scalar 400 ''
+if [ "${FormComplexProbe:-false}" = true ]; then
+  post_form form-complex 200 'Ada:3' --data-urlencode Customer=Ada --data-urlencode 'Lines[0].Quantity=3'
+  post_form form-complex 400 '' --data-urlencode Customer=Ada --data-urlencode 'Lines[0].Quantity=malformed'
+  post_form form-collection 200 '3,5' --data-urlencode '[0].Quantity=3' --data-urlencode '[1].Quantity=5'
+  post_form form-collection 400 '' --data-urlencode '[0].Quantity=malformed'
+fi
+
 kill "$server"
 wait "$server" || true
 SMOKE_OPTIONAL=0 ASPNETCORE_URLS=http://127.0.0.1:5199 "${app_command[@]}" &

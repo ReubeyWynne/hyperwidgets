@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Antiforgery;
+using FromForm = Microsoft.AspNetCore.Mvc.FromFormAttribute;
 using Hyper;
 using Hyper.Generated;
 using Hyper.UI;
@@ -30,7 +32,11 @@ if (optional)
 else
     builder.Services.AddHyper();
 
+builder.Services.AddAntiforgery();
 var app = builder.Build();
+app.UseAntiforgery();
+app.MapGet("/form-token", (HttpContext context, IAntiforgery antiforgery) =>
+    antiforgery.GetAndStoreTokens(context).RequestToken!);
 app.MapHyperAssets();
 if (optional) app.MapGet("/", () => new HomePage(3));
 else app.MapGet("/", () => new OrdinaryPage());
@@ -88,3 +94,37 @@ public sealed record OrdinaryPage : Page
     public override string Title => "Ordinary";
     protected override Widget Scaffold() => Text("Ordinary page");
 }
+
+[Route("POST /form-scalar")]
+public sealed partial record FormScalar
+{
+    public static string Handle(FormScalar route, [FromForm] int quantity, [FromForm] string? note) =>
+        $"{quantity}:{(note is null ? "<absent>" : note)}";
+}
+
+#if FORM_COMPLEX_PROBE
+[Route("POST /form-complex")]
+public sealed partial record FormComplex
+{
+    public static string Handle(FormComplex route, [FromForm] FormInput input) =>
+        $"{input.Customer}:{input.Lines[0].Quantity}";
+}
+
+[Route("POST /form-collection")]
+public sealed partial record FormCollectionProbe
+{
+    public static string Handle(FormCollectionProbe route, [FromForm] List<FormLine> lines) =>
+        string.Join(",", lines.Select(line => line.Quantity));
+}
+
+public sealed class FormInput
+{
+    public string Customer { get; set; } = "";
+    public List<FormLine> Lines { get; set; } = [];
+}
+
+public sealed class FormLine
+{
+    public int Quantity { get; set; }
+}
+#endif
