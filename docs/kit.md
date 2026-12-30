@@ -135,7 +135,45 @@ AppShell(
     body: Padding(EdgeInsets.All(Space.Lg), Body));
 ```
 
-Pages rendered inside `AppShell` must override `DocumentScroll` to `false` so the shell receives a viewport-bounded height.
+### Compose a rail and bottom bar
+
+`AppShellFrame` takes a header widget, the items for a single labelled navigation landmark, and the main content. At 900 px of shell width the navigation is a rail. Below that width CSS puts it at the bottom and stacks the icons and labels of direct `NavItem` children. Use a few short labels for a bar where every destination should be visible. Extra or wider items scroll horizontally within the bar and remain reachable by Tab.
+
+Platform's organisation frame currently assembles its own header, rail and main landmark. Its adjacent styles switch `Areas` to a fixed bar, move `BesideAreas` back to the left edge, and reserve space for the bar in the page padding. The existing composition is:
+
+```csharp
+Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+    JumpTo.Finder(context),
+    TopBar.Of(context),
+    Column(tag: SemanticTag.Nav, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        .. AreaLink.Of(context).Select(link => NavLink(link, link.Area == area)),
+    ]).Styled(Areas).Attr("aria-label", context.Name),
+    Canvas(body, 1088).Styled(BesideAreas),
+    ToastRegion(ToastsKey).Styled(Toasts),
+]);
+```
+
+The equivalent frame can use the existing finder, header contents, content constraint and toast region. Extract the contents of Platform’s fixed `TopBar` to reuse them inside the frame’s header:
+
+```csharp
+AppShellFrame(
+    header: Column(children: [JumpTo.Finder(context), TopBarContents(context)]),
+    navigation: AreaLink.Of(context).Select(link =>
+        NavItem(link.Label, link.Route, link.Area == area, icon: link.Icon)).ToArray(),
+    body: Column(crossAxisAlignment: CrossAxisAlignment.Center, children: [
+        ConstrainedBox(maxWidth: 1088, child: body),
+        ToastRegion(ToastsKey).Class("workspace-toasts"),
+    ]),
+    navigationLabel: context.Name);
+```
+
+Keep page actions in the supplied body. Apps can style their page heading, actions and toast placement in their own CSS. The rail provides the `app-shell-bar`, `app-shell-navigation` and `app-shell-content` parts under `data-hw="app-shell"`. Call `.Part("app-shell-brand")` on the brand in a custom header if you want the same selector as the drawer shell. Set `--hw-shell-nav-width` on a frame to change the wide rail width. Fixed controls inside the content can use `var(--hw-shell-bottom-clearance, 0px)` as an offset from the bottom edge. The frame supplies it in the bottom-bar layout, including the safe-area inset.
+
+Open the Demo at `/workspace-shell` for five document links, a page action and a long page ending in a field. Add `?bounded=true` to try the same page inside a bounded frame.
+
+### Choose the scroll container
+
+Both shell factories follow the height available in the layout. With the default `Page.DocumentScroll`, the document scrolls. The bottom bar sits in its own row and sticks to the bottom on narrow shells, with space for the safe-area inset. The header scrolls with the document. To keep the header and navigation in view and scroll only the main content, override `public override bool DocumentScroll => false;` and put the shell in a bounded layout. Tab can focus the bounded main landmark for keyboard scrolling. The content inside either mode can grow vertically.
 
 `DataList` emits native `table`, `thead`, `tbody`, `tr`, `th scope="col"` and `td` elements. CSS lays the table out as a grid with subgrid rows, and the row groups use `display: contents`. Every element also keeps its ARIA role (`table`, `rowgroup`, `row`, `columnheader`, `cell`), because a browser can drop the table semantics of an element whose display is not a table value. Below 40 rem the rows become one card each. The column headers stay in the accessibility tree when they are hidden, while the narrow-screen `data-label` pseudo-elements use `content: attr(data-label) / ""` so screen readers do not announce labels twice. Both widgets render the same HTML for every width.
 
