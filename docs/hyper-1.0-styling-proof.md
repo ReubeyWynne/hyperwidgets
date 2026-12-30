@@ -5,22 +5,18 @@ See the [approved architecture](hyper-1.0-styling-architecture.md). The proof is
 The application picks the treatment on the host. Neither Card nor its child needs to read the theme.
 
 ```csharp
-var theme = Ui.AppTheme.Include(StageAStyles.Contract).Include(StylingProofPage.Charts);
+var theme = Ui.AppTheme.Include(KitStyles.Contract).Include(StylingProofPage.Charts);
 theme = theme.UseRuledCards();
 options.AddThemeValues(StylingProofPage.Vault);
 options.UseHyperUI(theme);
 ```
 
-The proof page uses a value-only scope and can still clear specific fields at a call site.
+The proof page uses a value-only scope. Kit owns the Card recipe, and a page can still use ordinary widget arguments for local text treatment.
 
 ```csharp
 ThemeScope(Vault, Card(content, key: "proof-vault"));
-Card(Text("Caller clearing"),
-    new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit, Edge: Edge.None),
-    key: "proof-clear");
+Text("Chart role", style: new TextStyle(Color: Grid));
 ```
-
-`StyleInk` and `StyleFill` avoid ambiguous references with the existing consumer palette members. The wider solution build caught the `Ink` collision in Clockwork, Drop House and Rail.
 
 The rendered Vault Card and nested Ghost button start with these tags.
 
@@ -38,19 +34,25 @@ The ruled stylesheet emits these rules. The existing named-theme class remains t
 }
 ```
 
-One root recipe is clearer than requiring a caller to combine several Container arguments at every Card call site. The value-only scope also preserves the Card's markup and includes its descendants without restating the recipe. The case for caller Style is less clear where a widget already owns a colour, radius or border argument. This proof keeps both paths available for comparison.
+The preset changes the host's Card recipe and inline padding role together. Boxed and ruled Cards have the same hooks. The scope preserves inherited foreground and font when it sets only the four Vault colour roles. Compiled templates replay the scoped root's UTF-8 markup, validating host registration and the recorded root owner. Tests compare both keyed root and standalone descendant patches with fresh renders.
 
-The prototype retains the existing reset, token and layout layers before component styling. Kit CSS is registered when its proof contract is included, and the proof opts into two adjacent files with `HyperAdjacentCss`. The build target sorts project-relative paths ordinally and embeds a single manifest. The packed application uses the same build target to opt into its own stylesheet. Each contract references its known resource directly. The scoped owning element uses runtime rendering so it can verify there is exactly one owner. A descendant component can still compile and render through the existing template machinery.
+Kit includes its adjacent CSS through its contract. The independent packed app uses the same authoring API with its own assembly:
 
-To test an adjacent CSS edit, use restart mode:
-
-```sh
-HYPER_STYLE_PROOF=boxed dotnet watch --project samples/Demo --no-hot-reload run
+```csharp
+StyleContract.Adjacent("smoke.app", new ThemeData(),
+    typeof(CountCard), [KitStyles.Contract]);
 ```
 
-In the local measurement, the normal Hot Reload run noticed the file change but kept serving the original asset. Restart mode served the changed CSS and a new versioned stylesheet URL 34 seconds after the edit. That measurement covers the server rebuild and delivery. It does not measure a browser auto-refresh.
+The build target sorts the project's explicit `HyperAdjacentCss` items by project-relative path and embeds the bundle. A Debug build also embeds the source list. To edit CSS without rebuilding, start Demo in Development from a Debug build and reload the page after saving an adjacent CSS file:
 
-The scratch packages also ran in a separate app restored from a local NuGet feed. Its scoped Card rendered on the declared root, and the stylesheet served both the ruled recipe and the embedded Kit variants. The existing package smoke workflow now checks the scoped Card and the Kit and consumer bundles after a Native AOT publish. Local verification uses the managed path because the workspace lacks the Linux Native AOT compiler toolchain.
+```sh
+HYPER_STYLE_PROOF=boxed ASPNETCORE_ENVIRONMENT=Development \
+    dotnet run --project samples/Demo -c Debug --no-launch-profile
+```
+
+Development uses an unversioned stylesheet URL with `Cache-Control: no-cache` and a content ETag. The served bytes are revalidated on refresh. The stylesheet link has no subresource integrity attribute. In the Demo proof, saving a CSS rule changed the next response and its ETag with the same server PID. A conditional request returned 304 before the edit and 200 after it. The source provider does not trigger a browser refresh or inject CSS into open pages. Release builds use the embedded bundle and content-versioned URL.
+
+The scratch packages also ran in a separate app restored from a local NuGet feed. Its scoped Card rendered on the declared root, and the stylesheet served both the ruled recipe and the embedded Kit variants. The package smoke workflow checks the scoped Card and the Kit and consumer bundles after a Native AOT publish. Local verification uses the managed path because the workspace lacks the Linux Native AOT compiler toolchain.
 
 
 In the Chromium proof, an explicit light Card inside a dark Vault Card uses Vault's light surface while its parent uses Vault's dark surface. The default primary and danger buttons meet a 4.5:1 text contrast check in both modes, including when the backing custom property registrations are removed. This check does not cover contrast for every interaction state or browser.

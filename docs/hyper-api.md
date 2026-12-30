@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 179 types and 1626 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 178 types and 1625 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -57,7 +57,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Edge`](#hyper-edge) (6)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
-- [`Hyper.Elevation`](#hyper-elevation) (3)
+- [`Hyper.Elevation`](#hyper-elevation) (2)
 - [`Hyper.EventModifiers`](#hyper-eventmodifiers) (9)
 - [`Hyper.EventName<TEvent>`](#hyper-eventname-1) (10)
 - [`Hyper.Events`](#hyper-events) (11)
@@ -153,10 +153,9 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Style`](#hyper-style) (15)
 - [`Hyper.StyleClass`](#hyper-styleclass) (17)
 - [`Hyper.StyleClassExtensions`](#hyper-styleclassextensions) (2)
-- [`Hyper.StyleContract`](#hyper-stylecontract) (6)
+- [`Hyper.StyleContract`](#hyper-stylecontract) (7)
 - [`Hyper.StyleFill`](#hyper-stylefill) (12)
 - [`Hyper.StyleInk`](#hyper-styleink) (12)
-- [`Hyper.StyleModifiers`](#hyper-stylemodifiers) (1)
 - [`Hyper.StyleSlot`](#hyper-styleslot) (11)
 - [`Hyper.SvgNode`](#hyper-svgnode) (26)
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
@@ -1045,7 +1044,6 @@ public sealed class Hyper.El
 public enum Hyper.Elevation
     public Elevation()
     Flat = 0
-    Raised = 1
 ```
 
 <a id="hyper-eventmodifiers"></a>
@@ -2643,7 +2641,8 @@ public sealed class Hyper.StyleContract
     public Hyper.ThemeData Defaults { get; }
     public System.Collections.Immutable.ImmutableArray<Hyper.StyleContract> Dependencies { get; }
     public string Name { get; }
-    public static Hyper.StyleContract DeclareKit(Hyper.ThemeData defaults, string css)
+    public static Hyper.StyleContract Adjacent(string name, Hyper.ThemeData defaults, System.Type owner, System.Collections.Generic.IEnumerable<Hyper.StyleContract>? dependencies = null)
+    public static Hyper.StyleContract DeclareKit(Hyper.ThemeData defaults, string css, System.Type adjacentOwner)
     public static string TokenName(string package, string local)
 ```
 
@@ -2685,15 +2684,6 @@ public readonly struct Hyper.StyleInk : System.IEquatable<Hyper.StyleInk>
     public static bool operator ==(Hyper.StyleInk left, Hyper.StyleInk right)
     public static implicit operator Hyper.StyleInk(Hyper.ColorToken role)
     public static bool operator !=(Hyper.StyleInk left, Hyper.StyleInk right)
-```
-
-<a id="hyper-stylemodifiers"></a>
-
-## Hyper.StyleModifiers
-
-```csharp
-public static class Hyper.StyleModifiers
-    public static Hyper.Widget Appearance(this Hyper.Widget widget, Hyper.Style style)
 ```
 
 <a id="hyper-styleslot"></a>

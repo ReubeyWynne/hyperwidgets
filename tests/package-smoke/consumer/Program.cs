@@ -48,16 +48,8 @@ public sealed partial record HomePage(int Count) : Page
 
 public sealed partial record CountCard(int Count) : Component
 {
-    internal static StyleContract AppStyles { get; } = new("smoke.app", new ThemeData(),
-        [StageAStyles.Contract], ReadCss());
-
-    private static string ReadCss()
-    {
-        using var stream = typeof(CountCard).Assembly.GetManifestResourceStream("App.Hyper.Adjacent.css")
-            ?? throw new InvalidOperationException("The packed build target did not embed the consumer stylesheet.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
+    internal static StyleContract AppStyles { get; } = StyleContract.Adjacent("smoke.app",
+        new ThemeData(), typeof(CountCard), [KitStyles.Contract]);
 
     internal static ThemeValues Vault { get; } = ThemeValues.Named("smoke-vault")
         .With(Colors.Surface, "#eeeeee", "#222222");

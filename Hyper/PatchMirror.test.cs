@@ -70,7 +70,7 @@ public sealed class PatchMirrorTests
         public override string Title => "Vault patch";
         protected override Widget Scaffold() => Column(children: [CardRoot(Caption)]);
         internal static Widget CardRoot(string caption) =>
-            ThemeScope(Vault, Kit.Card(new VaultCaption(caption), key: "scoped-card"));
+            ThemeScope(Vault, new VaultCard(caption));
     }
 
     [Theory]
@@ -82,11 +82,12 @@ public sealed class PatchMirrorTests
         {
             options.CompiledTemplates = templates;
             options.VerifyTemplates = templates;
-            options.UseHyperUI(ThemeData.Default.Include(StageAStyles.Contract));
+            options.UseHyperUI(ThemeData.Default.Include(KitStyles.Contract));
             options.AddThemeValues(Vault);
         }).BuildServiceProvider();
         var caption = "Before";
         var mirror = await PatchMirror.Open(services, () => new VaultPage(caption));
+        if (templates) Assert.True(TemplateEngine.For(typeof(VaultCard)).Usable > 0);
 
         caption = "Updated root";
         Assert.Equal(1, (await mirror.Apply(Patch.Widgets(VaultPage.CardRoot(caption)))).Events);
@@ -114,5 +115,12 @@ public sealed class PatchMirrorTests
 internal sealed partial record VaultCaption(string Caption) : Component
 {
     public override Key? Key => "vault-caption";
-    protected override Widget Build() => Text(Caption).Appearance(new Style(Ink: CoreTokens.Ink));
+    protected override Widget Build() => Text(Caption, style: new TextStyle(Color: CoreTokens.Ink));
+}
+
+
+internal sealed partial record VaultCard(string Caption) : Component
+{
+    public override Key? Key => "scoped-card";
+    protected override Widget Build() => Kit.Card(new VaultCaption(Caption));
 }

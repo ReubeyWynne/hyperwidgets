@@ -57,12 +57,20 @@ internal sealed record Theme(Widget Child) : Widget
     public Brightness? Brightness { get; init; }
     public ThemeData? Data { get; init; }
     public bool IsPalette { get; init; }
-    protected override bool CanBakeTemplate => !IsPalette;
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
     internal override Key? RegionKey => Key ?? Child.RegionKey;
     public override Key? ElementId => Key ?? Child.ElementId;
+
+    internal static string RequireRegistered(ThemeData data, RenderContext ctx)
+    {
+        if (data.Name is not { } name || ctx.Request.Options.FindTheme(name) is not { } registered
+            || !(ReferenceEquals(registered, data) || registered == data))
+            throw new InvalidOperationException(
+                $"The theme '{data.Name}' isn't registered. Register it in AddHyper so that every page has its stylesheet.");
+        return name;
+    }
 
     protected internal override void RenderCore(RenderContext ctx)
     {
@@ -70,10 +78,8 @@ internal sealed record Theme(Widget Child) : Widget
         PaletteRoot? witness = null;
         if (Data is { } data)
         {
-            if (data.Name is not { } name || ctx.Request.Options.FindTheme(name) is not { } registered
-                || !(ReferenceEquals(registered, data) || registered == data))
-                throw new InvalidOperationException(
-                    $"The theme '{data.Name}' isn't registered. Call options.AddTheme in AddHyper, so that every page's stylesheet has its class.");
+            var name = RequireRegistered(data, ctx);
+            ctx.Shared.Recording?.Themes.Add(data);
             if (IsPalette)
             {
                 if (next.Palette is { } prior)

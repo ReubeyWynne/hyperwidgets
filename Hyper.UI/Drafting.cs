@@ -79,10 +79,10 @@ public static class HyperUIOptions
     /// </summary>
     public static HyperOptions UseHyperUI(this HyperOptions options, ThemeData? theme = null)
     {
-        if (theme is not null && theme.Includes(HyperStyles.Contract) && !theme.Includes(StageAStyles.Contract))
-            throw new InvalidOperationException("A contract theme used with Kit must include StageAStyles.Contract.");
+        if (theme is not null && theme.Includes(HyperStyles.Contract) && !theme.Includes(KitStyles.Contract))
+            throw new InvalidOperationException("A contract theme used with Kit must include KitStyles.Contract.");
         options.Theme = theme ?? Drafting.Theme;
-        if (!options.Theme.Includes(StageAStyles.Contract))
+        if (!options.Theme.Includes(KitStyles.Contract))
             options.AddComponentCss(ComponentStyles.Value);
         options.AddAssets(typeof(Kit), "Scripts.kit.js");
         return options;

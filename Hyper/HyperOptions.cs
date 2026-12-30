@@ -441,9 +441,17 @@ public sealed class HyperOptions
 
     /// <summary>
     /// The stylesheet that every page carries: layers, tokens, layout classes, component rules and app CSS.
-    /// It is built once and rebuilt only when a theme or CSS changes.
+    /// Development hosts can reread manifest-listed CSS when the stylesheet is requested.
     /// </summary>
-    public string Stylesheet => StylesheetAsset.Text;
+    public string Stylesheet => CurrentStylesheetAsset.Text;
+
+    internal bool Development { get; init; }
+    internal bool HasLiveStylesheet => Development && theme.Contracts.Any(contract => contract.HasDevelopmentSources);
+
+    internal AssetFile CurrentStylesheetAsset => HasLiveStylesheet
+        ? AssetFile.Create(ThemeCss.Build(theme, scopedThemes, breakpoints, componentCss, extraCss, development: true),
+            "text/css; charset=utf-8")
+        : StylesheetAsset;
 
     internal AssetFile StylesheetAsset
     {
@@ -539,12 +547,14 @@ public static class HyperServiceExtensions
             });
         services.AddSingleton(sp =>
         {
+            var isDevelopment = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development";
             var options = new HyperOptions
             {
-                ShowLayoutErrorDetails = sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()?.EnvironmentName == "Development",
+                ShowLayoutErrorDetails = isDevelopment,
+                Development = isDevelopment,
             };
             configure?.Invoke(options);
-            if (!options.Theme.Contracts.IsEmpty) _ = options.Stylesheet;
+            if (!options.Theme.Contracts.IsEmpty) _ = options.StylesheetAsset;
             return options;
         });
         // Handlers build expressions before any render starts, so each request enters its host's JSON metadata first.

@@ -6,7 +6,7 @@ namespace Hyper;
 
 public enum Edge { None, Hairline, RuleBlock, RuleStart, RuleEnd }
 public enum Corners { Square, Soft, Pill }
-public enum Elevation { Flat, Raised }
+public enum Elevation { Flat }
 
 public readonly record struct StyleFill(ColorToken? Role)
 {
@@ -27,24 +27,12 @@ public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null
     public Style Merge(Style other) => new(other.Fill ?? Fill, other.Ink ?? Ink, other.Edge ?? Edge,
         other.Corners ?? Corners, other.Elevation ?? Elevation);
 
-    internal IEnumerable<string> Classes()
-    {
-        if (Fill is { } fill) yield return FillClass(fill);
-        if (Ink is { } ink) yield return InkClass(ink);
-        if (Edge is { } edge) yield return "hw-edge-" + edge;
-        if (Corners is { } corners) yield return "hw-corners-" + corners;
-        if (Elevation is { } elevation) yield return "hw-elevation-" + elevation;
-    }
-
-    private static string FillClass(StyleFill fill) => "hw-fill-" + (fill.Role?.Name ?? "_none");
-    private static string InkClass(StyleInk ink) => "hw-ink-" + (ink.Role?.Name ?? "_inherit");
-
-    internal IEnumerable<(string Class, string Css)> Rules()
+    internal IEnumerable<string> Declarations()
     {
         if (Fill is { } fill)
-            yield return (FillClass(fill), "--hw-bg:" + (fill.Role?.Var ?? "transparent") + ";background-color:var(--hw-bg);");
+            yield return "--hw-bg:" + (fill.Role?.Var ?? "transparent") + ";background-color:var(--hw-bg);";
         if (Ink is { } ink)
-            yield return (InkClass(ink), "--hw-fg:" + (ink.Role?.Var ?? "initial") + ";color:var(--hw-fg,inherit);");
+            yield return "--hw-fg:" + (ink.Role?.Var ?? "initial") + ";color:var(--hw-fg,inherit);";
         if (Edge is { } edge)
         {
             var property = edge switch
@@ -56,23 +44,22 @@ public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null
                 Hyper.Edge.RuleEnd => "border-block-end",
                 _ => throw new ArgumentOutOfRangeException(nameof(Edge)),
             };
-            yield return ("hw-edge-" + edge, "border:0;" + (property is null ? "" : property + ":1px solid var(--hw-edge-color,currentColor);"));
+            yield return "border:0;" + (property is null ? "" : property + ":1px solid var(--hw-edge-color,currentColor);");
         }
         if (Corners is { } corners)
-            yield return ("hw-corners-" + corners, "border-radius:" + (corners switch
+            yield return "border-radius:" + (corners switch
             {
                 Hyper.Corners.Square => "0",
                 Hyper.Corners.Soft => "var(--hw-radius-lg)",
                 Hyper.Corners.Pill => "9999px",
                 _ => throw new ArgumentOutOfRangeException(nameof(Corners)),
-            }) + ";");
+            }) + ";";
         if (Elevation is { } elevation)
-            yield return ("hw-elevation-" + elevation, "box-shadow:" + (elevation switch
+            yield return "box-shadow:" + (elevation switch
             {
                 Hyper.Elevation.Flat => "none",
-                Hyper.Elevation.Raised => "0 3px 12px #0003",
                 _ => throw new ArgumentOutOfRangeException(nameof(Elevation)),
-            }) + ";");
+            }) + ";";
     }
 }
 
@@ -85,7 +72,7 @@ public sealed class StyleContract
     public StyleContract(string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null)
         : this(false, name, defaults, dependencies, css) { }
 
-    internal StyleContract(bool builtIn, string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null)
+    internal StyleContract(bool builtIn, string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null, Type? adjacentOwner = null)
     {
         ArgumentNullException.ThrowIfNull(defaults);
         if (!Regex.IsMatch(name, @"\A[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+\z"))
@@ -97,17 +84,68 @@ public sealed class StyleContract
         Defaults = defaults;
         Dependencies = dependencies?.ToImmutableArray() ?? [];
         Css = css;
+        if (adjacentOwner is not null)
+        {
+            var assembly = adjacentOwner.Assembly;
+            var resource = assembly.GetName().Name + ".Hyper.Adjacent.";
+            using var bundle = assembly.GetManifestResourceStream(resource + "css")
+                ?? throw new InvalidOperationException($"Missing adjacent CSS resource '{resource}css'.");
+            using var reader = new StreamReader(bundle);
+            embeddedCss = reader.ReadToEnd();
+
+            using var manifest = assembly.GetManifestResourceStream(resource + "sources");
+            if (manifest is not null)
+            {
+                using var sources = new StreamReader(manifest);
+                sourceFiles = sources.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            }
+        }
     }
 
     /// <summary>Declares the Kit contract, which extends the existing Core roles.</summary>
-    public static StyleContract DeclareKit(ThemeData defaults, string css) =>
-        new(true, "hyper.kit", defaults, [HyperStyles.Contract], css);
+    public static StyleContract DeclareKit(ThemeData defaults, string css, Type adjacentOwner) =>
+        new(true, "hyper.kit", defaults, [HyperStyles.Contract], css, adjacentOwner);
+
+    /// <summary>Declares a package whose assembly bundles the CSS listed in its project manifest.</summary>
+    public static StyleContract Adjacent(string name, ThemeData defaults, Type owner,
+        IEnumerable<StyleContract>? dependencies = null) =>
+        new(false, name, defaults, dependencies, adjacentOwner: owner ?? throw new ArgumentNullException(nameof(owner)));
 
     public string Name { get; }
     public ThemeData Defaults { get; }
     public ImmutableArray<StyleContract> Dependencies { get; }
     internal string Prefix { get; }
-    internal string? Css { get; }
+    private string? Css { get; }
+    private readonly string? embeddedCss;
+    private readonly string[] sourceFiles = [];
+    internal bool HasDevelopmentSources => sourceFiles.Length > 0;
+
+    internal void AppendCss(StringBuilder output, bool development)
+    {
+        output.Append(Css);
+        if (!development || !HasDevelopmentSources)
+        {
+            output.Append(embeddedCss);
+            return;
+        }
+
+        try
+        {
+            var liveCss = new StringBuilder();
+            foreach (var file in sourceFiles)
+                liveCss.Append(File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd()).Append('\n');
+            output.Append(liveCss);
+        }
+        catch (IOException)
+        {
+            // Debug builds can run away from their source checkout.
+            output.Append(embeddedCss);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            output.Append(embeddedCss);
+        }
+    }
 
     public static string TokenName(string package, string local)
     {
@@ -303,7 +341,7 @@ public sealed partial record ThemeData
                 throw new InvalidOperationException($"'{owner}' requires missing theme entry '{key}'.");
     }
 
-    internal void AppendAppearance(StringBuilder css)
+    internal void AppendRecipes(StringBuilder css)
     {
         css.Append("@layer hw.theme{\n");
         foreach (var (slot, style) in Recipes.OrderBy(x => x.Key.Name, StringComparer.Ordinal))
@@ -313,17 +351,9 @@ public sealed partial record ThemeData
             Validate(style.Fill?.Role, slot);
             Validate(style.Ink?.Role, slot);
             css.Append('.').Append(slot.RootClass).Append('{');
-            foreach (var rule in style.Rules()) css.Append(rule.Css);
+            foreach (var declaration in style.Declarations()) css.Append(declaration);
             css.Append("}\n");
         }
-        css.Append("}\n@layer hw.caller{\n");
-        var choices = Colors.Keys.SelectMany(role => new[] { new Style(Fill: role), new Style(Ink: role) })
-            .Concat([new Style(Fill: StyleFill.None), new Style(Ink: StyleInk.Inherit)])
-            .Concat(Enum.GetValues<Edge>().Select(x => new Style(Edge: x)))
-            .Concat(Enum.GetValues<Corners>().Select(x => new Style(Corners: x)))
-            .Concat(Enum.GetValues<Elevation>().Select(x => new Style(Elevation: x)));
-        foreach (var rule in choices.SelectMany(x => x.Rules()).OrderBy(x => x.Class, StringComparer.Ordinal))
-            css.Append('.').Append(rule.Class).Append('{').Append(rule.Css).Append("}\n");
         css.Append("}\n");
 
         void Validate(ColorToken? role, StyleSlot slot)
@@ -334,12 +364,6 @@ public sealed partial record ThemeData
     }
 }
 
-
-public static class StyleModifiers
-{
-    public static Widget Appearance(this Widget widget, Style style) =>
-        widget.Class(string.Join(' ', style.Classes()));
-}
 
 /// <summary>Core role defaults for a host that does not include Kit.</summary>
 public static class HyperStyles

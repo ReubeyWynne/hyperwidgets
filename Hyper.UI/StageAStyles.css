@@ -5,12 +5,9 @@
     --hw-edge-color: var(--ui-border);
   }
   .ui-card {
-    padding-block: var(--ui-card-pad);
     padding-inline: var(--ui-card-pad-inline);
   }
   .ui-btn {
     background-color: var(--hw-bg);
-    color: var(--hw-fg, inherit);
-    filter: none;
   }
 }

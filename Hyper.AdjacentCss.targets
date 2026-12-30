@@ -3,6 +3,7 @@
     <ParameterGroup>
       <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
       <ProjectDirectory ParameterType="System.String" Required="true" />
+      <DevelopmentManifest ParameterType="System.String" />
       <Destination ParameterType="System.String" Required="true" />
     </ParameterGroup>
     <Task>
@@ -19,12 +20,18 @@
             Log.LogError("HyperAdjacentCss requires unique files inside the project.");
             return false;
         }
-        var paths = fullPaths.Select(path => path.Substring(root.Length)).OrderBy(path => path, StringComparer.Ordinal);
+        var paths = fullPaths.Select(path => path.Substring(root.Length)).OrderBy(path => path, StringComparer.Ordinal).ToArray();
         var bundle = string.Concat(paths.Select(path => File.ReadAllText(Path.Combine(ProjectDirectory, path))
             .Replace("\r\n", "\n").TrimEnd() + "\n"));
         Directory.CreateDirectory(Path.GetDirectoryName(Destination));
         if (!File.Exists(Destination) || File.ReadAllText(Destination) != bundle)
             File.WriteAllText(Destination, bundle, new UTF8Encoding(false));
+        if (!string.IsNullOrEmpty(DevelopmentManifest))
+        {
+            var manifest = string.Join("\n", paths.Select(path => Path.Combine(ProjectDirectory, path))) + "\n";
+            if (!File.Exists(DevelopmentManifest) || File.ReadAllText(DevelopmentManifest) != manifest)
+                File.WriteAllText(DevelopmentManifest, manifest, new UTF8Encoding(false));
+        }
       ]]></Code>
     </Task>
   </UsingTask>
@@ -32,11 +39,16 @@
     <Watch Include="@(HyperAdjacentCss->'%(FullPath)')" />
   </ItemGroup>
   <Target Name="BundleHyperAdjacentCss" BeforeTargets="AssignTargetPaths" Condition="'@(HyperAdjacentCss)' != ''">
-    <BuildHyperAdjacentCss Sources="@(HyperAdjacentCss)" ProjectDirectory="$(MSBuildProjectDirectory)"
+    <PropertyGroup>
+      <_HyperCssManifest Condition="'$(Configuration)' == 'Debug'">$(IntermediateOutputPath)Hyper.Adjacent.sources</_HyperCssManifest>
+    </PropertyGroup>
+    <BuildHyperAdjacentCss DevelopmentManifest="$(_HyperCssManifest)" Sources="@(HyperAdjacentCss)" ProjectDirectory="$(MSBuildProjectDirectory)"
                           Destination="$(IntermediateOutputPath)Hyper.Adjacent.css" />
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)Hyper.Adjacent.css" LogicalName="$(AssemblyName).Hyper.Adjacent.css" />
+      <EmbeddedResource Condition="'$(_HyperCssManifest)' != ''" Include="$(_HyperCssManifest)" LogicalName="$(AssemblyName).Hyper.Adjacent.sources" />
       <FileWrites Include="$(IntermediateOutputPath)Hyper.Adjacent.css" />
+      <FileWrites Condition="'$(_HyperCssManifest)' != ''" Include="$(_HyperCssManifest)" />
     </ItemGroup>
   </Target>
 </Project>

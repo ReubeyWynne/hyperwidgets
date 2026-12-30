@@ -88,7 +88,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 |---|---|
 | `Hyper.UI/MotionStyles.cs` | Profiles for control feedback, overlays and themed transitions |
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
-| `Hyper.UI/StageAStyles.cs`, `Hyper.UI/StageAStyles.css`, `Hyper.UI/StageAButton.css`, `Hyper.AdjacentCss.targets` | Stage A Card and Button treatments and the deterministic embedded adjacent CSS bundle |
+| `Hyper.UI/KitStyles.cs`, `Hyper.UI/StageAStyles.css`, `Hyper.UI/StageAButton.css`, `Hyper.AdjacentCss.targets` | Stage A Card and Button treatments and the deterministic embedded adjacent CSS bundle |
 | `Hyper.UI/Kit.cs`, `Hyper.UI/Styles/kit.css`, `Hyper.UI/Scripts/kit.js` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
 | `Hyper.UI/FieldAffix.cs` | Prefixes and suffixes for form controls |
 | `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |

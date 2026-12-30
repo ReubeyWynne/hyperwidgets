@@ -31,13 +31,13 @@ public sealed partial record StylingProofPage : Page
             Button("Outline", onPressed: Js("void 0"), variant: ButtonVariant.Outline, key: "proof-outline"),
             Button("Unavailable"),
         ]), key: "proof-vault")),
-        ThemeScope(Compact, Card(Text("Caller clearing"), new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit, Edge: Edge.None), key: "proof-clear")),
+        ThemeScope(Compact, Card(Text("Compact card"), key: "proof-compact")),
         Container(Button("Ghost on accent", onPressed: Js("void 0"), variant: ButtonVariant.Ghost, key: "proof-accent-ghost"),
             color: Colors.Accent),
         Theme(Brightness.Dark, ThemeScope(Vault, Card(
             Theme(Brightness.Light, Card(Text("Light inside dark"), key: "proof-inner-light")),
             key: "proof-outer-dark"))),
-        Text("Chart role").Appearance(new Style(Ink: Grid)),
+        Text("Chart role", style: new TextStyle(Color: Grid)),
     ]);
 
     public static StylingProofPage Handle(StylingProofPage route) => route;

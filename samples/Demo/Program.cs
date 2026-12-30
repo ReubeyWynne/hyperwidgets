@@ -24,7 +24,7 @@ builder.Services.AddHyper(options =>
     var theme = Ui.AppTheme;
     if (Environment.GetEnvironmentVariable("HYPER_STYLE_PROOF") is { } proof)
     {
-        theme = theme.Include(StageAStyles.Contract).Include(StylingProofPage.Charts);
+        theme = theme.Include(KitStyles.Contract).Include(StylingProofPage.Charts);
         theme = proof == "ruled" ? theme.UseRuledCards() : theme.UseBoxedCards();
         options.AddThemeValues(StylingProofPage.Vault).AddThemeValues(StylingProofPage.Compact);
     }

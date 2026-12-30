@@ -10,7 +10,7 @@ namespace Hyper.Tests;
 /// <summary>Theme tokens, the Theme widget and typed colours. Each test that registers a theme uses a host of its own.</summary>
 public sealed class ThemeTests
 {
-    private static string Html(Widget tree, string? cookie = null, IServiceProvider? services = null)
+    internal static string Html(Widget tree, string? cookie = null, IServiceProvider? services = null)
     {
         var http = Hosts.Context(services ?? Hosts.Templates);
         if (cookie is not null) http.Request.Headers.Cookie = cookie;
@@ -294,8 +294,8 @@ public sealed class StyleContractTests
         var grid = new ColorToken(StyleContract.TokenName("com.acme.charts", "grid"));
         var charts = new StyleContract("com.acme.charts", new ThemeData().With(grid, "#8899aa"), [HyperStyles.Contract]);
         var core = Hosts.Services(o => o.Theme = baseTheme.Include(charts));
-        var ruled = Hosts.Services(o => o.UseHyperUI(baseTheme.Include(StageAStyles.Contract).Include(charts).UseRuledCards()));
-        var boxed = Hosts.Services(o => o.UseHyperUI(baseTheme.Include(StageAStyles.Contract).UseBoxedCards()));
+        var ruled = Hosts.Services(o => o.UseHyperUI(baseTheme.Include(KitStyles.Contract).Include(charts).UseRuledCards()));
+        var boxed = Hosts.Services(o => o.UseHyperUI(baseTheme.Include(KitStyles.Contract).UseBoxedCards()));
         var coreCss = core.GetRequiredService<HyperOptions>().Stylesheet;
         var ruledCss = ruled.GetRequiredService<HyperOptions>().Stylesheet;
         var boxedCss = boxed.GetRequiredService<HyperOptions>().Stylesheet;
@@ -313,16 +313,14 @@ public sealed class StyleContractTests
     [Fact]
     public void CompositionIsIdempotentAndLastExplicitStyleFieldWins()
     {
-        var theme = ThemeData.Default.With(Colors.Surface, "#c0ffee").Include(StageAStyles.Contract);
-        Assert.Same(theme, theme.Include(StageAStyles.Contract));
+        var theme = ThemeData.Default.With(Colors.Surface, "#c0ffee").Include(KitStyles.Contract);
+        Assert.Same(theme, theme.Include(KitStyles.Contract));
         Assert.Equal("#c0ffee", theme.Colors[Colors.Surface].Light);
         var style = new Style(Fill: Colors.Surface, Edge: Edge.Hairline)
             .Merge(new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit));
-        var html = KitRendering.Html(Kit.Card(Text("Proof"), style));
-        Assert.Contains("hw-fill-_none", html);
-        Assert.Contains("hw-ink-_inherit", html);
-        Assert.Contains("hw-edge-Hairline", html);
-        Assert.DoesNotContain("hw-fill-ui-surface", html);
+        var css = ThemeCss.Build(theme.With(KitStyles.Card, style), []);
+        Assert.Contains(".ui-card{--hw-bg:transparent;background-color:var(--hw-bg);--hw-fg:initial;color:var(--hw-fg,inherit);border:0;border:1px solid", css);
+        Assert.DoesNotContain(".hw-fill-", css);
     }
 
     [Theory]
@@ -335,7 +333,7 @@ public sealed class StyleContractTests
         var host = Hosts.Services(o =>
         {
             o.CompiledTemplates = templates;
-            o.UseHyperUI(ThemeData.Default.Include(StageAStyles.Contract));
+            o.UseHyperUI(ThemeData.Default.Include(KitStyles.Contract));
             o.AddThemeValues(vault).AddThemeValues(other);
         });
         var rendered = PageRenderer.Render(ThemeScope(vault, ThemeScope(vault, Kit.Card(Text("Vault"), key: "vault-card"))),
@@ -353,6 +351,37 @@ public sealed class StyleContractTests
         }
         Assert.Throws<LayoutException>(() => PageRenderer.Render(
             ThemeScope(vault, ThemeScope(other, Kit.Card(Text("Conflict")))), Hosts.Context(host)));
+    }
+
+    [Fact]
+    public void ScopedRootsUseGeneratedTemplatesAndValidateRegistrationOnReplay()
+    {
+        var host = Hosts.Services(o => o.AddThemeValues(ScopedTemplate.Palette));
+        var html = ThemeTests.Html(new ScopedTemplate("café"), services: host);
+        Assert.Contains("data-palette=\"template-vault\"", html);
+        Assert.Contains("café", html);
+        Assert.Equal(1, TemplateEngine.For(typeof(ScopedTemplate)).Usable);
+        Assert.Contains("second", ThemeTests.Html(new ScopedTemplate("second"), services: host));
+        Assert.Throws<InvalidOperationException>(() => ThemeTests.Html(new ScopedTemplate("second")));
+    }
+
+    private sealed record Fragment(bool Empty) : Widget
+    {
+        protected internal override void RenderCore(RenderContext ctx)
+        {
+            if (Empty) return;
+            Text("first").Render(ctx);
+            Text("second").Render(ctx);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ScopeRejectsMissingOrMultipleRoots(bool empty)
+    {
+        var host = Hosts.Services(o => o.AddThemeValues(ScopedTemplate.Palette));
+        Assert.Throws<LayoutException>(() => ThemeTests.Html(ThemeScope(ScopedTemplate.Palette, new Fragment(empty)), services: host));
     }
 
     [Fact]
@@ -379,7 +408,7 @@ public sealed class StyleContractTests
     {
         var palette = ThemeValues.Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
         var legacy = Drafting.Theme.Named("legacy");
-        var css = ThemeCss.Build(Drafting.Theme.Include(StageAStyles.Contract), [palette.Data, legacy]);
+        var css = ThemeCss.Build(Drafting.Theme.Include(KitStyles.Contract), [palette.Data, legacy]);
         var rules = Regex.Matches(css, @"\.hw-t-vault\{([^}]*)\}")
             .Select(match => match.Groups[1].Value).ToArray();
 
@@ -413,4 +442,12 @@ public sealed class StyleContractTests
         Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(theme.With(length, (Length)length), []));
         Assert.Throws<ArgumentException>(() => new StyleContract("Bad.Namespace", new()));
     }
+}
+
+internal sealed partial record ScopedTemplate(string Caption) : Component
+{
+    internal static ThemeValues Palette { get; } = ThemeValues.Named("template-vault")
+        .With(CoreTokens.Ink, "#222222", "#eeeeee");
+
+    protected override Widget Build() => ThemeScope(Palette, Container(child: Text(Caption)));
 }

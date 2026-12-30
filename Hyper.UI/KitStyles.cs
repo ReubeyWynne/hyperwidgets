@@ -1,7 +1,7 @@
 namespace Hyper.UI;
 
-/// <summary>Kit appearance slots in the Stage A proof.</summary>
-public static class StageAStyles
+/// <summary>Kit root recipes and their defaults.</summary>
+public static class KitStyles
 {
     public static StyleSlot Card { get; } = new("hyper.kit:card", "ui-card");
     public static LengthToken CardPaddingInline { get; } = new("ui-card-pad-inline");
@@ -11,17 +11,9 @@ public static class StageAStyles
 
     public static StyleContract Contract { get; } = StyleContract.DeclareKit(
         Drafting.Theme.With(Card, Boxed).With(CardPaddingInline, Tokens.CardPadding),
-        css: "@layer hw.components{\n" + HyperUIOptions.ComponentStyles.Value + "\n}\n" + Asset());
+        css: "@layer hw.components{\n" + HyperUIOptions.ComponentStyles.Value + "\n}\n", adjacentOwner: typeof(KitStyles));
 
     public static ThemeData UseRuledCards(this ThemeData theme) => theme.With(Card, Ruled).With(CardPaddingInline, Length.Zero);
 
     public static ThemeData UseBoxedCards(this ThemeData theme) => theme.With(Card, Boxed).With(CardPaddingInline, Tokens.CardPadding);
-
-    private static string Asset()
-    {
-        using var stream = typeof(StageAStyles).Assembly.GetManifestResourceStream("Hyper.UI.Hyper.Adjacent.css")
-            ?? throw new InvalidOperationException("Missing Kit appearance stylesheet.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
 }

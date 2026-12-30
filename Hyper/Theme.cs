@@ -351,11 +351,12 @@ internal static class ThemeCss
         IReadOnlyList<ThemeData> scoped,
         IReadOnlyList<Breakpoint>? breakpoints = null,
         string? componentCss = null,
-        string? appCss = null)
+        string? appCss = null,
+        bool development = false)
     {
         var sb = new StringBuilder();
         sb.Append(root.Contracts.IsEmpty ? Css.LayerOrder :
-            "@layer hw.reset, hw.tokens, hw.layout, hw.base, hw.components, hw.theme, hw.variants, hw.caller, hw.states, hw.app, hw.accessibility;\n");
+            "@layer hw.reset, hw.tokens, hw.layout, hw.base, hw.components, hw.theme, hw.variants, hw.states, hw.app, hw.accessibility;\n");
         sb.Append(Css.Properties);
 
         sb.Append("@layer hw.reset{\n");
@@ -456,8 +457,8 @@ internal static class ThemeCss
         if (!root.Contracts.IsEmpty)
         {
             root.ValidateContracts(scoped);
-            foreach (var contract in root.OrderedContracts()) sb.Append(contract.Css);
-            root.AppendAppearance(sb);
+            foreach (var contract in root.OrderedContracts()) contract.AppendCss(sb, development);
+            root.AppendRecipes(sb);
         }
 
         if (!string.IsNullOrWhiteSpace(appCss))

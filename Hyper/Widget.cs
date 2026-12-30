@@ -88,7 +88,7 @@ public abstract record Component : Widget
 
     protected internal sealed override void RenderCore(RenderContext ctx)
     {
-        if (ctx.Palette is null && this is ITemplated templated && ctx.Request.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
+        if (this is ITemplated templated && ctx.Request.Options.CompiledTemplates && TemplateEngine.TryRender(this, templated, ctx))
             return;
         RenderWithoutTemplate(ctx);
     }

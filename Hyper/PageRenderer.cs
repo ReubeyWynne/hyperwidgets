@@ -526,7 +526,8 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
                 throw new InvalidOperationException("A remote Datastar URL requires HTTPS and a valid Subresource Integrity hash.");
         }
         var extra = options.HeadElements;
-        var css = options.StylesheetAsset;
+        var css = options.AssetPrefix is null ? options.CurrentStylesheetAsset : options.StylesheetAsset;
+        var cssVersion = options.HasLiveStylesheet ? "" : $"?v={css.Hash}";
         var prefix = options.AssetPrefix;
         var modules = options.Modules;
         var sheets = options.Stylesheets;
@@ -564,7 +565,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
         var js = options.ClientScriptAsset;
         var styleAndScript = prefix is not null
             ? $"""
-              <link rel="stylesheet" href="{Html.Attr(prefix)}/styles.css?v={css.Hash}">
+              <link rel="stylesheet" href="{Html.Attr(prefix)}/styles.css{cssVersion}">
               <script{NonceMarker} src="{Html.Attr(prefix)}/hyper.js?v={js.Hash}"></script>
               """
             : $"""
@@ -587,7 +588,7 @@ internal sealed record DocumentHead(string DatastarUrl, AssetFile Stylesheet, st
             : $"""<script{NonceMarker} type="module" src="{Html.Attr(prefix)}/hyper-viewer.js?v={Viewer.Module.Asset.Hash}"></script>""";
         var after = withoutScript
             ? $$"""
-            {{string.Concat(extra.Select(e => e + "\n"))}}{{(prefix is not null ? $"<link rel=\"stylesheet\" href=\"{Html.Attr(prefix)}/styles.css?v={css.Hash}\">" : $"<style>{css.Text}</style>")}}
+            {{string.Concat(extra.Select(e => e + "\n"))}}{{(prefix is not null ? $"<link rel=\"stylesheet\" href=\"{Html.Attr(prefix)}/styles.css{cssVersion}\">" : $"<style>{css.Text}</style>")}}
             {{string.Concat(sheets.Select(u => $"<style>@import url({HyperJson.String(u)}) layer(hw.app);</style>\n"))}}</head>
             <body>
             """
