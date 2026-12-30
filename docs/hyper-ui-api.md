@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 698 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 52 types and 651 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -15,17 +15,11 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.DateConstraints`](#hyper-ui-dateconstraints) (5)
 - [`Hyper.UI.Density`](#hyper-ui-density) (4)
 - [`Hyper.UI.Drafting`](#hyper-ui-drafting) (1)
-- [`Hyper.UI.Field<TModel, TValue>`](#hyper-ui-field-2) (11)
 - [`Hyper.UI.FieldPath`](#hyper-ui-fieldpath) (17)
-- [`Hyper.UI.FormAttempt`](#hyper-ui-formattempt) (15)
-- [`Hyper.UI.FormBindResult<TModel>`](#hyper-ui-formbindresult-1) (13)
-- [`Hyper.UI.FormBinder`](#hyper-ui-formbinder) (6)
+- [`Hyper.UI.FormAttempt`](#hyper-ui-formattempt) (16)
 - [`Hyper.UI.FormConflict<TModel>`](#hyper-ui-formconflict-1) (11)
-- [`Hyper.UI.FormDescriptor<TModel>`](#hyper-ui-formdescriptor-1) (5)
 - [`Hyper.UI.FormError`](#hyper-ui-formerror) (11)
 - [`Hyper.UI.FormErrors`](#hyper-ui-formerrors) (13)
-- [`Hyper.UI.FormFieldReader`](#hyper-ui-formfieldreader) (11)
-- [`Hyper.UI.FormModelAttribute`](#hyper-ui-formmodelattribute) (1)
 - [`Hyper.UI.FormState`](#hyper-ui-formstate) (5)
 - [`Hyper.UI.GridColumn<T, TColumn>`](#hyper-ui-gridcolumn-2) (14)
 - [`Hyper.UI.GridFilter`](#hyper-ui-gridfilter) (12)
@@ -39,7 +33,6 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridSelection`](#hyper-ui-gridselection) (12)
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
-- [`Hyper.UI.IFormValidator<TModel>`](#hyper-ui-iformvalidator-1) (1)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (87)
 - [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
@@ -258,25 +251,6 @@ public static class Hyper.UI.Drafting
     public static Hyper.ThemeData Theme { get; }
 ```
 
-<a id="hyper-ui-field-2"></a>
-
-## Hyper.UI.Field<TModel, TValue>
-
-```csharp
-public sealed record Hyper.UI.Field<TModel, TValue> : System.IEquatable<Hyper.UI.Field<TModel, TValue>>
-    public Field(Hyper.UI.FieldPath Path, System.Func<TModel, TValue> Read)
-    public Hyper.UI.FieldPath Path { get; init; }
-    public System.Func<TModel, TValue> Read { get; init; }
-    public Hyper.UI.Field<TModel, TValue> <Clone>$()
-    public void Deconstruct(out Hyper.UI.FieldPath Path, out System.Func<TModel, TValue> Read)
-    public bool Equals(Hyper.UI.Field<TModel, TValue>? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.UI.Field<TModel, TValue>? left, Hyper.UI.Field<TModel, TValue>? right)
-    public static bool operator !=(Hyper.UI.Field<TModel, TValue>? left, Hyper.UI.Field<TModel, TValue>? right)
-```
-
 <a id="hyper-ui-fieldpath"></a>
 
 ## Hyper.UI.FieldPath
@@ -317,47 +291,13 @@ public sealed record Hyper.UI.FormAttempt : System.IEquatable<Hyper.UI.FormAttem
     public bool Equals(Hyper.UI.FormAttempt? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
+    public static Hyper.UI.FormAttempt Read(Microsoft.AspNetCore.Http.IFormCollection form)
     public override string ToString()
     public bool TryGetMany(Hyper.UI.FieldPath path, out System.Collections.Generic.IReadOnlyList<string> values)
     public bool TryGetOrder(Hyper.UI.FieldPath collectionPath, out System.Collections.Generic.IReadOnlyList<string> keys)
     public bool TryGetScalar(Hyper.UI.FieldPath path, out string? value)
     public static bool operator ==(Hyper.UI.FormAttempt? left, Hyper.UI.FormAttempt? right)
     public static bool operator !=(Hyper.UI.FormAttempt? left, Hyper.UI.FormAttempt? right)
-```
-
-<a id="hyper-ui-formbindresult-1"></a>
-
-## Hyper.UI.FormBindResult<TModel>
-
-```csharp
-public sealed record Hyper.UI.FormBindResult<TModel> : System.IEquatable<Hyper.UI.FormBindResult<TModel>>
-    public FormBindResult(Hyper.UI.FormAttempt Attempt, TModel? Model, Hyper.UI.FormErrors Errors)
-    public Hyper.UI.FormAttempt Attempt { get; init; }
-    public Hyper.UI.FormErrors Errors { get; init; }
-    public TModel? Model { get; init; }
-    public bool Succeeded { get; }
-    public Hyper.UI.FormBindResult<TModel> <Clone>$()
-    public void Deconstruct(out Hyper.UI.FormAttempt Attempt, out TModel? Model, out Hyper.UI.FormErrors Errors)
-    public bool Equals(Hyper.UI.FormBindResult<TModel>? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.UI.FormBindResult<TModel>? left, Hyper.UI.FormBindResult<TModel>? right)
-    public static bool operator !=(Hyper.UI.FormBindResult<TModel>? left, Hyper.UI.FormBindResult<TModel>? right)
-```
-
-<a id="hyper-ui-formbinder"></a>
-
-## Hyper.UI.FormBinder
-
-```csharp
-public static class Hyper.UI.FormBinder
-    public const string VersionFieldName = "__version"
-    public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
-    public static Hyper.UI.FormBindResult<TModel> Bind<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, System.Func<Hyper.UI.FormFieldReader, TModel> parse, Hyper.UI.IFormValidator<TModel>? validator = null)
-    public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form, out Hyper.UI.FormErrors errors)
-    public static Hyper.UI.FormAttempt ReadAttempt<TModel>(Hyper.UI.FormDescriptor<TModel> descriptor, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>> form, out Hyper.UI.FormErrors errors)
-    public static string? ReadVersion(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> form)
 ```
 
 <a id="hyper-ui-formconflict-1"></a>
@@ -377,19 +317,6 @@ public sealed record Hyper.UI.FormConflict<TModel> : System.IEquatable<Hyper.UI.
     public override string ToString()
     public static bool operator ==(Hyper.UI.FormConflict<TModel>? left, Hyper.UI.FormConflict<TModel>? right)
     public static bool operator !=(Hyper.UI.FormConflict<TModel>? left, Hyper.UI.FormConflict<TModel>? right)
-```
-
-<a id="hyper-ui-formdescriptor-1"></a>
-
-## Hyper.UI.FormDescriptor<TModel>
-
-```csharp
-public sealed class Hyper.UI.FormDescriptor<TModel>
-    public FormDescriptor()
-    public Hyper.UI.FormDescriptor<TModel> Collection<TItem>(Hyper.UI.Field<TModel, System.Collections.Generic.IReadOnlyList<TItem>> field, System.Func<TItem, string> itemKey, System.Action<Hyper.UI.FormDescriptor<TItem>> item)
-    public Hyper.UI.FormDescriptor<TModel> Many<TId>(Hyper.UI.Field<TModel, System.Collections.Generic.IReadOnlyList<TId>> field) where TId : notnull
-    public Hyper.UI.FormDescriptor<TModel> Number<TNumber>(Hyper.UI.Field<TModel, TNumber> field)
-    public Hyper.UI.FormDescriptor<TModel> Text(Hyper.UI.Field<TModel, string?> field)
 ```
 
 <a id="hyper-ui-formerror"></a>
@@ -430,35 +357,6 @@ public sealed record Hyper.UI.FormErrors : System.IEquatable<Hyper.UI.FormErrors
     public override string ToString()
     public static bool operator ==(Hyper.UI.FormErrors? left, Hyper.UI.FormErrors? right)
     public static bool operator !=(Hyper.UI.FormErrors? left, Hyper.UI.FormErrors? right)
-```
-
-<a id="hyper-ui-formfieldreader"></a>
-
-## Hyper.UI.FormFieldReader
-
-```csharp
-public sealed class Hyper.UI.FormFieldReader
-    public Hyper.UI.FieldPath Prefix { get; }
-    public System.Collections.Generic.IReadOnlyList<TItem> Collection<TItem>(Hyper.UI.FieldPath collectionPath, System.Func<string, Hyper.UI.FormFieldReader, TItem> readItem)
-    public decimal Decimal(Hyper.UI.FieldPath path, bool required = true)
-    public double Double(Hyper.UI.FieldPath path, bool required = true)
-    public int Int(Hyper.UI.FieldPath path, bool required = true)
-    public long Long(Hyper.UI.FieldPath path, bool required = true)
-    public System.Collections.Generic.IReadOnlyList<TId> Many<TId>(Hyper.UI.FieldPath path, System.Func<string, (bool Ok, TId Value)> parser) where TId : notnull
-    public System.Collections.Generic.IReadOnlyList<string> ManyStrings(Hyper.UI.FieldPath path)
-    public string? OptionalText(Hyper.UI.FieldPath path)
-    public Hyper.UI.FieldPath Resolve(Hyper.UI.FieldPath relative)
-    public string Text(Hyper.UI.FieldPath path, bool required = false)
-```
-
-<a id="hyper-ui-formmodelattribute"></a>
-
-## Hyper.UI.FormModelAttribute
-
-```csharp
-[System.AttributeUsageAttribute(System.AttributeTargets.Class | System.AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
-public sealed class Hyper.UI.FormModelAttribute : System.Attribute
-    public FormModelAttribute()
 ```
 
 <a id="hyper-ui-formstate"></a>
@@ -686,15 +584,6 @@ public static class Hyper.UI.HyperUIOptions
     public static Hyper.HyperOptions UseToasts(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseTree(this Hyper.HyperOptions options)
     public static Hyper.HyperOptions UseVirtualColumns(this Hyper.HyperOptions options)
-```
-
-<a id="hyper-ui-iformvalidator-1"></a>
-
-## Hyper.UI.IFormValidator<TModel>
-
-```csharp
-public interface Hyper.UI.IFormValidator<TModel>
-    Hyper.UI.FormErrors Validate(TModel model)
 ```
 
 <a id="hyper-ui-iconname"></a>

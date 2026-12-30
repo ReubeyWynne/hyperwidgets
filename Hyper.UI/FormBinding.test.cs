@@ -1,194 +1,73 @@
 using Hyper.UI;
 using static Hyper.Widgets;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace Hyper.Tests;
 
-[FormModel]
-public sealed record OrderLineModel(string Key, string Label, int Quantity, IReadOnlyList<string> ReviewerIds);
-
-[FormModel]
-public sealed record OrderModel(string Customer, IReadOnlyList<OrderLineModel> Lines);
-
 public sealed class FormBindingTests
 {
-    private static readonly FormDescriptor<OrderModel> Descriptor =
-        new FormDescriptor<OrderModel>()
-            .Text(OrderModelFields.Customer)
-            .Collection(OrderModelFields.Lines, line => line.Key, line => line
-                .Text(OrderLineModelFields.Label)
-                .Number(OrderLineModelFields.Quantity)
-                .Many(OrderLineModelFields.ReviewerIds));
-
-    private sealed class RecordingValidator : IFormValidator<OrderModel>
-    {
-        public bool Called { get; private set; }
-
-        public FormErrors Validate(OrderModel model)
-        {
-            Called = true;
-            if (model.Customer.Length < 3)
-                return new FormErrors([new FormError([OrderModelFields.Customer.Path], "Customer name is too short.")]);
-            return FormErrors.Empty;
-        }
-    }
-
-    private static OrderModel Parse(FormFieldReader reader) =>
-        new(
-            reader.Text(OrderModelFields.Customer.Path, required: true),
-            reader.Collection(OrderModelFields.Lines.Path, (key, line) =>
-                new OrderLineModel(
-                    key,
-                    line.Text(OrderLineModelFields.Label.Path, required: true),
-                    line.Int(OrderLineModelFields.Quantity.Path),
-                    line.ManyStrings(OrderLineModelFields.ReviewerIds.Path))));
-
     [Fact]
-    public void GeneratedFieldsAndReversiblePathKeysWorkWithoutReflection()
+    public void CapturesStandardIndexNamesAndReversibleKeys()
     {
-        Assert.Equal("Customer", OrderModelFields.Customer.Path.Value);
-        Assert.Equal("Lines", OrderModelFields.Lines.Path.Value);
-        Assert.Equal("Quantity", OrderLineModelFields.Quantity.Path.Value);
-        Assert.Equal("ReviewerIds", OrderLineModelFields.ReviewerIds.Path.Value);
-
-        var tricky = "a[0].b%c d";
+        FieldPath lines = new("Lines");
+        const string tricky = "a[0].b%c d";
         var encoded = FieldPath.EncodeKey(tricky);
-        Assert.DoesNotContain("[", encoded);
-        Assert.DoesNotContain("]", encoded);
-        Assert.DoesNotContain(".", encoded);
-        Assert.Equal(tricky, FieldPath.DecodeKey(encoded));
+        Assert.Equal("a%5B0%5D%2Eb%25c d", encoded);
+        Assert.Equal("Lines.index", lines.OrderFieldName);
+        var quantity = lines.Item(tricky).Child("Quantity");
+        Assert.Equal($"Lines[{encoded}].Quantity", quantity.Value);
 
-        var path = OrderModelFields.Lines.Path.Item(tricky).Child(OrderLineModelFields.Quantity.Path.Value);
-        Assert.Equal($"Lines[{encoded}].Quantity", path.Value);
+        var attempt = FormAttempt.Read(new FormCollection(new Dictionary<string, StringValues>
+        {
+            ["Lines.index"] = new([encoded, "k1"]),
+            [quantity.Value] = "12x",
+        }));
+
+        Assert.True(attempt.TryGetOrder(lines, out var keys));
+        Assert.Equal([tricky, "k1"], keys);
+        Assert.Equal("12x", attempt.DisplayValue(quantity, "99"));
     }
 
     [Fact]
-    public void RoundTripsAddedRemovedAndReorderedKeyedItems()
+    public void CapturesRepeatedValuesAndDistinguishesClearFromAbsent()
     {
-        var linesPath = OrderModelFields.Lines.Path;
-        var k3 = linesPath.Item("k3");
-        var k1 = linesPath.Item("k1");
-        var submitted = new List<KeyValuePair<string, string>>
+        var attempt = FormAttempt.Read(new FormCollection(new Dictionary<string, StringValues>
         {
-            new("Customer", "Ada Lovelace"),
-            new(linesPath.OrderFieldName, "k3"),
-            new(linesPath.OrderFieldName, "k1"),
-            new(k3.Child("Label").Value, "Added line"),
-            new(k3.Child("Quantity").Value, "4"),
-            new(k3.Child("ReviewerIds").Value, "17"),
-            new(k3.Child("ReviewerIds").Value, "42"),
-            new(k1.Child("Label").Value, "Original line"),
-            new(k1.Child("Quantity").Value, "2"),
-            new(k1.Child("ReviewerIds").PresenceMarkerName, "1"),
-        };
+            ["Lines[k1].Tags.__present"] = "1",
+            ["Lines[k2].Tags.__present"] = "1",
+            ["Lines[k2].Tags"] = new(["priority", "gift"]),
+            ["Customer"] = "",
+        }));
 
-        var validator = new RecordingValidator();
-        var result = FormBinder.Bind(Descriptor, submitted, Parse, validator);
-
-        Assert.True(result.Succeeded);
-        Assert.True(validator.Called);
-        Assert.Equal(["k3", "k1"], result.Model!.Lines.Select(l => l.Key));
-        Assert.Equal("Added line", result.Model.Lines[0].Label);
-        Assert.Equal(4, result.Model.Lines[0].Quantity);
-        Assert.Equal(["17", "42"], result.Model.Lines[0].ReviewerIds);
-        Assert.Empty(result.Model.Lines[1].ReviewerIds);
-    }
-
-    [Fact]
-    public void PresenceMarkerDistinguishesDeliberateClearFromAbsentField()
-    {
-        var linesPath = OrderModelFields.Lines.Path;
-        var k1 = linesPath.Item("k1");
-        var k2 = linesPath.Item("k2");
-        var submitted = new List<KeyValuePair<string, string>>
-        {
-            new("Customer", "Ada"),
-            new(linesPath.OrderFieldName, "k1"),
-            new(linesPath.OrderFieldName, "k2"),
-            new(k1.Child("Label").Value, "Cleared"),
-            new(k1.Child("Quantity").Value, "1"),
-            new(k1.Child("ReviewerIds").PresenceMarkerName, "1"),
-            new(k2.Child("Label").Value, "Omitted"),
-            new(k2.Child("Quantity").Value, "1"),
-        };
-
-        var attempt = FormBinder.ReadAttempt(Descriptor, submitted, out var errors);
-        Assert.True(errors.IsEmpty);
-        Assert.True(attempt.TryGetMany(k1.Child("ReviewerIds"), out var cleared));
+        Assert.True(attempt.TryGetMany(new("Lines[k1].Tags"), out var cleared));
         Assert.Empty(cleared);
-        Assert.False(attempt.TryGetMany(k2.Child("ReviewerIds"), out _));
+        Assert.True(attempt.TryGetMany(new("Lines[k2].Tags"), out var selected));
+        Assert.Equal(["priority", "gift"], selected);
+        Assert.False(attempt.TryGetMany(new("Lines[k3].Tags"), out _));
+        Assert.Equal("", attempt.DisplayValue(new("Customer"), "Ada"));
+        Assert.Equal("Ada", attempt.DisplayValue(new("Absent"), "Ada"));
     }
 
     [Fact]
-    public void PreservesMalformedNumbersAndRejectsDuplicatesBeforeValidation()
+    public void ReadsMarkersFromFormsOpenedBeforeTheNameChange()
     {
-        var linesPath = OrderModelFields.Lines.Path;
-        var qtyPath = linesPath.Item("k3").Child("Quantity");
-        var submitted = new List<KeyValuePair<string, string>>
+        var attempt = FormAttempt.Read(new FormCollection(new Dictionary<string, StringValues>
         {
-            new("Customer", "A"),
-            new(linesPath.OrderFieldName, "k3"),
-            new(linesPath.Item("k3").Child("Label").Value, "Widget"),
-            new(qtyPath.Value, "12x"),
-        };
+            ["__order:Lines"] = "k1",
+            ["__present:Lines[k1].Tags"] = "1",
+        }));
 
-        var validator = new RecordingValidator();
-        var result = FormBinder.Bind(Descriptor, submitted, Parse, validator);
-
-        Assert.False(result.Succeeded);
-        Assert.False(validator.Called);
-        Assert.Equal("12x", result.Attempt.DisplayValue(qtyPath, "99"));
-        Assert.Single(result.Errors.ForPath(qtyPath));
-
-        var dupScalar = new List<KeyValuePair<string, string>>
-        {
-            new("Customer", "Ada"),
-            new("Customer", "Grace"),
-        };
-        var scalarResult = FormBinder.Bind(Descriptor, dupScalar, Parse);
-        Assert.False(scalarResult.Succeeded);
-        Assert.Single(scalarResult.Errors.ForPath(OrderModelFields.Customer.Path));
-
-        var dupKey = new List<KeyValuePair<string, string>>
-        {
-            new("Customer", "Ada"),
-            new(linesPath.OrderFieldName, "k1"),
-            new(linesPath.OrderFieldName, "k1"),
-        };
-        var keyResult = FormBinder.Bind(Descriptor, dupKey, Parse);
-        Assert.False(keyResult.Succeeded);
-        Assert.Contains(keyResult.Errors.ForPath(linesPath), m => m.Contains("Duplicate"));
-    }
-
-    [Fact]
-    public void ValidatorRunsOnlyWhenParsingSucceeds()
-    {
-        var submitted = new List<KeyValuePair<string, string>>
-        {
-            new("Customer", "Al"),
-        };
-        var validator = new RecordingValidator();
-        var result = FormBinder.Bind(Descriptor, submitted, Parse, validator);
-
-        Assert.False(result.Succeeded);
-        Assert.True(validator.Called);
-        Assert.Contains("Customer name is too short.", result.Errors.ForPath(OrderModelFields.Customer.Path));
-    }
-
-    [Theory]
-    [InlineData("Lines[ ].Label")]
-    [InlineData("Lines[].Label")]
-    public void InvalidInferredKeysReturnACollectionError(string field)
-    {
-        KeyValuePair<string, string>[] input = [new("Customer", "Ada"), new(field, "Item")];
-        var result = FormBinder.Bind(Descriptor, input, Parse);
-        Assert.False(result.Succeeded);
-        Assert.NotEmpty(result.Errors.ForPath(OrderModelFields.Lines.Path));
+        Assert.True(attempt.TryGetOrder(new("Lines"), out var keys));
+        Assert.Equal(["k1"], keys);
+        Assert.True(attempt.TryGetMany(new("Lines[k1].Tags"), out var cleared));
+        Assert.Empty(cleared);
     }
 
     [Fact]
     public void FormFieldAndFormSummaryAssociateSingleAndCrossFieldErrors()
     {
-        var linesPath = OrderModelFields.Lines.Path;
+        FieldPath linesPath = new("Lines");
         var q1 = linesPath.Item("k1").Child("Quantity");
         var q2 = linesPath.Item("k2").Child("Quantity");
         var attempt = new FormAttempt(new Dictionary<FieldPath, IReadOnlyList<string>>
@@ -250,22 +129,10 @@ public sealed class FormBindingTests
     }
 
     [Fact]
-    public void TheVersionTokenRoundTripsThroughAPost()
-    {
-        var form = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>
-        {
-            ["Customer"] = "Ada",
-            [FormBinder.VersionFieldName] = "7",
-        };
-        Assert.Equal("7", FormBinder.ReadVersion(form));
-        Assert.Null(FormBinder.ReadVersion(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues> { ["Customer"] = "Ada" }));
-    }
-
-    [Fact]
     public void AConflictNoticeShowsTheServerValuesAsAnAlert()
     {
-        var conflict = new FormConflict<OrderModel>(new OrderModel("Grace", []), "8");
-        var html = KitRendering.Html(Kit.FormConflictNotice(conflict, order => Text($"Customer: {order.Customer}"), key: "conflict"));
+        var conflict = new FormConflict<string>("Grace", "8");
+        var html = KitRendering.Html(Kit.FormConflictNotice(conflict, order => Text($"Customer: {order}"), key: "conflict"));
         Assert.Contains("role=\"alert\"", html);
         Assert.Contains("data-hw=\"form-conflict\"", html);
         Assert.Contains("Someone else saved this record first", html);

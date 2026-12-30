@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Demo.Pages;
 
 [Route("GET /forms")]
@@ -23,13 +25,8 @@ public sealed partial record FormsPage : Page
             new LineItemDraft("k2", "Copper spring", 5, []),
         ]);
 
-    public static readonly FormDescriptor<LineOrderDraft> DraftDescriptor =
-        new FormDescriptor<LineOrderDraft>()
-            .Text(LineOrderDraftFields.Customer)
-            .Collection(LineOrderDraftFields.Lines, item => item.Key, item => item
-                .Text(LineItemDraftFields.Label)
-                .Number(LineItemDraftFields.Quantity)
-                .Many(LineItemDraftFields.Tags));
+    internal static readonly FieldPath CustomerPath = new(nameof(LineOrderDraft.Customer));
+    internal static readonly FieldPath LinesPath = new(nameof(LineOrderDraft.Lines));
 
     public override string Title => "Forms";
     public override int StatusCode => Errors.IsEmpty && Conflict is null ? StatusCodes.Status200OK : StatusCodes.Status422UnprocessableEntity;
@@ -45,39 +42,33 @@ public sealed partial record FormsPage : Page
             ConstrainedBox(maxWidth: 640, child: GuestBook.Panel()),
         ]);
 
-    private static string DescribePath(FieldPath path)
+    private string DescribePath(FieldPath path)
     {
-        if (path.Value == LineOrderDraftFields.Customer.Path.Value)
-            return "Customer";
-        if (path.Value.StartsWith("Lines[", StringComparison.Ordinal))
+        if (path == CustomerPath) return "Customer";
+        if (path == LinesPath) return "Order lines";
+        foreach (var line in Draft.Lines)
         {
-            var close = path.Value.IndexOf(']');
-            if (close > 6)
-            {
-                var key = FieldPath.DecodeKey(path.Value[6..close]);
-                if (path.Value.EndsWith(".Label", StringComparison.Ordinal)) return $"Line {key} label";
-                if (path.Value.EndsWith(".Quantity", StringComparison.Ordinal)) return $"Line {key} quantity";
-            }
+            var item = LinesPath.Item(line.Key);
+            if (path == item.Child(nameof(LineItemDraft.Label))) return $"Line {line.Key} label";
+            if (path == item.Child(nameof(LineItemDraft.Quantity))) return $"Line {line.Key} quantity";
         }
         return path.Value;
     }
 
     private Widget RenderLinesPanel()
     {
-        var linesPath = LineOrderDraftFields.Lines.Path;
-        var customerPath = LineOrderDraftFields.Customer.Path;
         var lineControls = new List<Widget?>();
 
         for (var i = 0; i < Draft.Lines.Count; i++)
         {
             var line = Draft.Lines[i];
-            var itemPath = linesPath.Item(line.Key);
-            var labelPath = itemPath.Child(LineItemDraftFields.Label.Path.Value);
-            var qtyPath = itemPath.Child(LineItemDraftFields.Quantity.Path.Value);
-            var tagsPath = itemPath.Child(LineItemDraftFields.Tags.Path.Value);
+            var itemPath = LinesPath.Item(line.Key);
+            var labelPath = itemPath.Child(nameof(LineItemDraft.Label));
+            var qtyPath = itemPath.Child(nameof(LineItemDraft.Quantity));
+            var tagsPath = itemPath.Child(nameof(LineItemDraft.Tags));
 
             lineControls.Add(Card(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-                FormOrderMarker(linesPath, line.Key),
+                FormOrderMarker(LinesPath, line.Key),
                 FormPresenceMarker(tagsPath),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.End, children: [
                     ConstrainedBox(maxWidth: 240, child: FormField($"Line {line.Key} label", labelPath, Attempt, Errors,
@@ -85,6 +76,10 @@ public sealed partial record FormsPage : Page
                     ConstrainedBox(maxWidth: 120, child: FormField("Quantity", qtyPath, Attempt, Errors,
                         modelValue: line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         inputMode: "numeric")),
+                ]),
+                Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
+                    Checkbox(tagsPath.Value, "Priority", isChecked: line.Tags.Contains("priority"), value: "priority"),
+                    Checkbox(tagsPath.Value, "Gift", isChecked: line.Tags.Contains("gift"), value: "gift"),
                 ]),
                 Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                     i > 0 ? SubmitButton("Move up", ButtonVariant.Outline, name: "op", value: $"up:{line.Key}") : null,
@@ -99,8 +94,8 @@ public sealed partial record FormsPage : Page
                 ? FormConflictNotice(conflict, RenderSavedOrder, key: "lines-conflict")
                 : null,
             FormSummary(Errors, labelFor: DescribePath, key: "lines-summary-errors"),
-            FormField("Customer", customerPath, Attempt, Errors, modelValue: Draft.Customer),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls),
+            FormField("Customer", CustomerPath, Attempt, Errors, modelValue: Draft.Customer),
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: lineControls, key: LinesPath.ElementId),
             Wrap(spacing: Space.Sm, runSpacing: Space.Sm, children: [
                 SubmitButton("Add line", ButtonVariant.Outline, name: "op", value: "add"),
                 SubmitButton("Save lines", ButtonVariant.Primary, name: "op", value: "save"),
@@ -132,11 +127,9 @@ public sealed partial record FormsPage : Page
 }
 
 /// <summary>A single keyed line item in the plain POST forms demo.</summary>
-[FormModel]
 public sealed record LineItemDraft(string Key, string Label, int Quantity, IReadOnlyList<string> Tags);
 
 /// <summary>An order draft composed of a customer name and keyed line items.</summary>
-[FormModel]
 public sealed record LineOrderDraft(string Customer, IReadOnlyList<LineItemDraft> Lines);
 
 /// <summary>Handles plain POST add, remove, reorder and save operations for keyed order lines.</summary>
@@ -147,86 +140,124 @@ public sealed partial record SaveOrderLines
 
     public static async Task<IResult> Handle(SaveOrderLines route, HttpRequest http)
     {
+        if (!http.HasFormContentType)
+            return TypedResults.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+
         var form = await http.ReadFormAsync();
         var op = form["op"].ToString();
-        var version = FormBinder.ReadVersion(form);
+        var version = form["__version"].FirstOrDefault();
+        var attempt = FormAttempt.Read(form);
+        var (draft, errors) = ReadDraft(attempt, OrderStore.Read().Draft);
 
-        var bind = FormBinder.Bind(FormsPage.DraftDescriptor, form, reader =>
-        {
-            var customer = reader.Text(LineOrderDraftFields.Customer.Path, required: true);
-            var lines = reader.Collection(LineOrderDraftFields.Lines.Path, (key, lineReader) =>
-                new LineItemDraft(
-                    key,
-                    lineReader.Text(LineItemDraftFields.Label.Path, required: op == "save"),
-                    lineReader.Int(LineItemDraftFields.Quantity.Path, required: op == "save"),
-                    lineReader.ManyStrings(LineItemDraftFields.Tags.Path)));
-            return new LineOrderDraft(customer, lines);
-        }, validator: op == "save" ? new LineOrderValidator() : null);
-
-        var currentLines = bind.Model?.Lines.ToList() ?? [];
-        if (bind.Model is null)
-        {
-            bind.Attempt.TryGetOrder(LineOrderDraftFields.Lines.Path, out var rawKeys);
-            currentLines = [.. rawKeys.Select(k =>
-            {
-                var itemPath = LineOrderDraftFields.Lines.Path.Item(k);
-                var label = bind.Attempt.DisplayValue(itemPath.Child(LineItemDraftFields.Label.Path.Value), "") ?? "";
-                var qtyRaw = bind.Attempt.DisplayValue(itemPath.Child(LineItemDraftFields.Quantity.Path.Value), "1") ?? "1";
-                _ = int.TryParse(qtyRaw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var qty);
-                return new LineItemDraft(k, label, qty, []);
-            })];
-        }
-
+        var lines = draft.Lines.ToList();
         if (op == "add")
         {
-            var addedKey = $"k{Interlocked.Increment(ref nextKey)}";
-            currentLines.Add(new LineItemDraft(addedKey, "", 1, []));
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
-        }
-
-        if (op.StartsWith("remove:", StringComparison.Ordinal))
-        {
-            var target = op["remove:".Length..];
-            currentLines.RemoveAll(l => l.Key == target);
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
-        }
-
-        if (op.StartsWith("up:", StringComparison.Ordinal))
-        {
-            var target = op["up:".Length..];
-            var idx = currentLines.FindIndex(l => l.Key == target);
-            if (idx > 0)
+            string key;
+            do
             {
-                (currentLines[idx - 1], currentLines[idx]) = (currentLines[idx], currentLines[idx - 1]);
-            }
-            return new FormsPage { Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines), Version = version };
+                key = $"k{Interlocked.Increment(ref nextKey)}";
+            } while (lines.Any(line => line.Key == key));
+            lines.Add(new LineItemDraft(key, "", 1, []));
         }
-
-        if (!bind.Succeeded)
+        else if (op.StartsWith("remove:", StringComparison.Ordinal))
         {
-            return new FormsPage
-            {
-                Draft = new LineOrderDraft(bind.Attempt.DisplayValue(LineOrderDraftFields.Customer.Path, "") ?? "", currentLines),
-                Attempt = bind.Attempt,
-                Errors = bind.Errors,
-                Version = version,
-            };
+            lines.RemoveAll(line => line.Key == op["remove:".Length..]);
+        }
+        else if (op.StartsWith("up:", StringComparison.Ordinal))
+        {
+            var index = lines.FindIndex(line => line.Key == op["up:".Length..]);
+            if (index > 0)
+                (lines[index - 1], lines[index]) = (lines[index], lines[index - 1]);
+        }
+        else if (op != "save")
+        {
+            return TypedResults.BadRequest();
         }
 
-        var summary = $"Saved {bind.Model!.Lines.Count} lines for {bind.Model.Customer}: "
-            + string.Join(", ", bind.Model.Lines.Select(l => $"{l.Key}={l.Label}({l.Quantity})"));
-        if (!OrderStore.TrySave(version, bind.Model, summary, out var current))
+        if (op != "save")
+            return new FormsPage { Draft = draft with { Lines = lines }, Attempt = attempt, Version = version };
+
+        if (errors.IsEmpty)
+            errors = Validate(draft);
+        if (!errors.IsEmpty)
+            return new FormsPage { Draft = draft, Attempt = attempt, Errors = errors, Version = version };
+
+        var summary = $"Saved {draft.Lines.Count} lines for {draft.Customer}: "
+            + string.Join(", ", draft.Lines.Select(l => $"{l.Key}={l.Label}({l.Quantity})"));
+        if (!OrderStore.TrySave(version, draft, summary, out var current))
         {
             // Keep the attempt, show the server's values beside it, and carry the server's version so that saving again replaces them on purpose.
             return new FormsPage
             {
-                Draft = bind.Model,
-                Attempt = bind.Attempt,
+                Draft = draft,
+                Attempt = attempt,
                 Version = current.Version,
                 Conflict = new FormConflict<LineOrderDraft>(current.Draft, current.Version),
             };
         }
         return Patch.Redirect("/forms");
+    }
+
+    private static (LineOrderDraft Draft, FormErrors Errors) ReadDraft(FormAttempt attempt, LineOrderDraft saved)
+    {
+        var errors = new List<FormError>();
+
+        string Scalar(FieldPath path, string problem)
+        {
+            if (attempt.Values.TryGetValue(path, out var values) && values.Count > 1)
+                errors.Add(new FormError([path], "Only one value is allowed."));
+            var value = attempt.DisplayValue(path, "") ?? "";
+            if (string.IsNullOrWhiteSpace(value))
+                errors.Add(new FormError([path], problem));
+            return value;
+        }
+
+        var customer = Scalar(FormsPage.CustomerPath, "This field is required.");
+        var lines = new List<LineItemDraft>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var savedTags = saved.Lines.ToDictionary(line => line.Key, line => line.Tags, StringComparer.Ordinal);
+        attempt.TryGetOrder(FormsPage.LinesPath, out var keys);
+        foreach (var key in keys)
+        {
+            if (string.IsNullOrWhiteSpace(key) || !seen.Add(key))
+            {
+                errors.Add(new FormError([FormsPage.LinesPath], "Order lines must have distinct, non-empty keys."));
+                continue;
+            }
+
+            var row = FormsPage.LinesPath.Item(key);
+            var label = Scalar(row.Child(nameof(LineItemDraft.Label)), "This field is required.");
+            var quantityPath = row.Child(nameof(LineItemDraft.Quantity));
+            var quantityText = Scalar(quantityPath, "Enter a whole number.");
+            if (!int.TryParse(quantityText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var quantity)
+                && !string.IsNullOrWhiteSpace(quantityText))
+                errors.Add(new FormError([quantityPath], "Enter a whole number."));
+
+            if (!attempt.TryGetMany(row.Child(nameof(LineItemDraft.Tags)), out var tags))
+                tags = savedTags.GetValueOrDefault(key) ?? [];
+            lines.Add(new LineItemDraft(key, label, quantity, tags));
+        }
+        return (new LineOrderDraft(customer, lines), new FormErrors(errors));
+    }
+
+    private static FormErrors Validate(LineOrderDraft model)
+    {
+        var items = new List<FormError>();
+        long total = 0;
+        var qtyPaths = new List<FieldPath>(model.Lines.Count);
+        foreach (var line in model.Lines)
+        {
+            var qtyPath = FormsPage.LinesPath.Item(line.Key).Child(nameof(LineItemDraft.Quantity));
+            qtyPaths.Add(qtyPath);
+            if (line.Quantity < 1)
+                items.Add(new FormError([qtyPath], "Quantity must be at least 1."));
+            total += line.Quantity;
+        }
+
+        if (total > 20 && qtyPaths.Count > 0)
+            items.Add(new FormError(qtyPaths, "Total quantity across lines cannot exceed 20."));
+
+        return items.Count == 0 ? FormErrors.Empty : new FormErrors(items);
     }
 }
 
@@ -281,28 +312,6 @@ internal static class OrderStore
     }
 }
 
-internal sealed class LineOrderValidator : IFormValidator<LineOrderDraft>
-{
-    public FormErrors Validate(LineOrderDraft model)
-    {
-        var items = new List<FormError>();
-        var total = 0;
-        var qtyPaths = new List<FieldPath>(model.Lines.Count);
-        foreach (var line in model.Lines)
-        {
-            var qtyPath = LineOrderDraftFields.Lines.Path.Item(line.Key).Child(LineItemDraftFields.Quantity.Path.Value);
-            qtyPaths.Add(qtyPath);
-            if (line.Quantity < 1)
-                items.Add(new FormError([qtyPath], "Quantity must be at least 1."));
-            total += line.Quantity;
-        }
-
-        if (total > 20 && qtyPaths.Count > 0)
-            items.Add(new FormError(qtyPaths, "Total quantity across lines cannot exceed 20."));
-
-        return items.Count == 0 ? FormErrors.Empty : new FormErrors(items);
-    }
-}
 
 /// <summary>
 /// A form with typed signals. The browser checks <c>required</c>, <c>min</c> and <c>max</c> before the action runs, and
