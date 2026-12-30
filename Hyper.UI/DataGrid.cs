@@ -67,6 +67,18 @@ public sealed record GridQuery<TColumn>
         };
     }
 
+    /// <summary>Sets the sort direction explicitly, or clears sorting for <see cref="SortDirection.None"/>. Resets paging.</summary>
+    public GridQuery<TColumn> WithSort(TColumn column, SortDirection direction) => this with
+    {
+        Sort = direction switch
+        {
+            SortDirection.None => null,
+            SortDirection.Ascending or SortDirection.Descending => new GridSort<TColumn>(column, direction),
+            _ => throw new ArgumentOutOfRangeException(nameof(direction)),
+        },
+        Page = Page with { Number = 1, Cursor = null },
+    };
+
     /// <summary>
     /// Sets or clears raw filter text for <paramref name="column"/>.
     /// Passing <see langword="null"/> or an empty string removes the filter. Always resets the page number and cursor.

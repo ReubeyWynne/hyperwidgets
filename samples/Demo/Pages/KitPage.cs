@@ -441,9 +441,9 @@ public sealed partial record KitPage(
         if (Enum.TryParse<ReleaseColumn>(route.Sort, ignoreCase: true, out var column))
         {
             if (string.Equals(route.Dir, "asc", StringComparison.OrdinalIgnoreCase))
-                query = query.WithSort(column);
+                query = query.WithSort(column, SortDirection.Ascending);
             else if (string.Equals(route.Dir, "desc", StringComparison.OrdinalIgnoreCase))
-                query = query.WithSort(column).WithSort(column);
+                query = query.WithSort(column, SortDirection.Descending);
         }
         query = query.WithPage(Math.Max(1, route.Page));
         return new GridFilterState(query, filterMap, statusFilter, shippedStart, shippedEnd, sizeMin, sizeMax);

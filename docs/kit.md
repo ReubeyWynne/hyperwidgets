@@ -365,6 +365,15 @@ DataGrid(result.Rows, columns, query,
     empty: Text("No matching releases.", style: TextStyle.Muted))
 ```
 
+For a route that requests descending order, set the direction directly instead of cycling twice:
+
+```csharp
+// Before: query.WithSort(column).WithSort(column)
+query = query.WithSort(column, SortDirection.Descending);
+```
+
+This adds one public member (the Kit baseline rises from 698 to 699; its 59 types are unchanged). The one-argument `WithSort(column)` remains the UI cycle (ascending, descending, none). The two-argument form sets a direction explicitly; `None` clears sorting. Both reset the page and cursor.
+
 Applications own query execution and URL mapping. `GridQuery<TColumn>` resets the page number and cursor whenever sort, filter or page size changes. `GridPaging` supports known totals (`GridPaging.Total`), unknown totals (`GridPaging.Unknown`) and opaque cursors (`GridPaging.Cursor`). Every row must supply a non-blank, unique `rowKey` so row patches keep focus and identity across reordering.
 
 Setting `Sortable = true` on a `GridColumn<T, TColumn>` renders a typed link inside its native `<th scope="col">` header and sets `aria-sort` to `ascending`, `descending` or `none`. Activating the header cycles ascending, descending and unsorted while preserving active filters and resetting the page number and cursor.

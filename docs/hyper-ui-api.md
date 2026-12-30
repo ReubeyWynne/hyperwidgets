@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 698 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 59 types and 699 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -34,7 +34,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridPage`](#hyper-ui-gridpage) (12)
 - [`Hyper.UI.GridPaging`](#hyper-ui-gridpaging) (15)
 - [`Hyper.UI.GridPagingKind`](#hyper-ui-gridpagingkind) (4)
-- [`Hyper.UI.GridQuery<TColumn>`](#hyper-ui-gridquery-1) (16)
+- [`Hyper.UI.GridQuery<TColumn>`](#hyper-ui-gridquery-1) (17)
 - [`Hyper.UI.GridResult<T>`](#hyper-ui-gridresult-1) (11)
 - [`Hyper.UI.GridSelection`](#hyper-ui-gridselection) (12)
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
@@ -612,6 +612,7 @@ public sealed record Hyper.UI.GridQuery<TColumn> : System.IEquatable<Hyper.UI.Gr
     public Hyper.UI.GridQuery<TColumn> WithPage(int number)
     public Hyper.UI.GridQuery<TColumn> WithPageSize(int size)
     public Hyper.UI.GridQuery<TColumn> WithSort(TColumn column)
+    public Hyper.UI.GridQuery<TColumn> WithSort(TColumn column, Hyper.UI.SortDirection direction)
     public static bool operator ==(Hyper.UI.GridQuery<TColumn>? left, Hyper.UI.GridQuery<TColumn>? right)
     public static bool operator !=(Hyper.UI.GridQuery<TColumn>? left, Hyper.UI.GridQuery<TColumn>? right)
 ```

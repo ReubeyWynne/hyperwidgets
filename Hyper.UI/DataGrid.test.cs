@@ -127,6 +127,15 @@ public sealed class DataGridTests
         Assert.Equal(1, q.Page.Number);
         Assert.Equal("cur-3", q.Page.Cursor);
 
+        var explicitSort = q.WithFilter(ItemColumn.Count, "42").WithCursor("next")
+            .WithSort(ItemColumn.Name, SortDirection.Descending);
+        Assert.Equal(new GridSort<ItemColumn>(ItemColumn.Name, SortDirection.Descending), explicitSort.Sort);
+        Assert.Equal("42", explicitSort.Filters[ItemColumn.Count]);
+        Assert.Equal(1, explicitSort.Page.Number);
+        Assert.Null(explicitSort.Page.Cursor);
+        Assert.Null(explicitSort.WithSort(ItemColumn.Name, SortDirection.None).Sort);
+        Assert.Throws<ArgumentOutOfRangeException>(() => q.WithSort(ItemColumn.Name, (SortDirection)99));
+
         var s1 = q.WithSort(ItemColumn.Name);
         Assert.Equal(new GridSort<ItemColumn>(ItemColumn.Name, SortDirection.Ascending), s1.Sort);
         Assert.Equal(1, s1.Page.Number);

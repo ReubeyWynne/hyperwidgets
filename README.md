@@ -57,9 +57,9 @@ app.MapHyperAssets();
 
 app.MapGet("/", (CounterStore counter) => new HomePage(counter.Value));
 app.MapPost("/counter/dec", (CounterStore counter) =>
-    Patch.PageElements(new HomePage(counter.Add(-1)), "counter"));
+    Patch.Widgets(new CounterCard(counter.Add(-1))));
 app.MapPost("/counter/inc", (CounterStore counter) =>
-    Patch.PageElements(new HomePage(counter.Add(1)), "counter"));
+    Patch.Widgets(new CounterCard(counter.Add(1))));
 
 app.Run();
 
@@ -94,7 +94,7 @@ public sealed partial record CounterCard(int Count) : Component
 }
 ```
 
-When the browser clicks a button, the server re-renders `HomePage` with the updated count, selects only the keyed `"counter"` element via `Patch.PageElements`, and sends an SSE fragment that Datastar morphs into the page. Every patched element inherits the same layout context and CSS it had on the initial document load.
+When the browser clicks a button, the server renders the keyed `CounterCard` with the updated count using `Patch.Widgets` and sends an SSE fragment that Datastar morphs into the page.
 
 ## Layout and semantic primitives
 
