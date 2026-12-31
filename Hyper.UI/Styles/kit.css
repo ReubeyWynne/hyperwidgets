@@ -2055,6 +2055,10 @@ a.ui-crumb:focus-visible {
   }
 }
 
+:root:not(.ui-choice-filtering) [data-choice-filter] {
+  display: none;
+}
+
 .ui-combobox {
   position: relative;
   min-inline-size: 0;

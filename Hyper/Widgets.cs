@@ -341,18 +341,21 @@ public static class Widgets
         InputType type = default)
     {
         ArgumentNullException.ThrowIfNull(bind);
-        var inferred = typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T) == typeof(float)
-            || typeof(T) == typeof(double) || typeof(T) == typeof(decimal) ? InputType.Number
-            : typeof(T) == typeof(DateOnly) ? InputType.Date
-            : typeof(T) == typeof(TimeOnly) ? InputType.Time
-            : typeof(T) == typeof(DateTime) ? InputType.DateTimeLocal
-            : throw new ArgumentException($"A signal of {typeof(T)} has no matching input type. Use int, long, float, double, decimal, DateOnly, TimeOnly or DateTime.", nameof(bind));
+        var inferred = ValueInputType<T>(nameof(bind));
         return new Nodes.RawInput(new Signal<string>(bind.Name))
         {
             Type = type == default ? inferred : type, FieldName = name, OnSubmit = onSubmit, Key = key,
             Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step,
         };
     }
+
+    internal static InputType ValueInputType<T>(string parameterName) =>
+        typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T) == typeof(float)
+            || typeof(T) == typeof(double) || typeof(T) == typeof(decimal) ? InputType.Number
+            : typeof(T) == typeof(DateOnly) ? InputType.Date
+            : typeof(T) == typeof(TimeOnly) ? InputType.Time
+            : typeof(T) == typeof(DateTime) ? InputType.DateTimeLocal
+            : throw new ArgumentException($"The type {typeof(T)} has no matching input type. Use int, long, float, double, decimal, DateOnly, TimeOnly or DateTime.", parameterName);
 
     /// <summary>
     /// An unstyled file input with no signal. The browser sends the chosen files under <paramref name="name"/> when its
