@@ -33,6 +33,17 @@ The browser scripts in `tests/browser` are `*.test.mjs` companions. Each one cal
 
 Keep new files beside their subject. Share fixtures under `Hyper.Tests` and keep stored generator output in `Hyper.Tests/Snapshots`. Hyper owns core and generator checks, including tests that use Benchmarks. Hyper.UI owns kit checks. Site owns its sample and documentation checks. Focusing on Site or Hyper.UI avoids building Benchmarks, Demo and Skirmish. Browser checks and benchmarks retain their own commands.
 
+### Act on the feedback after a run
+
+A passing `dotnet inlay test` prints only warnings, totals and feedback. The feedback lists the slow checks, and the findings for tests that your branch adds or changes. Findings never fail the run. Add `--verbose` to see build messages and test logs while a run is in progress.
+
+- `INLAY305` reports setup that several tests repeat. Move it into one named helper or fixture, so that each test shows only what differs.
+- `INLAY306` reports a test that acts again after asserting. Split it by behaviour, so that each failure is reported.
+- `INLAY307` reports a slow check. Share the expensive setup, or replace a real delay with a controlled clock.
+- `INLAY307` also reports every browser file that takes ten seconds or longer, even if your branch didn't change it. Replace fixed waits such as `waitForTimeout(500)` with a wait for the expected state.
+
+When a test needs its sequence or its cost, add `SuppressMessage` with a `Justification`. For a browser file, set `Justification` on its `InlayTest` item. Run `dotnet inlay audit` to review every test.
+
 ## Inspecting patches without an HTTP server
 
 `Patch.Ops` exposes every step queued on a `Patch` in insertion order without executing any HTML renderer. This keeps handler unit tests instant and deterministic:
