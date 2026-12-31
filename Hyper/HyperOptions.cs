@@ -448,6 +448,9 @@ public sealed class HyperOptions
         }
     }
 
+    /// <summary>Registers the optional clipboard browser behaviour.</summary>
+    public HyperOptions UseClipboard() => AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
+
     /// <summary>Loads embedded CSS and classic scripts from the owner's namespace in registration order.</summary>
     public HyperOptions AddAssets(Type owner, params string[] names)
     {

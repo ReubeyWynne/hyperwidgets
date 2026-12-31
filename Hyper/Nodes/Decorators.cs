@@ -102,3 +102,16 @@ internal sealed record Theme(Widget Child) : Widget
         if (witness is { Claimed: false }) throw ctx.Error("ThemeScope needs exactly one owning element.");
     }
 }
+
+internal sealed record ConditionalTheme(Widget Child, ThemeData Data, Expr When) : Widget
+{
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
+    internal override Key? RegionKey => Key ?? Child.RegionKey;
+    public override Key? ElementId => Key ?? Child.ElementId;
+    protected internal override void RenderCore(RenderContext ctx)
+    {
+        var name = Theme.RequireRegistered(Data, ctx);
+        ctx.Shared.Recording?.Themes.Add(Data);
+        Child.Render(ForwardKey(ctx).WithRootAttrs([("data-class:hw-t-" + name, When.Code)], []));
+    }
+}

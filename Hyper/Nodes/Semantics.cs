@@ -39,6 +39,8 @@ internal sealed record RawButton(Widget Child) : Widget
     /// <summary>Makes the button submit its form, so the browser checks the form's fields first. It needs no action of its own.</summary>
     public bool Submit { get; init; }
 
+    public bool Enabled { get; init; }
+
     /// <summary>The successful-control name for a submit button.</summary>
     public string? Name { get; init; }
 
@@ -60,7 +62,7 @@ internal sealed record RawButton(Widget Child) : Widget
             el.Attr("command", command.Name);
         }
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
-        else if (Command is null && !Submit) el.Attr("disabled");
+        else if (Command is null && !Submit && !Enabled) el.Attr("disabled");
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();
@@ -417,4 +419,14 @@ internal sealed record InlineLinkSpan(string Href, IReadOnlyList<TextSpan> Child
         foreach (var child in Children) child.Write(o);
         o.AppendUtf8("</a>"u8);
     }
+}
+
+// Request-dependent output must never be baked into a shared template.
+internal sealed record PagePath(Func<string, Widget> Build) : Widget
+{
+    protected override bool CanBakeTemplate => false;
+    protected internal override (bool Width, bool Height) Expands(RenderContext ctx) =>
+        Build(ctx.Request.PagePath).ExpandsCached(ctx);
+    protected internal override void RenderCore(RenderContext ctx) =>
+        Build(ctx.Request.PagePath).Render(ForwardKey(ctx));
 }

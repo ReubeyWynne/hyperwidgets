@@ -255,3 +255,7 @@ Button("Done", onPressed: () => Call(new TodosPage.Toggle(todo.Id)));
 ```
 
 Replace `{id:int}` with `{Id}`, because the property's type is the constraint. Move each query-string parameter to a nullable or defaulted positional parameter. Then search for the old string URLs. No `Get`, `Post` or `Link` call should keep the text of a route's template.
+
+### Render against the page path
+
+A component can return `PagePath(path => NavItem("Guide", route, path == route.Url))` when its output depends on the current page. Hyper evaluates the callback during rendering rather than baking one request into a shared template. For a non-GET action, the path comes from the referring page when available, as with `RenderRequest.PagePath`.

@@ -216,12 +216,19 @@ public static class Widgets
         bool submit = false, string? name = null, string? value = null) =>
         new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit, Name = name, Value = value };
 
+    /// <summary>A native button with externally supplied behaviour, such as a registered clipboard script.</summary>
+    public static Widget RawButton(Widget child, bool enabled, Key? key = null) =>
+        new Nodes.RawButton(child) { Enabled = enabled, Key = key };
+
+    /// <summary>Builds a widget from the browser page path for each render, including action patches.</summary>
+    public static Widget PagePath(Func<string, Widget> build) => new Nodes.PagePath(build);
+
     /// <summary>A native disclosure with a keyboard-operable summary and content revealed by the browser.</summary>
     public static Widget Details(Widget summary, Widget content, bool open = false, Key? key = null) =>
         new Nodes.Details(summary, content) { Open = open, Key = key };
 
     /// <summary>
-    /// An unstyled native form. When the viewer submits it with a <see cref="RawButton"/> that has <c>submit: true</c>,
+    /// An unstyled native form. When the viewer submits it with a <see cref="RawButton(Widget, Expr?, Command?, Key?, bool, string?, string?)"/> that has <c>submit: true</c>,
     /// or with Enter in a field, the browser first checks the fields' <c>required</c>, <c>min</c>, <c>max</c>,
     /// <c>step</c> and <c>pattern</c> rules and shows its own messages. Only a valid form runs <paramref name="onSubmit"/>,
     /// such as <c>Post("/save")</c>, which sends the signals. The page never reloads.

@@ -204,3 +204,14 @@ Register `options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js")`
 Listen for `hyper:navigate` on `window`. Its detail includes `previousUrl`, `url`, `type` (`'push'` or `'pop'`), and for pushes `scope` (`'page'` for a returned `Page`, `'patch'` for `Patch.PushUrl`). A bounded app shell resets its scrolling body for a new page (`scope: 'page'`) without a fragment. Patches (`Patch.PushUrl` and plain patches) leave the scroll position intact. See [URL, scroll, focus and history](patches-and-streams.md#url-scroll-focus-and-history) for the full contract.
 
 Use `hyperTheme.set('light')`, `hyperTheme.set('dark')` or `hyperTheme.set('system')` to select a colour mode directly. The existing toggle uses the same method.
+
+### Clipboard actions
+
+Register the optional clipboard behaviour with `options.UseClipboard()`. An ordinary native button can opt into an external behaviour without an inline Datastar action:
+
+```csharp
+RawButton(Text("Copy").Attr("data-copy-label", ""), enabled: true)
+    .Attr("data-copy", value)
+```
+
+Place a sibling with `aria-live="polite"` beside the button to announce success or failure. The browser requires clipboard permission and a secure context. When JavaScript is unavailable, present the value itself so it can still be selected and copied.

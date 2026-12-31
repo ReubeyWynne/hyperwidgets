@@ -168,3 +168,7 @@ Open Settings and select Motion to try a profile with the current theme. Reset t
 ## The docs site's settings dialog
 
 The docs site (`samples/Site`) shows how far tokens alone go. Its Settings dialog swaps the whole page between Drafting, Soft, Terminal, Editorial, Warm and Blueprint. Each theme is a `ThemeData` with a name, registered with `options.AddTheme`, so the dialog only puts its `hw-t-<name>` class on the `<html>` element. A token editor in the same dialog sets single tokens, such as the accent, the corner radius and the panel style, as inline custom properties on `<html>`, and prints the matching C# for the `With` calls. The choice lives in `localStorage` and applies before the first paint, so the server renders the same HTML for every visitor.
+
+### Switch a named theme in the browser
+
+Register each named `ThemeData` with `options.AddTheme(theme)`, then use the theme itself with `ThemeWhen`, for example `panel.ThemeWhen(blueprint, () => Selected.Value == "blueprint")`. The server verifies registration; the generated CSS class remains an implementation detail. Keep a usable default theme for a page without JavaScript.

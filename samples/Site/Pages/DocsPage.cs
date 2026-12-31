@@ -123,7 +123,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
                 Wrap(spacing: Space.Sm, runSpacing: Space.Xs, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                     Link("#doc-outline", Text("Back to outline"), navigation: LinkNavigation.Document)
                         .Class("site-meta-action site-back-outline"),
-                    new CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
+                    CopyMarkdownButton($"/docs/{Doc.Entry.Slug}.md"),
                     Link($"/docs/{Doc.Entry.Slug}.md", Text("View .md"), navigation: LinkNavigation.Document)
                         .Class("site-meta-action"),
                     Link($"https://github.com/ReubeyWynne/hyperwidgets/blob/main/docs/{Doc.Entry.Slug}.md",
@@ -134,39 +134,17 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
         ]).Class("site-doc-wide");
     }
 
-    private sealed record CopyMarkdownButton(string MarkdownUrl) : Widget
-    {
-        private static readonly SvgNode[] CopyIconNodes =
-        [
-            SvgNode.Rect(5.5, 5.5, 8, 8, ("rx", "1.5"), ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4")),
-            SvgNode.Path("M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5",
-                ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
-        ];
-
-        protected override void RenderCore(RenderContext ctx)
-        {
-            var rowCtx = ctx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
-            var wrap = rowCtx.Element("div", Key, ctx.Layout.Fill((false, false))).Class("hw-row").Class("hw-ai-c");
-            wrap.Open();
-
-            var btn = rowCtx.Element("button", null, (false, false))
-                .Class("site-meta-action")
-                .Attr("type", "button")
-                .Attr("data-copy-url", MarkdownUrl)
-                .Attr("data-copy-success", "Copied Markdown");
-            btn.Open();
-            RenderChild(Svg(14, 14, CopyIconNodes, viewBox: "0 0 16 16").Attr("aria-hidden", "true"), rowCtx);
-            RenderChild(Text("Copy Markdown").Class("site-copy-txt").Attr("data-copy-label", ""), rowCtx);
-            btn.Close();
-
-            var live = rowCtx.Element("span", null, (false, false))
-                .Class("site-sr")
-                .Attr("aria-live", "polite");
-            live.Open();
-            live.Close();
-            wrap.Close();
-        }
-    }
+    private static Widget CopyMarkdownButton(string markdownUrl) =>
+        Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+            RawButton(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+                Svg(14, 14, [
+                    SvgNode.Rect(5.5, 5.5, 8, 8, ("rx", "1.5"), ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4")),
+                    SvgNode.Path("M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5", ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
+                ], viewBox: "0 0 16 16").Attr("aria-hidden", "true"),
+                Text("Copy Markdown").Class("site-copy-txt").Attr("data-copy-label", ""),
+            ]), enabled: true).Class("site-meta-action").Attr("data-copy-url", markdownUrl).Attr("data-copy-success", "Copied Markdown"),
+            Text("").Class("site-sr").Attr("aria-live", "polite"),
+        ]);
 
     private static Widget? LiveEmbed(string slug) => slug switch
     {
