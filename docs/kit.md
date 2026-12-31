@@ -429,7 +429,7 @@ Use `Kit.Pager` independently or through `Kit.DataGrid` to render typed Previous
 
 `Choice<TId>` pairs a route scalar ID (`string`, integer, `Guid` or enum) with a display label and optional description. Duplicate labels are allowed because options are keyed and submitted by ID.
 
-Use `Kit.ChoiceSelect` for a native `<select>` that works with no JavaScript and progressively enhances with `appearance: base-select` where supported. Because native `base-select` pickers do not support hosting a filter `<input>` inside the dropdown across browsers, searchable selection uses a separate ARIA combobox widget.
+Use `Kit.ChoiceSelect` for a native `<select>` that works with no JavaScript and progressively enhances with `appearance: base-select` where supported. The signal-bound search overloads use a separate ARIA combobox. Named search fields put a filter beside the native select.
 
 Register `options.UseCombobox()` (which loads `Scripts.combobox.js`) and render `Kit.SearchChoice` with a local list of choices:
 
@@ -455,6 +455,35 @@ SearchChoice(remoteReviewer, selected: null, name: "remoteReviewer",
 Each mounted instance aborts previous requests, checks a monotonic request sequence, and compares the echoed `data-choice-query` attribute before applying results, loading state or errors. Pending callbacks are invalidated on input changes before debounce, clear, close and DOM removal. Failed requests show a retry button without clearing the selected value, and pages with a `NextCursor` render a Load more button.
 
 For multiple selections, use `Kit.ChoiceSelectMany` for a native `<select multiple>` or `Kit.SearchChoiceMany` (local or remote) for removable chips. Both emit a form presence marker (`name.__present`) so clearing all selections submits an empty list, and `SearchChoiceMany` emits one hidden input per selected ID under `name` while keeping the search text unnamed. Backspace on an empty input removes the last chip, each chip exposes a named remove button (including description text for duplicate labels), and optional `max` limits are enforced on both client and server.
+## Use named Kit controls in native and enhanced forms
+
+Pass the HTML name first to build a field without a signal. Use the same form with a native submission or enhance it with `Submit(route)`. Read the value by name in the endpoint and use a server response or patch to show validation.
+
+| Control | Named arguments | Submitted values |
+| --- | --- | --- |
+| `InputField<T>` | Name and optional typed `value`. Use `InputField<int>("quantity")` when there is no initial value. | Invariant number, date or time text. An empty enabled field submits an empty string. |
+| `DateField` | Name, optional `DateOnly` value and optional typed bounds. | ISO date or an empty string. |
+| `DateRange` | Group key, legend and two field names. Optional `start` and `end` set their defaults. | Two independently named ISO dates or empty strings. |
+| `ChoiceSelect`, `SearchChoice` | Name, choices and an optional selected `Choice<TId>`. Supply an empty-ID choice for custom empty-option text. | One ID or an empty string. `required` prevents submitting the empty option. |
+| `ChoiceSelectMany`, `SearchChoiceMany` | Name, choices and an optional list of selected IDs. | One entry per selected enabled option in option order. `name.__present` alone means the user cleared the selection. |
+
+Disabled controls and their presence markers are omitted. Read-only date and typed input fields still submit their values. For named search controls, `UseCombobox()` enables a separate unnamed filter over the supplied choices. The select works with JavaScript disabled, and the filter text is excluded from the POST. The signal overloads still provide the local and remote comboboxes. Tabs and CommandPalette represent navigation or client state.
+
+### Reset a form after a successful mutation
+
+Give `PostForm` a key and pass that same key to `Patch.ResetForm`. The patch restores native defaults after widget patches and fires the browser's cancelable reset event. Leave the form alone when returning validation errors so the browser retains edits. When re-rendering a failed native submission, use the submitted form values to populate the fields.
+
+In the Platform Grant Access drawer, key the inner form separately from the drawer. Replace the optional `Forms.Input` date fields with `Field(label, DateField("from"))` and `Field(label, DateField("until"), hint: ...)`, or use `DateRange` with the same two names. Keep the existing `member` select bound to `_member` for the member-row shortcut. It submits its named value. Keep `grant`, `page` and `q` as hidden fields. Replace the raw selector and script in `Forms.Accepted` with a reset for the inner form and keep the existing close command:
+
+```csharp
+Patch.Widgets(page.Form())
+    + Patch.Signals(GrantAccessForm.Member, "")
+    + Patch.Run(Command.Close(MembersPage.GrantDrawer))
+    + Patch.ResetForm("grant-access-post")
+```
+
+Use `key: "grant-access-post"` on the inner `PostForm`. Keep rendering the next grant ID in `page.Form()` and clearing the browser-only member signal explicitly. Reset restores the rendered defaults, including the fresh hidden ID.
+
 ## Bind named form controls with ASP.NET Core
 
 Use ordinary HTML names. For simple endpoints that can return a standard HTTP 400 on invalid input, use ASP.NET Core's `[FromForm]` on a route handler parameter.

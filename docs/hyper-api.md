@@ -1653,6 +1653,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Redirect(string url)
     public static Hyper.Patch Remove(params System.Collections.Generic.IEnumerable<Hyper.Key> keys)
     public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Hyper.PatchFragment>> RenderAsync(System.IServiceProvider services)
+    public static Hyper.Patch ResetForm(Hyper.Key formKey)
     public static Hyper.Patch Run(Hyper.Command command)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)

@@ -186,8 +186,8 @@ public static partial class Kit
 
     /// <summary>
     /// A text input with no signal. Its form sends the value by <paramref name="name"/>, through <c>Submit(route)</c> or a
-    /// native post. Use it for a password, a one-time code or any text that must stay out of signals, because
-    /// a write through <c>Call(route)</c> sends every signal on the page. A password input renders no <paramref name="value"/>.
+    /// native post. Use it for a password, a one-time code or any text that must stay out of signals.
+    /// A password input renders no <paramref name="value"/>.
     /// </summary>
     public static Widget TextField(string name, InputType type = default, string? value = null, string? placeholder = null,
         string? autocomplete = null, bool invalid = false, Key? key = null, bool disabled = false, bool readOnly = false,
@@ -211,6 +211,33 @@ public static partial class Kit
         return invalid ? input.Attr("aria-invalid", "true") : input;
     }
 
+    /// <summary>A named number, date or time field with an optional invariant initial value.</summary>
+    public static Widget InputField<T>(string name, T? value = null, bool disabled = false,
+        bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null,
+        bool invalid = false, Key? key = null) where T : struct, IFormattable
+    {
+        var type = ValueInputType<T>(nameof(value));
+        var format = value switch
+        {
+            DateOnly _ => "yyyy-MM-dd",
+            TimeOnly _ => "HH:mm:ss.FFFFFFF",
+            DateTime _ => "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF",
+            _ => null,
+        };
+        return TextField(name, type, value?.ToString(format, System.Globalization.CultureInfo.InvariantCulture),
+            invalid: invalid, key: key, disabled: disabled, readOnly: readOnly, required: required,
+            min: min, max: max, step: step);
+    }
+
+    /// <summary>A named native date input with optional initial value and typed ISO limits.</summary>
+    public static Widget DateField(string name, DateOnly? value = null, DateOnly? min = null, DateOnly? max = null,
+        int? stepDays = null, bool disabled = false, bool readOnly = false, bool required = false,
+        bool invalid = false, string? lang = null, Key? key = null)
+    {
+        var (minText, maxText, stepText) = DateAttributes(min, max, stepDays);
+        return StyleDate(InputField(name, value, disabled, readOnly, required, minText, maxText, stepText, invalid, key), lang);
+    }
+
     /// <summary>
     /// A native date input bound to a <see cref="DateOnly"/> signal with typed ISO date limits.
     /// The browser formats and edits the date in the user's locale while always submitting an
@@ -230,17 +257,42 @@ public static partial class Kit
         string? lang = null,
         Key? key = null)
     {
-        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
+        var (minText, maxText, stepText) = DateAttributes(min, max, stepDays);
+        return StyleDate(InputField(bind, name, onSubmit, disabled, readOnly, required, minText, maxText, stepText, invalid, key), lang);
+    }
+
+    private static Widget StyleDate(Widget input, string? lang)
+    {
+        input = input.Class("ui-date");
+        return string.IsNullOrWhiteSpace(lang) ? input : input.Attr("lang", lang);
+    }
+
+    private static (string? Min, string? Max, string? Step) DateAttributes(DateOnly? min, DateOnly? max, int? stepDays)
+    {
+        if (min > max)
             throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
         if (stepDays is <= 0)
             throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
 
-        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
-        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
-        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-        var input = InputField(bind, name, onSubmit, disabled, readOnly, required, minStr, maxStr, stepStr, invalid, key)
-            .Class("ui-date");
-        return string.IsNullOrWhiteSpace(lang) ? input : input.Attr("lang", lang);
+        return (min is { } lo ? DateConstraints.FormatIso(lo) : null,
+            max is { } hi ? DateConstraints.FormatIso(hi) : null,
+            stepDays?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Two named native date fields with independent optional initial values.</summary>
+    public static Widget DateRange(Key key, string legend, string startName, string endName,
+        DateOnly? start = null, DateOnly? end = null, string startLabel = "Start date", string endLabel = "End date",
+        DateOnly? min = null, DateOnly? max = null, int? stepDays = null, bool allowOpenStart = true,
+        bool allowOpenEnd = true, string? hint = null, string? error = null, bool disabled = false,
+        bool readOnly = false, string? lang = null)
+    {
+        var (minText, maxText, stepText) = DateAttributes(min, max, stepDays);
+        Widget Input(string name, DateOnly? value, string id, bool required) =>
+            InputField(name, value, disabled, readOnly, required, minText, maxText, stepText, error is not null, id);
+
+        return DateRangeFields(key, legend, startLabel, endLabel, hint, error, lang,
+            Input(startName, start, key.Value + "-start", !allowOpenStart),
+            Input(endName, end, key.Value + "-end", !allowOpenEnd));
     }
 
     /// <summary>
@@ -266,14 +318,19 @@ public static partial class Kit
         bool readOnly = false,
         string? lang = null)
     {
-        if (min is { } minDate && max is { } maxDate && minDate > maxDate)
-            throw new ArgumentException("Minimum date cannot be after maximum date.", nameof(min));
-        if (stepDays is <= 0)
-            throw new ArgumentOutOfRangeException(nameof(stepDays), "Step days must be positive.");
+        var (minText, maxText, stepText) = DateAttributes(min, max, stepDays);
+        Widget Input(Signal<string> signal, string id, bool required) =>
+            TextField(signal, type: InputType.Date, name: id, invalid: error is not null, key: id,
+                disabled: disabled, readOnly: readOnly, required: required, min: minText, max: maxText, step: stepText);
 
-        var minStr = min is { } lo ? DateConstraints.FormatIso(lo) : null;
-        var maxStr = max is { } hi ? DateConstraints.FormatIso(hi) : null;
-        var stepStr = stepDays is { } step ? step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        return DateRangeFields(key, legend, startLabel, endLabel, hint, error, lang,
+            Input(start, key.Value + "-start", !allowOpenStart),
+            Input(end, key.Value + "-end", !allowOpenEnd));
+    }
+
+    private static Widget DateRangeFields(Key key, string legend, string startLabel, string endLabel,
+        string? hint, string? error, string? lang, Widget start, Widget end)
+    {
         var startId = key.Value + "-start";
         var endId = key.Value + "-end";
         var legendId = key.Value + "-legend";
@@ -281,26 +338,20 @@ public static partial class Kit
         var descriptionId = description is null ? null : key.Value + "-description";
         var hasError = error is not null;
 
-        Widget BuildInput(Signal<string> signal, string id, bool required)
+        Widget Describe(Widget field)
         {
-            var input = TextField(signal, type: InputType.Date, name: id, invalid: hasError, key: id,
-                disabled: disabled, readOnly: readOnly, required: required, min: minStr, max: maxStr, step: stepStr)
-                .Class("ui-date");
-            if (!string.IsNullOrWhiteSpace(lang))
-                input = input.Attr("lang", lang);
-            if (descriptionId is not null)
-                input = input.Attr("aria-describedby", descriptionId);
-            return input;
+            var date = StyleDate(field, lang);
+            return descriptionId is null ? date : date.Attr("aria-describedby", descriptionId);
         }
 
         var startCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             new FieldLabel(startLabel, startId),
-            BuildInput(start, startId, !allowOpenStart),
+            Describe(start),
         ]).Class("ui-date-range-field");
 
         var endCol = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             new FieldLabel(endLabel, endId),
-            BuildInput(end, endId, !allowOpenEnd),
+            Describe(end),
         ]).Class("ui-date-range-field");
 
         Widget? descriptionWidget = null;
@@ -1266,7 +1317,7 @@ public sealed record TreeNode(Key Key, string Label)
     public bool IsBranch => HasChildren || LoadChildren is not null || Children.Count > 0;
 }
 
-/// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <see cref="Kit.DateField"/>.</summary>
+/// <summary>Helpers for formatting, parsing and validating ISO date-only values used by <c>Kit.DateField</c>.</summary>
 public static class DateConstraints
 {
     private const string IsoFormat = "yyyy-MM-dd";

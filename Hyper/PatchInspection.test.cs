@@ -84,6 +84,18 @@ public sealed class PatchInspectionTests
     }
 
     [Fact]
+    public async Task AFormResetRunsAfterWidgetPatches()
+    {
+        var html = await Sse(Patch.ResetForm("edit-form") + Patch.Widgets(Keyed("edit-form", "Fresh defaults")));
+
+        Assert.Contains("Fresh defaults", html);
+        Assert.Contains("HTMLFormElement.prototype.reset.call(el)", html);
+        Assert.Contains("document.getElementById(\"edit-form\")", System.Net.WebUtility.HtmlDecode(html));
+        Assert.True(html.IndexOf("Fresh defaults", StringComparison.Ordinal) <
+            html.IndexOf("HTMLFormElement.prototype.reset.call(el)", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AppendKeepsTheGivenOrderUnderTheListKey()
     {
         var patch = Patch.Append("list", Keyed("a"), Keyed("b"), Keyed("c"));
