@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Packs the three libraries to a local feed, then restores, builds, publishes (Native AOT) and runs a consumer
 # that lives outside the repository. Needs the .NET 11 SDK and a Native AOT toolchain (clang and zlib headers on Linux).
-# Set SKIP_AOT=1 to skip the Native AOT publish.
+# Set SKIP_AOT=1 to skip the Native AOT publish. Set SMOKE_BROWSER=1 to check Datastar reconnects
+# with Chromium and the npm dependencies installed in tests/browser (set CHROME_PATH if needed).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -163,6 +164,10 @@ if [ "${FormComplexProbe:-false}" = true ]; then
   post_form form-complex 400 '' --data-urlencode Customer=Ada --data-urlencode 'Lines[0].Quantity=malformed'
   post_form form-collection 200 '3,5' --data-urlencode '[0].Quantity=3' --data-urlencode '[1].Quantity=5'
   post_form form-collection 400 '' --data-urlencode '[0].Quantity=malformed'
+fi
+
+if [ "${SMOKE_BROWSER:-0}" = 1 ]; then
+  BASE_URL=http://127.0.0.1:5199 node "$root/tests/browser/packed-terminal.mjs"
 fi
 
 kill "$server"

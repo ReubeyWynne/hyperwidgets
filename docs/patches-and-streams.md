@@ -345,12 +345,13 @@ Datastar opens a stream again after a network error, but it treats a normal end 
 
 Open a stream that should last as long as its page with `Listen(route, reopen: true)`. The browser then opens it again after every end, also after an error status such as 503. The first wait is a random time between 0.5 and 1.5 seconds, and failed attempts wait longer, up to 30 seconds. `Listen` accepts only a GET route, because it may repeat the request.
 
-Only an answer with status 204 always ends such a stream for good. A patch that replaces the element that opened the stream isn't enough by itself: Datastar 1.0.2 still opens the stream again when the server ends it right after that patch. So send the last patch with an id, such as `Patch.Widgets(SignInLink()).WithId("over")`. The browser states that id when it asks again, and the endpoint can answer it with `Results.NoContent()`:
+When the work is finished for good, yield `Patch.End(final)` from a `Patch.Stream` feed. Hyper sends the final patch and then the reserved SSE cursor, disposes the feed, and answers a reconnect carrying that cursor with HTTP 204 before opening the feed again. This also works if the final patch removes the element that opened the stream and Datastar tries to reconnect anyway.
 
 ```csharp
-public static IResult Handle(WatchMembers route, HttpContext http) =>
-    http.Request.Headers["Last-Event-ID"] == "over" ? Results.NoContent() : Patch.Stream(request => Follow(request, route));
+yield return Patch.End(Patch.Widgets(Text("Import complete", key: "status")));
 ```
+
+Call `Patch.End()` to finish without changing the page. Apply `End` to the composed final patch so its cursor takes the place of any application event id. Use the feed's normal return when Datastar should reopen and resume. The cursor only stops that request and grants no access. A fresh listener can open the stream again.
 
 End the stream when the host stops, or shutdown waits up to 30 seconds for it. `IHostApplicationLifetime.ApplicationStopping` gives the signal.
 

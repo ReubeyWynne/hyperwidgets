@@ -363,9 +363,9 @@ public sealed class SessionStreamsTests
         using var denied = await Get("/feed/notes", expired, "previous");
         var deniedBody = await denied.Content.ReadAsStringAsync(ct);
         Assert.Contains("SignedOut:/sign-in", deniedBody);
-        Assert.Contains("id: " + SessionStreams.TerminalCursor, deniedBody);
+        Assert.Contains("id: " + StreamCursor.Terminal, deniedBody);
         Assert.Equal(0, Volatile.Read(ref replays));
-        using var stopped = await Get("/feed/notes", expired, SessionStreams.TerminalCursor);
+        using var stopped = await Get("/feed/notes", expired, StreamCursor.Terminal);
         Assert.Equal(HttpStatusCode.NoContent, stopped.StatusCode);
         using var native = await Get("/feed/notes", expired, datastar: false);
         Assert.Equal(HttpStatusCode.Redirect, native.StatusCode);

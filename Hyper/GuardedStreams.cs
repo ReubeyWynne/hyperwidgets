@@ -143,12 +143,12 @@ public sealed partial class Patch
         var writer = StartSessionResponse(http);
         using var buffer = new StagedPatchBuffer(limit);
         var staged = new SseWriter(buffer);
-        var cursor = http.Request.Headers["Last-Event-ID"].ToString();
-        var request = new StreamRequest(cursor.Length == 0 ? null : cursor, http.RequestServices, stop, new PatchStreamStats());
+        var cursor = StreamCursor.Read(http);
+        var request = new StreamRequest(string.IsNullOrEmpty(cursor) ? null : cursor, http.RequestServices, stop, new PatchStreamStats());
         var sink = new ProtectedStreamSink(http, lease, stop, writer, buffer, staged, request.Stats);
         try
         {
-            await RunFeedAsync(request, feed, sink);
+            if (await RunFeedAsync(request, feed, sink)) return false;
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -164,8 +164,6 @@ public sealed partial class Patch
         public async ValueTask<bool> WriteAsync(Patch patch)
         {
             if (!lease.IsActive) return false;
-            if (patch.EventId == SessionStreams.TerminalCursor)
-                throw new InvalidOperationException("A protected patch cannot use the terminal cursor.");
             buffer.Reset();
             var sent = await patch.StageAsync(http, staged, patch.EventId, stats);
             if (!lease.TryCommit(writer, buffer.Written, http.RequestAborted, out var flush)) return false;
@@ -194,7 +192,7 @@ public sealed partial class Patch
         if (terminal.IsEmpty || terminal.EventId is not null)
             throw new InvalidOperationException("A stream notice must be a non-empty standalone patch without a cursor.");
         using var buffer = new StagedPatchBuffer(SessionPatchLimit);
-        await terminal.StageAsync(http, new SseWriter(buffer), SessionStreams.TerminalCursor);
+        await terminal.StageAsync(http, new SseWriter(buffer), StreamCursor.Terminal);
         var writer = StartSessionResponse(http);
         writer.Write(buffer.Written.Span);
         var flush = writer.FlushAsync(http.RequestAborted);
