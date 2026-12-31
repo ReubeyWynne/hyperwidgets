@@ -274,13 +274,73 @@ public static partial class Kit
         };
     }
 
+    /// <summary>A named native select. A missing selection posts the empty option.</summary>
+    public static Widget ChoiceSelect<TId>(string name, IReadOnlyList<Choice<TId>> choices,
+        Choice<TId>? selected = null, string? label = null, bool required = false, bool invalid = false,
+        bool disabled = false, Key? key = null) where TId : notnull
+    {
+        ChoiceFormat.ValidateIdType<TId>();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return new ChoiceSelectWidget(null, ChoiceFormat.ValidateChoices(choices), name, label, required, invalid,
+            selected is null ? "" : ChoiceFormat.FormatId(selected.Id), disabled) { Key = key };
+    }
+
+    /// <summary>A named multiple select that posts repeated values and a presence marker when enabled.</summary>
+    public static Widget ChoiceSelectMany<TId>(string name, IReadOnlyList<Choice<TId>> choices,
+        IReadOnlyList<TId>? selected = null, string? label = null, bool required = false, bool invalid = false,
+        bool disabled = false, Key? key = null) where TId : notnull
+    {
+        ChoiceFormat.ValidateIdType<TId>();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var ids = selected?.Select(ChoiceFormat.FormatId).ToHashSet(StringComparer.Ordinal);
+        return new ChoiceSelectManyWidget(null, ChoiceFormat.ValidateChoices(choices), name, null, label, required,
+            invalid, ids, disabled) { Key = key };
+    }
+
+    /// <summary>A named native select with optional local filtering provided by <see cref="HyperUIOptions.UseCombobox"/>.</summary>
+    public static Widget SearchChoice<TId>(string name, IReadOnlyList<Choice<TId>> choices,
+        Choice<TId>? selected = null, string? label = null, bool required = false, bool invalid = false,
+        bool disabled = false, Key? key = null) where TId : notnull =>
+        SearchableChoices(ChoiceSelect(name, choices, selected, label ?? name, required, invalid, disabled), label ?? name, disabled, key);
+
+    /// <summary>A named multiple select with optional local filtering provided by <see cref="HyperUIOptions.UseCombobox"/>.</summary>
+    public static Widget SearchChoiceMany<TId>(string name, IReadOnlyList<Choice<TId>> choices,
+        IReadOnlyList<TId>? selected = null, string? label = null, bool required = false, bool invalid = false,
+        bool disabled = false, Key? key = null) where TId : notnull =>
+        SearchableChoices(ChoiceSelectMany(name, choices, selected, label ?? name, required, invalid, disabled), label ?? name, disabled, key);
+
+    private static Widget SearchableChoices(Widget select, string label, bool disabled, Key? key) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, key: key, children: [
+            new ChoiceFilterWidget(label, disabled),
+            select,
+        ]).Attr("data-choice-filter-group", "");
+
+    private sealed record ChoiceFilterWidget(string Label, bool Disabled) : Widget
+    {
+        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+        protected internal override void RenderCore(RenderContext ctx)
+        {
+            var input = ctx.Element("input", Key, ctx.Layout.Fill(Expands(ctx)))
+                .Class("ui-field")
+                .Attr("type", "search")
+                .Attr("autocomplete", "off")
+                .Attr("aria-label", $"Filter {Label}")
+                .Attr("data-choice-filter");
+            if (Disabled) input.Attr("disabled");
+            input.OpenVoid();
+        }
+    }
+
     private sealed record ChoiceSelectWidget(
-        string BindSuffix,
+        string? BindSuffix,
         IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
         string Name,
         string? Label,
         bool Required,
-        bool Invalid) : Widget
+        bool Invalid,
+        string? SelectedId = null,
+        bool Disabled = false) : Widget
     {
         protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -289,18 +349,28 @@ public static partial class Kit
             var el = ctx.Element("select", Key, ctx.Layout.Fill(Expands(ctx)))
                 .Class("ui-field ui-select ui-choice-select")
                 .Attr("data-hw", "choice-select")
-                .Attr("name", Name)
-                .Attr($"data-bind:{BindSuffix}");
+                .Attr("name", Name);
+            if (BindSuffix is not null) el.Attr($"data-bind:{BindSuffix}");
+            if (Disabled) el.Attr("disabled");
             if (Label is not null) el.Attr("aria-label", Label);
             if (Required) el.Attr("required");
             if (Invalid) el.Attr("aria-invalid", "true");
             el.Open();
 
             var optCtx = ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
-            foreach (var (id, text, description, disabled) in Options)
+            var selected = SelectedId;
+            if (selected is not null && !Options.Any(option => option.Id == selected && !option.Disabled))
+                selected = "";
+            var options = BindSuffix is null
+                ? Options.Where(option => option.Id.Length != 0).Prepend(
+                    Options.FirstOrDefault(option => option.Id.Length == 0 && !option.Disabled) is { Id: not null } empty
+                        ? empty : ("", Required ? "Choose an option" : "None", null, false))
+                : Options;
+            foreach (var (id, text, description, disabled) in options)
             {
                 var option = optCtx.Element("option", null, (false, false)).Attr("value", id);
                 if (disabled) option.Attr("disabled");
+                else if (id == selected) option.Attr("selected");
                 option.Open();
                 RenderChild(Text(text).Class("ui-choice-label"), optCtx);
                 if (!string.IsNullOrEmpty(description))
@@ -606,13 +676,15 @@ public static partial class Kit
     }
 
     private sealed record ChoiceSelectManyWidget(
-        string BindSuffix,
+        string? BindSuffix,
         IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
         string Name,
         int? Max,
         string? Label,
         bool Required,
-        bool Invalid) : Widget
+        bool Invalid,
+        IReadOnlySet<string>? Selected = null,
+        bool Disabled = false) : Widget
     {
         protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -624,7 +696,7 @@ public static partial class Kit
             wrap.Open();
 
             var inner = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
-            inner.Element("input", null, (false, false))
+            if (!Disabled) inner.Element("input", null, (false, false))
                 .Class("ui-form-hidden")
                 .Attr("type", "hidden")
                 .Attr("name", new FieldPath(Name).PresenceMarkerName)
@@ -635,8 +707,9 @@ public static partial class Kit
                 .Class("ui-field ui-select ui-choice-select")
                 .Attr("data-hw-part", "choice-select-many-select")
                 .Attr("multiple")
-                .Attr("name", Name)
-                .Attr($"data-bind:{BindSuffix}");
+                .Attr("name", Name);
+            if (BindSuffix is not null) el.Attr($"data-bind:{BindSuffix}");
+            if (Disabled) el.Attr("disabled");
             if (Max is { } m) el.Attr("data-choice-max", m.ToString(CultureInfo.InvariantCulture));
             if (Label is not null) el.Attr("aria-label", Label);
             if (Required) el.Attr("required");
@@ -648,6 +721,7 @@ public static partial class Kit
             {
                 var option = optCtx.Element("option", null, (false, false)).Attr("value", id);
                 if (disabled) option.Attr("disabled");
+                else if (Selected?.Contains(id) == true) option.Attr("selected");
                 option.Open();
                 RenderChild(Text(text).Class("ui-choice-label"), optCtx);
                 if (!string.IsNullOrEmpty(description))

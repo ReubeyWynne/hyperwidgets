@@ -262,6 +262,22 @@ public sealed partial class Patch : IResult
     }
 
     /// <summary>
+    /// Restores a keyed form's native defaults after widget updates. Missing targets and elements other than forms
+    /// are ignored. The form's native reset event can cancel the reset.
+    /// </summary>
+    public static Patch ResetForm(Key formKey)
+    {
+        ArgumentNullException.ThrowIfNull(formKey);
+        return new Patch(null, [new Step(PatchOpKind.Script, formKey.Value, null, new FormResetTarget(formKey))]);
+    }
+
+    private sealed record FormResetTarget(Key Key)
+    {
+        public string Script() =>
+            $"((el) => {{ if (el instanceof HTMLFormElement) HTMLFormElement.prototype.reset.call(el); }})(document.getElementById({ClientJson.String(Key.Value)}))";
+    }
+
+    /// <summary>
     /// Sends the browser to another page of the app. A Datastar request gets a script that calls <c>location.assign</c>,
     /// which makes a full page load. Any other request gets a <c>303 See Other</c> response with a <c>Location</c> header.
     /// </summary>
@@ -447,6 +463,8 @@ public sealed partial class Patch : IResult
     public Patch WithId(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
+        if (id == StreamCursor.Terminal)
+            throw new InvalidOperationException("The terminal cursor is reserved for Patch.End.");
         return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
@@ -598,6 +616,7 @@ public sealed partial class Patch : IResult
             sse.WriteScript(step.Value switch
             {
                 RedirectTarget redirect => redirect.Script(),
+                FormResetTarget reset => reset.Script(),
                 Command command => command.Script(),
                 var js => (string)js!,
             });
@@ -740,6 +759,8 @@ public sealed partial class Patch : IResult
     /// </summary>
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
+        if (existing is null && id == StreamCursor.Terminal)
+            throw new InvalidOperationException("Patch.End can only be sent by a patch stream.");
         var sse = existing;
         if (existing is null && !http.IsDatastarRequest())
         {
@@ -772,7 +793,7 @@ public sealed partial class Patch : IResult
 
         sse ??= SseWriter.Start(http);
         if (id is not null) sse.WriteId(id);
-        await sse.FlushAsync();
+        await sse.FlushAsync(id == StreamCursor.Terminal ? http.RequestAborted : default);
     }
 
     /// <summary>In development, warns that a request without Datastar receives events, which a browser shows as text.</summary>

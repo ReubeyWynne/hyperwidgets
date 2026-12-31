@@ -8,6 +8,30 @@ namespace Hyper.Tests;
 public sealed class ChoicesTests
 {
     [Fact]
+    public void NamedChoicesRenderDefaultsWithoutBindingSignals()
+    {
+        Choice<int>[] choices = [new(3, "Editor"), new(7, "Reviewer"), new(9, "Owner") { Disabled = true }];
+        var html = Html(Kit.ChoiceSelect("role", choices, selected: choices[1], required: true));
+
+        Assert.Contains("name=\"role\"", html);
+        Assert.Contains("value=\"7\" selected", html);
+        Assert.Contains("value=\"9\" disabled", html);
+        Assert.DoesNotContain("data-bind", html);
+    }
+
+    [Fact]
+    public void DisabledNamedMultipleChoiceOmitsThePresenceMarker()
+    {
+        Choice<int>[] choices = [new(3, "Editor")];
+        var html = Html(Kit.SearchChoiceMany("roles", choices, selected: [3], disabled: true));
+
+        Assert.Contains("name=\"roles\" disabled", html);
+        Assert.Contains("value=\"3\" selected", html);
+        Assert.DoesNotContain("roles.__present", html);
+        Assert.DoesNotContain("data-bind", html);
+    }
+
+    [Fact]
     public void UseComboboxRegistersClientScript()
     {
         var services = new ServiceCollection();

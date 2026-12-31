@@ -710,9 +710,9 @@ internal sealed class SseWriter(PipeWriter writer)
     /// <summary>The key of the element that a view transition runs on. Null runs it on the document. It applies only while <see cref="UseViewTransition"/> is true.</summary>
     public string? ViewTransitionScope { get; set; }
 
-    public Task FlushAsync()
+    public Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        var vt = writer.FlushAsync();
+        var vt = writer.FlushAsync(cancellationToken);
         return vt.IsCompletedSuccessfully ? Task.CompletedTask : vt.AsTask();
     }
 

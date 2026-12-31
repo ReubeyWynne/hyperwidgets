@@ -13,8 +13,9 @@ p.on('request', r => { if (r.method() === 'POST') posts.push(r.postData()); });
 p.on('pageerror', e => errs.push(String(e)));
 p.on('console', m => { if (m.type() === 'error' && !(m.location().url ?? '').endsWith('/favicon.ico')) errs.push(m.text()); });
 await p.goto(base + '/forms');
-await p.waitForSelector('form input[name=name]');
-await p.waitForTimeout(500);
+const orderForm = p.locator('form:has(#order-result)');
+const orderSubmit = orderForm.locator('button[type="submit"]');
+await p.waitForFunction(() => /^\d{4}-\d{2}-\d{2}$/.test(document.querySelector('input[name=delivery]')?.value ?? ''));
 
 const disclosure = p.locator('details summary').first();
 await disclosure.focus();
@@ -27,20 +28,28 @@ check('Space toggles the native disclosure closed', !(await disclosure.locator('
 const types = await p.$$eval('form input,form textarea', e => e.map(x => `${x.type}:${x.name}`));
 check('the form has text, number, date and text area fields', ['text:name', 'number:quantity', 'date:delivery', 'textarea:notes'].every(t => types.includes(t)), types.join(' '));
 
-await p.click('button[type=submit]');
-await p.waitForTimeout(300);
+const rejectedBy = async name => {
+  const field = orderForm.locator(`input[name="${name}"]`);
+  await field.evaluate(input => input.addEventListener('invalid', () => { input.dataset.testInvalid = ''; }, { once: true }));
+  await orderSubmit.click();
+  await orderForm.locator(`input[name="${name}"][data-test-invalid]`).waitFor();
+};
+await rejectedBy('name');
 check('an empty required field blocks the request', posts.length === 0);
 
 await p.fill('input[name=name]', 'Ada');
 await p.fill('input[name=quantity]', '30');
-await p.click('button[type=submit]');
-await p.waitForTimeout(300);
+await rejectedBy('quantity');
 check('a number above max blocks the request', posts.length === 0, await p.$eval('input[name=quantity]', e => e.validationMessage));
 
+const matchPost = (request, path) => request.method() === 'POST' && new URL(request.url()).pathname === path;
 await p.fill('input[name=quantity]', '3');
-await p.click('button[type=submit]');
-await p.waitForTimeout(800);
-const body = posts[0] ? JSON.parse(posts[0]) : {};
+const [orderPost] = await Promise.all([
+  p.waitForRequest(r => matchPost(r, '/regions/order')),
+  orderSubmit.click(),
+]);
+await p.locator('#order-result').filter({ hasText: 'Placed 3 for Ada' }).waitFor();
+const body = orderPost.postDataJSON();
 check('a valid form posts once', posts.length === 1);
 check('the number signal is a number', body.orderQuantity === 3, JSON.stringify(body.orderQuantity));
 check('the date signal holds an ISO date', /^\d{4}-\d{2}-\d{2}$/.test(body.orderDelivery ?? ''), body.orderDelivery);
@@ -136,15 +145,12 @@ check('a form that nobody has edited is clean', (await state()) === 'clean');
 await p.fill(`${form} input[name="Customer"]`, 'Typed but unsaved');
 check('the first edit makes the form dirty', (await state()) === 'dirty');
 
-await p.evaluate(() => {
-  const b = document.createElement('button');
-  b.id = 'unrelated-patch';
-  b.setAttribute('data-on:click', "@get('/forms')");
-  document.body.appendChild(b);
-});
-await p.waitForTimeout(300);
-await p.locator('#unrelated-patch').evaluate(e => e.click());
-await p.waitForTimeout(800);
+await orderForm.locator('input[name="name"]').fill('Grace');
+await Promise.all([
+  p.waitForRequest(r => matchPost(r, '/regions/order')),
+  orderSubmit.click(),
+]);
+await p.locator('#order-result').filter({ hasText: /Placed \d+ for Grace/ }).waitFor();
 check('an unrelated patch keeps the typed text and the dirty state',
   (await p.inputValue(`${form} input[name="Customer"]`)) === 'Typed but unsaved' && (await state()) === 'dirty');
 

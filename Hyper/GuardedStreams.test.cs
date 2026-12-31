@@ -8,7 +8,7 @@ namespace Hyper.Tests;
 
 public sealed class GuardedStreamsTests
 {
-    private const string Terminal = SessionStreams.TerminalCursor;
+    private const string Terminal = StreamCursor.Terminal;
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(5);
 
     internal sealed class ManualClock : TimeProvider
@@ -131,8 +131,10 @@ public sealed class GuardedStreamsTests
         Assert.Contains("id: notes:41", Body(http));
     }
 
-    [Fact]
-    public async Task RevocationDuringStagingDiscardsProtectedBytesAndCursor()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RevocationDuringStagingDiscardsProtectedBytesAndCursor(bool terminal)
     {
         var clock = new ManualClock();
         using var lease = new StreamAuthorizationLease(Lifetime, clock);
@@ -140,12 +142,14 @@ public sealed class GuardedStreamsTests
         async IAsyncEnumerable<Patch> Follow(StreamRequest request)
         {
             await Task.CompletedTask;
-            yield return Patch.Widgets(new ChangeAuthorityWhileRendering(lease.Revoke)).WithId("notes:42");
+            var final = Patch.Widgets(new ChangeAuthorityWhileRendering(lease.Revoke));
+            yield return terminal ? Patch.End(final) : final.WithId("notes:42");
         }
 
         Assert.True(await Pump(http, lease, Follow));
         Assert.DoesNotContain("Protected", Body(http));
         Assert.DoesNotContain("notes:42", Body(http));
+        Assert.DoesNotContain(Terminal, Body(http));
     }
 
     [Fact]

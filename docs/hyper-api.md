@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1441 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1443 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -96,7 +96,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (32)
+- [`Hyper.Patch`](#hyper-patch) (34)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -1643,6 +1643,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch After(Hyper.Key siblingKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Append(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
+    public static Hyper.Patch End(Hyper.Patch? final = null)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
     public static Hyper.Patch Maybe<T>(System.Func<T> attempt, System.Func<T, Hyper.Patch> succeeded, System.Func<System.Exception, Hyper.Patch> failed)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
@@ -1653,6 +1654,7 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Redirect(string url)
     public static Hyper.Patch Remove(params System.Collections.Generic.IEnumerable<Hyper.Key> keys)
     public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Hyper.PatchFragment>> RenderAsync(System.IServiceProvider services)
+    public static Hyper.Patch ResetForm(Hyper.Key formKey)
     public static Hyper.Patch Run(Hyper.Command command)
     public static Hyper.Patch Script(string js)
     public static Hyper.Patch Signals(Hyper.ClientSignals values)

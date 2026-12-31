@@ -25,6 +25,7 @@ app.MapHyperAssets();
 if (optional) app.MapGet("/", () => new HomePage(3));
 else app.MapGet("/", () => new OrdinaryPage());
 app.MapGet("/no-script", () => new PlainPage());
+app.MapGet("/terminal", () => new TerminalPage());
 app.MapRoutes();
 app.Run();
 

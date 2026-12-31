@@ -732,3 +732,31 @@
     settle(root);
   });
 })();
+
+// Named searchable choices keep the select as the successful control in both browser modes.
+(() => {
+  const filterSelector = '[data-choice-filter]';
+  document.documentElement.classList.add('ui-choice-filtering');
+
+  const filter = (input) => {
+    const select = input.closest('[data-choice-filter-group]')?.querySelector('select');
+    if (!select) return;
+    const query = input.value.trim().toLocaleLowerCase();
+    for (const option of select.options)
+      option.hidden = Boolean(
+        option.value && !option.selected && !option.text.toLocaleLowerCase().includes(query),
+      );
+  };
+  document.addEventListener('input', (event) => {
+    if (event.target.matches?.(filterSelector)) filter(event.target);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.matches?.(filterSelector)) event.preventDefault();
+  });
+  document.addEventListener('reset', (event) => {
+    queueMicrotask(() => {
+      if (!event.defaultPrevented)
+        for (const input of event.target.querySelectorAll(filterSelector)) filter(input);
+    });
+  });
+})();

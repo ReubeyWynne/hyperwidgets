@@ -372,17 +372,36 @@
     for (const b of submitters(form)) b.setAttribute('aria-disabled', 'true');
   });
   const edited = (e) => {
+    if (e.target.matches?.('[data-choice-filter]')) return;
     const form = formOf(e);
     if (form?.dataset.state === 'clean') form.dataset.state = 'dirty';
   };
   document.addEventListener('input', edited);
   document.addEventListener('change', edited);
+  document.addEventListener('reset', (e) => {
+    const form = formOf(e);
+    if (!form) return;
+    queueMicrotask(() => {
+      if (e.defaultPrevented) return;
+      form.removeAttribute('aria-busy');
+      for (const b of submitters(form)) b.removeAttribute('aria-disabled');
+      form.dataset.state = 'clean';
+    });
+  });
   // A patch that renders the form again resets data-state to what the server sent. Typed text survives the patch, so the form stays dirty.
+  const changedSelect = (select) => {
+    const options = [...select.options];
+    if (select.multiple) return options.some((option) => option.selected !== option.defaultSelected);
+    const selected =
+      options.findLast((option) => option.defaultSelected) ??
+      (select.size <= 1 ? options.find((option) => !option.matches(':disabled')) : undefined);
+    return select.selectedIndex !== (selected?.index ?? -1);
+  };
   const changed = (el) =>
     el instanceof HTMLTextAreaElement
       ? el.value !== el.defaultValue
       : el instanceof HTMLSelectElement
-        ? [...el.options].some((o) => o.selected !== o.defaultSelected)
+        ? changedSelect(el)
         : el instanceof HTMLInputElement &&
           !['hidden', 'submit', 'button', 'reset', 'image'].includes(el.type) &&
           (el.type === 'checkbox' || el.type === 'radio'
