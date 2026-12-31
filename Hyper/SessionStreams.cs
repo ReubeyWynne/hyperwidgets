@@ -83,7 +83,7 @@ public sealed class SessionStreamChallenge
     public async Task<bool> TryHandleAsync(HttpContext http, PolicyAuthorizationResult result)
     {
         if (http.Response.HasStarted || !SessionStreams.IsEndpoint(http)) return false;
-        if (SessionStreams.TryStop(http)) return true;
+        if (StreamCursor.TryStop(http)) return true;
         if (result.Succeeded)
         {
             http.Features.Set(new SessionAuthorizationFeature(coordinator));
@@ -125,9 +125,6 @@ internal sealed class SessionStreamCoordinator(
 
 internal static class SessionStreams
 {
-    internal const string TerminalCursor = "~hyper-session-ended";
-
-
     internal static bool IsEndpoint(HttpContext http) =>
         http.IsDatastarRequest() && IsProtectedEndpoint(http);
 
@@ -136,14 +133,6 @@ internal static class SessionStreams
         && metadata.GetMetadata<SessionStreamAttribute>() is not null
         && metadata.GetMetadata<IAuthorizeData>() is not null
         && metadata.GetMetadata<IAllowAnonymous>() is null;
-
-    internal static bool TryStop(HttpContext http)
-    {
-        if (http.Request.Headers["Last-Event-ID"] != TerminalCursor) return false;
-        http.Response.Headers.CacheControl = "no-store";
-        http.Response.StatusCode = StatusCodes.Status204NoContent;
-        return true;
-    }
 
     internal static Patch Notice(HttpContext http, SessionStreamAccess access, SessionStreamCoordinator coordinator)
     {

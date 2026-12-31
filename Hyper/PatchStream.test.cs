@@ -156,6 +156,60 @@ public sealed class PatchStreamTests
     }
 
     [Fact]
+    public async Task EndFlushesTheFinalPatchAndDisposesTheFeedWithoutAdvancing()
+    {
+        var disposed = false;
+        async IAsyncEnumerable<Patch> Patches()
+        {
+            try
+            {
+                await Task.CompletedTask;
+                yield return Patch.End(Patch.Remove("status").WithId("42"));
+                throw new InvalidOperationException("The feed advanced past its terminal patch.");
+            }
+            finally
+            {
+                disposed = true;
+            }
+        }
+
+        var sse = await Run(Patch.Stream(_ => Patches()));
+
+        Assert.True(disposed);
+        Assert.EndsWith($"id: {StreamCursor.Terminal}\n\n", sse);
+        Assert.Contains("data: selector #status\ndata: mode remove\n", sse);
+        Assert.DoesNotContain("id: 42", sse);
+    }
+
+    [Fact]
+    [Verifies(typeof(Patch), nameof(Patch.End))]
+    public async Task TerminalReconnectDoesNotOpenTheFeed()
+    {
+        var (http, body) = Context(lastEventId: StreamCursor.Terminal);
+        var opened = false;
+
+        await Patch.Stream(_ =>
+        {
+            opened = true;
+            return Feed(Patch.None);
+        }).ExecuteAsync(http);
+
+        Assert.False(opened);
+        Assert.Equal(StatusCodes.Status204NoContent, http.Response.StatusCode);
+        Assert.Equal("no-store", http.Response.Headers.CacheControl.ToString());
+        Assert.Null(http.Response.ContentType);
+        Assert.Equal(0, body.Length);
+    }
+
+    [Fact]
+    public async Task EndWithoutAPatchSendsOnlyTheTerminalCursor()
+    {
+        var sse = await Run(Patch.Stream(_ => Feed(Patch.End())));
+
+        Assert.Equal($"id: {StreamCursor.Terminal}\n\n", sse);
+    }
+
+    [Fact]
     public async Task ALayoutErrorBecomesTheErrorScreenAndThePumpContinues()
     {
         var broken = BrokenPage();

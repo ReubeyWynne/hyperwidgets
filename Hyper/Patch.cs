@@ -447,6 +447,8 @@ public sealed partial class Patch : IResult
     public Patch WithId(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
+        if (id == StreamCursor.Terminal)
+            throw new InvalidOperationException("The terminal cursor is reserved for Patch.End.");
         return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
@@ -740,6 +742,8 @@ public sealed partial class Patch : IResult
     /// </summary>
     private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
     {
+        if (existing is null && id == StreamCursor.Terminal)
+            throw new InvalidOperationException("Patch.End can only be sent by a patch stream.");
         var sse = existing;
         if (existing is null && !http.IsDatastarRequest())
         {
@@ -772,7 +776,7 @@ public sealed partial class Patch : IResult
 
         sse ??= SseWriter.Start(http);
         if (id is not null) sse.WriteId(id);
-        await sse.FlushAsync();
+        await sse.FlushAsync(id == StreamCursor.Terminal ? http.RequestAborted : default);
     }
 
     /// <summary>In development, warns that a request without Datastar receives events, which a browser shows as text.</summary>

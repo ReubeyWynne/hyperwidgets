@@ -20,6 +20,16 @@ public sealed partial class Patch
         return new FeedResult(feed);
     }
 
+    /// <summary>
+    /// Ends a patch stream after sending the optional final patch. A reconnect carrying the terminal cursor receives
+    /// HTTP 204. Wrap the final patch after composing it. Use this only in a <see cref="Stream"/> feed.
+    /// </summary>
+    public static Patch End(Patch? final = null)
+    {
+        final ??= None;
+        return new Patch(final.page, final.steps, final.viewTransition, StreamCursor.Terminal, final.viewTransitionScope);
+    }
+
     internal sealed class FeedResult(Func<StreamRequest, IAsyncEnumerable<Patch>> feed) : IResult
     {
         public async Task ExecuteAsync(HttpContext http)
@@ -30,10 +40,12 @@ public sealed partial class Patch
                 return;
             }
 
+            if (StreamCursor.TryStop(http)) return;
+
             NoteHttp1(http);
             var sse = SseWriter.Start(http);
             var stats = new PatchStreamStats();
-            var request = new StreamRequest(http.Request.Headers["Last-Event-ID"] is { Count: > 0 } id ? id.ToString() : null, http.RequestServices, http.RequestAborted, stats);
+            var request = new StreamRequest(StreamCursor.Read(http), http.RequestServices, http.RequestAborted, stats);
             try
             {
                 await RunFeedAsync(request, feed, new DirectStreamSink(http, sse, stats));
@@ -68,14 +80,16 @@ public sealed partial class Patch
         }
     }
 
-    private static async Task RunFeedAsync<TSink>(StreamRequest request,
+    private static async Task<bool> RunFeedAsync<TSink>(StreamRequest request,
         Func<StreamRequest, IAsyncEnumerable<Patch>> feed, TSink sink) where TSink : IStreamSink
     {
         await foreach (var patch in feed(request).WithCancellation(request.Aborted))
         {
             if (patch.IsEmpty && patch.EventId is null) continue;
-            if (!await sink.WriteAsync(patch)) break;
+            if (!await sink.WriteAsync(patch)) return false;
+            if (patch.EventId == StreamCursor.Terminal) return true;
         }
+        return false;
     }
 
     /// <summary>
@@ -91,6 +105,23 @@ public sealed partial class Patch
             "A stream is running over {Protocol}. Browsers open at most six HTTP/1.1 connections to a site, and each " +
             "open stream holds one, so a seventh tab with a stream can't load. Serve the app over HTTPS, where " +
             "browsers use HTTP/2, or behind a proxy that speaks HTTP/2 to browsers.", http.Request.Protocol);
+    }
+}
+
+internal static class StreamCursor
+{
+    internal const string Terminal = "~hyper-session-ended";
+    private const string Header = "Last-Event-ID";
+
+    internal static string? Read(HttpContext http) =>
+        http.Request.Headers[Header] is { Count: > 0 } id ? id.ToString() : null;
+
+    internal static bool TryStop(HttpContext http)
+    {
+        if (http.Request.Headers[Header] != Terminal) return false;
+        http.Response.Headers.CacheControl = "no-store";
+        http.Response.StatusCode = StatusCodes.Status204NoContent;
+        return true;
     }
 }
 
