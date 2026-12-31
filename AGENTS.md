@@ -6,7 +6,7 @@ Read [CLAUDE.md](CLAUDE.md) for project conventions and verification commands.
 
 Restore tools with `dotnet tool restore`. Run `dotnet inlay inspect Patch` to find related examples and `dotnet inlay test` to run the full suite. The production solution omits generated tests. See [testing](docs/testing.md) for companion file conventions.
 
-After each run, act on the findings that `dotnet inlay test` prints for the tests that you wrote or changed. See [review feedback](docs/testing.md#act-on-the-feedback-after-a-run).
+After each run, act on the findings that `dotnet inlay test` prints for the tests that you wrote or changed, and on its advice for slow browser files. See [review feedback](docs/testing.md#act-on-the-feedback-after-a-run).
 
 ## Reference skills
 
