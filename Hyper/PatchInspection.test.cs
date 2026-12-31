@@ -90,7 +90,7 @@ public sealed class PatchInspectionTests
 
         Assert.Contains("Fresh defaults", html);
         Assert.Contains("HTMLFormElement.prototype.reset.call(el)", html);
-        Assert.Contains("document.getElementById(\"edit-form\")", html);
+        Assert.Contains("document.getElementById(\"edit-form\")", System.Net.WebUtility.HtmlDecode(html));
         Assert.True(html.IndexOf("Fresh defaults", StringComparison.Ordinal) <
             html.IndexOf("HTMLFormElement.prototype.reset.call(el)", StringComparison.Ordinal));
     }
