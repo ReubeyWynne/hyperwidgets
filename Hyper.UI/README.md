@@ -2,16 +2,16 @@
 
 # HyperWidgets.UI
 
-The styled component kit and `Drafting` design system for [HyperWidgets](https://github.com/ReubeyWynne/hyperwidgets). It provides accessible HTML5 controls, typed form inputs, native invoker overlays, an adaptive application shell, public-site components, and a `<table>`-backed `DataList`.
+The styled component kit and `Drafting` design system for [HyperWidgets](https://github.com/ReubeyWynne/hyperwidgets). It provides accessible HTML5 controls, typed form inputs, native invoker overlays, an adaptive application shell, and a `<table>`-backed `DataList`.
 
-> **Preview release (`0.1.0-preview.5`, `net11.0`)**
+> **Preview release (`0.1.0-preview.6`, `net11.0`)**
 >
 > Explore every component live on [hyperwidgets.fly.dev/kit](https://hyperwidgets.fly.dev/kit) and [hyperwidgets.fly.dev/forms](https://hyperwidgets.fly.dev/forms).
 
 ## Install
 
 ```sh
-dotnet add package HyperWidgets.UI --version 0.1.0-preview.5
+dotnet add package HyperWidgets.UI --version 0.1.0-preview.6
 ```
 
 `HyperWidgets.UI` depends on `HyperWidgets` and brings in `HyperWidgets.Generators` transitively.
