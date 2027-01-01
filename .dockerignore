@@ -20,6 +20,8 @@
 !samples/DropHouse/**
 !samples/HyperRail/
 !samples/HyperRail/**
+!samples/Shared/
+!samples/Shared/**
 !samples/Site/
 !samples/Site/**
 **/bin

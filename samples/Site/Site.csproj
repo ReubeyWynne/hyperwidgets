@@ -22,6 +22,10 @@
     <ProjectReference Include="..\..\Hyper\Hyper.csproj" />
     <ProjectReference Include="..\..\Hyper.UI\Hyper.UI.csproj" />
     <ProjectReference Include="..\..\Hyper.Generators\Hyper.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot" />
+    <Compile Include="../Shared/Marketing.cs" Link="Marketing/Marketing.cs" />
+    <Compile Include="../Shared/SiteLayoutTokens.cs" Link="Marketing/SiteLayoutTokens.cs" />
+    <EmbeddedResource Include="../Shared/Marketing.css" LogicalName="SampleMarketing.Marketing.css" />
+    <Using Include="SampleMarketing.Marketing" Static="true" />
     <Using Include="Hyper" />
     <Using Include="Hyper.Widgets" Static="true" />
     <Using Include="Hyper.UI" />

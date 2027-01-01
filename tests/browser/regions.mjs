@@ -223,8 +223,14 @@ await page.route(allSortMatcher, async route => {
 });
 
 await page.click('#releases-all button:has-text("Size")');
-await page.waitForSelector('#releases-all > [data-hyper-error] .layout-error[role="alert"] button');
-check('failed region GET shows alert and retry button', true);
+const alert = page.locator('#releases-all > [data-hyper-error]').getByRole('alert');
+const retry = alert.getByRole('button', { name: 'Retry', exact: true });
+await retry.waitFor();
+check('failed region GET shows a core retry button with room for its label', await retry.evaluate(button => {
+  const style = getComputedStyle(button);
+  return button.className === 'w layout-error-retry' && style.flexShrink === '0' &&
+    parseFloat(style.borderTopWidth) > 0 && button.scrollWidth <= button.clientWidth;
+}));
 
 const recentSortReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', 'size') && r.request().method() === 'GET');
 await page.click('#releases-recent button:has-text("Size")');
@@ -235,7 +241,12 @@ const errorStillShown = await page.locator('#releases-all > [data-hyper-error] b
 check('sibling sort updates rows and preserves failed region retry', recentSorted === 'recent-release-2-2-0' && errorStillShown, String(recentSorted));
 
 const allRetryReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/all', 'size') && r.request().method() === 'GET');
-await page.click('#releases-all > [data-hyper-error] button');
+await retry.focus();
+await page.keyboard.press('Tab');
+await page.keyboard.press('Shift+Tab');
+check('retry has visible keyboard focus', await retry.evaluate(button =>
+  button.matches(':focus-visible') && getComputedStyle(button).outlineStyle !== 'none'));
+await page.keyboard.press('Enter');
 await retryStarted;
 
 const recentResetReq = page.waitForResponse(r => isUrl(r.url(), '/regions/releases/recent', null) && r.request().method() === 'GET');

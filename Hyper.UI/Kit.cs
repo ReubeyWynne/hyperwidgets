@@ -22,9 +22,6 @@ public enum Status { Neutral, Success, Warning, Danger }
 /// <summary>The size of controls and the padding of cards in a part of the page.</summary>
 public enum Density { Compact, Default, Comfortable }
 
-/// <summary>Places hero content beside or over its media.</summary>
-public enum SiteHeroLayout { Split, Overlay }
-
 /// <summary>One step in <see cref="Kit.Breadcrumbs"/>: a label and, for a page that can be visited, its destination.</summary>
 public sealed record Crumb(string Label, string? Href = null)
 {
@@ -41,9 +38,6 @@ public sealed record RouteTab(string Label, string Href, bool Active)
     /// <summary>A tab that links to a typed route.</summary>
     public static RouteTab To(string label, IRoute route, bool active) => new(label, route.Url, active);
 }
-
-/// <summary>A labelled document link in a site header.</summary>
-public sealed record SiteLink(string Label, IRoute Route);
 
 /// <summary>
 /// Factory methods for the kit's widgets. With <c>using static Hyper.UI.Kit;</c> beside <c>using static Hyper.Widgets;</c>,
@@ -85,30 +79,25 @@ public static partial class Kit
     /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, Key? key = null) =>
-        RawButton(label, onPressed, command, key).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
+        StyleButton(RawButton(label, onPressed, command, key), variant);
 
     /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields. Optional <paramref name="name"/> and <paramref name="value"/> are sent as the clicked submitter's successful form value.</summary>
     public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null,
         string? name = null, string? value = null) =>
-        RawButton(Text(label), key: key, submit: true, name: name, value: value).Class(ButtonClass(variant)).Attr("data-hw", "button").Attr("data-hw-variant", VariantName(variant));
+        StyleButton(RawButton(Text(label), key: key, submit: true, name: name, value: value), variant);
 
-    private static string VariantName(ButtonVariant variant) => variant switch
+    private static Widget StyleButton(Widget button, ButtonVariant variant)
     {
-        ButtonVariant.Accent => "accent",
-        ButtonVariant.Outline => "outline",
-        ButtonVariant.Ghost => "ghost",
-        ButtonVariant.Danger => "danger",
-        _ => "primary",
-    };
-
-    private static string ButtonClass(ButtonVariant variant) => variant switch
-    {
-        ButtonVariant.Accent => "ui-btn ui-accent",
-        ButtonVariant.Outline => "ui-btn ui-outline",
-        ButtonVariant.Ghost => "ui-btn ui-ghost",
-        ButtonVariant.Danger => "ui-btn ui-danger",
-        _ => "ui-btn",
-    };
+        var (name, cssClass) = variant switch
+        {
+            ButtonVariant.Accent => ("accent", "ui-btn ui-accent"),
+            ButtonVariant.Outline => ("outline", "ui-btn ui-outline"),
+            ButtonVariant.Ghost => ("ghost", "ui-btn ui-ghost"),
+            ButtonVariant.Danger => ("danger", "ui-btn ui-danger"),
+            _ => ("primary", "ui-btn"),
+        };
+        return button.Class(cssClass).Attr("data-hw", "button").Attr("data-hw-variant", name);
+    }
 
     /// <summary>
     /// A button that cycles the page between the system mode, light and dark. It works in the browser alone:
@@ -173,16 +162,18 @@ public static partial class Kit
 
     // Fields
 
+    private static Widget StyleField(Widget control, bool invalid, string cssClass = "ui-field", string hook = "field")
+    {
+        control = control.Class(cssClass).Attr("data-hw", hook);
+        return invalid ? control.Attr("aria-invalid", "true") : control;
+    }
+
     /// <summary>A text input bound to a signal. Like Flutter's TextField, it takes all of the available width.</summary>
     public static Widget TextField(Signal<string> bind, string? placeholder = null, Expr? onSubmit = null,
         InputType type = default, string? name = null, string? autocomplete = null, bool invalid = false, Key? key = null,
         bool disabled = false, bool readOnly = false, bool required = false, string? pattern = null,
-        string? min = null, string? max = null, string? step = null)
-    {
-        var input = RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key, disabled, readOnly, required, min, max, step, pattern)
-            .Class("ui-field").Attr("data-hw", "field");
-        return invalid ? input.Attr("aria-invalid", "true") : input;
-    }
+        string? min = null, string? max = null, string? step = null) =>
+        StyleField(RawInput(bind, type, placeholder, name, autocomplete, onSubmit, key, disabled, readOnly, required, min, max, step, pattern), invalid);
 
     /// <summary>
     /// A text input with no signal. Its form sends the value by <paramref name="name"/>, through <c>Submit(route)</c> or a
@@ -191,12 +182,8 @@ public static partial class Kit
     /// </summary>
     public static Widget TextField(string name, InputType type = default, string? value = null, string? placeholder = null,
         string? autocomplete = null, bool invalid = false, Key? key = null, bool disabled = false, bool readOnly = false,
-        bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null)
-    {
-        var input = RawInput(name, type, value, placeholder, autocomplete, key, disabled, readOnly, required, min, max, step, pattern)
-            .Class("ui-field").Attr("data-hw", "field");
-        return invalid ? input.Attr("aria-invalid", "true") : input;
-    }
+        bool required = false, string? pattern = null, string? min = null, string? max = null, string? step = null) =>
+        StyleField(RawInput(name, type, value, placeholder, autocomplete, key, disabled, readOnly, required, min, max, step, pattern), invalid);
 
     /// <summary>
     /// A number, date or time input. The signal's type picks the input: <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>
@@ -205,11 +192,8 @@ public static partial class Kit
     /// </summary>
     public static Widget InputField<T>(Signal<T> bind, string? name = null, Expr? onSubmit = null, bool disabled = false,
         bool readOnly = false, bool required = false, string? min = null, string? max = null, string? step = null,
-        bool invalid = false, Key? key = null)
-    {
-        var input = RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step).Class("ui-field").Attr("data-hw", "field");
-        return invalid ? input.Attr("aria-invalid", "true") : input;
-    }
+        bool invalid = false, Key? key = null) =>
+        StyleField(RawValueInput(bind, name, onSubmit, key, disabled, readOnly, required, min, max, step), invalid);
 
     /// <summary>A named number, date or time field with an optional invariant initial value.</summary>
     public static Widget InputField<T>(string name, T? value = null, bool disabled = false,
@@ -382,11 +366,8 @@ public static partial class Kit
     /// such as <c>"image/*,.pdf"</c>.
     /// </summary>
     public static Widget FileField(string name, string? accept = null, bool multiple = false,
-        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
-    {
-        var input = RawFileInput(name, accept, multiple, disabled, required, key).Class("ui-field ui-file").Attr("data-hw", "field");
-        return invalid ? input.Attr("aria-invalid", "true") : input;
-    }
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null) =>
+        StyleField(RawFileInput(name, accept, multiple, disabled, required, key), invalid, "ui-field ui-file");
 
     /// <summary>
     /// A form whose fields the browser validates before it runs <paramref name="onSubmit"/>. Put a <see cref="SubmitButton"/>
@@ -398,79 +379,49 @@ public static partial class Kit
 
     /// <summary>A multi-line text input bound to a signal. It takes all of the available width.</summary>
     public static Widget TextArea(Signal<string> bind, int rows = 3, string? placeholder = null, string? name = null,
-        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
-    {
-        var area = RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area").Attr("data-hw", "field");
-        return invalid ? area.Attr("aria-invalid", "true") : area;
-    }
+        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null) =>
+        StyleField(RawTextArea(bind, rows, placeholder, name, maxLength, disabled, readOnly, required, key), invalid, "ui-field ui-area");
 
     /// <summary>A multi-line text input with no signal. Its form sends the text by <paramref name="name"/>.</summary>
     public static Widget TextArea(string name, string? value = null, int rows = 3, string? placeholder = null,
-        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null)
-    {
-        var area = RawTextArea(name, value, rows, placeholder, maxLength, disabled, readOnly, required, key).Class("ui-field ui-area").Attr("data-hw", "field");
-        return invalid ? area.Attr("aria-invalid", "true") : area;
-    }
+        int? maxLength = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, Key? key = null) =>
+        StyleField(RawTextArea(name, value, rows, placeholder, maxLength, disabled, readOnly, required, key), invalid, "ui-field ui-area");
 
     /// <summary>A native select bound to a signal that holds the value of the chosen option.</summary>
     public static Widget Select(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string? name = null,
-        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
-    {
-        var select = RawSelect(bind, options, name, disabled, required, key).Class("ui-field ui-select").Attr("data-hw", "field");
-        return invalid ? select.Attr("aria-invalid", "true") : select;
-    }
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null) =>
+        StyleField(RawSelect(bind, options, name, disabled, required, key), invalid, "ui-field ui-select");
 
     /// <summary>A native select with no signal. Its form sends the value of the chosen option by <paramref name="name"/>.</summary>
     public static Widget Select(string name, IReadOnlyList<ChoiceOption> options, string? selected = null,
-        bool disabled = false, bool required = false, bool invalid = false, Key? key = null)
-    {
-        var select = RawSelect(name, options, selected, disabled, required, key).Class("ui-field ui-select").Attr("data-hw", "field");
-        return invalid ? select.Attr("aria-invalid", "true") : select;
-    }
+        bool disabled = false, bool required = false, bool invalid = false, Key? key = null) =>
+        StyleField(RawSelect(name, options, selected, disabled, required, key), invalid, "ui-field ui-select");
 
     /// <summary>A column of radio buttons that share one name and no signal. Its form sends the value of the chosen radio by <paramref name="name"/>.</summary>
     public static Widget RadioGroup(string name, IReadOnlyList<ChoiceOption> options, string? selected = null,
-        string? label = null, bool disabled = false, Key? key = null, bool invalid = false)
-    {
-        var group = RawRadioGroup(name, options, selected, label, disabled, key).Class("ui-radios").Attr("data-hw", "radio-group");
-        return invalid ? group.Attr("aria-invalid", "true") : group;
-    }
+        string? label = null, bool disabled = false, Key? key = null, bool invalid = false) =>
+        StyleField(RawRadioGroup(name, options, selected, label, disabled, key), invalid, "ui-radios", "radio-group");
 
     /// <summary>A checkbox with no signal. Its form sends <paramref name="value"/> under <paramref name="name"/> when the box is checked.</summary>
-    public static Widget Checkbox(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false)
-    {
-        var check = RawCheckbox(name, Text(label), isChecked, value, key).Class("ui-check").Attr("data-hw", "checkbox");
-        return invalid ? check.Attr("aria-invalid", "true") : check;
-    }
+    public static Widget Checkbox(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false) =>
+        StyleField(RawCheckbox(name, Text(label), isChecked, value, key), invalid, "ui-check", "checkbox");
 
     /// <summary>A switch with no signal. It sends <paramref name="value"/> under <paramref name="name"/> when it is on.</summary>
-    public static Widget Switch(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false)
-    {
-        var toggle = RawCheckbox(name, Text(label), isChecked, value, key).Class("ui-switch").Attr("data-hw", "switch");
-        return invalid ? toggle.Attr("aria-invalid", "true") : toggle;
-    }
+    public static Widget Switch(string name, string label, bool isChecked = false, string value = "true", Key? key = null, bool invalid = false) =>
+        StyleField(RawCheckbox(name, Text(label), isChecked, value, key), invalid, "ui-switch", "switch");
 
     /// <summary>A column of radio buttons that share one signal. Pass a label for the group, so that screen readers name it.</summary>
     public static Widget RadioGroup(Signal<string> bind, IReadOnlyList<ChoiceOption> options, string name,
-        string? label = null, bool disabled = false, Key? key = null, bool invalid = false)
-    {
-        var group = RawRadioGroup(bind, options, name, label, disabled, key).Class("ui-radios").Attr("data-hw", "radio-group");
-        return invalid ? group.Attr("aria-invalid", "true") : group;
-    }
+        string? label = null, bool disabled = false, Key? key = null, bool invalid = false) =>
+        StyleField(RawRadioGroup(bind, options, name, label, disabled, key), invalid, "ui-radios", "radio-group");
 
     /// <summary>A checkbox bound to a boolean signal, with a text label.</summary>
-    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
-    {
-        var check = RawCheckbox(bind, Text(label), key).Class("ui-check").Attr("data-hw", "checkbox");
-        return invalid ? check.Attr("aria-invalid", "true") : check;
-    }
+    public static Widget Checkbox(Signal<bool> bind, string label, Key? key = null, bool invalid = false) =>
+        StyleField(RawCheckbox(bind, Text(label), key), invalid, "ui-check", "checkbox");
 
     /// <summary>A labelled native checkbox styled as a switch.</summary>
-    public static Widget Switch(Signal<bool> bind, string label, Key? key = null, bool invalid = false)
-    {
-        var toggle = RawCheckbox(bind, Text(label), key).Class("ui-switch").Attr("data-hw", "switch");
-        return invalid ? toggle.Attr("aria-invalid", "true") : toggle;
-    }
+    public static Widget Switch(Signal<bool> bind, string label, Key? key = null, bool invalid = false) =>
+        StyleField(RawCheckbox(bind, Text(label), key), invalid, "ui-switch", "switch");
 
     /// <summary>
     /// A labelled control with an optional hint or error below it. It stretches the control across its width.
@@ -693,28 +644,6 @@ public static partial class Kit
     public static Widget AppShellFrame(Widget header, IReadOnlyList<Widget> navigation, Widget body,
         string navigationLabel = "Main", Key? key = null) =>
         new AppShell(header, navigation, body) { NavigationLabel = navigationLabel, Key = key ?? "shell" };
-
-    // Public sites
-
-    /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
-    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links, Key? key = null) =>
-        new SiteHeader(brand, links) { Key = key };
-
-    /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
-    public static Widget SiteSection(Widget child, bool fullBleed = false, Key? key = null) =>
-        new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
-
-    /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
-    public static Widget SiteHero(Widget content, Widget media, SiteHeroLayout layout = SiteHeroLayout.Split, Key? key = null) =>
-        new SiteHero(content, media, layout) { Key = key };
-
-    /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
-    public static Widget SiteGallery(IReadOnlyList<Widget> items, Key? key = null) =>
-        new SiteGallery(items) { Key = key };
-
-    /// <summary>A full-width site footer with centred content and gutters.</summary>
-    public static Widget SiteFooter(Widget child, Key? key = null) =>
-        new SiteBand("footer", "ui-site-footer", child, FullBleed: false) { Key = key };
 
     // Overlays
 

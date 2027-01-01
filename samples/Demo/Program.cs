@@ -1,3 +1,4 @@
+using SampleMarketing;
 using Hyper.Generated;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Demo;
@@ -22,7 +23,7 @@ var localDatastar = File.Exists(Path.Combine(builder.Environment.WebRootPath ?? 
 builder.Services.AddHyper(options =>
 {
     // The kit with the app's theme, and a scoped theme that one section of the About page uses.
-    var theme = Ui.AppTheme;
+    var theme = SiteLayoutTokens.WithDefaults(Ui.AppTheme);
     if (stylingProof is "boxed" or "ruled")
     {
         theme = theme.Include(StylingProofPage.Charts);
@@ -32,6 +33,7 @@ builder.Services.AddHyper(options =>
     options.UseHyperUI(theme).UseVirtualColumns().UseCommandPalette().UseToasts().UseTree().UseCombobox();
     options.AddTheme(Ui.Promo);
     options.AddAssets(typeof(AboutPage), "About.css");
+    options.AddAssets(typeof(Marketing), "Marketing.css");
     options.AddAssets(typeof(Portfolio), "Portfolio.css");
     options.AddAssets(typeof(LayoutLabPage), "LayoutLab.css");
     options.AddAssets(typeof(WorkspaceShellPage), "WorkspaceShell.css");

@@ -72,7 +72,7 @@ public sealed partial record BenchmarksPage(SiteOrigin Origin) : Page
                         "Overrides every kit token in @layer hw.app, streams patches per viewer over HTTP/2 and publishes with Native AOT."),
                     ShowcaseItem(
                         "/images/portfolio.png",
-                        "Fieldwork Studio: an editorial photography portfolio using SiteHeader, SiteHero, SiteGallery and document view transitions.",
+                        "Fieldwork Studio: an editorial photography portfolio with responsive layout and document view transitions.",
                         "Fieldwork Studio public site",
                         "Uses the public-site widgets outside AppShell with art-directed responsive pictures and FetchPriority.High."),
                 ]),

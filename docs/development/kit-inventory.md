@@ -88,16 +88,6 @@ These controls have open PRs targeting `main` and are excluded from the baseline
 | `LazyColumn<T>` | [LazyColumn.cs](../../Hyper.UI/LazyColumn.cs) | No | `LazyPage.cs` | `lazy.mjs` | Covered (on `/lazy`) |
 | `VirtualColumn<T>` | [VirtualColumn.cs](../../Hyper.UI/VirtualColumn.cs) | No | `VirtualPage.cs` | `virtual.mjs` | Covered (on `/virtual`) |
 
-### Public-site primitives
-
-| Control | Source | Kit gallery | Demo | Browser tests | Classification |
-| --- | --- | --- | --- | --- | --- |
-| `SiteHeader` | [Kit.cs](../../Hyper.UI/Kit.cs#L400) | No | `Portfolio.cs` | `portfolio.mjs` | Covered (on `/portfolio`) |
-| `SiteSection` | [Kit.cs](../../Hyper.UI/Kit.cs#L404) | No | `Portfolio.cs` | `portfolio.mjs` | Covered (on `/portfolio`) |
-| `SiteHero` | [Kit.cs](../../Hyper.UI/Kit.cs#L408) | Yes | `Portfolio.cs` | `portfolio.mjs` | Covered |
-| `SiteGallery` | [Kit.cs](../../Hyper.UI/Kit.cs#L412) | Yes | `Portfolio.cs` | `portfolio.mjs` | Covered |
-| `SiteFooter` | [Kit.cs](../../Hyper.UI/Kit.cs#L416) | No | `Portfolio.cs` | `portfolio.mjs` | Covered (on `/portfolio`) |
-
 ## Focus audit: switches, progress, skeletons, badges and empty states
 
 | Pattern | Current state | Classification | Proposed reuse |

@@ -200,7 +200,7 @@ Anything outside the supported C# expression subset triggers a compile error (`H
 
 `HyperWidgets.UI` layers a styled design system onto the core widgets without requiring server-side viewport detection. The default `Drafting.Theme` uses hairline borders, square corners, plain sentence-case labels, and a teal accent, with automatic `light-dark()` colour selection in CSS.
 
-It provides buttons, typed form controls (`Form`, `InputField`, `FileField`, `Select`, `RadioGroup`, `TextArea`), native HTML invoker overlays (`Menu`, `Dialog`, `Sheet`, `Popover`), `AppShell`, public-site helpers (`SiteHero`, `SiteGallery`), and `DataList` (backed by native `<table>` and CSS subgrid).
+It provides buttons, typed form controls (`Form`, `InputField`, `FileField`, `Select`, `RadioGroup`, `TextArea`), native HTML invoker overlays (`Menu`, `Dialog`, `Sheet`, `Popover`), `AppShell`, and `DataList` (backed by native `<table>` and CSS subgrid).
 
 ![Hyper.UI kit gallery in desktop light mode](https://raw.githubusercontent.com/ReubeyWynne/hyperwidgets/main/docs/images/site-kit-desktop.png)
 

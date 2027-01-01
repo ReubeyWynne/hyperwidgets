@@ -4,6 +4,14 @@
   const themes = ['soft', 'terminal', 'editorial', 'warm', 'blueprint'];
   let applied = [];
   let state = hyperStorage.load(KEY, {});
+  // Layout tokens moved from the Kit namespace to the sample.
+  if (state.vars) {
+    for (const [name, value] of Object.entries(state.vars)) {
+      if (!name.startsWith('--ui-site-')) continue;
+      state.vars[name.replace('--ui-site-', '--site-layout-')] ??= value;
+      delete state.vars[name];
+    }
+  }
 
   const apply = () => {
     for (const c of [...html.classList]) if (c.startsWith('hw-t-')) html.classList.remove(c);

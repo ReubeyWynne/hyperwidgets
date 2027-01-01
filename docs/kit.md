@@ -23,7 +23,6 @@ builder.Services.AddHyper(options => options.UseHyperUI(Drafting.Theme));
 | Controls | `Button`, `SubmitButton`, `TextField`, `InputField`, `FileField`, `TextArea`, `Select`, `RadioGroup`, `Checkbox`, `Field`, `Form`, `ThemeToggle` |
 | Surfaces | `Card`, `Panel`, `StatusDot`, `WithDensity` |
 | Navigation | `AppShell`, `NavItem`, `Breadcrumbs`, `Tabs`, `RouteTabs` |
-| Public sites | `SiteHeader`, `SiteSection`, `SiteHero`, `SiteGallery`, `SiteFooter` |
 | Overlays | `Popover`, `Menu`, `Tooltip`, `Dialog`, `ConfirmDialog`, `Sheet` |
 | Data | `DataList` with `DataColumn<T>`, `LazyColumn<T>` with `LazyBatch<T>`, `VirtualColumn<T>` |
 
@@ -179,7 +178,7 @@ Both shell factories follow the height available in the layout. With the default
 
 `DataList` takes `maxHeight` to become a scroll region with the header row pinned to its top edge. A column marked `Sticky = true` stays at the start edge while a wide list scrolls sideways. One scroller handles both axes, so no browser needs single-axis scrolling for this. Below 40 rem, the card form replaces both. The demo's `/releases` page shows it.
 
-Two other CSS Wrapped 2026 features need no kit code. A popover that is anchored to an element with a `translate` or `transform` follows the element in Chromium 158 without any kit code. A browser without that behaviour places the popover from the untransformed box. A header that hides on scroll with `@container scroll-state()` would need the page's scroller to be a `scroll-state` container, and the kit does not know which element scrolls, so `SiteHeader` has no auto-hide option.
+Another CSS Wrapped 2026 feature need no kit code. A popover that is anchored to an element with a `translate` or `transform` follows the element in Chromium 158 without any kit code. A browser without that behaviour places the popover from the untransformed box.
 
 ![The /kit page narrowing to phone width: the navigation becomes a drawer, the data list stacks its columns, and the sheet docks at the bottom](images/responsive.gif)
 
@@ -248,17 +247,9 @@ The initial document contains 40 rows by default. Set `InitialCount` between 1 a
 
 A distant jump may show an empty area until the server responds. A failed request presents a retry button. A focused row stays mounted near the viewport. If a jump takes it too far away, focus moves to the list. Browser find, fragment navigation and Tab can only reach mounted rows. Provide server-side search or pagination when readers need direct access to every entry.
 
-## The public-site kit uses normal document flow
+## Public-site layouts
 
-`SiteHeader` displays document links in a horizontal navigation on wide screens and a native
-disclosure on narrow screens. It marks the current page. `SiteSection` and `SiteFooter` centre their
-contents on a shared measure. Use `SiteSection(child, fullBleed: true)` for an edge-to-edge section.
-`SiteHero` places copy beside its media by default and overlays the copy with a bottom-weighted gradient scrim when using `SiteHeroLayout.Overlay`.
-`SiteGallery` keeps its items in reading order and adds columns as space allows.
-
-Site tokens control the measure, gutters, spacing and media aspect ratios. The app chooses the fonts,
-colours, copy and imagery. See the [portfolio sample](../samples/Demo/Pages/Portfolio.cs) for both hero
-layouts, `FetchPriority.High` on the hero image, an art-directed picture and project links.
+The [portfolio sample](../samples/Demo/Pages/Portfolio.cs) builds its public pages with semantic Core widgets and [sample CSS](../samples/Shared/Marketing.css). Copy or adapt the [sample composition](../samples/Shared/Marketing.cs) when migrating from the former Kit site helpers. Use `Header`, `Nav`, `Link`, `Details`, `Section` and `Footer` for landmarks and navigation, and a semantic list with CSS Grid for a gallery. The sample uses `PagePath` to set `aria-current` and keeps the narrow menu operable without JavaScript.
 
 ## These rules shape every widget in the kit
 
@@ -285,7 +276,6 @@ layouts, `FetchPriority.High` on the hero image, an art-directed picture and pro
 | `ButtonVariant` | `Primary`, `Accent`, `Outline`, `Ghost`, `Danger` |
 | `Status` | `Neutral`, `Success`, `Warning`, `Danger` |
 | `Density` | `Compact`, `Default`, `Comfortable` |
-| `SiteHeroLayout` | `Split` (content beside media), `Overlay` (copy over bottom-weighted scrim) |
 | `DataColumn<T>` | `Header`, `Cell`, `Width` (`ColumnWidth.Auto`, `Fixed(length)`, `Flex(share)`), `AlignEnd`, `Sticky` |
 | `DataList` parameters | `rows`, `columns`, `rowKey`, `empty`, `maxHeight`, `key` |
 | `LazyColumn<T>` | `Key`, `Row`, `LoadMore`, `MoreLabel`, `Spacing`, `Empty`, `First(batch, version)`, `Next(cursor, batch, version)` |

@@ -28,7 +28,7 @@ internal static partial class Portfolio
         "Warm sand dunes overlap in long curves under a hazy sky.");
 
     private static readonly PortfolioProject[] Projects = [Coast, Ridge, Dunes];
-    private static readonly SiteLink[] Links = [new("Work", new Show()), new("Contact", new Contact())];
+    private static readonly (string Label, IRoute Route)[] Links = [("Work", new Show()), ("Contact", new Contact())];
     private const string FullWidth = "100vw";
     private const string GalleryWidth = "(min-width: 70rem) 22rem, (min-width: 56rem) 31vw, (min-width: 34rem) 47vw, 94vw";
 
@@ -92,7 +92,7 @@ internal static partial class Portfolio
                 Picture(Coast.Image(FullWidth), "", [
                     new PictureSource("/portfolio-art/salt-and-stone-portrait.svg", Media: "(max-width: 40rem)", Width: 720, Height: 960),
                 ], fetchPriority: FetchPriority.High),
-                SiteHeroLayout.Overlay), fullBleed: true),
+                overlay: true), fullBleed: true),
             SiteSection(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: Space.Lg, children: [
                 Heading(HeadingLevel.H2, "Selected work").Class("field-section-title"),
                 SiteGallery(Array.ConvertAll(Projects, CaptionedProject)),

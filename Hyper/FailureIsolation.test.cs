@@ -191,7 +191,7 @@ public sealed class FailureIsolationTests
             var id = Assert.Single(ids);
             Assert.Contains("This section failed to load.", body);
             Assert.Contains($"Reference: {id}", body);
-            Assert.Contains("data-hyper-retry", body);
+            Assert.Contains("""<button type="button" class="w layout-error-retry" data-hyper-retry""", body);
             AssertNoLeak(body, RegionSecret);
         }
 
@@ -214,7 +214,7 @@ public sealed class FailureIsolationTests
                     Assert.Contains("Reference:", body);
                 }
                 Assert.Contains("This section failed to load.", body);
-                Assert.Contains("data-hyper-retry", body);
+                Assert.Contains("""<button type="button" class="w layout-error-retry" data-hyper-retry""", body);
                 AssertNoLeak(body, DeferredSecret);
             }
         }

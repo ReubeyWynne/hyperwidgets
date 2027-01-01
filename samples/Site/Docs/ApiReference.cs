@@ -154,7 +154,7 @@ public static class ApiReference
         }
 
         var categoryOrder = slug == "hyper-ui-api"
-            ? new[] { "Kit widgets", "Tokens and theme", "Data and public sites", "Other types" }
+            ? new[] { "Kit widgets", "Tokens and theme", "Data", "Other types" }
             : new[]
             {
                 "Widgets and layout",
@@ -426,8 +426,8 @@ public static class ApiReference
             {
                 "Colors" or "Drafting" or "TextRoles" or "TextStyles" or "TextStyles.extension(Hyper.TextStyle)" or "Tokens"
                     => ("Tokens and theme", "theming", "Theming"),
-                "ColumnWidth" or "DataColumn" or "SiteHeroLayout" or "SiteLink"
-                    => ("Data and public sites", "kit", "The kit"),
+                "ColumnWidth" or "DataColumn"
+                    => ("Data", "kit", "The kit"),
                 "ButtonVariant" or "Density" or "HyperUIOptions" or "Kit" or "MenuItem" or "Status"
                     => ("Kit widgets", "kit", "The kit"),
                 _ => ("Other types", "kit", "The kit"),

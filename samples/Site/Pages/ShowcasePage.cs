@@ -56,7 +56,7 @@ public sealed partial record ShowcasePage(SiteOrigin Origin) : Page
 
             ShowcaseProject(
                 title: "Fieldwork Studio portfolio",
-                summary: "Editorial photography showcase outside AppShell using SiteHeader, SiteHero, SiteGallery, art-directed responsive Picture crops, and document view transitions.",
+                summary: "Editorial photography portfolio with responsive images and document view transitions.",
                 imageSrc: "/images/portfolio.png",
                 imageWidth: 1280,
                 imageHeight: 800,

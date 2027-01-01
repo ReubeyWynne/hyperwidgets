@@ -1,3 +1,4 @@
+using SampleMarketing;
 using System.Runtime.CompilerServices;
 
 namespace Site.Layouts;
@@ -83,14 +84,14 @@ public sealed partial record SiteSettingsDialog : Component
             ]).Class("site-motion-demo").Signals(new Signal<bool>("_skinAlerts"), true, ifMissing: true)
                 .Signals(new Signal<string>("_skinFrequency"), "daily", ifMissing: true)),
         new("Site layout",
-            Pixels("Content width", Tokens.SiteMeasure, 240, 3000),
-            Pixels("Gutter", Tokens.SiteGutter, 0, 160),
-            Pixels("Section padding", Tokens.SiteSectionPadding, 0, 240),
-            Pixels("Gap", Tokens.SiteGap, 0, 160),
-            Pixels("Gallery minimum", Tokens.SiteGalleryMinimum, 64, 1200),
-            Ratio("Hero ratio", Tokens.SiteHeroRatio),
-            Ratio("Overlay ratio", Tokens.SiteOverlayRatio),
-            Ratio("Gallery ratio", Tokens.SiteGalleryRatio)),
+            Pixels("Content width", SiteLayoutTokens.SiteMeasure, 240, 3000),
+            Pixels("Gutter", SiteLayoutTokens.SiteGutter, 0, 160),
+            Pixels("Section padding", SiteLayoutTokens.SiteSectionPadding, 0, 240),
+            Pixels("Gap", SiteLayoutTokens.SiteGap, 0, 160),
+            Pixels("Gallery minimum", SiteLayoutTokens.SiteGalleryMinimum, 64, 1200),
+            Ratio("Hero ratio", SiteLayoutTokens.SiteHeroRatio),
+            Ratio("Overlay ratio", SiteLayoutTokens.SiteOverlayRatio),
+            Ratio("Gallery ratio", SiteLayoutTokens.SiteGalleryRatio)),
     ];
 
     internal static IEnumerable<(Token Token, string Member)> Schema =>

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 52 types and 660 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 50 types and 633 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -34,7 +34,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (95)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (90)
 - [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
@@ -44,8 +44,6 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.PaletteCommand`](#hyper-ui-palettecommand) (22)
 - [`Hyper.UI.RouteTab`](#hyper-ui-routetab) (13)
 - [`Hyper.UI.SheetPlacement`](#hyper-ui-sheetplacement) (3)
-- [`Hyper.UI.SiteHeroLayout`](#hyper-ui-siteherolayout) (3)
-- [`Hyper.UI.SiteLink`](#hyper-ui-sitelink) (11)
 - [`Hyper.UI.SortDirection`](#hyper-ui-sortdirection) (4)
 - [`Hyper.UI.Status`](#hyper-ui-status) (5)
 - [`Hyper.UI.SvgIcon`](#hyper-ui-svgicon) (4)
@@ -53,7 +51,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.TextRoles`](#hyper-ui-textroles) (5)
 - [`Hyper.UI.TextStyles`](#hyper-ui-textstyles) (6)
 - [`Hyper.UI.TextStyles.extension(Hyper.TextStyle)`](#hyper-ui-textstyles-extension(hyper-textstyle)) (6)
-- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (18)
+- [`Hyper.UI.Tokens`](#hyper-ui-tokens) (10)
 - [`Hyper.UI.TreeNode`](#hyper-ui-treenode) (23)
 - [`Hyper.UI.VirtualColumn<T>`](#hyper-ui-virtualcolumn-1) (18)
 
@@ -727,11 +725,6 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget Select(Hyper.Signal<string> bind, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? name = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Select(string name, System.Collections.Generic.IReadOnlyList<Hyper.ChoiceOption> options, string? selected = null, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)
     public static Hyper.Widget Sheet(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null, Hyper.UI.SheetPlacement placement = Center)
-    public static Hyper.Widget SiteFooter(Hyper.Widget child, Hyper.Key? key = null)
-    public static Hyper.Widget SiteGallery(System.Collections.Generic.IReadOnlyList<Hyper.Widget> items, Hyper.Key? key = null)
-    public static Hyper.Widget SiteHeader(Hyper.Widget brand, System.Collections.Generic.IReadOnlyList<Hyper.UI.SiteLink> links, Hyper.Key? key = null)
-    public static Hyper.Widget SiteHero(Hyper.Widget content, Hyper.Widget media, Hyper.UI.SiteHeroLayout layout = Split, Hyper.Key? key = null)
-    public static Hyper.Widget SiteSection(Hyper.Widget child, bool fullBleed = false, Hyper.Key? key = null)
     public static Hyper.Widget StatusDot(Hyper.UI.Status status, string text, Hyper.Key? key = null)
     public static Hyper.Widget SubmitButton(string label, Hyper.UI.ButtonVariant variant = Primary, Hyper.Key? key = null, string? name = null, string? value = null)
     public static Hyper.Widget Switch(Hyper.Signal<bool> bind, string label, Hyper.Key? key = null, bool invalid = false)
@@ -922,36 +915,6 @@ public enum Hyper.UI.SheetPlacement
     End = 1
 ```
 
-<a id="hyper-ui-siteherolayout"></a>
-
-## Hyper.UI.SiteHeroLayout
-
-```csharp
-public enum Hyper.UI.SiteHeroLayout
-    public SiteHeroLayout()
-    Overlay = 1
-    Split = 0
-```
-
-<a id="hyper-ui-sitelink"></a>
-
-## Hyper.UI.SiteLink
-
-```csharp
-public sealed record Hyper.UI.SiteLink : System.IEquatable<Hyper.UI.SiteLink>
-    public SiteLink(string Label, Hyper.IRoute Route)
-    public string Label { get; init; }
-    public Hyper.IRoute Route { get; init; }
-    public Hyper.UI.SiteLink <Clone>$()
-    public void Deconstruct(out string Label, out Hyper.IRoute Route)
-    public bool Equals(Hyper.UI.SiteLink? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
-    public static bool operator !=(Hyper.UI.SiteLink? left, Hyper.UI.SiteLink? right)
-```
-
 <a id="hyper-ui-sortdirection"></a>
 
 ## Hyper.UI.SortDirection
@@ -1065,14 +1028,6 @@ public static class Hyper.UI.Tokens
     public static Hyper.KeywordToken LabelStyle { get; }
     public static Hyper.FontToken Mono { get; }
     public static Hyper.FontToken Sans { get; }
-    public static Hyper.LengthToken SiteGalleryMinimum { get; }
-    public static Hyper.KeywordToken SiteGalleryRatio { get; }
-    public static Hyper.LengthToken SiteGap { get; }
-    public static Hyper.LengthToken SiteGutter { get; }
-    public static Hyper.KeywordToken SiteHeroRatio { get; }
-    public static Hyper.LengthToken SiteMeasure { get; }
-    public static Hyper.KeywordToken SiteOverlayRatio { get; }
-    public static Hyper.LengthToken SiteSectionPadding { get; }
     public static Hyper.LengthToken TouchTarget { get; }
 ```
 
