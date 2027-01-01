@@ -128,15 +128,15 @@ Pass `openOnHover: true` to `Popover` or `Menu` to open it while a mouse points 
 
 ```csharp
 AppShell(
-    title: Text("hyperwidgets", style: TextStyle.Title).Class("ui-mono"),
-    navigation: new SiteNav(),
+    drawer: true, header: Text("hyperwidgets", style: TextStyle.Title).Class("ui-mono"),
+    navigation: [new SiteNav()],
     actions: ThemeToggle(),
     body: Padding(EdgeInsets.All(Space.Lg), Body));
 ```
 
 ### Compose a rail and bottom bar
 
-`AppShellFrame` takes a header widget, the items for a single labelled navigation landmark, and the main content. At 900 px of shell width the navigation is a rail. Below that width CSS puts it at the bottom and stacks the icons and labels of direct `NavItem` children. Use a few short labels for a bar where every destination should be visible. Extra or wider items scroll horizontally within the bar and remain reachable by Tab.
+`AppShell` takes a header widget, the items for a single labelled navigation landmark, and the main content. At 900 px of shell width the navigation is a rail. With the default mode, below that width CSS puts it at the bottom and stacks the icons and labels of direct `NavItem` children. Use a few short labels for a bar where every destination should be visible. Extra or wider items scroll horizontally within the bar and remain reachable by Tab.
 
 Platform's organisation frame currently assembles its own header, rail and main landmark. Its adjacent styles switch `Areas` to a fixed bar, move `BesideAreas` back to the left edge, and reserve space for the bar in the page padding. The existing composition is:
 
@@ -155,7 +155,7 @@ Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
 The equivalent frame can use the existing finder, header contents, content constraint and toast region. Extract the contents of Platform’s fixed `TopBar` to reuse them inside the frame’s header:
 
 ```csharp
-AppShellFrame(
+AppShell(
     header: Column(children: [JumpTo.Finder(context), TopBarContents(context)]),
     navigation: AreaLink.Of(context).Select(link =>
         NavItem(link.Label, link.Route, link.Area == area, icon: link.Icon)).ToArray(),
@@ -292,15 +292,15 @@ The [portfolio sample](../samples/Demo/Pages/Portfolio.cs) builds its public pag
 
 ## Compact dialogs keep actions visible on narrow screens.
 
-`CompactDialog` shares the title and close behaviour of `Dialog`. Its body scrolls independently. Use `AdaptiveButton` for actions that have a recognisable icon. Below 541 CSS pixels the icon replaces the visible label, which remains the accessible name. Set `data-alternate` to `true` to show the alternate icon.
+Pass `compact: true` to `Dialog` for a compact modal. Its body scrolls independently. Use `AdaptiveButton` for actions that have a recognisable icon. Below 541 CSS pixels the icon replaces the visible label, which remains the accessible name. Set `data-alternate` to `true` to show the alternate icon.
 
 ```csharp
-CompactDialog("preferences", "Preferences",
+Dialog("preferences", "Preferences",
     body: Switch(new Signal<bool>("_alerts"), "Notifications"),
     actions: [
         AdaptiveButton(IconName.Check, "Done", variant: ButtonVariant.Primary,
             command: Command.Close("preferences")),
-    ])
+    ], compact: true)
 ```
 
 A `Switch` binds a native checkbox to a Boolean signal. Its thumb uses the current reposition timing and honours reduced motion.

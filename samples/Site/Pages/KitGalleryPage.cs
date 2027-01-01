@@ -128,17 +128,17 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
                     Progress("Syncing replicas", key: "gallery-progress-indeterminate"),
                 ])),
                 Tabs("gallery-tabs", GalleryTab, [
-                    new TabPanel("summary", "Summary", Text("Switch, FieldAffix, IconButton, AdaptiveButton and CompactDialog now share consistent hooks and density.")),
+                    new TabPanel("summary", "Summary", Text("Switch, FieldAffix, IconButton, AdaptiveButton and compact dialogs now share consistent hooks and density.")),
                     new TabPanel("errors", "Error states", Switch(GallerySwitch, "Required acknowledgement", key: "gallery-switch-invalid", invalid: true)),
                 ], "Gallery control examples"),
             ]).Signals("{_kitGallerySwitch: false, _kitGallerySize: '240'}", ifMissing: true)),
 
-            CompactDialog("gallery-compact", "Preferences",
+            Dialog("gallery-compact", "Preferences",
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                     Switch(GallerySwitch, "Receive email updates"),
-                    Text("CompactDialog keeps actions visible while the body scrolls.", style: TextStyle.Muted),
+                    Text("A compact dialog keeps actions visible while the body scrolls.", style: TextStyle.Muted),
                 ]),
-                actions: [Button("Done", command: Command.Close("gallery-compact"))]),
+                actions: [Button("Done", command: Command.Close("gallery-compact"))], compact: true),
 
             ConfirmDialog("gallery-confirm", "Reset preview?", "This resets the preview state in your browser.",
                 Js(() => LastAction.Value = "Reset confirmed"), confirmLabel: "Reset"),

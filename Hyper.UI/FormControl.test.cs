@@ -247,7 +247,7 @@ public sealed class FormControlTests
         Assert.Contains("type=\"submit\"", html);
         Assert.DoesNotContain("disabled", html);
 
-        var idle = Html(RawButton(Text("Idle")));
+        var idle = Html(RawButton(Text("Idle"), disabled: true));
         Assert.Contains("type=\"button\"", idle);
         Assert.Contains("disabled", idle);
     }

@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 50 types and 633 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 50 types and 631 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -34,7 +34,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.GridSort<TColumn>`](#hyper-ui-gridsort-1) (11)
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
-- [`Hyper.UI.Kit`](#hyper-ui-kit) (90)
+- [`Hyper.UI.Kit`](#hyper-ui-kit) (88)
 - [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
@@ -653,8 +653,7 @@ public enum Hyper.UI.IconName
 ```csharp
 public static class Hyper.UI.Kit
     public static Hyper.Widget AdaptiveButton(Hyper.UI.SvgIcon icon, string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Outline, Hyper.Command? command = null, Hyper.UI.SvgIcon? alternate = null)
-    public static Hyper.Widget AppShell(Hyper.Widget title, Hyper.Widget navigation, Hyper.Widget body, Hyper.Widget? actions = null, Hyper.Key? key = null)
-    public static Hyper.Widget AppShellFrame(Hyper.Widget header, System.Collections.Generic.IReadOnlyList<Hyper.Widget> navigation, Hyper.Widget body, string navigationLabel = "Main", Hyper.Key? key = null)
+    public static Hyper.Widget AppShell(Hyper.Widget header, System.Collections.Generic.IReadOnlyList<Hyper.Widget> navigation, Hyper.Widget body, string navigationLabel = "Main", Hyper.Key? key = null, bool drawer = false, Hyper.Widget? actions = null)
     public static Hyper.Widget Breadcrumbs(System.Collections.Generic.IReadOnlyList<Hyper.UI.Crumb> items, string label = "Breadcrumb", Hyper.Key? key = null)
     public static Hyper.Widget Button(Hyper.Widget label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
     public static Hyper.Widget Button(string label, Hyper.Expr? onPressed = null, Hyper.UI.ButtonVariant variant = Primary, Hyper.Command? command = null, Hyper.Key? key = null)
@@ -669,7 +668,6 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget CodeBlock(Hyper.Widget code, string copyText, string? language = null, bool showCopy = true, string? title = null, Hyper.Key? key = null)
     public static Hyper.Widget CommandPalette(Hyper.Key key, Hyper.Signal<string> query, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string title = "Command palette", string placeholder = "Type a command or search...", Hyper.Expr? onQuery = null, string emptyText = "No matching commands.", Hyper.Widget? header = null, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget CommandPaletteList(Hyper.Key paletteKey, System.Collections.Generic.IReadOnlyList<Hyper.UI.PaletteCommand> commands, string emptyText = "No matching commands.", string? statusText = null)
-    public static Hyper.Widget CompactDialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
     public static Hyper.Widget ConfirmDialog(Hyper.Key key, string title, string message, Hyper.Expr onConfirm, string confirmLabel = "Confirm", string cancelLabel = "Cancel", bool danger = true)
     public static Hyper.Widget DataGrid<T, TColumn>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.GridColumn<T, TColumn>> columns, Hyper.UI.GridQuery<TColumn> query, System.Func<Hyper.UI.GridQuery<TColumn>, Hyper.IRoute> link, System.Func<T, string> rowKey, Hyper.UI.GridPaging paging, System.Collections.Generic.IReadOnlyDictionary<TColumn, Hyper.UI.GridFilter>? filters = null, Hyper.UI.GridSelection? selection = null, Hyper.Widget? empty = null, Hyper.Key? key = null, Hyper.Length? maxHeight = null, string? filterFormId = null) where TColumn : struct, System.Enum
     public static Hyper.Widget DataList<T>(System.Collections.Generic.IReadOnlyList<T> rows, System.Collections.Generic.IReadOnlyList<Hyper.UI.DataColumn<T>> columns, System.Func<T, string>? rowKey = null, Hyper.Widget? empty = null, Hyper.Length? maxHeight = null, Hyper.Key? key = null)
@@ -677,7 +675,7 @@ public static class Hyper.UI.Kit
     public static Hyper.Widget DateField(string name, System.DateOnly? value = null, System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, bool disabled = false, bool readOnly = false, bool required = false, bool invalid = false, string? lang = null, Hyper.Key? key = null)
     public static Hyper.Widget DateRange(Hyper.Key key, string legend, Hyper.Signal<string> start, Hyper.Signal<string> end, string startLabel = "Start date", string endLabel = "End date", System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, bool allowOpenStart = true, bool allowOpenEnd = true, string? hint = null, string? error = null, bool disabled = false, bool readOnly = false, string? lang = null)
     public static Hyper.Widget DateRange(Hyper.Key key, string legend, string startName, string endName, System.DateOnly? start = null, System.DateOnly? end = null, string startLabel = "Start date", string endLabel = "End date", System.DateOnly? min = null, System.DateOnly? max = null, int? stepDays = null, bool allowOpenStart = true, bool allowOpenEnd = true, string? hint = null, string? error = null, bool disabled = false, bool readOnly = false, string? lang = null)
-    public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null)
+    public static Hyper.Widget Dialog(Hyper.Key key, string title, Hyper.Widget body, System.Collections.Generic.IReadOnlyList<Hyper.Widget?>? actions = null, bool compact = false)
     public static Hyper.Widget Field(string label, Hyper.Widget control, string? hint = null, string? error = null, Hyper.Key? key = null, string? controlId = null)
     public static Hyper.Widget FieldAffix(Hyper.Widget field, string? prefix = null, string? suffix = null, Hyper.Key? key = null)
     public static Hyper.Widget FileField(string name, string? accept = null, bool multiple = false, bool disabled = false, bool required = false, bool invalid = false, Hyper.Key? key = null)

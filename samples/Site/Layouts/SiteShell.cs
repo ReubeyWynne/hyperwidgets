@@ -7,12 +7,12 @@ public sealed partial record SiteShell(Widget Body) : Component
 {
     protected override Widget Build() =>
         AppShell(
-            title: Link(new HomePage.Show(), Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+            drawer: true, header: Link(new HomePage.Show(), Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 BrandMark(20),
                 Text("hyperwidgets").Class("site-brand-name"),
                 Mono(AppVersion).Class("site-version"),
             ]).Class("site-brand-row")).Class("site-brand").Attr("aria-label", "hyperwidgets home"),
-            navigation: new SiteNav(),
+            navigation: [new SiteNav()],
             actions: Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                     Icon(IconName.Search, 14),

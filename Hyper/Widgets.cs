@@ -212,13 +212,10 @@ public static class Widgets
     public static TextSpan InlineLink(string href, string label, TextStyle? style = null) => new Nodes.InlineLinkSpan(href, [Span(label)], style);
     public static TextSpan InlineLink(IRoute route, string label, TextStyle? style = null) => InlineLink(route.Url, label, style);
 
+    /// <summary>A native button. Pass <c>disabled: true</c> to prevent activation.</summary>
     public static Widget RawButton(Widget child, Expr? onPressed = null, Command? command = null, Key? key = null,
-        bool submit = false, string? name = null, string? value = null) =>
-        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit, Name = name, Value = value };
-
-    /// <summary>A native button with externally supplied behaviour, such as a registered clipboard script.</summary>
-    public static Widget RawButton(Widget child, bool enabled, Key? key = null) =>
-        new Nodes.RawButton(child) { Enabled = enabled, Key = key };
+        bool submit = false, string? name = null, string? value = null, bool disabled = false) =>
+        new Nodes.RawButton(child) { OnPressed = onPressed, Command = command, Key = key, Submit = submit, Name = name, Value = value, Disabled = disabled };
 
     /// <summary>Builds a widget from the browser page path for each render, including action patches.</summary>
     public static Widget PagePath(Func<string, Widget> build) => new Nodes.PagePath(build);
@@ -228,7 +225,7 @@ public static class Widgets
         new Nodes.Details(summary, content) { Open = open, Key = key };
 
     /// <summary>
-    /// An unstyled native form. When the viewer submits it with a <see cref="RawButton(Widget, Expr?, Command?, Key?, bool, string?, string?)"/> that has <c>submit: true</c>,
+    /// An unstyled native form. When the viewer submits it with a <see cref="RawButton(Widget, Expr?, Command?, Key?, bool, string?, string?, bool)"/> that has <c>submit: true</c>,
     /// or with Enter in a field, the browser first checks the fields' <c>required</c>, <c>min</c>, <c>max</c>,
     /// <c>step</c> and <c>pattern</c> rules and shows its own messages. Only a valid form runs <paramref name="onSubmit"/>,
     /// such as <c>Post("/save")</c>, which sends the signals. The page never reloads.

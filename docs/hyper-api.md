@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1443 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 156 types and 1422 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -43,7 +43,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Duration`](#hyper-duration) (3)
 - [`Hyper.DurationExtensions`](#hyper-durationextensions) (1)
 - [`Hyper.DurationToken`](#hyper-durationtoken) (12)
-- [`Hyper.Eased`](#hyper-eased) (16)
+- [`Hyper.Eased`](#hyper-eased) (15)
 - [`Hyper.Edge`](#hyper-edge) (6)
 - [`Hyper.EdgeInsets`](#hyper-edgeinsets) (16)
 - [`Hyper.El`](#hyper-el) (6)
@@ -61,7 +61,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (40)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (38)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.HyperStyles`](#hyper-hyperstyles) (2)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
@@ -96,7 +96,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (34)
+- [`Hyper.Patch`](#hyper-patch) (33)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -134,7 +134,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.Stroke`](#hyper-stroke) (6)
 - [`Hyper.StrokeCap`](#hyper-strokecap) (4)
 - [`Hyper.StrokeJoin`](#hyper-strokejoin) (4)
-- [`Hyper.Style`](#hyper-style) (14)
+- [`Hyper.Style`](#hyper-style) (13)
 - [`Hyper.StyleContract`](#hyper-stylecontract) (6)
 - [`Hyper.StyleFill`](#hyper-stylefill) (12)
 - [`Hyper.StyleInk`](#hyper-styleink) (12)
@@ -143,9 +143,6 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.TemplateAttribute`](#hyper-templateattribute) (1)
 - [`Hyper.TemplateMarkers`](#hyper-templatemarkers) (3)
 - [`Hyper.TemplateValues`](#hyper-templatevalues) (6)
-- [`Hyper.Testing.PatchCost`](#hyper-testing-patchcost) (11)
-- [`Hyper.Testing.PatchMirror`](#hyper-testing-patchmirror) (3)
-- [`Hyper.Testing.PatchMismatchException`](#hyper-testing-patchmismatchexception) (1)
 - [`Hyper.TextAlign`](#hyper-textalign) (5)
 - [`Hyper.TextDecoration`](#hyper-textdecoration) (5)
 - [`Hyper.TextOverflow`](#hyper-textoverflow) (3)
@@ -162,7 +159,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
 - [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (41)
-- [`Hyper.Widgets`](#hyper-widgets) (83)
+- [`Hyper.Widgets`](#hyper-widgets) (82)
 
 <a id="hyper-alignment"></a>
 
@@ -742,7 +739,6 @@ public sealed record Hyper.DurationToken : Hyper.Token, System.IEquatable<Hyper.
 ```csharp
 public enum Hyper.Eased
     public Eased()
-    All = 0
     Background = 1
     BorderColor = 2
     Color = 3
@@ -1076,14 +1072,12 @@ public sealed class Hyper.HyperOptions
     public bool VerifyTemplates { get; set; }
     public Hyper.HyperOptions AddAssets(System.Type owner, params string[] names)
     public Hyper.HyperOptions AddBreakpoint(Hyper.Breakpoint breakpoint)
-    public Hyper.HyperOptions AddComponentCss(string css)
     public Hyper.HyperOptions AddCss(string css)
     public Hyper.HyperOptions AddHeadElement(string html)
     public Hyper.HyperOptions AddJsonTypes(System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver resolver)
     public Hyper.HyperOptions AddModule(System.Type owner, params string[] names)
     public Hyper.HyperOptions AddModule(string url)
     public Hyper.HyperOptions AddMotions(params Hyper.Motion[] animations)
-    public Hyper.HyperOptions AddScript(string js)
     public Hyper.HyperOptions AddStylesheet(string url)
     public Hyper.HyperOptions AddTheme(Hyper.ThemeData scoped)
     public Hyper.HyperOptions AddThemeValues(Hyper.ThemeValues scope)
@@ -1645,7 +1639,6 @@ public sealed class Hyper.Patch : Microsoft.AspNetCore.Http.IResult
     public static Hyper.Patch Combine(System.Collections.Generic.IEnumerable<Hyper.Patch> patches)
     public static Hyper.Patch End(Hyper.Patch? final = null)
     public System.Threading.Tasks.Task ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext http)
-    public static Hyper.Patch Maybe<T>(System.Func<T> attempt, System.Func<T, Hyper.Patch> succeeded, System.Func<System.Exception, Hyper.Patch> failed)
     public static Hyper.Patch PageElements(Hyper.Page page, params System.Collections.Generic.IEnumerable<string> keys)
     public static Hyper.Patch Prepend(Hyper.Key listKey, params System.Collections.Generic.IEnumerable<Hyper.Widget?> items)
     public static Hyper.Patch PushUrl(Hyper.IRoute route)
@@ -2280,7 +2273,6 @@ public readonly struct Hyper.Style : System.IEquatable<Hyper.Style>
     public bool Equals(Hyper.Style other)
     public override bool Equals(object obj)
     public override int GetHashCode()
-    public Hyper.Style Merge(Hyper.Style other)
     public override string ToString()
     public static bool operator ==(Hyper.Style left, Hyper.Style right)
     public static bool operator !=(Hyper.Style left, Hyper.Style right)
@@ -2426,45 +2418,6 @@ public sealed class Hyper.TemplateValues
     public void List(int index, System.Collections.Generic.IEnumerable<Hyper.Widget?>? value)
     public void Str(int index, string? value)
     public void Widget(int index, Hyper.Widget? value)
-```
-
-<a id="hyper-testing-patchcost"></a>
-
-## Hyper.Testing.PatchCost
-
-```csharp
-public sealed record Hyper.Testing.PatchCost : System.IEquatable<Hyper.Testing.PatchCost>
-    public PatchCost(int Events, int Bytes)
-    public int Bytes { get; init; }
-    public int Events { get; init; }
-    public Hyper.Testing.PatchCost <Clone>$()
-    public void Deconstruct(out int Events, out int Bytes)
-    public bool Equals(Hyper.Testing.PatchCost? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Hyper.Testing.PatchCost? left, Hyper.Testing.PatchCost? right)
-    public static bool operator !=(Hyper.Testing.PatchCost? left, Hyper.Testing.PatchCost? right)
-```
-
-<a id="hyper-testing-patchmirror"></a>
-
-## Hyper.Testing.PatchMirror
-
-```csharp
-public sealed class Hyper.Testing.PatchMirror
-    public System.Threading.Tasks.Task<Hyper.Testing.PatchCost> Apply(Hyper.Patch patch)
-    public System.Threading.Tasks.Task AssertMatchesFreshRender()
-    public static System.Threading.Tasks.Task<Hyper.Testing.PatchMirror> Open(System.IServiceProvider services, System.Func<Hyper.Page> page)
-```
-
-<a id="hyper-testing-patchmismatchexception"></a>
-
-## Hyper.Testing.PatchMismatchException
-
-```csharp
-public sealed class Hyper.Testing.PatchMismatchException : System.Exception
-    public PatchMismatchException(string message)
 ```
 
 <a id="hyper-textalign"></a>
@@ -2852,8 +2805,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Post(string url, Hyper.SignalFilter signals)
     public static Hyper.Expr Put(string url)
     public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
-    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false, string? name = null, string? value = null)
-    public static Hyper.Widget RawButton(Hyper.Widget child, bool enabled, Hyper.Key? key = null)
+    public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false, string? name = null, string? value = null, bool disabled = false)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)

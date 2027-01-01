@@ -97,20 +97,6 @@ public Patch Submit(string tag) => ...;
 
 The parameter's type must be the signal's `T`, or `Nullable<T>` when `T` is a value type. Anything else raises `HWP100`. A signal that the request left out gives `""` for a non-nullable `string`, an empty array for a non-nullable array, and `default` for other types, so declare the parameter nullable when the command needs to see that it was missing. Route placeholders take precedence over signal names, and a parameter with an attribute is never treated as a signal. A command can still take `Signals` itself, and the injected parameters share that instance.
 
-### Fallible side effects with `Patch.Maybe`
-
-`Patch.Maybe(attempt, succeeded, failed)` runs the `attempt`, for example decoding an upload with `ReadBytes()`, and passes its value to `succeeded`. An exception from `attempt` goes to `failed` instead of becoming a 500 response. Cancellation still propagates, and exceptions from `succeeded` and `failed` are not caught, so a bug in a view surfaces:
-
-```csharp
-if (manifest?.FirstOrDefault() is not { } file)
-    return Replace(BuildForm(manifestError: "Choose a manifest file to upload."));
-
-return Patch.Maybe(
-    file.ReadBytes,
-    bytes => Replace(BuildForm(confirmation: Notice(bytes.Length))),
-    _ => Replace(BuildForm(manifestError: "The manifest could not be read.")));
-```
-
 Inside the region, use `Actions` to wire events:
 
 - **`Actions.Refresh()`** fetches the current region URL and patches `#<key>-content`.

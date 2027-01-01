@@ -35,7 +35,7 @@ public sealed class MotionRole
 }
 
 /// <summary>A property that <c>Eases</c> can move smoothly from its old value to its new one.</summary>
-public enum Eased { All, Background, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform, Rotate }
+public enum Eased { Background = 1, BorderColor, Color, Shadows, Opacity, Scale, Translate, Filter, Fill, Stroke, StopColor, Position, Transform, Rotate }
 
 /// <summary>The scrolling that moves a motion on, in place of a clock.</summary>
 public enum ScrollTimeline
@@ -410,7 +410,6 @@ public static class MotionExtensions
     // layout.css lists the same names.
     private static string[] Properties(Eased property) => property switch
     {
-        Eased.All => ["all"],
         Eased.Background => ["background-color"],
         Eased.BorderColor => ["border-color"],
         Eased.Color => ["color"],

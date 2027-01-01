@@ -67,7 +67,7 @@ See [Patches and streams](patches-and-streams.md#testing-page-patches) for detai
 
 ## A patch mirror compares a patched page with a fresh render
 
-`PatchMirror` renders a page, applies each patch to it and compares the result with a new render. It finds a widget that the app forgot to patch. It also finds an element that renders differently alone than in the page.
+The repository’s test support `PatchMirror` renders a page, applies each patch to it and compares the result with a new render. It finds a widget that the app forgot to patch. It also finds an element that renders differently alone than in the page.
 
 ```csharp
 var mirror = await PatchMirror.Open(services, () => new CountPage(store.Count));
@@ -110,7 +110,7 @@ To test streaming `Deferred` or `[Region]` placeholders incrementally, set `http
 
 Compiled UTF-8 templates must produce byte-for-byte identical HTML to normal uncompiled widget rendering:
 
-- Enable `options.VerifyTemplates = true` in your test `ServiceProvider` and in `builder.Environment.IsDevelopment()` (or via `HYPER_VERIFY=1`). Every `Component` renders twice during verification and throws immediately if static baking diverges. See [Compiled templates](templates.md).
+- Enable `options.VerifyTemplates = true` in your test `ServiceProvider` and in `builder.Environment.IsDevelopment()` (or via `HYPER_VERIFY=1`). Every `Component`The repository's test support  renders twice during verification and throws immediately if static baking diverges. See [Compiled templates](templates.md).
 - Test invalid layouts explicitly by asserting `Assert.Throws<LayoutException>(...)` and inspecting `ex.Reason` and `ex.WidgetPath`. Note that rendered layout errors redact diagnostic paths unless `Environment.IsDevelopment()` or `options.ShowLayoutErrorDetails = true` is set.
 
 ```csharp title="LayoutRuleTests.cs"
@@ -125,7 +125,7 @@ Assert.Contains("Expanded", ex.WidgetPath);
 ## Testing routes, authorisation and Native AOT
 
 - **Routes**: Instantiate typed route records directly (`new TodosPage.Toggle(5)`), assert `route.Url` formatting, and call `TodosPage.Toggle.Handle(route, store)` or `TestServer` to verify `MapRoutes()` integration inside its `WithLayout` group. See [Routes](routes.md).
-- **Authorisation**: Set `http.User` to a `ClaimsPrincipal` on `DefaultHttpContext`, invoke a `[Region]` `[Load]` host page or minimal API endpoint, and assert `OnUnauthorized()` renders without leaking protected content.
+- **Authorisation**: Set `http.User` to a `ClaimsPrincipal` on `DefaultHttpContext`, invoke a `[Region]` `[Load]` host page or minimal API endpoint, and assert `OnUnauthorized()`The repository's test support  renders without leaking protected content.
 - **Native AOT smoke checks**: Publish with `-p:PublishAot=true` and `-warnaserror:IL2026,IL3050` in CI to verify every `JsonSerializerContext` type registered in `options.AddJsonTypes(...)` trims without runtime reflection failures.
 
 ## Browser checks for contrast, overflow and interactions

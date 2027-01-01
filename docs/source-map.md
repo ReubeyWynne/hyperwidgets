@@ -29,7 +29,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/TextSpan.cs` | `TextSpan` inline prose base type and style writer for `RichText` |
 | `Hyper/PageMetadata.cs` | `PageMetadata` for document descriptions, canonical URLs and Open Graph images |
 | `Hyper/HyperOptions.cs` | `HyperOptions` and `AddHyper` |
-| `Hyper/Testing/PatchMirror.cs`, `Hyper/Testing/TestDom.cs` | Applies patches to a test page and compares it with a fresh render |
+| `Hyper.Tests/PatchMirror.cs`, `Hyper/Testing/TestDom.cs` | Applies patches to a test page and compares it with a fresh render |
 | `Hyper/Csrf.cs` | `UseHyperCsrf`, `MapHyperCsrf`, `CsrfMode` and `[SkipCsrf]` |
 | `Hyper/DatastarChallenge.cs` | `DatastarChallenge.TryRedirectAsync` sends challenged Datastar writes to the host's sign-in page |
 | `Hyper/ScriptNonce.cs` | `UseScriptNonces` and `SetScriptNonce` |

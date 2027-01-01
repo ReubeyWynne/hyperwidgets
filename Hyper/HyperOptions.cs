@@ -316,7 +316,7 @@ public sealed class HyperOptions
     /// Adds CSS to the <c>@layer hw.components</c> layer, for design-system or reusable component packages.
     /// Rules in this layer override layout classes cleanly without <c>!important</c>.
     /// </summary>
-    public HyperOptions AddComponentCss(string css)
+    internal HyperOptions AddComponentCss(string css)
     {
         Change();
         lock (gate)
@@ -484,7 +484,7 @@ public sealed class HyperOptions
     /// for small behaviours that HTML and CSS can't express, such as closing a sheet after a swipe. The script runs
     /// under the page's nonce, so it works with <c>UseScriptNonces</c>.
     /// </summary>
-    public HyperOptions AddScript(string js)
+    internal HyperOptions AddScript(string js)
     {
         Change();
         lock (gate)

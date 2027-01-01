@@ -210,7 +210,7 @@ Use `hyperTheme.set('light')`, `hyperTheme.set('dark')` or `hyperTheme.set('syst
 Register the optional clipboard behaviour with `options.UseClipboard()`. An ordinary native button can opt into an external behaviour without an inline Datastar action:
 
 ```csharp
-RawButton(Text("Copy").Attr("data-copy-label", ""), enabled: true)
+RawButton(Text("Copy").Attr("data-copy-label", ""))
     .Attr("data-copy", value)
 ```
 
