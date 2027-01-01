@@ -19,8 +19,8 @@ Create an ASP.NET Core web application targeting `net11.0`, then install `HyperW
 ```sh
 dotnet new web -n CounterApp
 cd CounterApp
-dotnet add package HyperWidgets --version 0.1.0-preview.5
-dotnet add package HyperWidgets.UI --version 0.1.0-preview.5
+dotnet add package HyperWidgets --version 0.1.0-preview.6
+dotnet add package HyperWidgets.UI --version 0.1.0-preview.6
 ```
 
 `HyperWidgets` pulls `HyperWidgets.Generators` in automatically. That single dependency enables compiled UTF-8 templates, browser lambda translation, `[Route]` endpoints, and `[Region]` lowering.
