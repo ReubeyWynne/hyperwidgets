@@ -8,8 +8,8 @@ const browser = await chromium.launch(process.env.CHROME_PATH
   : {});
 
 try {
-  for (const width of [390, 1366, 1440]) {
-    const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 }, javaScriptEnabled: false });
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: width === 390 ? 844 : 900 }, javaScriptEnabled: false });
     try {
       await page.goto(`${base}/portfolio`);
       await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
@@ -54,6 +54,11 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goBack();
       await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
+      if (width === 1440) {
+        await page.setViewportSize({ width: 1366, height: 768 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1366);
+        assert.equal(await primary.count(), 1);
+      }
       console.log(`PASS portfolio at ${width}px: image selection, script-free landmarks, responsive gallery and document navigation`);
     } finally {
       await page.close();

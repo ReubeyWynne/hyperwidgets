@@ -113,7 +113,7 @@ grep -Fq '.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;bo
 grep -Fq -- '--ui-card-pad-inline:0px' "$work/styling.css"
 grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
 grep -Fq '.layout-error-retry' "$work/styling.css"
-if grep -Eq -- 'ui-site-|ui-hero|ui-media-gallery|--site-layout-' "$work/styling.css"; then
+if grep -Eq -- 'ui-site-|ui-hero|ui-media-gallery|\.marketing-|--site-layout-' "$work/styling.css"; then
   echo "sample marketing styles were bundled in the package"
   exit 1
 fi

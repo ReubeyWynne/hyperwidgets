@@ -17,6 +17,7 @@ const files = globSync(
     'Hyper.UI/**/*.hyper.css',
     'samples/Site/**/*.{css,js}',
     'samples/Demo/Pages/*.css',
+    'samples/Shared/*.css',
     'samples/Skirmish/Ui/*.css',
     'tests/assets/*.mjs',
   ],

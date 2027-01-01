@@ -391,7 +391,7 @@ async function checkSettings(vp) {
     await open();
     await section.selectOption('Site layout');
     assert.equal(await dialog.getByLabel('Hero ratio', { exact: true }).inputValue(), '5 / 2');
-    assert.equal(await page.locator('.ui-hero-split .ui-hero-media img').evaluate(img =>
+    assert.equal(await page.locator('.marketing-hero-split .marketing-hero-media img').evaluate(img =>
       getComputedStyle(img).aspectRatio), '5 / 2');
     await showCode();
     assert.match(await dialog.locator('.site-skin-code').textContent(), /SiteLayoutTokens\.SiteHeroRatio, "5 \/ 2"/);
