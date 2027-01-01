@@ -23,9 +23,6 @@ public readonly record struct StyleInk(ColorToken? Role)
 public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null, Edge? Edge = null,
     Corners? Corners = null)
 {
-    public Style Merge(Style other) => new(other.Fill ?? Fill, other.Ink ?? Ink, other.Edge ?? Edge,
-        other.Corners ?? Corners);
-
     internal IEnumerable<string> Declarations()
     {
         if (Fill is { } fill)

@@ -323,13 +323,12 @@ public sealed class StyleContractTests
     }
 
     [Fact]
-    public void CompositionIsIdempotentAndLastExplicitStyleFieldWins()
+    public void CompositionIsIdempotentAndRespectsExplicitStyleFields()
     {
         var theme = ThemeData.Default.With(Colors.Surface, "#c0ffee").Include(KitStyles.Contract);
         Assert.Same(theme, theme.Include(KitStyles.Contract));
         Assert.Equal("#c0ffee", theme.Colors[Colors.Surface].Light);
-        var style = new Style(Fill: Colors.Surface, Edge: Edge.Hairline)
-            .Merge(new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit));
+        var style = new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit, Edge: Edge.Hairline);
         var css = ThemeCss.Build(theme.With(KitStyles.Card, style), []);
         Assert.Contains(".ui-card{--hw-bg:transparent;background-color:var(--hw-bg);--hw-fg:initial;color:var(--hw-fg,inherit);border:0;border:1px solid", css);
         Assert.DoesNotContain(".hw-fill-", css);

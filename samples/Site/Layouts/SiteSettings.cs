@@ -101,7 +101,7 @@ public sealed partial record SiteSettingsDialog : Component
         select (control.Token!, control.Member);
 
     protected override Widget Build() =>
-        CompactDialog("site-settings", "Settings",
+        Dialog("site-settings", "Settings",
             body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     SectionPicker(),
@@ -129,7 +129,7 @@ public sealed partial record SiteSettingsDialog : Component
                 AdaptiveButton(IconName.Copy, "Copy C#", onPressed: Js("siteSkin.copy()"), alternate: IconName.Check)
                     .Class("site-skin-copy").Attr("aria-live", "polite"),
                 AdaptiveButton(IconName.Check, "Done", command: Command.Close("site-settings"), variant: ButtonVariant.Primary),
-            ])
+            ], compact: true)
         .Class("site-settings-dialog hw-t-drafting");
 
     private static Widget Panel(Group group)

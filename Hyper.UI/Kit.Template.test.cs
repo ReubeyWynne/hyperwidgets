@@ -130,7 +130,7 @@ internal sealed partial record DecoratedShell(string Value) : Component
     private static Widget Label(string value) => Text(value).Class("consumer-base");
 
     protected override Widget Build() => Kit.AppShell(
-        title: Label(Value).Class("heading").Attr("aria-label", Value),
-        navigation: Text("Navigation"),
+        drawer: true, header: Label(Value).Class("heading").Attr("aria-label", Value),
+        navigation: [Text("Navigation")],
         body: Text("Body"));
 }

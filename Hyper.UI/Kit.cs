@@ -79,7 +79,7 @@ public static partial class Kit
     /// <summary>A button with any widget as its label.</summary>
     public static Widget Button(Widget label, Expr? onPressed = null, ButtonVariant variant = ButtonVariant.Primary,
         Command? command = null, Key? key = null) =>
-        StyleButton(RawButton(label, onPressed, command, key), variant);
+        StyleButton(RawButton(label, onPressed, command, key, disabled: onPressed is null && command is null), variant);
 
     /// <summary>A button that submits the <see cref="Form"/> around it, after the browser has checked the form's fields. Optional <paramref name="name"/> and <paramref name="value"/> are sent as the clicked submitter's successful form value.</summary>
     public static Widget SubmitButton(string label, ButtonVariant variant = ButtonVariant.Primary, Key? key = null,
@@ -629,21 +629,13 @@ public static partial class Kit
         .Class("ui-tabs-nav").Attr("aria-label", label).Attr("data-hw", "route-tabs");
 
     /// <summary>
-    /// The page frame with a title, optional header actions and a navigation drawer. On a container at least 900 px wide the
-    /// navigation sits beside the body. On a narrower one it becomes a drawer that the menu button opens, so the
-    /// same navigation element serves both and no key appears twice.
-    /// </summary>
-    public static Widget AppShell(Widget title, Widget navigation, Widget body, Widget? actions = null, Key? key = null) =>
-        new AppShell(title, [navigation], body) { Drawer = true, Actions = actions, Key = key ?? "shell" };
-
-    /// <summary>
     /// A frame with an independently composed header, navigation and main content. Its one navigation landmark
     /// becomes a bottom bar below 900 px of shell width. Use short labelled links, such as <see cref="NavItem(string, string, bool, Key?, SvgIcon?, LinkNavigation)"/>.
     /// The frame scrolls with the document when height is unbounded and scrolls its main content when height is bounded.
     /// </summary>
-    public static Widget AppShellFrame(Widget header, IReadOnlyList<Widget> navigation, Widget body,
-        string navigationLabel = "Main", Key? key = null) =>
-        new AppShell(header, navigation, body) { NavigationLabel = navigationLabel, Key = key ?? "shell" };
+    public static Widget AppShell(Widget header, IReadOnlyList<Widget> navigation, Widget body,
+        string navigationLabel = "Main", Key? key = null, bool drawer = false, Widget? actions = null) =>
+        new AppShell(header, navigation, body) { NavigationLabel = navigationLabel, Drawer = drawer, Actions = actions, Key = key ?? "shell" };
 
     // Overlays
 
@@ -714,8 +706,8 @@ public static partial class Kit
     /// A modal dialog with a title, a body and optional actions. Open it with <c>Button(..., command: Command.ShowModal(key))</c>.
     /// It closes on Escape, on a click on the backdrop and from its close button.
     /// </summary>
-    public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
-        BuildDialog(key, title, body, actions, compact: false);
+    public static Widget Dialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null, bool compact = false) =>
+        BuildDialog(key, title, body, actions, compact);
 
     /// <summary>
     /// A modal dialog that asks before an action that can't be undone. Open it with <c>Command.ShowModal(key)</c> from the
@@ -730,10 +722,6 @@ public static partial class Kit
             Button(cancelLabel, variant: ButtonVariant.Outline, command: Command.Close(key), key: key + "-cancel").Attr("autofocus"),
             Button(confirmLabel, onConfirm, danger ? ButtonVariant.Danger : ButtonVariant.Primary, Command.Close(key), key + "-confirm"),
         ], compact: true).Attr("role", "alertdialog").Attr("aria-describedby", key + "-message");
-
-    /// <summary>A compact modal dialog with a scrollable body and actions that remain visible.</summary>
-    public static Widget CompactDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions = null) =>
-        BuildDialog(key, title, body, actions, compact: true);
 
     private static Widget BuildDialog(Key key, string title, Widget body, IReadOnlyList<Widget?>? actions, bool compact) =>
         RawDialog(key, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -913,11 +901,11 @@ public static partial class Kit
 
         Widget control;
         if (isDisabled)
-            control = RawButton(content, onPressed: null, key: optionKey).Attr("aria-disabled", "true");
+            control = RawButton(content, key: optionKey, disabled: true).Attr("aria-disabled", "true");
         else if (cmd.Href is not null)
             control = Link(cmd.Href, content, optionKey, cmd.Navigation);
         else
-            control = RawButton(content, onPressed: cmd.OnPressed, key: optionKey);
+            control = RawButton(content, onPressed: cmd.OnPressed, key: optionKey, disabled: cmd.OnPressed is null);
 
         var searchText = string.Join(" ", new[] { cmd.Label, cmd.Description, cmd.Group }.Where(s => !string.IsNullOrWhiteSpace(s)));
         return control

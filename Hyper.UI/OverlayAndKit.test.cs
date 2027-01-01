@@ -155,8 +155,11 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
-    public void AButtonWithoutActionOrCommandIsDisabled() =>
-        Assert.Contains(" disabled>", Html(RawButton(Text("x"))));
+    public void RawButtonUsesExplicitDisabledState()
+    {
+        Assert.Contains(" disabled>", Html(RawButton(Text("x"), disabled: true)));
+        Assert.DoesNotContain(" disabled", Html(RawButton(Text("x"))));
+    }
 
     [Fact]
     public void ADialogRendersItsCloseRuleAndKey()
@@ -463,7 +466,7 @@ public sealed class OverlayAndKitTests
     [Fact]
     public void AnAppShellCanGrowWithItsContent()
     {
-        var shell = Kit.AppShell(Text("T"), Text("Nav"), Text("Body"));
+        var shell = Kit.AppShell(Text("T"), [Text("Nav")], Text("Body"), drawer: true);
         Assert.DoesNotContain("ui-shell-bounded", Html(Column(children: [shell])));
         Assert.Contains("ui-shell-bounded", Html(shell));
     }
@@ -471,7 +474,7 @@ public sealed class OverlayAndKitTests
     [Fact]
     public void AnAppShellMenuButtonDescribesItsDrawerState()
     {
-        var html = Html(Kit.AppShell(Text("T"), Text("Nav"), Text("Body")));
+        var html = Html(Kit.AppShell(Text("T"), [Text("Nav")], Text("Body"), drawer: true));
         Assert.Contains("aria-expanded=\"false\"", html);
         Assert.Contains("aria-controls=\"shell-nav\"", html);
     }

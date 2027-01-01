@@ -26,7 +26,7 @@ Apps can copy or adapt that composition and its CSS. Apps with a simple gallery 
 
 - Retain [CoordinateSpace](../../../Hyper/CoordinateSpace.cs) and [PathGeometry](../../../Hyper/PathGeometry.cs). [Drop House](../../../samples/Site/Pages/DropHouseFloor.cs) uses the coordinate space for SVG and keyed HTML controls. [Rail Map](../../../samples/Site/Pages/RailMap.cs) and [Clockwork](../../../samples/Site/Pages/ClockworkScene.cs) place HTML along the same logical paths as SVG. They require common view-box and positioning semantics across independent patches.
 - Retain the optional [viewer](../../../Hyper/Viewer.cs) in Core. [Site](../../../samples/Site/Program.cs) explicitly registers it with `UseInteractiveViewer`. Typed viewer events and Datastar actions let the app keep camera behaviour as the scene changes. The reviewer can evaluate a separate viewer boundary if a consumer demonstrates an install, asset or API-discovery cost.
-- Retain typed `Paint`, `Stroke` and the narrow SVG attribute escape hatch. The samples use both reusable colour and stroke values and SVG-specific attributes. A broader typed attribute vocabulary needs evidence from repeated call sites.
+- Retain typed `Stroke` and the narrow SVG attribute escape hatch. The samples use both reusable colour and stroke values and SVG-specific attributes. A broader typed attribute vocabulary needs evidence from repeated call sites.
 - Remove the two Kit classes from the Core retry button. Core supplies its own border, padding and focus treatment. A failed read still exposes a native button in the alert, and a failed write still requires a fresh submission.
 
 ## Names grounded in current use

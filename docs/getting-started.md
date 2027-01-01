@@ -62,8 +62,8 @@ public sealed partial record AppLayout(Widget Body) : Component
 {
     protected override Widget Build() =>
         AppShell(
-            title: Link(new HomePage.Show(), Text("CounterApp", style: TextStyle.Title)),
-            navigation: NavItem("Home", new HomePage.Show(), active: true),
+            drawer: true, header: Link(new HomePage.Show(), Text("CounterApp", style: TextStyle.Title)),
+            navigation: [NavItem("Home", new HomePage.Show(), active: true)],
             actions: ThemeToggle(),
             body: Padding(EdgeInsets.All(Space.Lg), Body));
 }

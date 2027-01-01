@@ -142,7 +142,7 @@ public sealed partial record DocPage(DocDocument Doc, SiteOrigin Origin, string?
                     SvgNode.Path("M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5", ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.4"), ("stroke-linecap", "round")),
                 ], viewBox: "0 0 16 16").Attr("aria-hidden", "true"),
                 Text("Copy Markdown").Class("site-copy-txt").Attr("data-copy-label", ""),
-            ]), enabled: true).Class("site-meta-action").Attr("data-copy-url", markdownUrl).Attr("data-copy-success", "Copied Markdown"),
+            ])).Class("site-meta-action").Attr("data-copy-url", markdownUrl).Attr("data-copy-success", "Copied Markdown"),
             Text("").Class("site-sr").Attr("aria-live", "polite"),
         ]);
 

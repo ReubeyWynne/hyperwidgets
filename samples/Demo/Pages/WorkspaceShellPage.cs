@@ -12,7 +12,7 @@ public sealed partial record WorkspaceShellPage(string Area, bool Bounded = fals
     public override PageScripts Scripts => PageScripts.None;
 
     protected override Widget Scaffold() =>
-        AppShellFrame(
+        AppShell(
             header: Link(new Show(), Text("Studio", TextStyle.Title)).Part("app-shell-brand"),
             navigation: Areas.Select(item => NavItem(item.Name, new Show(item.Name, Bounded),
                 item.Name == Area, icon: item.Icon)).ToArray(),

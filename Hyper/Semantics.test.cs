@@ -70,7 +70,7 @@ public sealed partial class SemanticsTests
         Assert.Contains("<button class=\"w hw-fw hw-fh row-button\" type=\"button\" data-on:click=\"@post(&quot;/open&quot;, {retry: 'never', retryMaxCount: 0, filterSignals: {include: /(?!)/}})\">", active);
         Assert.DoesNotContain("btn", active);
 
-        var disabled = Html(RawButton(Text("Locked")));
+        var disabled = Html(RawButton(Text("Locked"), disabled: true));
         Assert.Contains("<button class=\"w hw-fw hw-fh\" type=\"button\" disabled>", disabled);
     }
 

@@ -518,11 +518,13 @@ internal sealed partial record SignalParamsRegion : Region
         Replace(Text($"{tag}|{signals.Get(Count)}"));
 
     [Command("POST /files")]
-    public Patch Files(string payload) =>
-        Patch.Maybe(
-            () => Convert.FromBase64String(payload).Length,
-            bytes => Replace(Text($"read {bytes}")),
-            error => Replace(Text("unreadable")));
+    public Patch Files(string payload)
+    {
+        int bytes;
+        try { bytes = Convert.FromBase64String(payload).Length; }
+        catch (FormatException) { return Replace(Text("unreadable")); }
+        return Replace(Text($"read {bytes}"));
+    }
 }
 
 public sealed class SignalParamsTests
@@ -563,7 +565,7 @@ public sealed class SignalParamsTests
     }
 
     [Fact]
-    public async Task MaybeRoutesAFailureToTheFallback()
+    public async Task FileCommandHandlesInvalidPayload()
     {
         var bad = await Run("""{"payload":"!!"}""",
             s => SignalParamsRegion.__FilesRoute.Handle(new(), s));
@@ -573,12 +575,4 @@ public sealed class SignalParamsTests
         Assert.Contains("read 5", good);
     }
 
-    [Fact]
-    public void MaybeLeavesBuilderBugsAndCancellationAlone()
-    {
-        Assert.Throws<OperationCanceledException>(() =>
-            Patch.Maybe<int>(() => throw new OperationCanceledException(), _ => Patch.None, _ => Patch.None));
-        Assert.Throws<InvalidOperationException>(() =>
-            Patch.Maybe(() => 1, _ => throw new InvalidOperationException(), _ => Patch.None));
-    }
 }

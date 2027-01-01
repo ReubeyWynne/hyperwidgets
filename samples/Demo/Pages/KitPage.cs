@@ -141,12 +141,12 @@ public sealed partial record KitPage(
                     prefix: "$", suffix: "USD"), controlId: "kit-affix-input")),
             ]).Signals("{_switchOn: false, _affixValue: ''}", ifMissing: true)),
 
-            CompactDialog("kit-compact", "Compact preferences",
+            Dialog("kit-compact", "Compact preferences",
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                     Switch(SwitchOn, "Email alerts"),
                     Text("Scrollable compact body with persistent actions.", style: TextStyle.Muted),
                 ]),
-                actions: [Button("Done", command: Command.Close("kit-compact"))]),
+                actions: [Button("Done", command: Command.Close("kit-compact"))], compact: true),
 
             Panel("Notifications", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Button("Notify saved", variant: ButtonVariant.Outline, onPressed: Call(new SendToast("saved"))),

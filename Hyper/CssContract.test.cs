@@ -11,12 +11,12 @@ public sealed class CssContractTests
     [InlineData(false)]
     public void ComponentsExposeTheirPublicParts(bool templates)
     {
-        Check(Kit.AppShell(Text("Brand"), Text("Navigation"), Text("Content"), Text("Actions")), "app-shell",
+        Check(Kit.AppShell(Text("Brand"), [Text("Navigation")], Text("Content"), drawer: true, actions: Text("Actions")), "app-shell",
             "bar", "brand", "navigation", "content", "actions");
-        Check(Kit.AppShellFrame(Text("Brand").Part("app-shell-brand"), [Kit.NavItem("Home", "/", true)], Text("Content")),
+        Check(Kit.AppShell(Text("Brand").Part("app-shell-brand"), [Kit.NavItem("Home", "/", true)], Text("Content")),
             "app-shell", "bar", "brand", "navigation", "content");
         Check(Kit.Dialog("standard", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
-        Check(Kit.CompactDialog("compact", "Title", Text("Body"), [Text("Done")]), "dialog", "header", "title", "body", "actions");
+        Check(Kit.Dialog("compact", "Title", Text("Body"), [Text("Done")], compact: true), "dialog", "header", "title", "body", "actions");
         Check(Kit.Button("Save"), "button");
         Check(Kit.Card(Text("Note")), "card");
         Check(Kit.Label("Note"), "label");

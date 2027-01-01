@@ -11,8 +11,8 @@ public sealed partial record SiteLayout(Widget Body) : Component
 {
     protected override Widget Build() =>
         AppShell(
-            title: Text("hyperwidgets", style: TextStyle.Title),
-            navigation: new SiteNav(),
+            drawer: true, header: Text("hyperwidgets", style: TextStyle.Title),
+            navigation: [new SiteNav()],
             actions: ThemeToggle(),
             body: Padding(EdgeInsets.All(Space.Lg), Body));
 }

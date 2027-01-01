@@ -33,8 +33,8 @@ site.MapRoutes();                                   // the routes that have no g
 |---|---|
 | `Theme` | The page's theme. `UseHyperUI(theme)` sets it together with the kit's CSS and script. |
 | `AddTheme(theme)` | Registers a scoped theme, so that every page's stylesheet has its class. |
-| `AddCss(css)`, `AddComponentCss(css)` | Adds app CSS in `@layer hw.app`, or component CSS in `@layer hw.components`. |
-| `AddScript(js)` | Adds a classic script to `hyper.js`, which every page runs before Datastar. |
+| `AddCss(css)` | Adds authored CSS in `@layer hw.app`. |
+| `AddAssets(owner, names)` | Registers embedded CSS and classic scripts in order. Classic scripts run before Datastar. |
 | `AddStylesheet(url)` | Loads the app's own CSS file on every page, into `@layer hw.app`. |
 | `AddModule(owner, names)` | Serves embedded JavaScript modules through `MapHyperAssets` and loads them on every scripted page. Names are relative to the owner’s namespace. |
 | `AddModule(url)` | Loads a JavaScript module, such as a Datastar plugin, on every page. |

@@ -29,7 +29,7 @@ internal sealed record Details(Widget Summary, Widget Content) : Widget
 internal sealed record RawButton(Widget Child) : Widget
 {
     /// <summary>
-    /// The action to run on click. Without one, and without a <see cref="Command"/>, the button is disabled, as in Flutter.
+    /// The action to run on click. Native buttons are enabled by default.
     /// </summary>
     public Expr? OnPressed { get; init; }
 
@@ -39,7 +39,7 @@ internal sealed record RawButton(Widget Child) : Widget
     /// <summary>Makes the button submit its form, so the browser checks the form's fields first. It needs no action of its own.</summary>
     public bool Submit { get; init; }
 
-    public bool Enabled { get; init; }
+    public bool Disabled { get; init; }
 
     /// <summary>The successful-control name for a submit button.</summary>
     public string? Name { get; init; }
@@ -62,7 +62,7 @@ internal sealed record RawButton(Widget Child) : Widget
             el.Attr("command", command.Name);
         }
         if (OnPressed is { } action) el.Attr("data-on:click", action.Code);
-        else if (Command is null && !Submit && !Enabled) el.Attr("disabled");
+        if (Disabled) el.Attr("disabled");
         el.Open();
         Child.Render(ctx.Child(ctx.Layout.SingleChild(fill)));
         el.Close();

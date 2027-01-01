@@ -9,7 +9,7 @@ public sealed class RequestPathTests
     public void ExternalButtonIsEnabledWithoutInlineAction()
     {
         var http = Hosts.Context(Hosts.Templates);
-        var result = PageRenderer.Render(RawButton(Text("Copy"), enabled: true).Attr("data-copy", "hello"), http);
+        var result = PageRenderer.Render(RawButton(Text("Copy")).Attr("data-copy", "hello"), http);
         try
         {
             var html = Encoding.UTF8.GetString(result.Out.Written);
