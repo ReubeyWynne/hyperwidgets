@@ -128,14 +128,6 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `TouchTarget` | `--ui-touch-target` | `44px` |
 | `ControlPadding` | `--ui-control-px` | `12px` |
 | `CardPadding` | `--ui-card-pad` | `14px` |
-| `SiteMeasure` | `--ui-site-measure` | `72rem` |
-| `SiteGutter` | `--ui-site-gutter` | `clamp(1rem, 4vi, 3rem)` |
-| `SiteSectionPadding` | `--ui-site-section-pad` | `clamp(2rem, 5vi, 5rem)` |
-| `SiteGap` | `--ui-site-gap` | `clamp(1rem, 3vi, 2rem)` |
-| `SiteGalleryMinimum` | `--ui-site-gallery-min` | `15rem` |
-| `SiteHeroRatio` | `--ui-site-hero-ratio` | `4 / 3` |
-| `SiteOverlayRatio` | `--ui-site-overlay-ratio` | `21 / 9` |
-| `SiteGalleryRatio` | `--ui-site-gallery-ratio` | `4 / 3` |
 | `LabelStyle` | `--ui-label` | `plain` (`mono` for uppercase monospace micro-labels) |
 | `IndicatorStyle` | `--ui-indicator` | `rule` (`fill` for background-only active nav items) |
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
@@ -167,7 +159,7 @@ Open Settings and select Motion to try a profile with the current theme. Reset t
 
 ## The docs site's settings dialog
 
-The docs site (`samples/Site`) shows how far tokens alone go. Its Settings dialog swaps the whole page between Drafting, Soft, Terminal, Editorial, Warm and Blueprint. Each theme is a `ThemeData` with a name, registered with `options.AddTheme`, so the dialog only puts its `hw-t-<name>` class on the `<html>` element. A token editor in the same dialog sets single tokens, such as the accent, the corner radius and the panel style, as inline custom properties on `<html>`, and prints the matching C# for the `With` calls. The choice lives in `localStorage` and applies before the first paint, so the server renders the same HTML for every visitor.
+The docs site (`samples/Site`) shows how far tokens alone go. Its Settings dialog swaps the whole page between Drafting, Soft, Terminal, Editorial, Warm and Blueprint. Each theme is a `ThemeData` with a name, registered with `options.AddTheme`, so the dialog only puts its `hw-t-<name>` class on the `<html>` element. A token editor in the same dialog sets single tokens, such as the accent, the corner radius and the panel style, as inline custom properties on `<html>`, and prints the matching C# for the `With` calls. The layout controls use [sample tokens](../samples/Shared/SiteLayoutTokens.cs) for the shared marketing stylesheet. The choice lives in `localStorage` and applies before the first paint, so the server renders the same HTML for every visitor.
 
 ### Switch a named theme in the browser
 

@@ -384,6 +384,20 @@ async function checkSettings(vp) {
   };
   try {
     await page.goto(base + '/');
+    await page.evaluate(() => localStorage.setItem('site-skin', JSON.stringify({
+      vars: { '--ui-site-hero-ratio': '5 / 2' },
+    })));
+    await page.goto(base + '/kit');
+    await open();
+    await section.selectOption('Site layout');
+    assert.equal(await dialog.getByLabel('Hero ratio', { exact: true }).inputValue(), '5 / 2');
+    assert.equal(await page.locator('.ui-hero-split .ui-hero-media img').evaluate(img =>
+      getComputedStyle(img).aspectRatio), '5 / 2');
+    await showCode();
+    assert.match(await dialog.locator('.site-skin-code').textContent(), /SiteLayoutTokens\.SiteHeroRatio, "5 \/ 2"/);
+    await back();
+    await footer.getByRole('button', { name: 'Reset', exact: true }).click();
+    await page.goto(base + '/');
     await open();
     await checkCssContract(page);
     const names = await section.locator('option').allTextContents();

@@ -9,6 +9,7 @@ COPY assets/ assets/
 COPY samples/Clockwork/ samples/Clockwork/
 COPY samples/DropHouse/ samples/DropHouse/
 COPY samples/HyperRail/ samples/HyperRail/
+COPY samples/Shared/ samples/Shared/
 COPY samples/Site/ samples/Site/
 RUN dotnet publish samples/Site/Site.csproj -c Release -o /out
 

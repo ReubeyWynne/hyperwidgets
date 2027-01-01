@@ -16,6 +16,7 @@ on:
       - 'Hyper.UI/**'
       - 'docs/**'
       - 'assets/**'
+      - 'samples/Shared/**'
       - 'samples/Site/**'
       - 'samples/HyperRail/**'
       - 'samples/Clockwork/**'

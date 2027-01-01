@@ -64,7 +64,7 @@ internal sealed record SectionError(string Message, (bool Width, bool Height) Fi
         ctx.Out.AppendUtf8("</span>"u8);
         if (RetryAction is { } retry)
         {
-            ctx.Out.AppendUtf8("<button type=\"button\" class=\"w ui-btn ui-outline layout-error-retry\" data-hyper-retry data-on:click=\""u8);
+            ctx.Out.AppendUtf8("<button type=\"button\" class=\"w layout-error-retry\" data-hyper-retry data-on:click=\""u8);
             Html.AppendAttr(ctx.Out, retry.Code);
             ctx.Out.AppendUtf8("\">Retry</button>"u8);
         }

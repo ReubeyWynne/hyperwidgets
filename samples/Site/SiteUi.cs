@@ -1,3 +1,4 @@
+using SampleMarketing;
 using Hyper.Generated;
 using System.Reflection;
 
@@ -28,7 +29,7 @@ public static class SiteUi
     private static readonly StyleContract AppStyles = StyleContract.Adjacent("hyperwidgets.site", new ThemeData(),
         typeof(SiteUi), [KitStyles.Contract]);
 
-    public static ThemeData AppTheme { get; } = Pages.DropHousePalette.AddTo(Pages.ClockworkPalette.AddTo(Drafting.Theme))
+    public static ThemeData AppTheme { get; } = Pages.DropHousePalette.AddTo(Pages.ClockworkPalette.AddTo(SiteLayoutTokens.WithDefaults(Drafting.Theme)))
         .With(TokKeyword, "#0b5c56", "#5eead4")
         .With(TokString, "#9a3412", "#fdba74")
         .With(TokComment, "#4b5563", "#9ca3af")
@@ -147,6 +148,7 @@ public static class SiteUi
     public static void Configure(HyperOptions options)
     {
         options.UseHyperUI(AppTheme);
+        options.AddAssets(typeof(Marketing), "Marketing.css");
         options.AddDeclaredMotions();
         foreach (var skin in Skins)
             options.AddTheme(skin.Theme ?? AppTheme.Named(skin.Name));

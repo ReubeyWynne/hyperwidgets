@@ -37,9 +37,9 @@ public sealed class ThemeExportTests
     [Fact]
     public void ExportsMotionAndCustomRatio()
     {
-        using var vars = JsonDocument.Parse("""{"--ui-motion-style":"Fluid","--ui-site-hero-ratio":"5 / 2"}""");
+        using var vars = JsonDocument.Parse("""{"--ui-motion-style":"Fluid","--site-layout-hero-ratio":"5 / 2"}""");
 
-        Assert.Equal("var mine = Drafting.Theme.Named(\"mine\")\n    .With(MotionStyles.Fluid)\n    .With(Tokens.SiteHeroRatio, \"5 / 2\");",
+        Assert.Equal("var mine = Drafting.Theme.Named(\"mine\")\n    .With(MotionStyles.Fluid)\n    .With(SiteLayoutTokens.SiteHeroRatio, \"5 / 2\");",
             ThemeExport.Generate("drafting", vars.RootElement));
     }
 }

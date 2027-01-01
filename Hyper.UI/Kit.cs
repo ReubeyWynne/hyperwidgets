@@ -22,9 +22,6 @@ public enum Status { Neutral, Success, Warning, Danger }
 /// <summary>The size of controls and the padding of cards in a part of the page.</summary>
 public enum Density { Compact, Default, Comfortable }
 
-/// <summary>Places hero content beside or over its media.</summary>
-public enum SiteHeroLayout { Split, Overlay }
-
 /// <summary>One step in <see cref="Kit.Breadcrumbs"/>: a label and, for a page that can be visited, its destination.</summary>
 public sealed record Crumb(string Label, string? Href = null)
 {
@@ -41,9 +38,6 @@ public sealed record RouteTab(string Label, string Href, bool Active)
     /// <summary>A tab that links to a typed route.</summary>
     public static RouteTab To(string label, IRoute route, bool active) => new(label, route.Url, active);
 }
-
-/// <summary>A labelled document link in a site header.</summary>
-public sealed record SiteLink(string Label, IRoute Route);
 
 /// <summary>
 /// Factory methods for the kit's widgets. With <c>using static Hyper.UI.Kit;</c> beside <c>using static Hyper.Widgets;</c>,
@@ -693,28 +687,6 @@ public static partial class Kit
     public static Widget AppShellFrame(Widget header, IReadOnlyList<Widget> navigation, Widget body,
         string navigationLabel = "Main", Key? key = null) =>
         new AppShell(header, navigation, body) { NavigationLabel = navigationLabel, Key = key ?? "shell" };
-
-    // Public sites
-
-    /// <summary>A site header with a brand and document links. On narrow screens a native Menu disclosure contains the links.</summary>
-    public static Widget SiteHeader(Widget brand, IReadOnlyList<SiteLink> links, Key? key = null) =>
-        new SiteHeader(brand, links) { Key = key };
-
-    /// <summary>A full-width section with centred content and gutters unless <paramref name="fullBleed"/> is true.</summary>
-    public static Widget SiteSection(Widget child, bool fullBleed = false, Key? key = null) =>
-        new SiteBand("section", "ui-site-section", child, fullBleed) { Key = key };
-
-    /// <summary>A feature that places content beside or over its media, without fixing its height to the viewport.</summary>
-    public static Widget SiteHero(Widget content, Widget media, SiteHeroLayout layout = SiteHeroLayout.Split, Key? key = null) =>
-        new SiteHero(content, media, layout) { Key = key };
-
-    /// <summary>A responsive grid of widgets. An item can include a linked image, a figure with a caption, or both.</summary>
-    public static Widget SiteGallery(IReadOnlyList<Widget> items, Key? key = null) =>
-        new SiteGallery(items) { Key = key };
-
-    /// <summary>A full-width site footer with centred content and gutters.</summary>
-    public static Widget SiteFooter(Widget child, Key? key = null) =>
-        new SiteBand("footer", "ui-site-footer", child, FullBleed: false) { Key = key };
 
     // Overlays
 

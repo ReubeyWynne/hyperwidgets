@@ -15,10 +15,9 @@ public sealed class OverlayAndKitTests
         protected override Widget Scaffold() => Body;
     }
 
-    private static string Html(Widget tree, IServiceProvider? services = null, string? path = null)
+    private static string Html(Widget tree, IServiceProvider? services = null)
     {
         var http = Hosts.Context(services ?? Hosts.Templates);
-        if (path is not null) http.Request.Path = path;
         var shared = PageRenderer.Render(tree, http);
         try
         {
@@ -462,29 +461,6 @@ public sealed class OverlayAndKitTests
     }
 
     [Fact]
-    public void ATemplatedHeaderMarksCurrentDocumentLinksOnEachRequest()
-    {
-        var page = new SiteHeaderExample();
-        Assert.IsAssignableFrom<ITemplated>(page);
-        var home = Html(page, path: "/");
-        var html = Html(page, path: "/work/café/");
-
-        Assert.Equal(["/", "/"], CurrentLinks(TestDom.Parse(home)));
-        Assert.Equal(["/work/caf%C3%A9?from=nav", "/work/caf%C3%A9?from=nav"], CurrentLinks(TestDom.Parse(html)));
-        Assert.DoesNotContain("data-on:click", html);
-
-        static IEnumerable<string?> CurrentLinks(IEnumerable<TestDom.Node> nodes)
-        {
-            foreach (var element in nodes.OfType<TestDom.Element>())
-            {
-                if (element.Tag == "a" && element.Attrs.Contains(("aria-current", "page")))
-                    yield return element.Attrs.Single(attr => attr.Name == "href").Value;
-                foreach (var link in CurrentLinks(element.Children)) yield return link;
-            }
-        }
-    }
-
-    [Fact]
     public void AnAppShellCanGrowWithItsContent()
     {
         var shell = Kit.AppShell(Text("T"), Text("Nav"), Text("Body"));
@@ -875,18 +851,4 @@ public sealed partial record TransitionPage(string Label) : Page
 
     protected override Widget Scaffold() =>
         Container(key: "row", child: Text(Label)).MovesAs(Label);
-}
-
-internal sealed partial record SiteHeaderExample : Component
-{
-    protected override Widget Build() =>
-        Kit.SiteHeader(Text("Studio"), [
-            new("Home", new SiteRoute("/")),
-            new("Café", new SiteRoute("/work/caf%C3%A9?from=nav")),
-        ]);
-
-    private sealed record SiteRoute(string Url) : IRoute
-    {
-        public string Method => "GET";
-    }
 }

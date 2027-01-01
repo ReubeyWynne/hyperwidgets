@@ -100,7 +100,6 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper.UI/Scripts/virtual-columns.js` | The kit script that keeps a virtual column's scroll geometry, spacers and range requests |
 | `Hyper.UI/Nodes/AppShell.cs` | `AppShell` responsive frame with container-queried drawer |
 | `Hyper.UI/Nodes/DataList.cs` | `DataList<T>` native table with subgrid rows, sticky header/columns and narrow card fallback |
-| `Hyper.UI/Nodes/Site.cs` | `SiteHeader`, `SiteBand` (`SiteSection`, `SiteFooter`), `SiteHero` and `SiteGallery` public-site widgets |
 
 ## Hyper.Generators (Roslyn Generators and Analysers)
 
@@ -179,3 +178,11 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper.UI/DataGrid.test.cs` | Keyed grid rows, ordering and paging |
 | `Hyper.UI/Pager.test.cs` | Numbered and cursor navigation |
 | `Hyper.UI/FormBinding.test.cs` | Generated field paths and keyed collection binding |
+
+## Shared sample composition
+
+| File | Purpose |
+| --- | --- |
+| `samples/Shared/Marketing.cs` | Sample marketing landmarks, navigation, hero and gallery |
+| `samples/Shared/Marketing.css` | Responsive sample marketing layout |
+| `samples/Shared/SiteLayoutTokens.cs` | Site and Demo marketing tokens and defaults |

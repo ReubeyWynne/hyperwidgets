@@ -147,19 +147,18 @@ public sealed partial record KitGalleryPage(SiteOrigin Origin) : Page
 
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
                 Wrap(spacing: Space.Md, runSpacing: Space.Xs, alignment: MainAxisAlignment.SpaceBetween, crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                    Heading(HeadingLevel.H2, "Public-site primitives", style: TextStyle.Headline).Class("ui-heading"),
-                    Link("/docs/kit#the-public-site-kit-uses-normal-document-flow", Text("Public-site docs"), navigation: LinkNavigation.Document).Class("site-anchor"),
+                    Heading(HeadingLevel.H2, "Public-site layouts", style: TextStyle.Headline).Class("ui-heading"),
+                    Link("/docs/kit#public-site-layouts", Text("Public-site docs"), navigation: LinkNavigation.Document).Class("site-anchor"),
                 ]),
                 SiteHero(
                     content: Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
-                        Text("SiteHero split layout", style: TextStyle.Title),
+                        Text("Split hero", style: TextStyle.Title),
                         Text("Places copy beside art-directed media above 48rem without fixing hero height to the viewport.", style: TextStyle.Muted),
                     ]),
-                    media: Image(new ImageSource("/images/skirmish.png", 1280, 800), "Skirmish strategy map rendered in SiteHero", ImageLoading.Lazy).Class("site-shot"),
-                    layout: SiteHeroLayout.Split),
+                    media: Image(new ImageSource("/images/skirmish.png", 1280, 800), "Skirmish strategy map", ImageLoading.Lazy).Class("site-shot")),
                 SiteGallery([
                     GalleryCard("/images/skirmish.png", "Skirmish multiplayer canvas", "War Table override in @layer hw.app"),
-                    GalleryCard("/images/portfolio.png", "Fieldwork Studio portfolio", "Editorial SiteHeader and SiteGallery"),
+                    GalleryCard("/images/portfolio.png", "Fieldwork Studio portfolio", "Editorial portfolio"),
                 ]),
             ]),
 

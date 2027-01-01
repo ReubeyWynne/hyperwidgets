@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
@@ -7,8 +8,8 @@ const browser = await chromium.launch(process.env.CHROME_PATH
   : {});
 
 try {
-  for (const width of [390, 1280]) {
-    const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 } });
+  for (const width of [390, 1366, 1440]) {
+    const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 }, javaScriptEnabled: false });
     try {
       await page.goto(`${base}/portfolio`);
       await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
@@ -24,8 +25,21 @@ try {
         assert.ok(await menu.isVisible());
         await menu.press('Enter');
       }
+      assert.equal(await page.getByRole('banner').count(), 1);
+      assert.equal(await page.getByRole('contentinfo').count(), 1);
       const primary = page.getByRole('navigation', { name: 'Primary' });
       assert.equal(await primary.getByRole('link', { name: 'Work' }).getAttribute('aria-current'), 'page');
+
+      assert.equal(await primary.count(), 1);
+      const gallery = page.getByRole('list').filter({ has: page.getByRole('link', { name: /Above the Clouds/ }) });
+      assert.equal(await gallery.getByRole('listitem').count(), 3);
+      const items = await gallery.getByRole('listitem').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().left));
+      assert.equal(items[0] === items[1], width === 390);
+
+      if (process.env.PORTFOLIO_SHOTS) {
+        await page.screenshot({ path: join(process.env.PORTFOLIO_SHOTS, `portfolio-${width}.png`), fullPage: true });
+      }
 
       const project = page.getByRole('link', { name: /Above the Clouds/ });
       const [request] = await Promise.all([
@@ -40,7 +54,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goBack();
       await page.getByRole('heading', { name: 'Landscape photography' }).waitFor();
-      console.log(`PASS portfolio at ${width}px: image selection, document navigation, share metadata and Back`);
+      console.log(`PASS portfolio at ${width}px: image selection, script-free landmarks, responsive gallery and document navigation`);
     } finally {
       await page.close();
     }
