@@ -92,16 +92,11 @@ public sealed partial record SiteNav : Component
         Padding(EdgeInsets.Only(top: 16, left: 12, right: 12, bottom: 4), Label(title).Class("site-nav-heading")).Class("site-nav-group");
 }
 
-public sealed record NavLink(string Label, IRoute Route, SvgIcon? Icon = null) : Widget
+public sealed record NavLink(string Label, IRoute Route, SvgIcon? Icon = null) : Component
 {
-    protected override bool CanBakeTemplate => false;
-
-    protected override void RenderCore(RenderContext context)
-    {
-        var path = context.Request.PagePath;
-        var active = string.Equals(path, Route.Url, StringComparison.OrdinalIgnoreCase);
-        RenderChild(NavItem(Label, Route, active, icon: Icon, navigation: LinkNavigation.Datastar), ForwardKey(context));
-    }
+    protected override Widget Build() => PagePath(path =>
+        NavItem(Label, Route, string.Equals(path, Route.Url, StringComparison.OrdinalIgnoreCase),
+            icon: Icon, navigation: LinkNavigation.Datastar));
 }
 
 /// <summary>The icon that marks each document in the navigation and on the home page.</summary>

@@ -52,9 +52,9 @@ public sealed partial record DropHousePage(SiteOrigin Origin, TowerSnapshot Stat
             })
             .On(DropHouseEvent.PartMoved, () => Call(new MovePart(), SignalFilter.Only(DragSignal)))
             .AttrFrom("data-dh-theme", () => ActiveTheme.Value)
-            .ClassWhen("hw-t-dh-blueprint", () => ActiveTheme.Value == "blueprint")
-            .ClassWhen("hw-t-dh-arcade", () => ActiveTheme.Value == "arcade")
-            .ClassWhen("hw-t-dh-greenhouse", () => ActiveTheme.Value == "greenhouse")
+            .ThemeWhen(DropHousePalette.Blueprint, () => ActiveTheme.Value == "blueprint")
+            .ThemeWhen(DropHousePalette.Arcade, () => ActiveTheme.Value == "arcade")
+            .ThemeWhen(DropHousePalette.Greenhouse, () => ActiveTheme.Value == "greenhouse")
             .ClassWhen("dh-muted", () => Muted.Value)
             .ClassWhen("dh-following", () => Following.Value);
     }

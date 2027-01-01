@@ -106,6 +106,15 @@ public sealed class ThemeTests
     }
 
     [Fact]
+    public void ConditionalNamedThemeRequiresRegistration()
+    {
+        var theme = ThemeData.Default.Named("switchable");
+        var tree = Text("Example").ThemeWhen(theme, Js("true"));
+        Assert.Throws<InvalidOperationException>(() => Html(tree));
+        Assert.Contains("data-class:hw-t-switchable=\"true\"", Html(tree, services: Hosts.Services(o => o.AddTheme(theme))));
+    }
+
+    [Fact]
     public void TheStylesheetHoldsBothModesOfEveryToken()
     {
         var success = new ColorToken("app-success");

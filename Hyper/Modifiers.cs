@@ -165,6 +165,13 @@ public static class WidgetModifiers
     public static Widget ClassWhen(this Widget child, string className, Expr when) =>
         Node(child).Add("data-class:" + className, when.Code);
 
+    /// <summary>Applies a registered named theme while the client expression is true.</summary>
+    public static Widget ThemeWhen(this Widget child, ThemeData theme, Expr when) =>
+        new Nodes.ConditionalTheme(child, theme, when);
+
+    /// <inheritdoc cref="ThemeWhen(Widget, ThemeData, Expr)"/>
+    public static Widget ThemeWhen(this Widget child, ThemeData theme, [ClientLambda] Func<bool> when) => throw ClientCode.NotTranslated();
+
     /// <summary>Adds a class to a shape inside an SVG while an expression is true: <c>data-class:name</c>.</summary>
     public static SvgNode ClassWhen(this SvgNode node, string className, Expr when) =>
         node.WithAttribute("data-class:" + className, when.Code, ' ');

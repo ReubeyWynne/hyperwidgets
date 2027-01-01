@@ -12,7 +12,7 @@ public sealed class HyperOptionsTests
     {
         var options = new HyperOptions();
         Assert.DoesNotContain("window.HyperClipboard", options.ClientScriptAsset.Text);
-        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js").AddScript("initExample();");
+        options.UseClipboard().AddScript("initExample();");
         var script = options.ClientScriptAsset.Text;
         Assert.Contains("window.HyperClipboard", script);
         Assert.EndsWith("initExample();", script.TrimEnd());

@@ -157,8 +157,8 @@ public static class SiteUi
             "[data-motion=" + profile.Values[MotionStyles.Profile] + "]{" +
             string.Join(";", profile.Values.OrderBy(pair => pair.Key.Name, StringComparer.Ordinal)
                 .Select(pair => pair.Key.Property + ":" + pair.Value)) + "}")));
-        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
-        options.AddAssets(typeof(Kit), "Scripts.search.js");
+        options.UseClipboard();
+        options.UseCommandPalette();
         options.AddAssets(typeof(SiteUi), "Layouts.Shell.css", "Layouts.Settings.css", "Docs.Docs.css",
             "Pages.Search.css", "Pages.Workbench.css",
             "Layouts.Settings.js", "Docs.Contents.js", "Pages.Clockwork.js");

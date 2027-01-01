@@ -1,6 +1,6 @@
 # Hyper API baseline
 
-Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1437 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.dll` for `net11.0`. Includes 159 types and 1443 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -61,7 +61,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.HeadingLevel`](#hyper-headinglevel) (7)
 - [`Hyper.HyperEndpointExtensions`](#hyper-hyperendpointextensions) (3)
 - [`Hyper.HyperHostingExtensions`](#hyper-hyperhostingextensions) (1)
-- [`Hyper.HyperOptions`](#hyper-hyperoptions) (39)
+- [`Hyper.HyperOptions`](#hyper-hyperoptions) (40)
 - [`Hyper.HyperServiceExtensions`](#hyper-hyperserviceextensions) (1)
 - [`Hyper.HyperStyles`](#hyper-hyperstyles) (2)
 - [`Hyper.INamedSignal`](#hyper-inamedsignal) (1)
@@ -96,7 +96,7 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.PageMetadata`](#hyper-pagemetadata) (12)
 - [`Hyper.PageScripts`](#hyper-pagescripts) (3)
 - [`Hyper.ParentKind`](#hyper-parentkind) (4)
-- [`Hyper.Patch`](#hyper-patch) (33)
+- [`Hyper.Patch`](#hyper-patch) (34)
 - [`Hyper.PatchFragment`](#hyper-patchfragment) (12)
 - [`Hyper.PatchOp`](#hyper-patchop) (11)
 - [`Hyper.PatchOpKind`](#hyper-patchopkind) (11)
@@ -161,8 +161,8 @@ Public and protected signatures in the Release build of `Hyper.dll` for `net11.0
 - [`Hyper.ViewerEvent`](#hyper-viewerevent) (6)
 - [`Hyper.WheelEvent`](#hyper-wheelevent) (3)
 - [`Hyper.Widget`](#hyper-widget) (20)
-- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (39)
-- [`Hyper.Widgets`](#hyper-widgets) (81)
+- [`Hyper.WidgetModifiers`](#hyper-widgetmodifiers) (41)
+- [`Hyper.Widgets`](#hyper-widgets) (83)
 
 <a id="hyper-alignment"></a>
 
@@ -1089,6 +1089,7 @@ public sealed class Hyper.HyperOptions
     public Hyper.HyperOptions AddThemeValues(Hyper.ThemeValues scope)
     public Hyper.HyperOptions AddTrustedOrigin(string origin)
     public static Hyper.HyperOptions For(Microsoft.AspNetCore.Http.HttpContext http)
+    public Hyper.HyperOptions UseClipboard()
     public Hyper.HyperOptions UseInteractiveViewer()
 ```
 
@@ -2793,6 +2794,8 @@ public static class Hyper.WidgetModifiers
     public static Hyper.Widget Style(this Hyper.Widget child, Hyper.Expr style)
     public static Hyper.Widget Style(this Hyper.Widget child, [ClientLambda] System.Func<Hyper.CssStyle> style)
     public static Hyper.Widget StyleFrom(this Hyper.Widget child, string property, Hyper.Expr value)
+    public static Hyper.Widget ThemeWhen(this Hyper.Widget child, Hyper.ThemeData theme, Hyper.Expr when)
+    public static Hyper.Widget ThemeWhen(this Hyper.Widget child, Hyper.ThemeData theme, [ClientLambda] System.Func<bool> when)
     public static Hyper.Widget TouchTarget(this Hyper.Widget child, double pixels = 46)
     public static Hyper.Widget Var(this Hyper.Widget child, string property, string value)
 ```
@@ -2842,6 +2845,7 @@ public static class Hyper.Widgets
     public static Hyper.Widget Main(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Nav(Hyper.Widget child, Hyper.EdgeInsets? padding = null, Hyper.Color? color = null, Hyper.Key? key = null)
     public static Hyper.Widget Padding(Hyper.EdgeInsets padding, Hyper.Widget child, Hyper.Key? key = null)
+    public static Hyper.Widget PagePath(System.Func<string, Hyper.Widget> build)
     public static Hyper.Widget Picture(Hyper.ImageSource fallback, string alt, System.Collections.Generic.IReadOnlyList<Hyper.PictureSource> sources, Hyper.ImageLoading loading = Auto, Hyper.FetchPriority fetchPriority = Auto, Hyper.Key? key = null)
     public static Hyper.Widget Positioned(Hyper.Widget child, Hyper.Length? left = null, Hyper.Length? top = null, Hyper.Length? right = null, Hyper.Length? bottom = null, Hyper.Key? key = null)
     public static Hyper.Expr Post(string url)
@@ -2849,6 +2853,7 @@ public static class Hyper.Widgets
     public static Hyper.Expr Put(string url)
     public static Hyper.Expr Put(string url, Hyper.SignalFilter signals)
     public static Hyper.Widget RawButton(Hyper.Widget child, Hyper.Expr? onPressed = null, Hyper.Command? command = null, Hyper.Key? key = null, bool submit = false, string? name = null, string? value = null)
+    public static Hyper.Widget RawButton(Hyper.Widget child, bool enabled, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(Hyper.Signal<bool> bind, Hyper.Widget label, Hyper.Key? key = null)
     public static Hyper.Widget RawCheckbox(string name, Hyper.Widget label, bool isChecked = false, string value = "true", Hyper.Key? key = null)
     public static Hyper.Widget RawDialog(Hyper.Key key, Hyper.Widget child, Hyper.DialogClosedBy closedBy = Any)
