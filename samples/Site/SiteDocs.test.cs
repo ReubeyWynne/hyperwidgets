@@ -462,7 +462,8 @@ public sealed partial class SiteDocsTests
 
         var kit = await RenderPageAsync(provider, new KitGalleryPage(origin));
         Assert.Equal(200, kit.StatusCode);
-        Assert.Contains("Public-site primitives", kit.Html);
+        Assert.Contains("Public-site layouts", kit.Html);
+        Assert.Contains("marketing-hero-split", kit.Html);
 
         var layoutLab = await RenderPageAsync(provider, new LayoutLabPage(origin));
         Assert.Equal(200, layoutLab.StatusCode);

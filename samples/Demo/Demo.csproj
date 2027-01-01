@@ -16,7 +16,8 @@
     <InlayTest Include="../../tests/browser/layout-and-actions.test.mjs" Framework="node" Verifies="Demo.Pages.HomePage" />
     <InlayTest Include="../../tests/browser/layout-lab.test.mjs" Framework="node" Verifies="Demo.Pages.LayoutLabPage" />
     <InlayTest Include="../../tests/browser/lazy.test.mjs" Framework="node" Verifies="Demo.Pages.LazyPage" />
-    <InlayTest Include="../../tests/browser/portfolio.test.mjs" Framework="node" Verifies="Portfolio" />
+    <InlayTest Include="../../tests/browser/portfolio.test.mjs" Framework="node" Verifies="Portfolio"
+               Justification="Script-free disclosure, responsive image selection and document navigation require a browser." />
     <InlayTest Include="../../tests/browser/regions.test.mjs" Framework="node" Verifies="Demo.Pages.ReleasesRegion" />
     <InlayTest Include="../../tests/browser/theme.test.mjs" Framework="node" Verifies="Demo.Pages.HomePage" />
     <InlayTest Include="../../tests/browser/virtual.test.mjs" Framework="node" Verifies="Demo.Pages.VirtualPage" />
