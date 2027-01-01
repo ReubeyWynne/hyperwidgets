@@ -23,7 +23,6 @@
     let state = stateMap.get(root);
     if (!state) {
       state = {
-        instance: Symbol('combobox'),
         seq: 0,
         timer: null,
         controller: null,
@@ -173,6 +172,13 @@
     hidden.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
+  const announceResults = (root, count, query, emptyText) => {
+    const status = statusFor(root);
+    if (!status) return;
+    const noun = count === 1 ? 'option' : 'options';
+    status.textContent = count ? `${count} ${query ? 'matching ' : ''}${noun}` : emptyText;
+  };
+
   const filter = (root, rawTerm) => {
     const term = (rawTerm ?? '').trim().toLowerCase();
     const options = allOptions(root);
@@ -185,15 +191,7 @@
     }
     const empty = emptyFor(root);
     if (empty) empty.hidden = visibleCount > 0;
-    const status = statusFor(root);
-    if (status) {
-      if (visibleCount === 0) {
-        status.textContent = empty?.textContent?.trim() || 'No matching options.';
-      } else {
-        const noun = visibleCount === 1 ? 'option' : 'options';
-        status.textContent = term ? `${visibleCount} matching ${noun}` : `${visibleCount} ${noun}`;
-      }
-    }
+    announceResults(root, visibleCount, term, empty?.textContent?.trim() || 'No matching options.');
     return enabledVisible(root);
   };
 
@@ -247,7 +245,7 @@
     }
   };
 
-  const removeChip = (root, val, { announce = true } = {}) => {
+  const removeChip = (root, val) => {
     const valuesBox = valuesBoxFor(root);
     if (valuesBox) {
       for (const hidden of [...valuesBox.querySelectorAll('input[type="hidden"]')]) {
@@ -266,10 +264,8 @@
     }
     syncMultiAriaSelected(root);
     root.dispatchEvent(new Event('change', { bubbles: true }));
-    if (announce) {
-      const status = statusFor(root);
-      if (status) status.textContent = `Removed ${removedLabel}.`;
-    }
+    const status = statusFor(root);
+    if (status) status.textContent = `Removed ${removedLabel}.`;
   };
 
   const addChip = (root, val, label, desc) => {
@@ -357,9 +353,7 @@
 
     const state = getState(root);
     invalidate(root, { clearLoading: false });
-    state.seq += 1;
     const reqSeq = state.seq;
-    const inst = state.instance;
     const expectedQuery = queryText ?? '';
     state.lastQuery = expectedQuery;
     state.lastFailed = null;
@@ -369,11 +363,7 @@
     state.controller = controller;
     activeRoots.add(root);
     const isCurrent = () =>
-      stateMap.get(root) === state &&
-      state.instance === inst &&
-      state.seq === reqSeq &&
-      root.isConnected &&
-      isOpen(root);
+      stateMap.get(root) === state && state.seq === reqSeq && root.isConnected && isOpen(root);
 
     showLoading(root, append);
 
@@ -446,16 +436,7 @@
         state.nextCursor = null;
       }
 
-      const status = statusFor(root);
-      if (status) {
-        if (totalCount === 0) {
-          status.textContent = empty.textContent.trim();
-        } else {
-          const noun = totalCount === 1 ? 'option' : 'options';
-          const trimmed = expectedQuery.trim();
-          status.textContent = trimmed ? `${totalCount} matching ${noun}` : `${totalCount} ${noun}`;
-        }
-      }
+      announceResults(root, totalCount, expectedQuery.trim(), empty.textContent.trim());
 
       if (!append) {
         const hits = enabledVisible(root);

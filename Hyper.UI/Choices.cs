@@ -57,25 +57,24 @@ internal static class ChoiceFormat
         _ => id.ToString() ?? "",
     };
 
-    public static string SafeOptionId(string rootId, string rawId)
-    {
-        var bytes = Encoding.UTF8.GetBytes(rawId);
-        var sb = new StringBuilder(rootId.Length + 5 + (bytes.Length * 2));
-        sb.Append(rootId).Append("-opt-");
-        foreach (var b in bytes)
-            sb.Append(b.ToString("x2", CultureInfo.InvariantCulture));
-        return sb.ToString();
-    }
+    public static string SafeOptionId(string rootId, string rawId) =>
+        rootId + "-opt-" + Convert.ToHexStringLower(Encoding.UTF8.GetBytes(rawId));
 
-    public static string SignalAttrSuffix(string name)
+    public static (string Url, string? CursorUrl) LookupUrls(Func<ChoiceQuery, IRoute> lookup, int limit, int debounceMs)
     {
-        var sb = new StringBuilder(name.Length + 4);
-        foreach (var c in name)
-        {
-            if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
-            else sb.Append(c);
-        }
-        return sb.ToString();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        ArgumentOutOfRangeException.ThrowIfNegative(debounceMs);
+
+        var initialRoute = lookup(new ChoiceQuery(TextToken, limit))
+            ?? throw new InvalidOperationException("Choice lookup route cannot be null.");
+        if (!string.Equals(initialRoute.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"Remote choice lookup must use a GET route, got '{initialRoute.Method}'.", nameof(lookup));
+
+        var cursorRoute = lookup(new ChoiceQuery(TextToken, limit, CursorToken));
+        var cursorUrl = cursorRoute is not null && cursorRoute.Url.Contains(CursorToken, StringComparison.Ordinal)
+            ? cursorRoute.Url
+            : null;
+        return (initialRoute.Url, cursorUrl);
     }
 
     public static List<(string Id, string Label, string? Description, bool Disabled)> ValidateChoices<TId>(IReadOnlyList<Choice<TId>> choices)
@@ -145,7 +144,7 @@ public static partial class Kit
         ArgumentNullException.ThrowIfNull(bind);
         ArgumentException.ThrowIfNullOrEmpty(name);
         var items = ChoiceFormat.ValidateChoices(choices);
-        return new ChoiceSelectWidget(ChoiceFormat.SignalAttrSuffix(bind.Name), items, name, label, required, invalid) { Key = key };
+        return new ChoiceSelectWidget(bind.AttrSuffix, items, name, label, required, invalid) { Key = key };
     }
 
     /// <summary>
@@ -175,16 +174,16 @@ public static partial class Kit
         var selectedLabel = selected?.Label ?? "";
         return new SearchChoiceWidget(
             rootKey.Value,
-            ChoiceFormat.SignalAttrSuffix(bind.Name),
-            selectedId,
-            selectedLabel,
             name,
             items,
             label,
             placeholder,
             emptyText,
             required,
-            invalid)
+            invalid,
+            SelectedId: selectedId,
+            SelectedLabel: selectedLabel,
+            BindSuffix: bind.AttrSuffix)
         {
             Key = rootKey,
         };
@@ -215,27 +214,12 @@ public static partial class Kit
         ArgumentNullException.ThrowIfNull(bind);
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(lookup);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        ArgumentOutOfRangeException.ThrowIfNegative(debounceMs);
-
-        var initialRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, null))
-            ?? throw new InvalidOperationException("Choice lookup route cannot be null.");
-        if (!string.Equals(initialRoute.Method, "GET", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException($"Remote choice lookup must use a GET route, got '{initialRoute.Method}'.", nameof(lookup));
-
-        var cursorRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, ChoiceFormat.CursorToken));
-        var cursorUrl = cursorRoute is not null && cursorRoute.Url.Contains(ChoiceFormat.CursorToken, StringComparison.Ordinal)
-            ? cursorRoute.Url
-            : null;
-
+        var (lookupUrl, cursorUrl) = ChoiceFormat.LookupUrls(lookup, limit, debounceMs);
         var rootKey = key ?? new Key("ui-choice-" + Css.Ident(name));
         var selectedId = selected is null ? "" : ChoiceFormat.FormatId(selected.Id);
         var selectedLabel = selected?.Label ?? "";
         return new SearchChoiceWidget(
             rootKey.Value,
-            ChoiceFormat.SignalAttrSuffix(bind.Name),
-            selectedId,
-            selectedLabel,
             name,
             [],
             label,
@@ -243,10 +227,12 @@ public static partial class Kit
             emptyText,
             required,
             invalid,
-            initialRoute.Url,
-            "GET",
+            lookupUrl,
             cursorUrl,
-            debounceMs)
+            debounceMs,
+            SelectedId: selectedId,
+            SelectedLabel: selectedLabel,
+            BindSuffix: bind.AttrSuffix)
         {
             Key = rootKey,
         };
@@ -293,8 +279,8 @@ public static partial class Kit
         ChoiceFormat.ValidateIdType<TId>();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         var ids = selected?.Select(ChoiceFormat.FormatId).ToHashSet(StringComparer.Ordinal);
-        return new ChoiceSelectManyWidget(null, ChoiceFormat.ValidateChoices(choices), name, null, label, required,
-            invalid, ids, disabled) { Key = key };
+        return new ChoiceSelectWidget(null, ChoiceFormat.ValidateChoices(choices), name, label, required, invalid,
+            Disabled: disabled, Multiple: true, SelectedMany: ids) { Key = key };
     }
 
     /// <summary>A named native select with optional local filtering provided by <see cref="HyperUIOptions.UseCombobox"/>.</summary>
@@ -340,28 +326,44 @@ public static partial class Kit
         bool Required,
         bool Invalid,
         string? SelectedId = null,
-        bool Disabled = false) : Widget
+        bool Disabled = false,
+        bool Multiple = false,
+        IReadOnlySet<string>? SelectedMany = null,
+        int? Max = null) : Widget
     {
         protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
         protected internal override void RenderCore(RenderContext ctx)
         {
-            var el = ctx.Element("select", Key, ctx.Layout.Fill(Expands(ctx)))
-                .Class("ui-field ui-select ui-choice-select")
-                .Attr("data-hw", "choice-select")
-                .Attr("name", Name);
+            El? wrap = null;
+            var selectCtx = ctx;
+            if (Multiple)
+            {
+                wrap = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
+                    .Class("ui-choice-select-many").Attr("data-hw", "choice-select-many");
+                wrap.Open();
+                selectCtx = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
+                if (!Disabled) RenderPresenceMarker(selectCtx, Name);
+            }
+
+            var el = selectCtx.Element("select", Multiple ? null : Key, Multiple ? (true, false) : ctx.Layout.Fill(Expands(ctx)))
+                .Class("ui-field ui-select ui-choice-select");
+            if (Multiple) el.Attr("data-hw-part", "choice-select-many-select").Attr("multiple");
+            else el.Attr("data-hw", "choice-select");
+            el.Attr("name", Name);
             if (BindSuffix is not null) el.Attr($"data-bind:{BindSuffix}");
             if (Disabled) el.Attr("disabled");
+            if (Max is { } max) el.Attr("data-choice-max", max.ToString(CultureInfo.InvariantCulture));
             if (Label is not null) el.Attr("aria-label", Label);
             if (Required) el.Attr("required");
             if (Invalid) el.Attr("aria-invalid", "true");
             el.Open();
 
-            var optCtx = ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
+            var optCtx = selectCtx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
             var selected = SelectedId;
             if (selected is not null && !Options.Any(option => option.Id == selected && !option.Disabled))
                 selected = "";
-            var options = BindSuffix is null
+            var options = !Multiple && BindSuffix is null
                 ? Options.Where(option => option.Id.Length != 0).Prepend(
                     Options.FirstOrDefault(option => option.Id.Length == 0 && !option.Disabled) is { Id: not null } empty
                         ? empty : ("", Required ? "Choose an option" : "None", null, false))
@@ -370,7 +372,7 @@ public static partial class Kit
             {
                 var option = optCtx.Element("option", null, (false, false)).Attr("value", id);
                 if (disabled) option.Attr("disabled");
-                else if (id == selected) option.Attr("selected");
+                else if (Multiple ? SelectedMany?.Contains(id) == true : id == selected) option.Attr("selected");
                 option.Open();
                 RenderChild(Text(text).Class("ui-choice-label"), optCtx);
                 if (!string.IsNullOrEmpty(description))
@@ -378,121 +380,7 @@ public static partial class Kit
                 option.Close();
             }
             el.Close();
-        }
-    }
-
-    private sealed record SearchChoiceWidget(
-        string RootId,
-        string BindSuffix,
-        string SelectedId,
-        string SelectedLabel,
-        string Name,
-        IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
-        string? Label,
-        string? Placeholder,
-        string EmptyText,
-        bool Required,
-        bool Invalid,
-        string? LookupUrl = null,
-        string? LookupMethod = null,
-        string? CursorUrl = null,
-        int DebounceMs = 150) : Widget
-    {
-        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
-
-        protected internal override void RenderCore(RenderContext ctx)
-        {
-            var listId = RootId + "-list";
-            var inputId = RootId + "-input";
-            var root = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
-                .Class("ui-combobox")
-                .Attr("data-hw", "combobox")
-                .Attr("data-combobox")
-                .Attr("data-selected-value", SelectedId)
-                .Attr("data-selected-label", SelectedLabel);
-            if (LookupUrl is not null)
-            {
-                root.Attr("data-combobox-mode", "remote")
-                    .Attr("data-combobox-url", LookupUrl)
-                    .Attr("data-combobox-method", LookupMethod ?? "GET")
-                    .Attr("data-combobox-debounce", DebounceMs.ToString(CultureInfo.InvariantCulture))
-                    .Attr("data-combobox-empty-text", EmptyText);
-                if (CursorUrl is not null)
-                    root.Attr("data-combobox-cursor-url", CursorUrl);
-            }
-            root.Open();
-
-            var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
-            innerCtx.Element("input", null, (false, false))
-                .Attr("type", "hidden")
-                .Attr("name", Name)
-                .Attr("value", SelectedId)
-                .Attr($"data-bind:{BindSuffix}")
-                .Attr("data-combobox-value")
-                .OpenVoid();
-
-            var control = innerCtx.Element("div", null, (true, false)).Class("ui-combobox-control");
-            control.Open();
-            var inputCtx = innerCtx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = true, BoundedHeight = false });
-            var input = inputCtx.Element("input", inputId, (true, false))
-                .Class("ui-field ui-combobox-input")
-                .Attr("data-hw-part", "combobox-input")
-                .Attr("data-combobox-input")
-                .Attr("type", "text")
-                .Attr("role", "combobox")
-                .Attr("aria-autocomplete", "list")
-                .Attr("aria-expanded", "false")
-                .Attr("aria-controls", listId)
-                .Attr("autocomplete", "off")
-                .Attr("value", SelectedLabel);
-            if (Placeholder is not null) input.Attr("placeholder", Placeholder);
-            if (Label is not null) input.Attr("aria-label", Label);
-            if (Required) input.Attr("required");
-            if (Invalid) input.Attr("aria-invalid", "true");
-            input.OpenVoid();
-
-            var toggle = inputCtx.Element("button", null, (false, false))
-                .Class("ui-combobox-toggle")
-                .Attr("type", "button")
-                .Attr("tabindex", "-1")
-                .Attr("aria-label", "Show options")
-                .Attr("data-combobox-toggle");
-            toggle.Open();
-            RenderChild(Icon(IconName.ChevronDown, 14), inputCtx);
-            toggle.Close();
-            control.Close();
-
-            var status = innerCtx.Element("div", null, (false, false))
-                .Class("ui-combobox-status")
-                .Attr("aria-live", "polite")
-                .Attr("data-combobox-status");
-            status.Open();
-            status.Close();
-
-            var list = innerCtx.Element("div", listId, (true, false))
-                .Class("ui-combobox-list")
-                .Attr("data-hw-part", "combobox-list")
-                .Attr("data-combobox-list")
-                .Attr("role", "listbox")
-                .Attr("aria-label", Label ?? Name)
-                .Attr("hidden");
-            list.Open();
-            var optContentCtx = innerCtx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
-            foreach (var (id, text, description, disabled) in Options)
-            {
-                var isSelected = string.Equals(id, SelectedId, StringComparison.Ordinal);
-                ChoiceFormat.RenderOption(innerCtx, optContentCtx, RenderChild, RootId, id, text, description, disabled, isSelected);
-            }
-            var empty = innerCtx.Element("div", null, (false, false))
-                .Class("ui-combobox-empty")
-                .Attr("data-combobox-empty")
-                .Attr("hidden");
-            empty.Open();
-            RenderChild(Text(EmptyText), innerCtx);
-            empty.Close();
-            list.Close();
-
-            root.Close();
+            wrap?.Close();
         }
     }
 
@@ -560,7 +448,8 @@ public static partial class Kit
         ArgumentException.ThrowIfNullOrEmpty(name);
         if (max is <= 0) throw new ArgumentOutOfRangeException(nameof(max), max, "Maximum selections must be positive.");
         var items = ChoiceFormat.ValidateChoices(choices);
-        return new ChoiceSelectManyWidget(ChoiceFormat.SignalAttrSuffix(bind.Name), items, name, max, label, required, invalid)
+        return new ChoiceSelectWidget(bind.AttrSuffix, items, name, label, required, invalid,
+            Multiple: true, Max: max)
         {
             Key = key,
         };
@@ -594,18 +483,17 @@ public static partial class Kit
         var selectedItems = ChoiceFormat.ValidateChoices(selected);
         var items = ChoiceFormat.ValidateChoices(choices);
         var rootKey = key ?? new Key("ui-choice-" + Css.Ident(name));
-        return new SearchChoiceManyWidget(
+        return new SearchChoiceWidget(
             rootKey.Value,
-            ChoiceFormat.SignalAttrSuffix(bind.Name),
-            selectedItems,
             name,
             items,
-            max,
             label,
             placeholder,
             emptyText,
             required,
-            invalid)
+            invalid,
+            SelectedMany: selectedItems,
+            Max: max)
         {
             Key = rootKey,
         };
@@ -639,116 +527,45 @@ public static partial class Kit
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(lookup);
         if (max is <= 0) throw new ArgumentOutOfRangeException(nameof(max), max, "Maximum selections must be positive.");
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        ArgumentOutOfRangeException.ThrowIfNegative(debounceMs);
-
-        var initialRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, null))
-            ?? throw new InvalidOperationException("Choice lookup route cannot be null.");
-        if (!string.Equals(initialRoute.Method, "GET", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException($"Remote choice lookup must use a GET route, got '{initialRoute.Method}'.", nameof(lookup));
-
-        var cursorRoute = lookup(new ChoiceQuery(ChoiceFormat.TextToken, limit, ChoiceFormat.CursorToken));
-        var cursorUrl = cursorRoute is not null && cursorRoute.Url.Contains(ChoiceFormat.CursorToken, StringComparison.Ordinal)
-            ? cursorRoute.Url
-            : null;
-
+        var (lookupUrl, cursorUrl) = ChoiceFormat.LookupUrls(lookup, limit, debounceMs);
         var selectedItems = ChoiceFormat.ValidateChoices(selected);
         var rootKey = key ?? new Key("ui-choice-" + Css.Ident(name));
-        return new SearchChoiceManyWidget(
+        return new SearchChoiceWidget(
             rootKey.Value,
-            ChoiceFormat.SignalAttrSuffix(bind.Name),
-            selectedItems,
             name,
             [],
-            max,
             label,
             placeholder,
             emptyText,
             required,
             invalid,
-            initialRoute.Url,
-            "GET",
+            lookupUrl,
             cursorUrl,
-            debounceMs)
+            debounceMs,
+            SelectedMany: selectedItems,
+            Max: max)
         {
             Key = rootKey,
         };
     }
 
-    private sealed record ChoiceSelectManyWidget(
-        string? BindSuffix,
-        IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
-        string Name,
-        int? Max,
-        string? Label,
-        bool Required,
-        bool Invalid,
-        IReadOnlySet<string>? Selected = null,
-        bool Disabled = false) : Widget
-    {
-        protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
-
-        protected internal override void RenderCore(RenderContext ctx)
-        {
-            var wrap = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
-                .Class("ui-choice-select-many")
-                .Attr("data-hw", "choice-select-many");
-            wrap.Open();
-
-            var inner = ctx.Child(new LayoutContext { BoundedWidth = true, BoundedHeight = false });
-            if (!Disabled) inner.Element("input", null, (false, false))
-                .Class("ui-form-hidden")
-                .Attr("type", "hidden")
-                .Attr("name", new FieldPath(Name).PresenceMarkerName)
-                .Attr("value", "1")
-                .OpenVoid();
-
-            var el = inner.Element("select", null, (true, false))
-                .Class("ui-field ui-select ui-choice-select")
-                .Attr("data-hw-part", "choice-select-many-select")
-                .Attr("multiple")
-                .Attr("name", Name);
-            if (BindSuffix is not null) el.Attr($"data-bind:{BindSuffix}");
-            if (Disabled) el.Attr("disabled");
-            if (Max is { } m) el.Attr("data-choice-max", m.ToString(CultureInfo.InvariantCulture));
-            if (Label is not null) el.Attr("aria-label", Label);
-            if (Required) el.Attr("required");
-            if (Invalid) el.Attr("aria-invalid", "true");
-            el.Open();
-
-            var optCtx = inner.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false });
-            foreach (var (id, text, description, disabled) in Options)
-            {
-                var option = optCtx.Element("option", null, (false, false)).Attr("value", id);
-                if (disabled) option.Attr("disabled");
-                else if (Selected?.Contains(id) == true) option.Attr("selected");
-                option.Open();
-                RenderChild(Text(text).Class("ui-choice-label"), optCtx);
-                if (!string.IsNullOrEmpty(description))
-                    RenderChild(Text(" \u00B7 " + description).Class("ui-choice-desc"), optCtx);
-                option.Close();
-            }
-            el.Close();
-            wrap.Close();
-        }
-    }
-
-    private sealed record SearchChoiceManyWidget(
+    private sealed record SearchChoiceWidget(
         string RootId,
-        string BindSuffix,
-        IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Selected,
         string Name,
         IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> Options,
-        int? Max,
         string? Label,
         string? Placeholder,
         string EmptyText,
         bool Required,
         bool Invalid,
         string? LookupUrl = null,
-        string? LookupMethod = null,
         string? CursorUrl = null,
-        int DebounceMs = 150) : Widget
+        int DebounceMs = 150,
+        string SelectedId = "",
+        string SelectedLabel = "",
+        string? BindSuffix = null,
+        IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)>? SelectedMany = null,
+        int? Max = null) : Widget
     {
         protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
 
@@ -756,20 +573,22 @@ public static partial class Kit
         {
             var listId = RootId + "-list";
             var inputId = RootId + "-input";
-            var selectedIds = new HashSet<string>(Selected.Select(s => s.Id), StringComparer.Ordinal);
+            var selectedIds = SelectedMany?.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
 
             var root = ctx.Element("div", Key, ctx.Layout.Fill(Expands(ctx)))
-                .Class("ui-combobox ui-combobox-many")
+                .Class(SelectedMany is null ? "ui-combobox" : "ui-combobox ui-combobox-many")
                 .Attr("data-hw", "combobox")
-                .Attr("data-combobox")
-                .Attr("data-combobox-multiple", "true")
-                .Attr("data-combobox-name", Name);
+                .Attr("data-combobox");
+            if (SelectedMany is null)
+                root.Attr("data-selected-value", SelectedId).Attr("data-selected-label", SelectedLabel);
+            else
+                root.Attr("data-combobox-multiple", "true").Attr("data-combobox-name", Name);
             if (Max is { } m) root.Attr("data-combobox-max", m.ToString(CultureInfo.InvariantCulture));
             if (LookupUrl is not null)
             {
                 root.Attr("data-combobox-mode", "remote")
                     .Attr("data-combobox-url", LookupUrl)
-                    .Attr("data-combobox-method", LookupMethod ?? "GET")
+                    .Attr("data-combobox-method", "GET")
                     .Attr("data-combobox-debounce", DebounceMs.ToString(CultureInfo.InvariantCulture))
                     .Attr("data-combobox-empty-text", EmptyText);
                 if (CursorUrl is not null)
@@ -778,57 +597,18 @@ public static partial class Kit
             root.Open();
 
             var innerCtx = ctx.Child(new LayoutContext { BoundedWidth = true, TightWidth = true, BoundedHeight = false });
-            innerCtx.Element("input", null, (false, false))
-                .Class("ui-form-hidden")
-                .Attr("type", "hidden")
-                .Attr("name", new FieldPath(Name).PresenceMarkerName)
-                .Attr("value", "1")
-                .OpenVoid();
-
-            var valuesBox = innerCtx.Element("div", null, (false, false))
-                .Class("ui-form-hidden")
-                .Attr("data-combobox-values");
-            valuesBox.Open();
-            foreach (var (id, _, _, _) in Selected)
+            if (SelectedMany is { } selected)
+                RenderSelections(innerCtx, selected);
+            else
             {
                 innerCtx.Element("input", null, (false, false))
-                    .Class("ui-form-hidden")
                     .Attr("type", "hidden")
                     .Attr("name", Name)
-                    .Attr("value", id)
+                    .Attr("value", SelectedId)
+                    .Attr($"data-bind:{BindSuffix}")
+                    .Attr("data-combobox-value")
                     .OpenVoid();
             }
-            valuesBox.Close();
-
-            var chipsBox = innerCtx.Element("div", null, (true, false))
-                .Class("ui-combobox-chips")
-                .Attr("data-hw-part", "combobox-chips")
-                .Attr("data-combobox-chips");
-            chipsBox.Open();
-            var chipCtx = innerCtx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
-            foreach (var (id, text, description, _) in Selected)
-            {
-                var chip = chipCtx.Element("span", null, (false, false))
-                    .Class("ui-combobox-chip")
-                    .Attr("data-hw-part", "combobox-chip")
-                    .Attr("data-combobox-chip")
-                    .Attr("data-choice-value", id)
-                    .Attr("data-choice-label", text);
-                chip.Open();
-                RenderChild(Text(text).Class("ui-combobox-chip-label"), chipCtx);
-                var removeName = string.IsNullOrEmpty(description) ? text : $"{text} ({description})";
-                var remove = chipCtx.Element("button", null, (false, false))
-                    .Class("ui-combobox-chip-remove")
-                    .Attr("type", "button")
-                    .Attr("data-hw-part", "combobox-chip-remove")
-                    .Attr("data-combobox-chip-remove")
-                    .Attr("aria-label", $"Remove {removeName}");
-                remove.Open();
-                RenderChild(Text("\u00D7"), chipCtx);
-                remove.Close();
-                chip.Close();
-            }
-            chipsBox.Close();
 
             var control = innerCtx.Element("div", null, (true, false)).Class("ui-combobox-control");
             control.Open();
@@ -843,6 +623,7 @@ public static partial class Kit
                 .Attr("aria-expanded", "false")
                 .Attr("aria-controls", listId)
                 .Attr("autocomplete", "off");
+            if (SelectedMany is null) input.Attr("value", SelectedLabel);
             if (Placeholder is not null) input.Attr("placeholder", Placeholder);
             if (Label is not null) input.Attr("aria-label", Label);
             if (Required) input.Attr("required");
@@ -871,15 +652,14 @@ public static partial class Kit
                 .Class("ui-combobox-list")
                 .Attr("data-hw-part", "combobox-list")
                 .Attr("data-combobox-list")
-                .Attr("role", "listbox")
-                .Attr("aria-multiselectable", "true")
-                .Attr("aria-label", Label ?? Name)
-                .Attr("hidden");
+                .Attr("role", "listbox");
+            if (SelectedMany is not null) list.Attr("aria-multiselectable", "true");
+            list.Attr("aria-label", Label ?? Name).Attr("hidden");
             list.Open();
             var optContentCtx = innerCtx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
             foreach (var (id, text, description, disabled) in Options)
             {
-                ChoiceFormat.RenderOption(innerCtx, optContentCtx, RenderChild, RootId, id, text, description, disabled, selectedIds.Contains(id));
+                ChoiceFormat.RenderOption(innerCtx, optContentCtx, RenderChild, RootId, id, text, description, disabled, selectedIds?.Contains(id) ?? id == SelectedId);
             }
             var empty = innerCtx.Element("div", null, (false, false))
                 .Class("ui-combobox-empty")
@@ -892,5 +672,64 @@ public static partial class Kit
 
             root.Close();
         }
+
+        private void RenderSelections(RenderContext innerCtx,
+            IReadOnlyList<(string Id, string Label, string? Description, bool Disabled)> selected)
+        {
+            RenderPresenceMarker(innerCtx, Name);
+
+            var valuesBox = innerCtx.Element("div", null, (false, false))
+                .Class("ui-form-hidden")
+                .Attr("data-combobox-values");
+            valuesBox.Open();
+            foreach (var (id, _, _, _) in selected)
+            {
+                innerCtx.Element("input", null, (false, false))
+                    .Class("ui-form-hidden")
+                    .Attr("type", "hidden")
+                    .Attr("name", Name)
+                    .Attr("value", id)
+                    .OpenVoid();
+            }
+            valuesBox.Close();
+
+            var chipsBox = innerCtx.Element("div", null, (true, false))
+                .Class("ui-combobox-chips")
+                .Attr("data-hw-part", "combobox-chips")
+                .Attr("data-combobox-chips");
+            chipsBox.Open();
+            var chipCtx = innerCtx.Child(new LayoutContext { Parent = ParentKind.FlexRow, BoundedWidth = false, BoundedHeight = false });
+            foreach (var (id, text, description, _) in selected)
+            {
+                var chip = chipCtx.Element("span", null, (false, false))
+                    .Class("ui-combobox-chip")
+                    .Attr("data-hw-part", "combobox-chip")
+                    .Attr("data-combobox-chip")
+                    .Attr("data-choice-value", id)
+                    .Attr("data-choice-label", text);
+                chip.Open();
+                RenderChild(Text(text).Class("ui-combobox-chip-label"), chipCtx);
+                var removeName = string.IsNullOrEmpty(description) ? text : $"{text} ({description})";
+                var remove = chipCtx.Element("button", null, (false, false))
+                    .Class("ui-combobox-chip-remove")
+                    .Attr("type", "button")
+                    .Attr("data-hw-part", "combobox-chip-remove")
+                    .Attr("data-combobox-chip-remove")
+                    .Attr("aria-label", $"Remove {removeName}");
+                remove.Open();
+                RenderChild(Text("\u00D7"), chipCtx);
+                remove.Close();
+                chip.Close();
+            }
+            chipsBox.Close();
+        }
     }
+
+    private static void RenderPresenceMarker(RenderContext ctx, string name) =>
+        ctx.Element("input", null, (false, false))
+            .Class("ui-form-hidden")
+            .Attr("type", "hidden")
+            .Attr("name", new FieldPath(name).PresenceMarkerName)
+            .Attr("value", "1")
+            .OpenVoid();
 }

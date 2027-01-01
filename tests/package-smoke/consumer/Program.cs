@@ -65,7 +65,11 @@ public sealed record PlainPage : Page
 {
     public override string Title => "Plain";
     public override PageScripts Scripts => PageScripts.None;
-    protected override Widget Scaffold() => Text("Plain page");
+    protected override Widget Scaffold() => Column(children: [
+        Text("Plain page"),
+        ChoiceSelect<int>("role", [new(3, "Editor")], selected: new(3, "Editor")),
+        SearchChoiceMany<int>("roles", [new Choice<int>(3, "Editor"), new Choice<int>(5, "Reviewer")], selected: [3, 5]),
+    ]);
 }
 
 public sealed record OrdinaryPage : Page

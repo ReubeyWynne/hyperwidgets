@@ -231,11 +231,7 @@ public static partial class Kit
         bool required = false,
         bool invalid = false,
         string? describedBy = null,
-        Key? key = null) =>
-        FormTextInputElement(path, value, placeholder, inputMode, required, invalid, describedBy, key);
-
-    private static Widget FormTextInputElement(FieldPath path, string? value, string? placeholder, string? inputMode,
-        bool required, bool invalid, string? describedBy, Key? key)
+        Key? key = null)
     {
         var input = TextField(path.Value, value: value, placeholder: placeholder, required: required, invalid: invalid,
             key: key ?? new Key(path.ElementId));

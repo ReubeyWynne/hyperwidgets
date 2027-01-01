@@ -349,11 +349,9 @@ public static class Widgets
     {
         ArgumentNullException.ThrowIfNull(bind);
         var inferred = ValueInputType<T>(nameof(bind));
-        return new Nodes.RawInput(new Signal<string>(bind.Name))
-        {
-            Type = type == default ? inferred : type, FieldName = name, OnSubmit = onSubmit, Key = key,
-            Disabled = disabled, ReadOnly = readOnly, Required = required, Min = min, Max = max, Step = step,
-        };
+        return RawInput(new Signal<string>(bind.Name), type == default ? inferred : type, name: name,
+            onSubmit: onSubmit, key: key, disabled: disabled, readOnly: readOnly, required: required,
+            min: min, max: max, step: step);
     }
 
     internal static InputType ValueInputType<T>(string parameterName) =>
@@ -460,17 +458,8 @@ public static class Widgets
         string? selected = null,
         string? label = null,
         bool disabled = false,
-        Key? key = null)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        ArgumentException.ThrowIfNullOrEmpty(name);
-        var group = Column(
-            crossAxisAlignment: CrossAxisAlignment.Start,
-            key: key,
-            children: [.. options.Select(o => (Widget)new Nodes.RawRadio(null, name, o, disabled) { Checked = selected is not null && o.Value == selected })])
-            .Attr("role", "radiogroup");
-        return label is null ? group : group.Attr("aria-label", label);
-    }
+        Key? key = null) =>
+        BuildRadioGroup(null, options, name, selected, label, disabled, key);
 
     /// <summary>
     /// A column of native radio buttons that share one name and one signal. The browser moves focus between the radios
@@ -483,14 +472,21 @@ public static class Widgets
         string name,
         string? label = null,
         bool disabled = false,
-        Key? key = null)
+        Key? key = null) =>
+        BuildRadioGroup(bind, options, name, null, label, disabled, key);
+
+    private static Widget BuildRadioGroup(Signal<string>? bind, IReadOnlyList<ChoiceOption> options, string name,
+        string? selected, string? label, bool disabled, Key? key)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrEmpty(name);
         var group = Column(
             crossAxisAlignment: CrossAxisAlignment.Start,
             key: key,
-            children: [.. options.Select(o => (Widget)new Nodes.RawRadio(bind, name, o, disabled))])
+            children: [.. options.Select(option => (Widget)new Nodes.RawRadio(bind, name, option, disabled)
+            {
+                Checked = selected is not null && option.Value == selected,
+            })])
             .Attr("role", "radiogroup");
         return label is null ? group : group.Attr("aria-label", label);
     }

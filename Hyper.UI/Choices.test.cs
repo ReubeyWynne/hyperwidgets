@@ -20,6 +20,15 @@ public sealed class ChoicesTests
     }
 
     [Fact]
+    public void DisabledSelectionFallsBackToTheRequiredPrompt()
+    {
+        Choice<int> unavailableChoice = new(9, "Owner") { Disabled = true };
+        var unavailable = Html(Kit.ChoiceSelect("role", [unavailableChoice], selected: unavailableChoice, required: true));
+        Assert.Contains("value=\"\" selected", unavailable);
+        Assert.Contains("Choose an option", unavailable);
+    }
+
+    [Fact]
     public void DisabledNamedMultipleChoiceOmitsThePresenceMarker()
     {
         Choice<int>[] choices = [new(3, "Editor")];
@@ -176,14 +185,13 @@ public sealed class ChoicesTests
     }
 
     [Fact]
-    public void ChoiceSelectManyAndSearchChoiceManyRenderPresenceMarkersAndRemovableChips()
+    public void NativeMultipleChoiceRendersAnEnabledPresenceMarkerAndSelectionLimit()
     {
         var bind = new Signal<string[]>("team");
         var choices = new Choice<string>[]
         {
             new("usr-17", "Alex Smith") { Description = "Platform" },
             new("usr-42", "Alex Smith") { Description = "Design" },
-            new("usr-09", "Priya Nair") { Description = "Security" },
         };
 
         var nativeHtml = Html(Kit.ChoiceSelectMany(bind, choices, "team", max: 2, label: "Team", required: true, invalid: true, key: "team-sel"));
@@ -196,8 +204,17 @@ public sealed class ChoicesTests
         Assert.Contains("value=\"usr-42\"", nativeHtml);
         Assert.Throws<ArgumentOutOfRangeException>(() => Kit.ChoiceSelectMany(bind, choices, "team", max: 0));
         Assert.Throws<NotSupportedException>(() => Kit.ChoiceSelectMany(new Signal<DateOnly[]>("d"), [new(new DateOnly(2024, 1, 1), "Day")], "d"));
+    }
 
-        var localHtml = Html(Kit.SearchChoiceMany(bind, [choices[0], choices[1]], "team", choices, max: 3, placeholder: "Add...", key: "team-box"));
+    [Fact]
+    public void LocalMultipleSearchRendersRepeatedValuesAndRemovableChips()
+    {
+        Choice<string>[] selected = [
+            new("usr-17", "Alex Smith") { Description = "Platform" },
+            new("usr-42", "Alex Smith") { Description = "Design" },
+        ];
+        var localHtml = Html(Kit.SearchChoiceMany(new Signal<string[]>("team"), selected, "team", selected,
+            max: 3, placeholder: "Add...", key: "team-box"));
         Assert.Contains("data-combobox-multiple=\"true\"", localHtml);
         Assert.Contains("aria-multiselectable=\"true\"", localHtml);
         Assert.Contains("data-combobox-max=\"3\"", localHtml);
@@ -207,14 +224,21 @@ public sealed class ChoicesTests
         Assert.Contains("aria-label=\"Remove Alex Smith (Platform)\"", localHtml);
         Assert.Contains("aria-label=\"Remove Alex Smith (Design)\"", localHtml);
         Assert.DoesNotContain("data-combobox-input\" name=", localHtml);
+    }
 
-        Func<ChoiceQuery, IRoute> lookup = q => new StubRoute("GET", $"/choices?text={Uri.EscapeDataString(q.Text)}");
-        var remoteHtml = Html(Kit.SearchChoiceMany(bind, [choices[0]], "team", lookup, max: 2, key: "team-remote"));
+    [Fact]
+    public void RemoteMultipleSearchRendersSelectionsAndOmitsAnUnusedCursor()
+    {
+        var bind = new Signal<string[]>("team");
+        Choice<string>[] selected = [new("usr-17", "Alex Smith") { Description = "Platform" }];
+        var remoteHtml = Html(Kit.SearchChoiceMany(bind, selected, "team",
+            q => new StubRoute("GET", $"/choices?text={Uri.EscapeDataString(q.Text)}"), max: 2, key: "team-remote"));
         Assert.Contains("data-combobox-mode=\"remote\"", remoteHtml);
         Assert.Contains("data-combobox-multiple=\"true\"", remoteHtml);
+        Assert.DoesNotContain("data-combobox-cursor-url", remoteHtml);
         Assert.Contains("aria-label=\"Remove Alex Smith (Platform)\"", remoteHtml);
         Assert.Throws<ArgumentException>(() => Kit.SearchChoiceMany(bind, [], "team", _ => new StubRoute("POST", "/choices")));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.SearchChoiceMany(bind, [], "team", choices, max: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Kit.SearchChoiceMany(bind, [], "team", selected, max: 0));
     }
 
     private sealed record StubRoute(string Method, string Url) : IRoute;

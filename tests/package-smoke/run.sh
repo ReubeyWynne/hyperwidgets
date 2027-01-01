@@ -137,6 +137,10 @@ module_url="$(sed -n 's/.*src="\([^" ]*\/modules\/[^" ]*\)".*/\1/p' "$work/page.
 curl -fs "http://127.0.0.1:5199$module_url" | grep -q 'embedded smoke module' || { echo "the embedded module was not served"; exit 1; }
 curl -fs http://127.0.0.1:5199/no-script -o "$work/no-script.html"
 grep -q "Plain page" "$work/no-script.html" || { echo "script-free page did not render"; exit 1; }
+grep -Fq 'name="role"' "$work/no-script.html"
+grep -Fq 'multiple name="roles"' "$work/no-script.html"
+grep -Fq 'name="roles.__present" value="1"' "$work/no-script.html"
+grep -Fq 'value="5" selected' "$work/no-script.html"
 if grep -Eiq '<script|importmap|modulepreload|/modules/' "$work/no-script.html"; then echo "script-free page included script or a module"; exit 1; fi
 curl -fs http://127.0.0.1:5199/typed/37 -o "$work/typed.html"
 grep -q "Typed value: 37" "$work/typed.html" || { echo "generated typed route did not bind"; exit 1; }
