@@ -91,7 +91,7 @@ internal static class PageRenderer
     /// Renders one keyed widget on its own, in the layout context of a patch, and returns its HTML with every deferred
     /// section inside it loaded. No page renders around it, so the widget must render the same alone as in the page.
     /// </summary>
-    public static Task<Fragment> AloneAsync(Widget widget, HttpContext http, RenderRequest? request = null, bool allowDeferred = true)
+    public static Task<Fragment> AloneAsync(Widget widget, HttpContext http, RenderRequest? request = null)
     {
         var key = widget.RegionKey!.Value;
         var shared = new RenderShared { CaptureSingle = key };
@@ -121,11 +121,6 @@ internal static class PageRenderer
             {
                 shared.Out.Dispose();
             }
-        }
-        if (!allowDeferred)
-        {
-            shared.Out.Dispose();
-            throw new InvalidOperationException("Guarded streams cannot render deferred widgets.");
         }
         return ResolveAloneAsync(shared, widget, key, http.RequestAborted);
     }
@@ -225,8 +220,10 @@ internal static class PageRenderer
     /// <param name="script">Code to run in the browser straight after the element, before the sections, or null.</param>
     /// <param name="showLayoutError">Whether a layout error becomes the in-page error screen. Otherwise it propagates.</param>
     /// <param name="stats">Counts what this call renders and sends, or null.</param>
-    /// <returns>The writer, which starts here when <paramref name="existing"/> is null.</returns>
-    public static async Task<SseWriter> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? viewTransitionScope, string? script, bool showLayoutError, PatchStreamStats? stats)
+    /// <param name="canWrite">Optional check run after rendering and before writing bytes to the response.</param>
+    /// <param name="flushCancel">Optional cancellation token for waiting on a blocked flush.</param>
+    /// <returns>The writer, which starts here when <paramref name="existing"/> is null, or null if <paramref name="canWrite"/> returned false.</returns>
+    public static async Task<SseWriter?> SendAppAsync(Page page, HttpContext http, SseWriter? existing, bool stream, bool viewTransition, string? viewTransitionScope, string? script, bool showLayoutError, PatchStreamStats? stats, Func<bool>? canWrite = null, CancellationToken flushCancel = default)
     {
         var started = Stopwatch.GetTimestamp();
         RenderShared? shared = null;
@@ -250,6 +247,8 @@ internal static class PageRenderer
                 assembled = await Sections.Assemble(shared!, 0, shared!.Out.Length, resolver);
             }
             stats?.AddRender(Stopwatch.GetElapsedTime(started));
+
+            if (canWrite is not null && !canWrite()) return null;
 
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
@@ -276,7 +275,15 @@ internal static class PageRenderer
                 stats?.AddPatches(0);
                 sse.WriteScript(script);
             }
-            await sse.FlushAsync();
+            if (flushCancel.CanBeCanceled)
+            {
+                var flush = sse.FlushAsync(http.RequestAborted);
+                if (!flush.IsCompletedSuccessfully) await flush.WaitAsync(flushCancel);
+            }
+            else
+            {
+                await sse.FlushAsync();
+            }
 
             // Each section patches its placeholder by id as soon as it has loaded.
             if (pending && stream)
@@ -285,6 +292,7 @@ internal static class PageRenderer
                 {
                     try
                     {
+                        if (canWrite is not null && !canWrite()) return null;
                         stats?.AddPatches(content.Out.Written.Length);
                         await sse.PatchElements(content.Out.Written);
                     }

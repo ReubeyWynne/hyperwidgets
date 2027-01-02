@@ -61,7 +61,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/Http.cs` | Layout metadata, `MapHyperAssets` and the endpoint glue |
 | `Hyper/Patch.cs` | `Patch`: immutable steps, the factories, `+`, and writing a patch as SSE events |
 | `Hyper/Patch.source.test.cs` | Operation order, identity, associativity and event IDs during composition |
-| `Hyper/GuardedStreams.cs`, `Hyper/SessionStreams.cs`, `Hyper/StreamAuthorizationLease.cs` | Bounded protected streams and host-owned authorization leases |
+| `Hyper/GuardedStreams.cs`, `Hyper/SessionStreams.cs`, `Hyper/StreamAuthorizationLease.cs` | Protected session streams and host-owned authorisation leases |
 | `Hyper/Streams.cs` | `Patch.Stream`, `StreamRequest` and `PatchStreamStats` |
 | `Hyper/PageRenderer.cs` | Rendering a page as a document, as a navigation patch or inside a patch, with the layout-error screen |
 | `Hyper/ErrorCorrelation.cs` | Per-request error correlation IDs for logs, `X-Correlation-Id` headers and error screens |

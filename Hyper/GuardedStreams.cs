@@ -1,5 +1,3 @@
-using System.Buffers;
-using System.IO.Pipelines;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -7,8 +5,6 @@ namespace Hyper;
 
 public sealed partial class Patch
 {
-    internal const int SessionPatchLimit = 65536;
-
     private static async Task ExecuteSessionStreamAsync(HttpContext http, Func<StreamRequest, IAsyncEnumerable<Patch>> feed)
     {
         if (!SessionStreams.IsProtectedEndpoint(http))
@@ -136,16 +132,14 @@ public sealed partial class Patch
 
     // True means the lease ended before another protected patch could be handed off.
     internal static async Task<bool> PumpSessionAsync(HttpContext http, Func<StreamRequest, IAsyncEnumerable<Patch>> feed,
-        StreamAuthorizationLease lease, CancellationToken stop, int limit = SessionPatchLimit)
+        StreamAuthorizationLease lease, CancellationToken stop)
     {
         if (!lease.IsActive) return true;
         NoteHttp1(http);
-        var writer = StartSessionResponse(http);
-        using var buffer = new StagedPatchBuffer(limit);
-        var staged = new SseWriter(buffer);
+        var sse = StartSessionResponse(http);
         var cursor = StreamCursor.Read(http);
         var request = new StreamRequest(string.IsNullOrEmpty(cursor) ? null : cursor, http.RequestServices, stop, new PatchStreamStats());
-        var sink = new ProtectedStreamSink(http, lease, stop, writer, buffer, staged, request.Stats);
+        var sink = new SessionStreamSink(http, lease, stop, sse, request.Stats);
         try
         {
             if (await RunFeedAsync(request, feed, sink)) return false;
@@ -156,32 +150,25 @@ public sealed partial class Patch
         return !sink.TransportAborted && !lease.IsActive && !http.RequestAborted.IsCancellationRequested;
     }
 
-    private sealed class ProtectedStreamSink(HttpContext http, StreamAuthorizationLease lease, CancellationToken stop,
-        PipeWriter writer, StagedPatchBuffer buffer, SseWriter staged, PatchStreamStats stats) : IStreamSink
+    private sealed class SessionStreamSink(HttpContext http, StreamAuthorizationLease lease, CancellationToken stop,
+        SseWriter sse, PatchStreamStats stats) : IStreamSink
     {
         public bool TransportAborted { get; private set; }
 
         public async ValueTask<bool> WriteAsync(Patch patch)
         {
             if (!lease.IsActive) return false;
-            buffer.Reset();
-            var sent = await patch.StageAsync(http, staged, patch.EventId, stats);
-            if (!lease.TryCommit(writer, buffer.Written, http.RequestAborted, out var flush)) return false;
-            FlushResult flushed;
             try
             {
-                flushed = flush.IsCompletedSuccessfully ? flush.Result : await flush.AsTask().WaitAsync(stop);
+                return await patch.WriteAsync(http, sse, stats, canWrite: () => lease.IsActive, flushCancel: stop);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {
-                // A blocked transport cannot accept a terminal event. Abort it and authorize any reconnect afresh.
+                // A blocked transport cannot accept a terminal event. Abort it and authorise any reconnect afresh.
                 TransportAborted = true;
                 http.Abort();
                 return false;
             }
-            if (flushed.IsCompleted || flushed.IsCanceled) return false;
-            stats.AddPatches(sent);
-            return true;
         }
     }
 
@@ -191,65 +178,21 @@ public sealed partial class Patch
         var terminal = SessionStreams.Notice(http, access, coordinator);
         if (terminal.IsEmpty || terminal.EventId is not null)
             throw new InvalidOperationException("A stream notice must be a non-empty standalone patch without a cursor.");
-        using var buffer = new StagedPatchBuffer(SessionPatchLimit);
-        await terminal.StageAsync(http, new SseWriter(buffer), StreamCursor.Terminal);
-        var writer = StartSessionResponse(http);
-        writer.Write(buffer.Written.Span);
-        var flush = writer.FlushAsync(http.RequestAborted);
-        if (flush.IsCompletedSuccessfully) return;
-        try { await flush.AsTask().WaitAsync(TimeSpan.FromSeconds(5), http.RequestAborted); }
+        var sse = StartSessionResponse(http);
+        var write = End(terminal).WriteAsync(http, sse);
+        if (write.IsCompletedSuccessfully) return;
+        try { await write.WaitAsync(TimeSpan.FromSeconds(5), http.RequestAborted); }
         catch (TimeoutException) { http.Abort(); }
     }
 
-    private static PipeWriter StartSessionResponse(HttpContext http)
+    private static SseWriter StartSessionResponse(HttpContext http)
     {
         if (!http.Response.HasStarted)
         {
-            SseWriter.Start(http);
+            var sse = SseWriter.Start(http);
             http.Response.Headers.CacheControl = "no-store";
+            return sse;
         }
-        return http.Response.BodyWriter;
-    }
-
-    private sealed class StagedPatchBuffer(int limit) : PipeWriter, IDisposable
-    {
-        private byte[]? bytes;
-        private int written;
-
-        public ReadOnlyMemory<byte> Written => bytes.AsMemory(0, written);
-        public void Reset() => written = 0;
-
-        public override void Advance(int count)
-        {
-            if (count > limit - written) throw TooLarge();
-            written += count;
-        }
-
-        public override Memory<byte> GetMemory(int sizeHint = 0)
-        {
-            var needed = written + Math.Max(1, sizeHint);
-            if (needed > limit + 4096) throw TooLarge();
-            if (bytes is null || needed > bytes.Length)
-            {
-                var grown = ArrayPool<byte>.Shared.Rent(Math.Max(needed, Math.Min((bytes?.Length ?? 256) * 2, limit + 4096)));
-                Written.Span.CopyTo(grown);
-                Dispose();
-                bytes = grown;
-            }
-            return bytes.AsMemory(written);
-        }
-
-        public override Span<byte> GetSpan(int sizeHint = 0) => GetMemory(sizeHint).Span;
-        public override void CancelPendingFlush() => throw new NotSupportedException();
-        public override void Complete(Exception? exception = null) => Dispose();
-        public override ValueTask<FlushResult> FlushAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public void Dispose()
-        {
-            if (bytes is not null) ArrayPool<byte>.Shared.Return(bytes, clearArray: true);
-            bytes = null;
-        }
-
-        private static InvalidOperationException TooLarge() => new("Guarded stream patch exceeds the configured SSE byte limit.");
+        return new SseWriter(http.Response.BodyWriter);
     }
 }
