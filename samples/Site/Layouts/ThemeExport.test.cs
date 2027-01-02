@@ -42,4 +42,11 @@ public sealed class ThemeExportTests
         Assert.Equal("var mine = Drafting.Theme.Named(\"mine\")\n    .With(MotionStyles.Fluid)\n    .With(SiteLayoutTokens.SiteHeroRatio, \"5 / 2\");",
             ThemeExport.Generate("drafting", vars.RootElement));
     }
+    [Fact]
+    public void ExportsSemanticPresets()
+    {
+        using var vars = JsonDocument.Parse("""{"--ui-label":"mono","--ui-indicator":"fill"}""");
+        Assert.Equal("var mine = Drafting.Theme.Named(\"mine\")\n    .UseMonoLabels()\n    .UseRuleIndicators(false);",
+            ThemeExport.Generate("drafting", vars.RootElement));
+    }
 }

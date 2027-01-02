@@ -7,7 +7,7 @@ public sealed partial record KitPage
         .With(Colors.SurfaceSubtle, "#e5dfd2", "#2a2520")
         .With(Colors.Border, "#cfc6b5", "#3d352d")
         .With(Colors.BorderStrong, "#8c2424", "#e07668")
-        .With(Tokens.LabelStyle, "initial").With(Tokens.IndicatorStyle, " ");
+        .UseMonoLabels().UseRuleIndicators(false);
 
     internal static ThemeData Compact { get; } = new ThemeData().Named("compact")
         .With(Tokens.CardPadding, 12)

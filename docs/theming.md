@@ -47,7 +47,7 @@ CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, 
 ```csharp
 public static ThemeData Promo { get; } = Drafting.Theme.Named("promo")
     .With(Colors.Accent, "#c2410c", "#fb923c")
-    .With(Tokens.LabelStyle, " ");
+    .UseMonoLabels(false);
 
 builder.Services.AddHyper(options =>
 {
@@ -128,8 +128,6 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `TouchTarget` | `--ui-touch-target` | `44px` |
 | `ControlPadding` | `--ui-control-px` | `12px` |
 | `CardPadding` | `--ui-card-pad` | `14px` |
-| `LabelStyle` | `--ui-label` | a space for plain labels, `initial` for uppercase monospace labels |
-| `IndicatorStyle` | `--ui-indicator` | `initial` for a rule, a space for background-only active nav items |
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
 

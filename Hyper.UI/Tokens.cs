@@ -80,12 +80,6 @@ public static class Tokens
     /// <summary>The padding of cards and panels.</summary>
     public static LengthToken CardPadding { get; } = new("ui-card-pad");
 
-    /// <summary>Label preset. Use a space for plain labels or <c>initial</c> for mono labels.</summary>
-    public static KeywordToken LabelStyle { get; } = new("ui-label");
-
-    /// <summary>Active navigation preset. Use a space for fill or <c>initial</c> for a rule.</summary>
-    public static KeywordToken IndicatorStyle { get; } = new("ui-indicator");
-
     /// <summary>
     /// The shape of the corners that the radius tokens round: <c>round</c>, <c>squircle</c>, <c>bevel</c>, <c>scoop</c>,
     /// <c>notch</c> or <c>square</c>. Browsers without CSS <c>corner-shape</c> keep round corners. A <c>Theme</c> on a card changes that card.

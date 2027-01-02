@@ -23,7 +23,7 @@ A compositional `StyleContract` retains role ownership, dependencies and adjacen
 | `AddThemeValues(vault)` | `AddTheme(vault)` |
 | `ThemeScope(vault, child)` | `Theme(vault, child)` |
 | A root Card recipe using `Style` and `StyleSlot` | Use `UseRuledCards()` or `UseBoxedCards()`. For custom appearance, target the Card's public hook in authored app CSS. |
-| `LabelStyle` with `"plain"` or `"mono"` | Use `" "` for plain or `"initial"` for mono. |
-| `IndicatorStyle` with `"rule"` or `"fill"` | Use `"initial"` for rule or `" "` for fill. |
+| `LabelStyle` with `"plain"` or `"mono"` | Use `UseMonoLabels(false)` for plain or `UseMonoLabels()` for mono. |
+| `IndicatorStyle` with `"rule"` or `"fill"` | Use `UseRuleIndicators()` for rule or `UseRuleIndicators(false)` for fill. |
 
 The two preset tokens select CSS variable fallbacks on the element that uses them. A space supplies the normal declarations. The CSS-wide value `initial` activates the fallback. Both forms inherit into descendant controls and work when the control owns the scope.

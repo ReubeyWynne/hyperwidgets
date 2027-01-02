@@ -47,8 +47,8 @@ public static class Drafting
         .With(Tokens.ControlPadding, 12)
         .With(Tokens.CardPadding, 14)
         // Structure.
-        .With(Tokens.LabelStyle, " ")
-        .With(Tokens.IndicatorStyle, "initial")
+        .UseMonoLabels(false)
+        .UseRuleIndicators()
         .With(Tokens.CornerShape, "round");
 }
 

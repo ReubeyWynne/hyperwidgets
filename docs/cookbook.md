@@ -118,7 +118,7 @@ public static ThemeData BrandTheme { get; } = Drafting.Theme
     .With(Colors.Canvas, "#fafaf9", "#0c0e12");
 
 public static ThemeData DenseSidebar { get; } = BrandTheme.Named("dense-side")
-    .With(Tokens.LabelStyle, "initial");
+    .UseMonoLabels();
 
 builder.Services.AddHyper(options =>
 {

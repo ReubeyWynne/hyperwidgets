@@ -45,14 +45,21 @@ public static class ThemeExport
                     lines.Add($"    .With(MotionStyles.{profile})");
                 continue;
             }
+            if (token == SiteSettingsDialog.LabelStyle || token == SiteSettingsDialog.IndicatorStyle)
+            {
+                var setting = Read(property);
+                if (token == SiteSettingsDialog.LabelStyle && setting is "mono" or "plain")
+                    lines.Add(setting == "mono" ? "    .UseMonoLabels()" : "    .UseMonoLabels(false)");
+                if (token == SiteSettingsDialog.IndicatorStyle && setting is "rule" or "fill")
+                    lines.Add(setting == "rule" ? "    .UseRuleIndicators()" : "    .UseRuleIndicators(false)");
+                continue;
+            }
             var argument = token switch
             {
                 ColorToken when value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 2 &&
                     value[0].ValueKind == JsonValueKind.String && value[1].ValueKind == JsonValueKind.String =>
                     $"{Quote(value[0])}, {Quote(value[1])}",
                 LengthToken => Pixels(Read(property)),
-                KeywordToken when token == Tokens.LabelStyle => Read(property) == "mono" ? "\"initial\"" : "\" \"",
-                KeywordToken when token == Tokens.IndicatorStyle => Read(property) == "rule" ? "\"initial\"" : "\" \"",
                 _ when value.ValueKind == JsonValueKind.String => Quote(value),
                 _ => null,
             };
