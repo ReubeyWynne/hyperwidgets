@@ -66,7 +66,7 @@ Open work:
 
 Known gaps:
 
-- A keyword token such as the kit’s `LabelStyle` reaches descendant rules through a container style query, which reads the parent element. Set the scope on a wrapper.
+- A named theme applies its explicit tokens to one owning element. Label and active navigation presets affect the owning element and its descendants.
 
 - The import demo keeps one global job. A real version keys jobs by user and checks ownership in the cancel handler.
 - The progress stream returns nothing when the job is missing, for example after a server restart, so the page keeps showing a dead job. Every response must end with a current representation.

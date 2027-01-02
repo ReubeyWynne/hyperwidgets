@@ -80,23 +80,15 @@ public static class Tokens
     /// <summary>The padding of cards and panels.</summary>
     public static LengthToken CardPadding { get; } = new("ui-card-pad");
 
-    /// <summary>
-    /// How micro-labels look: <c>mono</c> for monospace capitals, or <c>plain</c>. The kit's CSS reads it with a
-    /// container style query, so a scoped theme can change it.
-    /// </summary>
-    /// <remarks>
-    /// A style query reads the value of the parent element. A keyword token set by <c>Theme</c> therefore changes the
-    /// elements inside the themed element, not the themed element itself. The same holds for every keyword token.
-    /// </remarks>
+    /// <summary>Label preset. Use a space for plain labels or <c>initial</c> for mono labels.</summary>
     public static KeywordToken LabelStyle { get; } = new("ui-label");
 
-    /// <summary>How the active navigation item shows: <c>rule</c> for a line at its edge, or <c>fill</c>.</summary>
+    /// <summary>Active navigation preset. Use a space for fill or <c>initial</c> for a rule.</summary>
     public static KeywordToken IndicatorStyle { get; } = new("ui-indicator");
 
     /// <summary>
     /// The shape of the corners that the radius tokens round: <c>round</c>, <c>squircle</c>, <c>bevel</c>, <c>scoop</c>,
-    /// <c>notch</c> or <c>square</c>. Browsers without CSS <c>corner-shape</c> keep round corners. Unlike the
-    /// style-query tokens, this one is inherited, so a <c>Theme</c> on a card changes that card.
+    /// <c>notch</c> or <c>square</c>. Browsers without CSS <c>corner-shape</c> keep round corners. A <c>Theme</c> on a card changes that card.
     /// </summary>
     public static KeywordToken CornerShape { get; } = new("ui-corner-shape");
 }

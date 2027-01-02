@@ -26,7 +26,7 @@
     else delete html.dataset.motion;
     applied = Object.keys(state.vars ?? {});
     for (const [p, v] of Object.entries(state.vars ?? {}))
-      html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : v);
+      html.style.setProperty(p, Array.isArray(v) ? `light-dark(${v.join(',')})` : presetValue(p, v));
   };
 
   const editor = () => document.getElementById('site-settings');
@@ -57,7 +57,18 @@
     }
   };
 
-  const token = (name) => getComputedStyle(html).getPropertyValue(name).trim();
+  const presetValue = (name, value) => {
+    if (name === '--ui-label') return value === 'mono' ? 'initial' : ' ';
+    if (name === '--ui-indicator') return value === 'rule' ? 'initial' : ' ';
+    return value;
+  };
+
+  const token = (name) => {
+    const css = getComputedStyle(html);
+    if (name === '--ui-label') return css.getPropertyValue('--site-label-plain') ? 'plain' : 'mono';
+    if (name === '--ui-indicator') return css.getPropertyValue('--site-indicator-fill') ? 'fill' : 'rule';
+    return css.getPropertyValue(name).trim();
+  };
   const property = (el) => el.dataset.skinVar + (el.dataset.part ?? '');
   const probe = document.createElement('i');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0';

@@ -1,10 +1,14 @@
 @layer hw.components {
   .ui-card {
-    --hw-bg: transparent;
+    --hw-bg: var(--ui-card-fill, var(--ui-surface));
     --hw-fg: initial;
     --hw-edge-color: var(--ui-border);
+    background-color: var(--hw-bg);
+    border-block: 1px solid var(--hw-edge-color, currentColor);
+    border-inline: var(--ui-card-inline-border) solid var(--hw-edge-color, currentColor);
+    border-radius: var(--ui-card-radius, var(--hw-radius-lg));
     padding-block: var(--ui-card-pad);
-    padding-inline: var(--ui-card-pad-inline);
+    padding-inline: var(--ui-card-pad-inline, var(--ui-card-pad));
     box-shadow: none;
   }
 }

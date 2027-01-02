@@ -379,9 +379,6 @@ public sealed class HyperOptions
         return this;
     }
 
-    /// <summary>Registers a named value-only palette.</summary>
-    public HyperOptions AddThemeValues(ThemeValues scope) => AddTheme(scope.Data);
-
     private ImmutableList<string> motions = [];
 
     /// <summary>Writes animations into the stylesheet, so that <c>Plays</c> can play them.</summary>

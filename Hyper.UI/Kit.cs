@@ -458,7 +458,7 @@ public static partial class Kit
 
     // Surfaces
 
-    /// <summary>A surface styled by the host’s Card recipe.</summary>
+    /// <summary>A surface styled by the active Card preset.</summary>
     public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 

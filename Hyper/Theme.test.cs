@@ -296,7 +296,7 @@ public sealed class ThemeTests
 public sealed class StyleContractTests
 {
     [Fact]
-    public void HostStylesheetsUseTheirOwnRecipesAndKeepPublishedRoles()
+    public void HostStylesheetsUseTheirOwnCardPresetsAndKeepPublishedRoles()
     {
         var baseTheme = HyperStyles.Contract.Defaults.Include(HyperStyles.Contract);
         Assert.True(new HyperOptions().UseHyperUI(baseTheme).Theme.Includes(KitStyles.Contract));
@@ -309,28 +309,27 @@ public sealed class StyleContractTests
         var ruledCss = ruled.GetRequiredService<HyperOptions>().Stylesheet;
         var boxedCss = boxed.GetRequiredService<HyperOptions>().Stylesheet;
         var defaultKitCss = new HyperOptions().UseHyperUI().Stylesheet;
-        Assert.Contains(".ui-card{--hw-bg:var(--ui-surface)", defaultKitCss);
+        Assert.Contains("--hw-bg: var(--ui-card-fill, var(--ui-surface))", defaultKitCss);
         Assert.DoesNotContain("filter: brightness(0.9)", defaultKitCss);
 
         Assert.Contains("--com_acme_charts__grid:#8899aa", coreCss);
         Assert.DoesNotContain(".ui-card", coreCss);
         Assert.Contains("--ui-card-pad-inline:0px", ruledCss);
-        Assert.Contains("border-block:1px solid var(--hw-edge-color,currentColor)", ruledCss);
-        Assert.Contains("--ui-card-pad-inline:var(--ui-card-pad)", boxedCss);
+        Assert.Contains("--ui-card-inline-border:0px", ruledCss);
+        Assert.Contains("--ui-card-pad-inline:initial", boxedCss);
         Assert.DoesNotContain("--com_acme_charts__grid", boxedCss);
         Assert.Contains("--hw-ink:", boxedCss);
         Assert.Contains("--ui-surface:", boxedCss);
     }
 
     [Fact]
-    public void CompositionIsIdempotentAndRespectsExplicitStyleFields()
+    public void CompositionIsIdempotentAndRespectsExplicitTokens()
     {
         var theme = ThemeData.Default.With(Colors.Surface, "#c0ffee").Include(KitStyles.Contract);
         Assert.Same(theme, theme.Include(KitStyles.Contract));
         Assert.Equal("#c0ffee", theme.Colors[Colors.Surface].Light);
-        var style = new Style(Fill: StyleFill.None, Ink: StyleInk.Inherit, Edge: Edge.Hairline);
-        var css = ThemeCss.Build(theme.With(KitStyles.Card, style), []);
-        Assert.Contains(".ui-card{--hw-bg:transparent;background-color:var(--hw-bg);--hw-fg:initial;color:var(--hw-fg,inherit);border:0;border:1px solid", css);
+        var css = ThemeCss.Build(theme.UseRuledCards(), []);
+        Assert.Contains("--ui-card-fill:transparent", css);
         Assert.DoesNotContain(".hw-fill-", css);
     }
 
@@ -339,15 +338,15 @@ public sealed class StyleContractTests
     [InlineData(true)]
     public void VaultDecoratesTheExistingRootAndRejectsCompetingPalettes(bool templates)
     {
-        var vault = ThemeValues.Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
-        var other = ThemeValues.Named("other").With(Colors.Surface, "#ffffff", "#111111");
+        var vault = new ThemeData().Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
+        var other = new ThemeData().Named("other").With(Colors.Surface, "#ffffff", "#111111");
         var host = Hosts.Services(o =>
         {
             o.CompiledTemplates = templates;
             o.UseHyperUI(ThemeData.Default.Include(KitStyles.Contract));
-            o.AddThemeValues(vault).AddThemeValues(other);
+            o.AddTheme(vault).AddTheme(other);
         });
-        var rendered = PageRenderer.Render(ThemeScope(vault, ThemeScope(vault, Kit.Card(Text("Vault"), key: "vault-card"))),
+        var rendered = PageRenderer.Render(Theme(vault, Theme(vault, Kit.Card(Text("Vault"), key: "vault-card"))),
             Hosts.Context(host));
         try
         {
@@ -361,13 +360,13 @@ public sealed class StyleContractTests
             rendered.Out.Dispose();
         }
         Assert.Throws<LayoutException>(() => PageRenderer.Render(
-            ThemeScope(vault, ThemeScope(other, Kit.Card(Text("Conflict")))), Hosts.Context(host)));
+            Theme(vault, Theme(other, Kit.Card(Text("Conflict")))), Hosts.Context(host)));
     }
 
     [Fact]
     public void ScopedRootsUseGeneratedTemplatesAndValidateRegistrationOnReplay()
     {
-        var host = Hosts.Services(o => o.AddThemeValues(ScopedTemplate.Palette));
+        var host = Hosts.Services(o => o.AddTheme(ScopedTemplate.Palette));
         var html = ThemeTests.Html(new ScopedTemplate("café"), services: host);
         Assert.Contains("data-palette=\"template-vault\"", html);
         Assert.Contains("café", html);
@@ -391,8 +390,8 @@ public sealed class StyleContractTests
     [InlineData(false)]
     public void ScopeRejectsMissingOrMultipleRoots(bool empty)
     {
-        var host = Hosts.Services(o => o.AddThemeValues(ScopedTemplate.Palette));
-        Assert.Throws<LayoutException>(() => ThemeTests.Html(ThemeScope(ScopedTemplate.Palette, new Fragment(empty)), services: host));
+        var host = Hosts.Services(o => o.AddTheme(ScopedTemplate.Palette));
+        Assert.Throws<LayoutException>(() => ThemeTests.Html(Theme(ScopedTemplate.Palette, new Fragment(empty)), services: host));
     }
 
     [Fact]
@@ -439,9 +438,13 @@ public sealed class StyleContractTests
     [Fact]
     public void ValueOnlyPaletteWritesOnlyItsExplicitPropertiesInEveryMode()
     {
-        var palette = ThemeValues.Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
+        var palette = new ThemeData().Named("vault").With(Colors.Surface, "#eeeeee", "#222222");
         var legacy = Drafting.Theme.Named("legacy");
-        var css = ThemeCss.Build(Drafting.Theme.Include(KitStyles.Contract), [palette.Data, legacy]);
+        var fontOnly = new ThemeData().Named("font-only").With(CoreTokens.FontFamily, "Georgia, serif");
+        var inkOnly = new ThemeData().Named("ink-only").With(CoreTokens.Ink, "#332211");
+        var css = ThemeCss.Build(Drafting.Theme.Include(KitStyles.Contract), [palette, legacy, fontOnly, inkOnly]);
+        Assert.Contains(".hw-t-font-only{--hw-font-family:Georgia, serif;font-family:var(--hw-font-family);}", css);
+        Assert.Contains(".hw-t-ink-only{--hw-ink:#332211;color:var(--hw-ink);}", css);
         var rules = Regex.Matches(css, @"\.hw-t-vault\{([^}]*)\}")
             .Select(match => match.Groups[1].Value).ToArray();
 
@@ -449,7 +452,7 @@ public sealed class StyleContractTests
         Assert.Equal("--ui-surface:light-dark(#eeeeee,#222222);", rules[0]);
         Assert.Equal("--ui-surface:#eeeeee;", rules[1]);
         Assert.All(rules.Skip(2), rule => Assert.Equal("--ui-surface:#222222;", rule));
-        Assert.Matches(@"\.hw-t-legacy\{[^}]*color:var\(--hw-ink\);font-family:var\(--hw-font-family\)", css);
+        Assert.Matches(@"\.hw-t-legacy\{[^}]*color:var\(--hw-ink\);font-family:var\(--hw-font-family\);", css);
     }
 
     [Fact]
@@ -459,8 +462,8 @@ public sealed class StyleContractTests
         var surface = new ColorToken("acme_theme__surface");
         var contract = new StyleContract("acme.theme", new ThemeData().With(ink, "#111").With(surface, "#fff"));
         var theme = ThemeData.Default.Include(contract);
-        var cycle = ThemeValues.Named("loop").With(ink, "#111", surface.Var).With(surface, ink.Var, "#fff");
-        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(theme, [cycle.Data]));
+        var cycle = new ThemeData().Named("loop").With(ink, "#111", surface.Var).With(surface, ink.Var, "#fff");
+        Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(theme, [cycle]));
         var wrongKind = theme.With(ink, CoreTokens.FontFamily.Var);
         Assert.Throws<InvalidOperationException>(() => ThemeCss.Build(wrongKind, []));
     }
@@ -479,8 +482,8 @@ public sealed class StyleContractTests
 
 internal sealed partial record ScopedTemplate(string Caption) : Component
 {
-    internal static ThemeValues Palette { get; } = ThemeValues.Named("template-vault")
+    internal static ThemeData Palette { get; } = new ThemeData().Named("template-vault")
         .With(CoreTokens.Ink, "#222222", "#eeeeee");
 
-    protected override Widget Build() => ThemeScope(Palette, Container(child: Text(Caption)));
+    protected override Widget Build() => Theme(Palette, Container(child: Text(Caption)));
 }

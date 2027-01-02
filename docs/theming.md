@@ -47,7 +47,7 @@ CSS inheritance carries the change to every descendant. `Theme(Brightness.Dark, 
 ```csharp
 public static ThemeData Promo { get; } = Drafting.Theme.Named("promo")
     .With(Colors.Accent, "#c2410c", "#fb923c")
-    .With(Tokens.LabelStyle, "plain");
+    .With(Tokens.LabelStyle, " ");
 
 builder.Services.AddHyper(options =>
 {
@@ -58,7 +58,7 @@ builder.Services.AddHyper(options =>
 
 Each scope also sets `color` again, because the text colour that a subtree inherits was resolved further up the tree.
 
-Choose ruled Cards for the host with `options.UseHyperUI(Drafting.Theme.UseRuledCards())`. Use application CSS on a scoped class when one section needs a different Card treatment. The `LabelStyle` keyword still reaches descendants through a container style query.
+Choose ruled Cards for the host with `options.UseHyperUI(Drafting.Theme.UseRuledCards())`. For a subtree, register a sparse named theme with `UseRuledCards()` and apply it with `Theme`. Label and active navigation presets apply on both the themed element and its descendants.
 
 ## The browser follows the system mode until the user picks one
 
@@ -128,8 +128,8 @@ Browsers before April 2026 lack `contrast-color()`, so the stylesheet emits a `l
 | `TouchTarget` | `--ui-touch-target` | `44px` |
 | `ControlPadding` | `--ui-control-px` | `12px` |
 | `CardPadding` | `--ui-card-pad` | `14px` |
-| `LabelStyle` | `--ui-label` | `plain` (`mono` for uppercase monospace micro-labels) |
-| `IndicatorStyle` | `--ui-indicator` | `rule` (`fill` for background-only active nav items) |
+| `LabelStyle` | `--ui-label` | a space for plain labels, `initial` for uppercase monospace labels |
+| `IndicatorStyle` | `--ui-indicator` | `initial` for a rule, a space for background-only active nav items |
 | `CornerShape` | `--ui-corner-shape` | `round` (`squircle`, `bevel`, `scoop`, `notch` or `square` in browsers that support CSS `corner-shape`, and round corners elsewhere) |
 
 

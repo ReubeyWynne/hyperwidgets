@@ -12,6 +12,7 @@
     <InlayTest Include="../../tests/browser/grid-history.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/import.test.mjs" Framework="node" Verifies="Demo.Pages.ImportPage" />
     <InlayTest Include="../../tests/browser/intersect.test.mjs" Framework="node" Verifies="Demo.Pages.IntersectLabPage" />
+    <InlayTest Include="../../tests/browser/styling-proof.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/kit.test.mjs" Framework="node" Verifies="Demo.Pages.KitPage" />
     <InlayTest Include="../../tests/browser/layout-and-actions.test.mjs" Framework="node" Verifies="Demo.Pages.HomePage" />
     <InlayTest Include="../../tests/browser/layout-lab.test.mjs" Framework="node" Verifies="Demo.Pages.LayoutLabPage" />

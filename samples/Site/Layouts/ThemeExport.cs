@@ -51,6 +51,8 @@ public static class ThemeExport
                     value[0].ValueKind == JsonValueKind.String && value[1].ValueKind == JsonValueKind.String =>
                     $"{Quote(value[0])}, {Quote(value[1])}",
                 LengthToken => Pixels(Read(property)),
+                KeywordToken when token == Tokens.LabelStyle => Read(property) == "mono" ? "\"initial\"" : "\" \"",
+                KeywordToken when token == Tokens.IndicatorStyle => Read(property) == "rule" ? "\"initial\"" : "\" \"",
                 _ when value.ValueKind == JsonValueKind.String => Quote(value),
                 _ => null,
             };

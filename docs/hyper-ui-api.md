@@ -1,6 +1,6 @@
 # Hyper.UI API baseline
 
-Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 50 types and 631 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
+Public and protected signatures in the Release build of `Hyper.UI.dll` for `net11.0`. Includes 50 types and 630 declared members, including compiler-generated record members. Inherited members appear under their declaring type.
 
 ## Type index
 
@@ -35,7 +35,7 @@ Public and protected signatures in the Release build of `Hyper.UI.dll` for `net1
 - [`Hyper.UI.HyperUIOptions`](#hyper-ui-hyperuioptions) (6)
 - [`Hyper.UI.IconName`](#hyper-ui-iconname) (53)
 - [`Hyper.UI.Kit`](#hyper-ui-kit) (88)
-- [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (5)
+- [`Hyper.UI.KitStyles`](#hyper-ui-kitstyles) (4)
 - [`Hyper.UI.LazyBatch`](#hyper-ui-lazybatch) (1)
 - [`Hyper.UI.LazyBatch<T>`](#hyper-ui-lazybatch-1) (11)
 - [`Hyper.UI.LazyColumn<T>`](#hyper-ui-lazycolumn-1) (17)
@@ -748,7 +748,6 @@ public static class Hyper.UI.Kit
 
 ```csharp
 public static class Hyper.UI.KitStyles
-    public static Hyper.StyleSlot Card { get; }
     public static Hyper.LengthToken CardPaddingInline { get; }
     public static Hyper.StyleContract Contract { get; }
     public static Hyper.ThemeData UseBoxedCards(this Hyper.ThemeData theme)

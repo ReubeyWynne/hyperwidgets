@@ -39,6 +39,7 @@ public sealed partial record KitPage(
     protected override Widget Scaffold() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             SectionTitle("Kit"),
+            ThemeExamples(),
 
             Panel("Overlays", Wrap(spacing: Space.Sm, runSpacing: Space.Sm, crossAxisAlignment: CrossAxisAlignment.Center, children: [
                 Popover("kit-info", Text("Popover"), Text("Use Escape to close this popover.")),

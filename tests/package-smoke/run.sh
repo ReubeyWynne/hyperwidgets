@@ -93,6 +93,21 @@ echo "== Design-time build, as an IDE runs it"
 dotnet msbuild -t:Compile -p:Configuration=Release -p:HyperVersion="$version" -p:PublishAot=false \
   -p:DesignTimeBuild=true -p:SkipCompilerExecution=true -p:ProvideCommandLineArgs=true -nologo -v:q
 
+echo "== Check live adjacent CSS in the development consumer"
+dotnet build -c Debug -p:HyperVersion="$version" -p:PublishAot=false --nologo -v:q -warnaserror
+base=http://127.0.0.1:5199
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="$base" dotnet "$app/bin/Debug/net11.0/App.dll" &
+server=$!
+curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/_hyper/styles.css" -o "$work/live.css"
+grep -Fq -- '--smoke-convention-css: 1' "$work/live.css"
+printf ':root { --smoke-convention-css: 2 }\n' > Components/CountCard.hyper.css
+curl -fsS "$base/_hyper/styles.css" -o "$work/live.css"
+grep -Fq -- '--smoke-convention-css: 2' "$work/live.css"
+kill "$server"
+wait "$server" || true
+unset server
+printf ':root { --smoke-convention-css: 1 }\n' > Components/CountCard.hyper.css
+
 if [ "${SKIP_AOT:-0}" = 1 ]; then
   echo "== Run the managed consumer (Native AOT skipped)"
   app_command=(dotnet "$app/bin/Release/net11.0/App.dll")
@@ -109,7 +124,7 @@ for _ in $(seq 1 50); do curl -fs http://127.0.0.1:5199/ -o "$work/page.html" &&
 grep -q "Count is 3" "$work/page.html" || { echo "the page did not render"; exit 1; }
 grep -q 'data-palette="smoke-vault"' "$work/page.html" || { echo "the packed palette did not render"; exit 1; }
 curl -fs http://127.0.0.1:5199/_hyper/styles.css -o "$work/styling.css"
-grep -Fq '.ui-card{--hw-bg:transparent;background-color:var(--hw-bg);border:0;border-block:' "$work/styling.css"
+grep -Fq -- '--ui-card-fill:transparent' "$work/styling.css"
 grep -Fq -- '--ui-card-pad-inline:0px' "$work/styling.css"
 grep -Fq -- '--hw-motion-hover:110ms ease' "$work/styling.css"
 grep -Fq '.layout-error-retry' "$work/styling.css"
