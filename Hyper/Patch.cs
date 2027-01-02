@@ -449,6 +449,8 @@ public sealed partial class Patch : IResult
         ArgumentNullException.ThrowIfNull(id);
         if (id == StreamCursor.Terminal)
             throw new InvalidOperationException("The terminal cursor is reserved for Patch.End.");
+        if (id.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0)
+            throw new ArgumentException("An event id cannot contain line breaks or null characters.", nameof(id));
         return new Patch(page, steps, viewTransition, id, viewTransitionScope);
     }
 
@@ -527,7 +529,7 @@ public sealed partial class Patch : IResult
     private string[] PageKeys() => [.. steps.Where(step => step.Kind == PatchOpKind.PageElement).Select(step => step.Target!)];
 
     /// <summary>Renders each widget of the patch on its own, in the order of the steps.</summary>
-    internal async Task<List<Fragment>> RenderWidgets(HttpContext http, bool allowDeferred = true)
+    internal async Task<List<Fragment>> RenderWidgets(HttpContext http)
     {
         List<Fragment>? fragments = null;
         RenderRequest? request = null;
@@ -536,24 +538,9 @@ public sealed partial class Patch : IResult
             if (!RendersAlone(step)) continue;
             fragments ??= [];
             request ??= new RenderRequest(http);
-            fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http, request, allowDeferred));
+            fragments.Add(await PageRenderer.AloneAsync(step.Widget!, http, request));
         }
         return fragments ?? [];
-    }
-
-    internal async ValueTask<(int Bytes, int Events)> StageAsync(HttpContext http, SseWriter writer, string? cursor, PatchStreamStats? stats = null)
-    {
-        if (page is not null)
-            throw new InvalidOperationException("Guarded streams support standalone patches only.");
-        if (cursor?.Any(c => c is '\r' or '\n' or '\0') == true)
-            throw new InvalidOperationException("Invalid guarded stream cursor.");
-
-        var started = Stopwatch.GetTimestamp();
-        var fragments = await RenderWidgets(http, allowDeferred: false);
-        if (fragments.Count > 0) stats?.AddRender(Stopwatch.GetElapsedTime(started));
-        var sent = WriteBuffered(writer, fragments);
-        if (cursor is not null) writer.WriteId(cursor);
-        return sent;
     }
 
     private (int Bytes, int Events) WriteBuffered(SseWriter sse, List<Fragment> fragments)
@@ -734,14 +721,17 @@ public sealed partial class Patch : IResult
     /// <param name="http">The request.</param>
     /// <param name="sse">The writer of the open response.</param>
     /// <param name="stats">Counts what this call renders and sends, or null.</param>
-    internal Task WriteAsync(HttpContext http, SseWriter sse, PatchStreamStats? stats = null) =>
-        WriteCoreAsync(http, sse, stats);
+    /// <param name="canWrite">Optional check run before rendering and before writing bytes to the response.</param>
+    /// <param name="flushCancel">Optional cancellation token for waiting on a blocked flush.</param>
+    /// <returns>True when the patch was written, or false when <paramref name="canWrite"/> returned false before writing.</returns>
+    internal Task<bool> WriteAsync(HttpContext http, SseWriter sse, PatchStreamStats? stats = null, Func<bool>? canWrite = null, CancellationToken flushCancel = default) =>
+        WriteCoreAsync(http, sse, stats, canWrite, flushCancel);
 
     /// <summary>
     /// The one implementation of writing a patch. A null <paramref name="existing"/> writer means that the response has
     /// not started: it starts after the page and the widgets have rendered, so that an error can still become a 500.
     /// </summary>
-    private async Task WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats)
+    private async Task<bool> WriteCoreAsync(HttpContext http, SseWriter? existing, PatchStreamStats? stats, Func<bool>? canWrite = null, CancellationToken flushCancel = default)
     {
         if (existing is null && id == StreamCursor.Terminal)
             throw new InvalidOperationException("Patch.End can only be sent by a patch stream.");
@@ -753,16 +743,20 @@ public sealed partial class Patch : IResult
                 // A plain request, such as a form post without Datastar, follows a redirect response, not a script.
                 http.Response.StatusCode = StatusCodes.Status303SeeOther;
                 http.Response.Headers.Location = target.Url;
-                return;
+                return true;
             }
             WarnWithoutDocument(http);
         }
+
+        if (canWrite is not null && !canWrite()) return false;
 
         if (steps.Length > 0)
         {
             var started = Stopwatch.GetTimestamp();
             var alone = await RenderWidgets(http);
             if (alone.Count > 0) stats?.AddRender(Stopwatch.GetElapsedTime(started));
+
+            if (canWrite is not null && !canWrite()) return false;
 
             if (page is null)
             {
@@ -771,13 +765,25 @@ public sealed partial class Patch : IResult
             }
             else
             {
-                sse = await WritePageAsync(http, existing, alone, stats);
+                sse = await WritePageAsync(http, existing, alone, stats, canWrite, flushCancel);
+                if (sse is null) return false;
             }
         }
 
+        if (canWrite is not null && !canWrite()) return false;
+
         sse ??= SseWriter.Start(http);
         if (id is not null) sse.WriteId(id);
-        await sse.FlushAsync(id == StreamCursor.Terminal ? http.RequestAborted : default);
+        if (flushCancel.CanBeCanceled)
+        {
+            var flush = sse.FlushAsync(http.RequestAborted);
+            if (!flush.IsCompletedSuccessfully) await flush.WaitAsync(flushCancel);
+        }
+        else
+        {
+            await sse.FlushAsync(id == StreamCursor.Terminal ? http.RequestAborted : default);
+        }
+        return true;
     }
 
     /// <summary>In development, warns that a request without Datastar receives events, which a browser shows as text.</summary>
@@ -791,9 +797,9 @@ public sealed partial class Patch : IResult
 
     /// <summary>
     /// Writes a page-based patch: the page elements, or the whole <c>app</c> element, then the widget steps, signals and
-    /// scripts. Returns the writer, which starts here when the response had not started.
+    /// scripts. Returns the writer, which starts here when the response had not started, or null if <paramref name="canWrite"/> returned false.
     /// </summary>
-    private async Task<SseWriter> WritePageAsync(HttpContext http, SseWriter? existing, List<Fragment> alone, PatchStreamStats? stats)
+    private async Task<SseWriter?> WritePageAsync(HttpContext http, SseWriter? existing, List<Fragment> alone, PatchStreamStats? stats, Func<bool>? canWrite, CancellationToken flushCancel)
     {
         var sse = existing;
         var wrote = false;
@@ -802,11 +808,13 @@ public sealed partial class Patch : IResult
             if (SendsWholePage())
             {
                 // The whole app element waits for its deferred sections.
-                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, viewTransitionScope, script: null, showLayoutError: false, stats);
+                sse = await PageRenderer.SendAppAsync(page!, http, sse, stream: false, viewTransition, viewTransitionScope, script: null, showLayoutError: false, stats, canWrite, flushCancel);
+                if (sse is null) return null;
             }
             else if (page!.StreamSections ?? HyperOptions.For(http).StreamSections)
             {
-                sse = await StreamKeys(http, sse, alone, PageKeys(), stats);
+                sse = await StreamKeys(http, sse, alone, PageKeys(), stats, canWrite, flushCancel);
+                if (sse is null) return null;
                 wrote = true;
             }
             else
@@ -815,6 +823,7 @@ public sealed partial class Patch : IResult
                 var started = Stopwatch.GetTimestamp();
                 var fragments = await PageRenderer.FragmentsAsync(page, http, PageKeys());
                 stats?.AddRender(Stopwatch.GetElapsedTime(started));
+                if (canWrite is not null && !canWrite()) return null;
                 sse ??= SseWriter.Start(http);
                 sse.UseViewTransition = viewTransition;
                 sse.ViewTransitionScope = viewTransitionScope;
@@ -823,12 +832,14 @@ public sealed partial class Patch : IResult
         }
         catch (LayoutException e) when (existing is not null)
         {
+            if (canWrite is not null && !canWrite()) return null;
             // The response has started, so the error cannot become a 500. Show it in the page, as a page load does.
             var error = PageRenderer.LayoutErrorHtml(e, http);
             stats?.AddPatches(error.Length);
             existing.WriteElements(error);
         }
 
+        if (canWrite is not null && !canWrite()) return null;
         sse ??= SseWriter.Start(http);
         sse.UseViewTransition = false;
         sse.ViewTransitionScope = null;
@@ -841,7 +852,7 @@ public sealed partial class Patch : IResult
     /// The page renders before the response starts, so a layout error in it still becomes a 500 on a response that has
     /// not started. A section that fails later shows its error in place, as it does on a full page load.
     /// </summary>
-    private async Task<SseWriter> StreamKeys(HttpContext http, SseWriter? existing, List<Fragment> alone, string[] keys, PatchStreamStats? stats)
+    private async Task<SseWriter?> StreamKeys(HttpContext http, SseWriter? existing, List<Fragment> alone, string[] keys, PatchStreamStats? stats, Func<bool>? canWrite, CancellationToken flushCancel)
     {
         var started = Stopwatch.GetTimestamp();
         HashSet<string>? capture = keys.Length == 1 ? null : keys.ToHashSet();
@@ -859,6 +870,8 @@ public sealed partial class Patch : IResult
                         throw new InvalidOperationException($"{page!.GetType().Name} rendered no element with the key '{keys[i]}'.");
                 }
                 stats?.AddRender(Stopwatch.GetElapsedTime(started));
+
+                if (canWrite is not null && !canWrite()) return null;
 
                 var sseFast = existing ?? SseWriter.Start(http);
                 sseFast.UseViewTransition = false;
@@ -906,6 +919,8 @@ public sealed partial class Patch : IResult
             }
             stats?.AddRender(Stopwatch.GetElapsedTime(started));
 
+            if (canWrite is not null && !canWrite()) return null;
+
             var sse = existing ?? SseWriter.Start(http);
             sse.UseViewTransition = viewTransition;
             sse.ViewTransitionScope = viewTransitionScope;
@@ -915,11 +930,20 @@ public sealed partial class Patch : IResult
             WriteAloneBuffered(sse, alone, stats);
             if (later is { Count: > 0 })
             {
-                await sse.FlushAsync();
+                if (flushCancel.CanBeCanceled)
+                {
+                    var flush = sse.FlushAsync(http.RequestAborted);
+                    if (!flush.IsCompletedSuccessfully) await flush.WaitAsync(flushCancel);
+                }
+                else
+                {
+                    await sse.FlushAsync();
+                }
                 await foreach (var (_, content) in Sections.Stream(later.Distinct(), http.RequestAborted))
                 {
                     try
                     {
+                        if (canWrite is not null && !canWrite()) return null;
                         stats?.AddPatches(content.Out.Written.Length);
                         await sse.PatchElements(content.Out.Written);
                     }

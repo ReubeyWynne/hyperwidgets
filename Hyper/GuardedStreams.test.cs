@@ -86,10 +86,10 @@ public sealed class GuardedStreamsTests
 
     private static string Body(HttpContext http) => Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
     private static async Task<bool> Pump(DefaultHttpContext http, StreamAuthorizationLease lease,
-        Func<StreamRequest, IAsyncEnumerable<Patch>> feed, int limit = Patch.SessionPatchLimit)
+        Func<StreamRequest, IAsyncEnumerable<Patch>> feed)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, lease.Lost);
-        return await Patch.PumpSessionAsync(http, feed, lease, stop.Token, limit);
+        return await Patch.PumpSessionAsync(http, feed, lease, stop.Token);
     }
 
 
@@ -224,29 +224,34 @@ public sealed class GuardedStreamsTests
         }
     }
 
-    [Theory]
-    [InlineData("page")]
-    [InlineData("deferred")]
-    [InlineData("oversize")]
-    [InlineData("terminal cursor")]
-    public async Task UnsupportedProtectedPatchesSendNothing(string shape)
+    [Fact]
+    public async Task ProtectedStreamSendsLargeAndWholePagePatches()
     {
         var clock = new ManualClock();
         using var lease = new StreamAuthorizationLease(Lifetime, clock);
         var http = Context();
+        var large = new string('x', 100 * 1024);
         async IAsyncEnumerable<Patch> Follow(StreamRequest request)
         {
             await Task.CompletedTask;
-            yield return shape switch
-            {
-                "page" => Patch.WholePage(new ProtectedPage()),
-                "deferred" => Patch.Widgets(Deferred("section", _ => throw new Exception("Loader ran"), Text("Placeholder"))),
-                "oversize" => Patch.Widgets(Text(new string('x', 512), key: "notes")),
-                _ => Patch.Widgets(Text("Protected", key: "notes")).WithId(Terminal),
-            };
+            yield return Patch.Widgets(Text(large, key: "notes"));
+            yield return Patch.WholePage(new ProtectedPage());
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Pump(http, lease, Follow, limit: 256));
-        Assert.Empty(Body(http));
+        Assert.False(await Pump(http, lease, Follow));
+        var body = Body(http);
+        Assert.Contains(large, body);
+        Assert.Contains("Protected page", body);
+        Assert.Equal("no-store", http.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public void WithIdRejectsReservedTerminalCursorAndHeaderInjection()
+    {
+        var patch = Patch.Widgets(Text("Protected", key: "notes"));
+        Assert.Throws<InvalidOperationException>(() => patch.WithId(Terminal));
+        Assert.Throws<ArgumentException>(() => patch.WithId("bad\rline"));
+        Assert.Throws<ArgumentException>(() => patch.WithId("bad\nline"));
+        Assert.Throws<ArgumentException>(() => patch.WithId("bad\0null"));
     }
 }

@@ -1,6 +1,3 @@
-using System.Buffers;
-using System.IO.Pipelines;
-
 namespace Hyper;
 
 /// <summary>A per-stream authorization grant. Renew it only after a fresh affirmative host authorization.</summary>
@@ -80,18 +77,6 @@ internal sealed class StreamAuthorizationLease : IDisposable
         get
         {
             lock (gate) return !revoked && clock.GetElapsedTime(grantedAt) < current;
-        }
-    }
-
-    internal bool TryCommit(PipeWriter writer, ReadOnlyMemory<byte> bytes, CancellationToken aborted, out ValueTask<FlushResult> flush)
-    {
-        lock (gate)
-        {
-            flush = default;
-            if (revoked || clock.GetElapsedTime(grantedAt) >= current || aborted.IsCancellationRequested) return false;
-            writer.Write(bytes.Span);
-            flush = writer.FlushAsync(aborted);
-            return true;
         }
     }
 
