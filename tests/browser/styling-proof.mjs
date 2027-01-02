@@ -4,11 +4,15 @@ import { chromium } from 'playwright-core';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 try {
   const page = await browser.newPage({ ignoreHTTPSErrors: true, reducedMotion: 'reduce' });
-  const result = await page.goto(process.env.BASE_URL + '/styling-proof');
+  const result = await page.goto(process.env.BASE_URL + '/kit');
   assert.equal(result.status(), 200);
   const card = page.locator('#proof-vault');
   assert.equal(await card.getAttribute('data-palette'), 'vault');
   assert.equal(await card.getAttribute('data-hw'), 'card');
+  for (const id of ['kit-root-label', 'kit-inherited-label'])
+    assert.equal(await page.locator('#' + id).evaluate(e => getComputedStyle(e).textTransform), 'uppercase');
+  for (const id of ['kit-root-nav', 'kit-inherited-nav'])
+    assert.equal(await page.locator('#' + id).evaluate(e => getComputedStyle(e).borderInlineStartColor), 'rgba(0, 0, 0, 0)');
   const inherited = await card.evaluate(e => {
     const parent = e.parentElement;
     const before = parent.getAttribute('style');
@@ -28,16 +32,15 @@ try {
     return [style.backgroundColor, style.borderBlockStartWidth, style.borderBlockEndWidth,
       style.borderInlineStartWidth, style.paddingBlockStart, style.paddingInlineStart, style.borderRadius, style.boxShadow];
   });
-  const ruled = process.env.HYPER_STYLE_PROOF === 'ruled';
-  assert.equal(appearance[0], ruled ? 'rgba(0, 0, 0, 0)' : 'rgb(237, 232, 222)');
-  assert.deepEqual(appearance.slice(1, 6), ['1px', '1px', ruled ? '0px' : '1px', '14px', ruled ? '0px' : '14px']);
-  if (ruled) assert.equal(appearance[6], '0px');
+  assert.deepEqual(appearance.slice(0, 6), ['rgb(237, 232, 222)', '1px', '1px', '1px', '14px', '14px']);
   assert.equal(appearance[7], 'none');
-
-  if (!ruled) {
-    for (const [id, colour] of [['proof-outer-dark', 'rgb(33, 29, 25)'], ['proof-inner-light', 'rgb(237, 232, 222)']])
-      assert.equal(await page.locator('#' + id).evaluate(e => getComputedStyle(e).backgroundColor), colour);
-  }
+  const ruled = await page.locator('#proof-ruled').evaluate(e => {
+    const s = getComputedStyle(e);
+    return [s.backgroundColor, s.borderBlockStartWidth, s.borderInlineStartWidth, s.borderRadius, s.paddingInlineStart];
+  });
+  assert.deepEqual(ruled, ['rgba(0, 0, 0, 0)', '1px', '0px', '0px', '0px']);
+  for (const [id, colour] of [['proof-outer-dark', 'rgb(33, 29, 25)'], ['proof-inner-light', 'rgb(237, 232, 222)']])
+    assert.equal(await page.locator('#' + id).evaluate(e => getComputedStyle(e).backgroundColor), colour);
 
   for (const fallback of [false, true]) {
     if (fallback) {
@@ -97,7 +100,7 @@ try {
   assert.notEqual(await primary.evaluate(e => getComputedStyle(e).backgroundColor), hoverFill);
   await page.mouse.up();
   await page.mouse.move(0, 0);
-  const disabled = page.getByRole('button', { name: 'Unavailable' });
+  const disabled = page.getByRole('button', { name: 'Unavailable', exact: true }).first();
   assert.equal(await disabled.isDisabled(), true);
   await page.addStyleTag({ content: '@layer hw.app { #proof-primary { --hw-bg: rgb(80, 120, 160) } #proof-primary:hover { background-color: rgb(51, 102, 153) } #proof-primary:focus-visible { outline-color: rgb(51, 102, 153) } }' });
   assert.equal(await primary.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(80, 120, 160)');

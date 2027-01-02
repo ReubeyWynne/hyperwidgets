@@ -308,7 +308,6 @@ public sealed partial record ThemeData
             Colors = theme.Colors.SetItems(other.Colors),
             Values = theme.Values.SetItems(other.Values),
             Text = theme.Text.SetItems(other.Text),
-            Recipes = theme.Recipes.SetItems(other.Recipes),
         };
     }
 
@@ -330,7 +329,7 @@ public sealed partial record ThemeData
     // otherwise, which would make a rebuilt but identical theme count as a different one.
     public bool Equals(ThemeData? other) =>
         other is not null && Name == other.Name
-        && Contracts.SequenceEqual(other.Contracts) && SameItems(Recipes, other.Recipes)
+        && Contracts.SequenceEqual(other.Contracts)
         && SameItems(Colors, other.Colors) && SameItems(Values, other.Values) && SameItems(Text, other.Text);
 
     public override int GetHashCode() => HashCode.Combine(Name, Colors.Count, Values.Count, Text.Count);
@@ -377,7 +376,8 @@ internal static class ThemeCss
         {
             sb.Append(".hw-t-").Append(theme.Name).Append('{');
             AppendTokens(sb, theme);
-            if (!theme.IsValueScope) sb.Append("color:var(--hw-ink);font-family:var(--hw-font-family)");
+            if (theme.Colors.ContainsKey(CoreTokens.Ink)) sb.Append("color:var(--hw-ink);");
+            if (theme.Values.ContainsKey(CoreTokens.FontFamily)) sb.Append("font-family:var(--hw-font-family);");
             sb.Append("}\n");
         }
 
@@ -458,7 +458,6 @@ internal static class ThemeCss
         {
             root.ValidateContracts(scoped);
             foreach (var contract in root.OrderedContracts()) contract.AppendCss(sb, development);
-            root.AppendRecipes(sb);
         }
 
         if (!string.IsNullOrWhiteSpace(appCss))

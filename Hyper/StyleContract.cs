@@ -4,59 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Hyper;
 
-public enum Edge { None, Hairline, RuleBlock, RuleStart, RuleEnd }
-public enum Corners { Square, Soft, Pill }
-
-public readonly record struct StyleFill(ColorToken? Role)
-{
-    public static StyleFill None => default;
-    public static implicit operator StyleFill(ColorToken role) => new(role);
-}
-
-public readonly record struct StyleInk(ColorToken? Role)
-{
-    public static StyleInk Inherit => default;
-    public static implicit operator StyleInk(ColorToken role) => new(role);
-}
-
-/// <summary>A finite appearance value for an element's existing root.</summary>
-public readonly record struct Style(StyleFill? Fill = null, StyleInk? Ink = null, Edge? Edge = null,
-    Corners? Corners = null)
-{
-    internal IEnumerable<string> Declarations()
-    {
-        if (Fill is { } fill)
-            yield return "--hw-bg:" + (fill.Role?.Var ?? "transparent") + ";background-color:var(--hw-bg);";
-        if (Ink is { } ink)
-            yield return "--hw-fg:" + (ink.Role?.Var ?? "initial") + ";color:var(--hw-fg,inherit);";
-        if (Edge is { } edge)
-        {
-            var property = edge switch
-            {
-                Hyper.Edge.None => null,
-                Hyper.Edge.Hairline => "border",
-                Hyper.Edge.RuleBlock => "border-block",
-                Hyper.Edge.RuleStart => "border-block-start",
-                Hyper.Edge.RuleEnd => "border-block-end",
-                _ => throw new ArgumentOutOfRangeException(nameof(Edge)),
-            };
-            yield return "border:0;" + (property is null ? "" : property + ":1px solid var(--hw-edge-color,currentColor);");
-        }
-        if (Corners is { } corners)
-            yield return "border-radius:" + (corners switch
-            {
-                Hyper.Corners.Square => "0",
-                Hyper.Corners.Soft => "var(--hw-radius-lg)",
-                Hyper.Corners.Pill => "9999px",
-                _ => throw new ArgumentOutOfRangeException(nameof(Corners)),
-            }) + ";";
-    }
-}
-
-/// <summary>A named root appearance slot bound to a component class.</summary>
-public sealed record StyleSlot(string Name, string RootClass);
-
-/// <summary>Immutable defaults, root slots and CSS for one package.</summary>
+/// <summary>Immutable defaults and CSS for one package.</summary>
 public sealed class StyleContract
 {
     public StyleContract(string name, ThemeData defaults, IEnumerable<StyleContract>? dependencies = null, string? css = null)
@@ -154,15 +102,10 @@ public sealed class StyleContract
 
 public sealed partial record ThemeData
 {
-    public ImmutableDictionary<StyleSlot, Style> Recipes { get; private init; } =
-        ImmutableDictionary<StyleSlot, Style>.Empty;
-
-    internal bool IsValueScope { get; init; }
     public bool Includes(StyleContract contract) => Contracts.Contains(contract);
 
     internal ImmutableArray<StyleContract> Contracts { get; private init; } = [];
 
-    public ThemeData With(StyleSlot slot, Style recipe) => this with { Recipes = Recipes.SetItem(slot, recipe) };
 
     public ThemeData Include(StyleContract contract)
     {
@@ -188,7 +131,6 @@ public sealed partial record ThemeData
                 Colors = item.Defaults.Colors.SetItems(theme.Colors),
                 Values = item.Defaults.Values.SetItems(theme.Values),
                 Text = item.Defaults.Text.SetItems(theme.Text),
-                Recipes = item.Defaults.Recipes.SetItems(theme.Recipes),
             };
         }
     }
@@ -213,8 +155,6 @@ public sealed partial record ThemeData
     internal void ValidateContracts(IReadOnlyList<ThemeData> scopes)
     {
         var claims = new Dictionary<string, (Token Token, string Owner)>(StringComparer.Ordinal);
-        var slots = new Dictionary<string, StyleSlot>(StringComparer.Ordinal);
-        var selectors = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var contract in OrderedContracts())
         {
@@ -222,7 +162,6 @@ public sealed partial record ThemeData
             Check(defaults.Colors.Keys, Colors, contract.Name);
             Check(defaults.Values.Keys, Values, contract.Name);
             Check(defaults.Text.Keys, Text, contract.Name);
-            Check(defaults.Recipes.Keys, Recipes, contract.Name);
             foreach (var (property, role, _) in Entries(defaults))
             {
                 // Kit's full legacy theme also supplies values for roles already owned by Core.
@@ -238,28 +177,10 @@ public sealed partial record ThemeData
                     !claims.TryAdd(property, (role, contract.Name)))
                     throw new InvalidOperationException($"Duplicate or reserved CSS property '{property}' in '{contract.Name}'.");
             }
-            foreach (var slot in defaults.Recipes.Keys)
-            {
-                if (!slot.Name.StartsWith(contract.Name + ":", StringComparison.Ordinal) ||
-                    !Regex.IsMatch(slot.Name[(contract.Name.Length + 1)..], @"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z"))
-                    throw new InvalidOperationException($"Package '{contract.Name}' cannot declare slot '{slot.Name}'.");
-                if (!slots.TryAdd(slot.Name, slot) || !selectors.Add(slot.RootClass))
-                    throw new InvalidOperationException($"Duplicate recipe slot or root class for '{slot.Name}'.");
-            }
         }
-
-        foreach (var slot in Recipes.Keys)
-            if (!slots.TryGetValue(slot.Name, out var declared) || declared != slot)
-                throw new InvalidOperationException($"Unknown theme slot '{slot.Name}'.");
 
         ValidateValues(this);
-        foreach (var scope in scopes.Where(x => x.IsValueScope))
-        {
-            foreach (var (property, role, _) in Entries(scope))
-                if (!claims.TryGetValue(property, out var claim) || claim.Token != role)
-                    throw new InvalidOperationException($"Scope '{scope.Name}' uses unknown or incompatible role '{role.Name}'.");
-            ValidateValues(With(scope));
-        }
+        foreach (var scope in scopes) ValidateValues(With(scope));
 
         void ValidateValues(ThemeData theme)
         {
@@ -328,29 +249,7 @@ public sealed partial record ThemeData
                 throw new InvalidOperationException($"'{owner}' requires missing theme entry '{key}'.");
     }
 
-    internal void AppendRecipes(StringBuilder css)
-    {
-        css.Append("@layer hw.theme{\n");
-        foreach (var (slot, style) in Recipes.OrderBy(x => x.Key.Name, StringComparer.Ordinal))
-        {
-            if (!Regex.IsMatch(slot.RootClass, @"\A[a-z][a-z0-9-]*\z"))
-                throw new InvalidOperationException($"Invalid root class for '{slot.Name}'.");
-            Validate(style.Fill?.Role, slot);
-            Validate(style.Ink?.Role, slot);
-            css.Append('.').Append(slot.RootClass).Append('{');
-            foreach (var declaration in style.Declarations()) css.Append(declaration);
-            css.Append("}\n");
-        }
-        css.Append("}\n");
-
-        void Validate(ColorToken? role, StyleSlot slot)
-        {
-            if (role is not null && !Colors.ContainsKey(role))
-                throw new InvalidOperationException($"Slot '{slot.Name}' refers to missing colour '{role.Name}'.");
-        }
-    }
 }
-
 
 /// <summary>Core role defaults for a host that does not include Kit.</summary>
 public static class HyperStyles
@@ -365,18 +264,4 @@ public static class HyperStyles
             .With(MotionRole.Enter.Timing, "160ms ease-out")
             .With(MotionRole.Exit.Timing, "120ms ease-in")
             .With(MotionRole.Reposition.Timing, "200ms ease"));
-}
-
-/// <summary>A named value-only palette.</summary>
-public sealed record ThemeValues
-{
-    internal ThemeData Data { get; private init; }
-    private ThemeValues(ThemeData data) => Data = data;
-
-    public static ThemeValues Named(string name) => new(new ThemeData().Named(name) with { IsValueScope = true });
-    public ThemeValues With(ColorToken role, string light, string dark) => new(Data.With(role, light, dark));
-    public ThemeValues With(LengthToken role, Length value) => new(Data.With(role, value));
-    public ThemeValues With(FontToken role, string value) => new(Data.With(role, value));
-    public ThemeValues With(TextRole role, Length size, FontWeight weight) => new(Data.With(role, size, weight));
-    public ThemeValues With(DurationToken role, TimeSpan value) => new(Data.With(role, value));
 }

@@ -56,7 +56,6 @@ internal sealed record Theme(Widget Child) : Widget
 {
     public Brightness? Brightness { get; init; }
     public ThemeData? Data { get; init; }
-    public bool IsPalette { get; init; }
 
     protected internal override (bool Width, bool Height) Expands(RenderContext ctx) => Child.ExpandsCached(ctx);
 
@@ -80,26 +79,21 @@ internal sealed record Theme(Widget Child) : Widget
         {
             var name = RequireRegistered(data, ctx);
             ctx.Shared.Recording?.Themes.Add(data);
-            if (IsPalette)
+            if (next.Palette is { } prior)
             {
-                if (next.Palette is { } prior)
-                {
-                    if (prior.Name != name)
-                        throw ctx.Error("Two different palettes cannot decorate the same element.");
-                }
-                else
-                {
-                    witness = new PaletteRoot(name);
-                    next = next.WithRootAttrs([("data-palette", name)], []).WithRootClass("hw-t-" + name)
-                        with { Palette = witness };
-                }
+                if (prior.Name != name)
+                    throw ctx.Error("Two different palettes cannot decorate the same element.");
             }
             else
-                next = next.WithRootClass("hw-t-" + name);
+            {
+                witness = new PaletteRoot(name);
+                next = next.WithRootAttrs([("data-palette", name)], []).WithRootClass("hw-t-" + name)
+                    with { Palette = witness };
+            }
         }
         if (Brightness is { } b) next = next.WithRootClass(b == Hyper.Brightness.Dark ? "hw-dark" : "hw-light");
         Child.Render(next);
-        if (witness is { Claimed: false }) throw ctx.Error("ThemeScope needs exactly one owning element.");
+        if (witness is { Claimed: false }) throw ctx.Error("Theme needs exactly one owning element.");
     }
 }
 

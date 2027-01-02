@@ -52,7 +52,7 @@ public static partial class Kit
     public static Widget Headline(string text, HeadingLevel level = HeadingLevel.H1, Key? key = null) =>
         Heading(level, text, style: level == HeadingLevel.H1 ? TextStyle.Headline : TextStyle.Title, key: key).Class("ui-heading").Attr("data-hw", "heading");
 
-    /// <summary>A micro-label: monospace capitals in Drafting, set by the <see cref="Tokens.LabelStyle"/> token.</summary>
+    /// <summary>A micro-label: monospace capitals in Drafting, set by the <see cref="KitStyles.UseMonoLabels"/> preset.</summary>
     public static Widget Label(string text, Key? key = null) => Text(text, key: key).Class("ui-label").Attr("data-hw", "label");
 
     /// <summary>Numbers and codes in the monospace font, with digits of equal width.</summary>
@@ -458,7 +458,7 @@ public static partial class Kit
 
     // Surfaces
 
-    /// <summary>A surface styled by the host’s Card recipe.</summary>
+    /// <summary>A surface styled by the active Card preset.</summary>
     public static Widget Card(Widget child, Key? key = null) =>
         Container(child: child, key: key).Class("ui-card").Attr("data-hw", "card");
 

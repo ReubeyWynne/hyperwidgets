@@ -5,6 +5,9 @@ namespace Site.Layouts;
 
 public sealed partial record SiteSettingsDialog : Component
 {
+    internal static readonly KeywordToken LabelStyle = new("ui-label");
+    internal static readonly KeywordToken IndicatorStyle = new("ui-indicator");
+
     private static readonly Signal<string> Section = new("_skinSection");
     private static readonly Signal<bool> CodeVisible = new("_skinCodeVisible");
 
@@ -60,8 +63,8 @@ public sealed partial record SiteSettingsDialog : Component
             Pixels("Touch target", Tokens.TouchTarget, 24, 80),
             Pixels("Card padding", Tokens.CardPadding, 0, 64),
             Choice("Corner shape", Tokens.CornerShape, ["round", "squircle", "bevel", "scoop", "notch", "square"]),
-            Choice("Label style", Tokens.LabelStyle, ["plain", "mono"]),
-            Choice("Active item", Tokens.IndicatorStyle, ["rule", "fill"])),
+            Choice("Label style", LabelStyle, ["plain", "mono"]),
+            Choice("Active item", IndicatorStyle, ["rule", "fill"])),
         new("Corners and spacing",
             Pixels("Small radius", CoreTokens.RadiusSm, 0, 64),
             Pixels("Medium radius", CoreTokens.RadiusMd, 0, 64),

@@ -1,3 +1,9 @@
+/* Use resolved markers because CSSOM serializes both preset inputs as empty. */
+:root {
+  --site-label-plain: var(--ui-label) yes;
+  --site-indicator-fill: var(--ui-indicator) yes;
+}
+
 .site-motion-demo {
   padding: 14px 0;
   border-top: 1px solid var(--ui-border);

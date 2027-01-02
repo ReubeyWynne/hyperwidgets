@@ -118,7 +118,7 @@ public static ThemeData BrandTheme { get; } = Drafting.Theme
     .With(Colors.Canvas, "#fafaf9", "#0c0e12");
 
 public static ThemeData DenseSidebar { get; } = BrandTheme.Named("dense-side")
-    .With(Tokens.LabelStyle, "mono");
+    .UseMonoLabels();
 
 builder.Services.AddHyper(options =>
 {
@@ -130,7 +130,7 @@ builder.Services.AddHyper(options =>
 });
 ```
 
-Place `Theme(DenseSidebar, child)` on a parent wrapper so the container style query reads `--ui-label: mono` for descendant `Label` widgets. Apply `UseRuledCards()` to `BrandTheme` to choose ruled Cards across the host.
+Apply `Theme(DenseSidebar, child)` directly to the control or to a parent to set the label style. Apply `UseRuledCards()` to `BrandTheme` to choose ruled Cards across the host.
 
 ## 6. Production checklist
 

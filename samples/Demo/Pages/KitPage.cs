@@ -317,6 +317,8 @@ public sealed partial record KitPage(
                 Text("Syncing replicas", style: TextStyle.Muted),
                 Progress("Syncing replicas", key: "kit-progress-indeterminate"),
             ]))),
+
+            ThemeExamples(),
         ]);
 
     public enum ReleaseColumn { Version, Summary, Status, Shipped, Size, Actions }

@@ -563,10 +563,7 @@ public static class Widgets
 
     // Theming
 
-    /// <summary>Renders the child and everything inside it in one mode, whatever mode the page is in.</summary>
-    public static Widget ThemeScope(ThemeValues scope, Widget child) =>
-        new Nodes.Theme(child) { Data = scope.Data, IsPalette = true };
-
+    /// <summary>Renders the child and everything inside it in one mode.</summary>
     public static Widget Theme(Brightness brightness, Widget child, Key? key = null) =>
         new Nodes.Theme(child) { Brightness = brightness, Key = key };
 

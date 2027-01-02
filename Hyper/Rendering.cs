@@ -116,7 +116,7 @@ internal sealed class PaletteRoot(string name)
 
     internal void Claim(RenderContext ctx)
     {
-        if (Claimed) throw ctx.Error("ThemeScope needs exactly one owning element.");
+        if (Claimed) throw ctx.Error("Theme needs exactly one owning element.");
         Claimed = true;
     }
 }

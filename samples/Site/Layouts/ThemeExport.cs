@@ -45,6 +45,15 @@ public static class ThemeExport
                     lines.Add($"    .With(MotionStyles.{profile})");
                 continue;
             }
+            if (token == SiteSettingsDialog.LabelStyle || token == SiteSettingsDialog.IndicatorStyle)
+            {
+                var setting = Read(property);
+                if (token == SiteSettingsDialog.LabelStyle && setting is "mono" or "plain")
+                    lines.Add(setting == "mono" ? "    .UseMonoLabels()" : "    .UseMonoLabels(false)");
+                if (token == SiteSettingsDialog.IndicatorStyle && setting is "rule" or "fill")
+                    lines.Add(setting == "rule" ? "    .UseRuleIndicators()" : "    .UseRuleIndicators(false)");
+                continue;
+            }
             var argument = token switch
             {
                 ColorToken when value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 2 &&

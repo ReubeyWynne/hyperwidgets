@@ -63,14 +63,14 @@ public sealed class PatchMirrorTests
         await mirror.AssertMatchesFreshRender();
     }
 
-    private static readonly ThemeValues Vault = ThemeValues.Named("patch-vault").With(Colors.Surface, "#eeeeee", "#222222");
+    private static readonly ThemeData Vault = new ThemeData().Named("patch-vault").With(Colors.Surface, "#eeeeee", "#222222");
 
     private sealed record VaultPage(string Caption) : Page
     {
         public override string Title => "Vault patch";
         protected override Widget Scaffold() => Column(children: [CardRoot(Caption)]);
         internal static Widget CardRoot(string caption) =>
-            ThemeScope(Vault, new VaultCard(caption));
+            Theme(Vault, new VaultCard(caption));
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class PatchMirrorTests
             options.CompiledTemplates = templates;
             options.VerifyTemplates = templates;
             options.UseHyperUI(ThemeData.Default.Include(KitStyles.Contract));
-            options.AddThemeValues(Vault);
+            options.AddTheme(Vault);
         }).BuildServiceProvider();
         var caption = "Before";
         var mirror = await PatchMirror.Open(services, () => new VaultPage(caption));

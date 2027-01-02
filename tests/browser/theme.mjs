@@ -50,7 +50,7 @@ for (const { system, forced, expect } of states) {
   check(`${label}: card`, (await style(page, '#counter', 'backgroundColor')) === rgb(expect.surface), await style(page, '#counter', 'backgroundColor'));
   check(`${label}: primary button`, (await style(page, '#counter button:has-text("+")', 'backgroundColor')) === rgb(expect.primary));
 
-  // The active navigation item carries the accent rule, which a container style query switches on.
+  // The active navigation item carries the accent rule, which the indicator token supplies.
   const rule = await style(page, '#nav a[aria-current=page]', 'borderInlineStartColor');
   check(`${label}: active nav rule`, rule === rgb(expect.accent), rule);
   const toggleLabel = (await page.locator('#shell button[title]').innerText()).trim();

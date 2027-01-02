@@ -46,7 +46,7 @@ public static class SiteUi
     public static ThemeData MonoRuledScoped { get; } = AppTheme.Named("blueprint")
         .With(MotionStyles.Mechanical)
         .With(Colors.Accent, "#1d4ed8", "#93c5fd")
-        .With(Tokens.LabelStyle, "mono");
+        .UseMonoLabels();
     // end excerpt
 
     // The settings dialog swaps the whole page between these. Each one only changes token values.
@@ -69,7 +69,7 @@ public static class SiteUi
         .With(Tokens.ControlPadding, 16)
         .With(Tokens.CardPadding, 22)
         .With(KitStyles.CardPaddingInline, Tokens.CardPadding)
-        .With(Tokens.IndicatorStyle, "fill")
+        .UseRuleIndicators(false)
         .With(Tokens.CornerShape, "squircle");
 
     public static ThemeData TerminalScoped { get; } = AppTheme.Named("terminal")
@@ -89,8 +89,8 @@ public static class SiteUi
         .With(Tokens.Sans, "ui-monospace, 'SFMono-Regular', Menlo, monospace")
         .With(CoreTokens.RadiusSm, 0).With(CoreTokens.RadiusMd, 0).With(CoreTokens.RadiusLg, 0)
         .With(Tokens.ControlHeight, 30)
-        .With(Tokens.LabelStyle, "mono")
-        .With(Tokens.IndicatorStyle, "fill")
+        .UseMonoLabels()
+        .UseRuleIndicators(false)
         .With(Tokens.CornerShape, "square");
 
     public static ThemeData EditorialScoped { get; } = AppTheme.Named("editorial")

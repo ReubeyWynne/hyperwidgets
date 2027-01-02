@@ -23,7 +23,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 | `Hyper/Values.cs` | `Number` and `Duration`: a value from C# or from a theme token |
 | `Hyper/Motion.cs` | `Motion.Frames`, the `Eases` and `Plays` verbs, motion roles, transforms and opacity |
 | `Hyper/Anchoring.cs` | `.Anchor(...)` and `.AnchoredTo(...)`, which open a popover beside its control |
-| `Hyper/StyleContract.cs` | Package appearance contracts, typed role validation, appearance recipes, and value-only palettes |
+| `Hyper/StyleContract.cs` | Package stylesheet contracts, typed role validation, and scope validation |
 | `Hyper/Theme.cs` | `Color`, the token types, `CoreTokens`, `ThemeData` and the stylesheet builder |
 | `Hyper/Media.cs` | `ImageSource`, `PictureSource`, `ImageLoading` and `FetchPriority` |
 | `Hyper/TextSpan.cs` | `TextSpan` inline prose base type and style writer for `RichText` |
@@ -85,7 +85,7 @@ This table covers the production source in `Hyper`, `Hyper.UI` and `Hyper.Genera
 |---|---|
 | `Hyper.UI/MotionStyles.cs` | Profiles for control feedback, overlays and themed transitions |
 | `Hyper.UI/Tokens.cs`, `Hyper.UI/Drafting.cs` | The kit's token schema (`Colors`, `TextRoles`, `Tokens`, `TextStyles`) and the Drafting theme, with `UseHyperUI` to register both |
-| `Hyper.UI/KitStyles.cs`, `Hyper.UI/Card.hyper.css`, `Hyper.UI/Button.hyper.css`, `Hyper.AdjacentCss.targets` | Stage A Card and Button treatments and the deterministic embedded adjacent CSS bundle |
+| `Hyper.UI/KitStyles.cs`, `Hyper.UI/Card.hyper.css`, `Hyper.UI/Button.hyper.css`, `Hyper.AdjacentCss.targets` | Card presets and Button treatments and the deterministic embedded adjacent CSS bundle |
 | `Hyper.UI/Kit.cs`, `Hyper.UI/Styles/kit.css`, `Hyper.UI/Scripts/kit.js` | The kit's widget factories, its CSS in `@layer hw.components` and its client script |
 | `Hyper.UI/FieldAffix.cs` | Prefixes and suffixes for form controls |
 | `Hyper.UI/Prose.cs` | Prose and code blocks with optional copying |

@@ -11,7 +11,7 @@ var optional = Environment.GetEnvironmentVariable("SMOKE_OPTIONAL") != "0";
 if (optional)
     builder.Services.AddHyper(options => options
         .UseHyperUI(Drafting.Theme.Include(CountCard.AppStyles).UseRuledCards())
-        .AddThemeValues(CountCard.Vault)
+        .AddTheme(CountCard.Vault)
         .AddModule(typeof(Smoke.Plugin), "plugin.js"));
 else
     builder.Services.AddHyper();
@@ -42,10 +42,10 @@ public sealed partial record CountCard(int Count) : Component
     internal static StyleContract AppStyles { get; } = StyleContract.Adjacent("smoke.app",
         new ThemeData(), typeof(CountCard), [KitStyles.Contract]);
 
-    internal static ThemeValues Vault { get; } = ThemeValues.Named("smoke-vault")
+    internal static ThemeData Vault { get; } = new ThemeData().Named("smoke-vault")
         .With(Colors.Surface, "#eeeeee", "#222222");
 
-    protected override Widget Build() => ThemeScope(Vault, Card(Text($"Count is {Count}")));
+    protected override Widget Build() => Theme(Vault, Card(Text($"Count is {Count}")));
 }
 
 // This endpoint is mapped only by the generated route registration.
